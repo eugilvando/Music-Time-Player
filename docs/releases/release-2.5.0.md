@@ -15,7 +15,7 @@ SQLite18, logical backup17 and container2 are unchanged. No new data migration. 
 
 ## Validation
 
-Offline dependency resolution, formatting and direct Dart analysis passed. The broad development run passed 368 cases with three intermediate failures; after fixes, all 20 final regression cases passed, covering those failures, every page at multiple sizes/scales, narrow player layouts and cached Insights. This represents 371 unique cases passing across complementary runs, not one final full-suite run. Eight overlapping regression cases were repeated in this public copy. Source hashes, installer and native binary digests are in [validation.json](../release/validation.json).
+Offline dependency resolution, formatting and direct Dart analysis passed. The broad development run passed 368 cases with three intermediate failures; after fixes, all 20 final regression cases passed, covering those failures, every page at multiple sizes/scales, narrow player layouts and cached Insights. This represents 371 unique cases passing across complementary runs, not one final full-suite run. Eight overlapping regression cases were repeated in this public copy. Source hashes, installer and native binary digests are in [validation.json](../../release/validation.json).
 
 Windows release build and isolated native playback/artwork, media controls, tray, vault, window placement and clean exit checks passed. The final installer was installed locally with matching executable/app.so and unchanged database, preferences and credential-store hashes. Personal Last.fm account acceptance remains separate.
 
@@ -23,7 +23,7 @@ Installer: `MusicTime-Setup-2.5.0.exe` · 20484653 bytes.
 
 SHA256: `F97F4BA40626356764E5B357BBD8AAF1BD92A02E49ECA9B08349ABE586DC40B6`
 
-This release contains only the Windows update. Ubuntu Preview 2.4.1 is unchanged. Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](provider-setup.md).
+This release contains only the Windows update. Ubuntu Preview 2.4.1 is unchanged. Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](../provider-setup.md).
 
 ## Português brasileiro
 

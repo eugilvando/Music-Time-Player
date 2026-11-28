@@ -21,13 +21,13 @@ Controlled PNG fixture: a 2048×2048 image uses 16,777,216 decoded pixel bytes; 
 
 Runtime SQLite18 installs a trigger protecting artwork referenced by manual cover metadata, including against legacy cleanup SQL. The version number alone does not prevent every old executable from opening the database; downgrading is unsupported without restoring a prior compatible profile copy. The migration from SQLite17 preserves track IDs and playlists. Logical backups use schema17/container2 and still read supported older documents; older parsers reject new schema17 backups. Keep a compatible copy before upgrading.
 
-355 tests passed in the final full run; final analysis, Windows release build and isolated native Windows integration checks passed. Public source comparison, repeated focused tests and installer digests are recorded in [validation.json](../release/validation.json). Earlier incomplete runs identified test-environment/compatibility expectations that were corrected; overlapping repetitions are not additional unique cases. Controlled tests do not establish acceptance for every library, codec or device.
+355 tests passed in the final full run; final analysis, Windows release build and isolated native Windows integration checks passed. Public source comparison, repeated focused tests and installer digests are recorded in [validation.json](../../release/validation.json). Earlier incomplete runs identified test-environment/compatibility expectations that were corrected; overlapping repetitions are not additional unique cases. Controlled tests do not establish acceptance for every library, codec or device.
 
 Installer: `MusicTime-Setup-2.3.0.exe` · 20450146 bytes.
 
 SHA256: `6BECFC326018381652BC6B6055EF9B5BF4656730F64F4D5DBD81A1C383C34A7F`
 
-The separate Ubuntu 2.2.1 preview is unchanged. Each user supplies their own Microsoft/Google OAuth application registration: [provider setup and limitations](provider-setup.md). No personal databases, credentials, playlists, backups or SDKs are published. MIT and third-party terms remain in effect.
+The separate Ubuntu 2.2.1 preview is unchanged. Each user supplies their own Microsoft/Google OAuth application registration: [provider setup and limitations](../provider-setup.md). No personal databases, credentials, playlists, backups or SDKs are published. MIT and third-party terms remain in effect.
 
 ## Português brasileiro
 

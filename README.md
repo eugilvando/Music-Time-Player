@@ -5,7 +5,7 @@
 
 # Music Time
 
-**3.0.11:** faster local similarities, session caching across navigation for Home/catalog/Insights, and corrected playback queue toolbar spacing. Optional ListenBrainz/MusicBrainz and existing Last.fm connections are preserved. [Integration details](docs/optional-integrations.md) · [Release notes](docs/release-3.0.11.md).
+**3.0.11:** faster local similarities, session caching across navigation for Home/catalog/Insights, and corrected playback queue toolbar spacing. Optional ListenBrainz/MusicBrainz and existing Last.fm connections are preserved. [Integration details](docs/optional-integrations.md) · [Release notes](docs/releases/release-3.0.11.md).
 
 **3.0.6:** lighter playback progress updates, bounded Smart Flow preparation, crossfade analysis off the UI thread and manual update checks in About. Downloads and installation remain manual. See [validation and limitations](docs/playback-and-updates-3.0.6.md).
 
@@ -41,7 +41,7 @@ The Library header now includes **Organize library**: choose between five card s
 
 **3.0.3** introduces a Library overview with collection totals and shortcuts, a dedicated Songs destination with continuous scrolling, subtle striped rows, and bolder Solar/Phosphor outlines. Pages reuse cached content while refreshing in the background. Linux now exposes an MPRIS media session, including playback controls while the window is hidden. Intelligent queue, Smart Flow, automatic crossfade, AutoEQ and output-device EQ profiles remain available.
 
-[Windows release notes](docs/release-3.0.3.md) · [Audio features and usage](docs/release-2.7.0.md) · [Ubuntu installation](docs/ubuntu-preview.md)
+[Windows release notes](docs/releases/release-3.0.3.md) · [Audio features and usage](docs/releases/release-2.7.0.md) · [Ubuntu installation](docs/ubuntu-preview.md)
 
 Use the Windows and Ubuntu download links above for the current packages. Historical source tags and release notes remain available in Git; older installers may be removed during cleanup.
 
@@ -106,7 +106,7 @@ Google uses the **restricted** `drive.readonly` scope. Unverified/testing projec
 - Queue heading shows the playing playlist or mix when available.
 - Five Now Playing designs: Classic, Vinyl, Minimalist, Cover Only and Lyrics Only, adjustable artwork and optional blurred backgrounds.
 - Player-bar organizer with ordering/visibility of individual controls and three movable optional separators; metadata fields, time/progress and offline/cache/permanent status.
-- Continuous play now offers independent Intelligent queue and Smart Flow controls. See the [3.0.3 guide](docs/release-3.0.3.md).
+- Continuous play now offers independent Intelligent queue and Smart Flow controls. See the [3.0.3 guide](docs/releases/release-3.0.3.md).
 - Artist mixes, including track/album entry points, use global Last.fm popularity for that artist only, with local play-count fallback. Radio keeps its similarity behavior. Artist mix and radio have independent sizes, **40 tracks by default, configurable from 1 to 500**, preview and regeneration.
 - Mixes create and start a **playback queue**. Saving a manual playlist is a separate explicit action.
 - Crossfade: Off, Automatic or Manual; Smooth, Smart fades and Mix only transitions. Automatic selects up to six seconds using track lengths and compatible waveform analysis. Sequential album playback bypasses overlap.
@@ -182,9 +182,9 @@ These images render actual application widgets using a **fictional, isolated dem
 
 ## Validation and development
 
-Windows 3.0.3 passed 27 targeted regression tests, full static analysis and native integration checks. Six icon pack/style combinations were visually inspected. The full suite was not rerun for this release. See [release notes](docs/release-3.0.3.md) and [the validation manifest](release/validation.json).
+Windows 3.0.11+76 passed static analysis, the release build, 50 targeted regression tests and native integration checks (media controls with artwork, tray hide/restore and clean exit); the installed files matched the release hashes and the database, preferences and credentials vault were left unchanged. Ubuntu 3.0.11 passed automated CI, including a real D-Bus media session. Provider integrations were exercised with simulated responses, not live accounts, and real audio-device acceptance is not assumed. The Windows CI workflow runs the complete test suite on every push. See the [release notes](docs/releases/release-3.0.11.md) and the validation manifests for [Windows](release/validation.json) and [Ubuntu](release/validation-ubuntu.json).
 
-See [building](docs/building.md), [provider setup](docs/provider-setup.md), [privacy and data](docs/privacy-and-data.md), [release notes](docs/release-3.0.3.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [building](docs/building.md), [provider setup](docs/provider-setup.md), [privacy and data](docs/privacy-and-data.md), [release notes](docs/releases/release-3.0.11.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## License
 

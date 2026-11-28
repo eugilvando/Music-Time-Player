@@ -12,7 +12,7 @@
 
 ## Validation
 
-Dependency resolution, formatting and direct Dart analysis passed. 20 targeted tests passed, covering occurrence-safe shuffle restoration, additions/removals, validated session snapshots, About version consistency and English/Portuguese layouts at small width with enlarged text, existing queue/navigation/Insights/settings behavior and all-screen layout regressions. Six overlapping new cases were repeated in the public copy. Windows release build and isolated native media/artwork, tray, vault, styles, window placement and clean exit passed. Source and package hashes are in [validation.json](../release/validation.json).
+Dependency resolution, formatting and direct Dart analysis passed. 20 targeted tests passed, covering occurrence-safe shuffle restoration, additions/removals, validated session snapshots, About version consistency and English/Portuguese layouts at small width with enlarged text, existing queue/navigation/Insights/settings behavior and all-screen layout regressions. Six overlapping new cases were repeated in the public copy. Windows release build and isolated native media/artwork, tray, vault, styles, window placement and clean exit passed. Source and package hashes are in [validation.json](../../release/validation.json).
 
 This revision was published before updating the owner's installed app, as requested. Personal installation awaits their confirmation after exiting the tray. No personal data or backups are published. Ubuntu Preview 2.4.1 is unchanged.
 
@@ -20,7 +20,7 @@ Installer: `MusicTime-Setup-2.5.2.exe` · 20535696 bytes.
 
 SHA256: `95ED148D2E43B484AA8BE9306AF9BB7AB36FC5D535C397839B8A8FCDA368AC88`
 
-Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](provider-setup.md).
+Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](../provider-setup.md).
 
 ## Português brasileiro
 

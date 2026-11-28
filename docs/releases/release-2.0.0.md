@@ -10,6 +10,6 @@
 - Remote MP3 duration from Xing/Info/VBRI frame counts; optional failures preserve known metadata, and unknown duration is not estimated from file size.
 - Includes OneDrive identity/source-removal fixes and the Google Drive visual folder picker from 1.2.2.
 
-Validation results and artifact hashes are recorded in [the release manifest](../release/validation.json). Screenshots show an isolated fictional library rendered by the actual application. They do not demonstrate real-account acceptance.
+Validation results and artifact hashes are recorded in [the release manifest](../../release/validation.json). Screenshots show an isolated fictional library rendered by the actual application. They do not demonstrate real-account acceptance.
 
-Each user supplies their own Google/Microsoft OAuth registration. See [provider setup](provider-setup.md), [backup instructions](backup.md) and [privacy](privacy-and-data.md). No personal database, credentials, backups or SDK are included.
+Each user supplies their own Google/Microsoft OAuth registration. See [provider setup](../provider-setup.md), [backup instructions](../backup.md) and [privacy](../privacy-and-data.md). No personal database, credentials, backups or SDK are included.

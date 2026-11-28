@@ -19,13 +19,13 @@ For tracks already cataloged without disc tags, manually synchronize/reindex the
 
 The intermediate full run recorded 346 passes and two failures (album-card order and an outdated SQLite16 expectation). After final fixes, 50 targeted regressions passed, including both cases. This establishes 348 unique passing cases across overlapping runs; it is not a claim of one final clean full-suite run. The initial 26 targeted checks overlap these tests.
 
-Final analysis, Windows release build (157.3s), native playback/media/artwork, tray, window-state and clean-exit checks passed. Public-snapshot comparison, analysis and repeated disc tests are recorded in [validation.json](../release/validation.json). Controlled tests do not establish acceptance on every personal library, codec or device.
+Final analysis, Windows release build (157.3s), native playback/media/artwork, tray, window-state and clean-exit checks passed. Public-snapshot comparison, analysis and repeated disc tests are recorded in [validation.json](../../release/validation.json). Controlled tests do not establish acceptance on every personal library, codec or device.
 
 Installer: `MusicTime-Setup-2.2.1.exe` · 20,438,357 bytes.
 
 SHA256: `FDC0144871AF46CDA3C0584651D007A07E70E46493AA91B4F037947197CC8717`
 
-Includes [Listening Insights from 2.2.0](release-2.2.0.md). Each user supplies their own Google/Microsoft OAuth application registration: [provider setup and limitations](provider-setup.md). No personal databases, playlists, credentials, backups or SDKs are published. MIT and third-party licensing terms remain in effect.
+Includes [Listening Insights from 2.2.0](release-2.2.0.md). Each user supplies their own Google/Microsoft OAuth application registration: [provider setup and limitations](../provider-setup.md). No personal databases, playlists, credentials, backups or SDKs are published. MIT and third-party licensing terms remain in effect.
 
 ## Português brasileiro
 

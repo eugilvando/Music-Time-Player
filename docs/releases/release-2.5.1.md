@@ -14,7 +14,7 @@ SQLite18, logical backup17 and container2 are unchanged. No new migration or cha
 
 ## Validation
 
-Dependency resolution, formatting and direct Dart analysis passed. 19 targeted tests passed in the final run: Home cache/revisit/background replacement/filter safety, existing Home/mix/layout behavior, migration, playlist favorites and 30,000-track background catalog preparation. Three cache regressions were repeated in the public copy. Windows build and isolated native media/artwork, tray, vault, window-placement and clean-exit checks passed. Source hashes and installer digest are in [validation.json](../release/validation.json).
+Dependency resolution, formatting and direct Dart analysis passed. 19 targeted tests passed in the final run: Home cache/revisit/background replacement/filter safety, existing Home/mix/layout behavior, migration, playlist favorites and 30,000-track background catalog preparation. Three cache regressions were repeated in the public copy. Windows build and isolated native media/artwork, tray, vault, window-placement and clean-exit checks passed. Source hashes and installer digest are in [validation.json](../../release/validation.json).
 
 The final Windows build was installed locally after a private rollback backup; executable/app.so match, with database, preferences and credential-store files unchanged by hash. No personal data or backups are published.
 
@@ -22,7 +22,7 @@ Installer: `MusicTime-Setup-2.5.1.exe` · 20486947 bytes.
 
 SHA256: `3D3288CDE75BC9FA02D29214CF2499FC1D23FD64E144953AB2D827AB4D0C19D0`
 
-Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](provider-setup.md).
+Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](../provider-setup.md).
 
 ## Português brasileiro
 

@@ -28,6 +28,4 @@ Thumbs.db
 # Mobile signing and platform build configuration
 *.keystore
 *.jks
-android/key.properties
-android/local.properties
 macos/Flutter/ephemeral/

@@ -6,7 +6,7 @@ Release date: **2026-10-16**. Application/build version: **1.2.1+41**. Windows x
 
 - Playlist repair controls automatically disappear after the last missing reference has been linked or removed.
 - Leaving the missing-only state restores the complete playlist view.
-- Includes the existing artist mix/radio, multi-file M3U8 import and all current features described in the [README](../README.md).
+- Includes the existing artist mix/radio, multi-file M3U8 import and all current features described in the [README](../../README.md).
 
 This is the initial public snapshot, with a new repository history. The runtime code is copied from the validated current application. Public packaging adds documentation, MIT licensing for Music Time's code, third-party notices, fictional demonstration screenshots and portable test-font resolution. The application runtime does not receive new features under the same version number.
 
@@ -18,8 +18,8 @@ The Windows release uses the validated 1.2.1 application binaries. Public packag
 
 ## Before connecting
 
-Local playback needs no account. OneDrive personal and Google Drive require **your own Client ID/application registration**; there is no universal built-in provider login. See [setup and limitations](provider-setup.md). Real account/server/device validation remains narrower than controlled tests.
+Local playback needs no account. OneDrive personal and Google Drive require **your own Client ID/application registration**; there is no universal built-in provider login. See [setup and limitations](../provider-setup.md). Real account/server/device validation remains narrower than controlled tests.
 
 The installer is unsigned. No SDK or music content is bundled. Last.fm, metadata and lyrics services are optional and require their own availability/configuration. See the README for the full current limitations.
 
-[Download release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v1.2.1) · [README](../README.md)
+[Download release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v1.2.1) · [README](../../README.md)

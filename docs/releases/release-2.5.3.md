@@ -18,7 +18,7 @@ SQLite18, logical backup17 and container2 are unchanged. No new migration. The e
 
 ## Validation
 
-Dependency resolution, formatting and direct Dart analysis passed. 32 targeted cases passed in the final run, covering navigation, selection, cache/refresh, malformed-cache recovery, missing keys, retry, online/offline isolation, local queue generation, existing mix/radio UI, player bar and multi-screen layouts. Eleven new cases were repeated in the public copy. Windows build and isolated native media/artwork, tray, vault, styles, placement and clean exit passed. Source/package hashes are in [validation.json](../release/validation.json).
+Dependency resolution, formatting and direct Dart analysis passed. 32 targeted cases passed in the final run, covering navigation, selection, cache/refresh, malformed-cache recovery, missing keys, retry, online/offline isolation, local queue generation, existing mix/radio UI, player bar and multi-screen layouts. Eleven new cases were repeated in the public copy. Windows build and isolated native media/artwork, tray, vault, styles, placement and clean exit passed. Source/package hashes are in [validation.json](../../release/validation.json).
 
 Personal installation awaits confirmation; the owner's installed application was not replaced during validation/publication. No personal data or backups published. Ubuntu Preview 2.4.1 is unchanged.
 
@@ -26,7 +26,7 @@ Installer: `MusicTime-Setup-2.5.3.exe` · 20544066 bytes.
 
 SHA256: `7A7DB2D058714A0673F411A05585A0FFDC3CF6182537FC8F1B1C35E5CDD2F601`
 
-Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](provider-setup.md).
+Users supply their own OneDrive/Google Drive application registrations: [provider setup and access limitations](../provider-setup.md).
 
 ## Português brasileiro
 

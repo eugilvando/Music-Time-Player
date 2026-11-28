@@ -27,13 +27,13 @@ SQLite18, logical backup17 and archive/container2 remain unchanged. Existing pre
 
 ## Validation and package
 
-362 tests passed in a clean full suite. A final portrait adjustment then passed eight focused Insights tests and final analysis. Analysis, Windows release build and isolated native media/artwork, tray, window placement and clean-exit checks passed. Public source comparison, repeated focused checks and digests are recorded in [validation.json](../release/validation.json). Controlled service responses verify implementation; personal Last.fm acceptance remains a separate user check. No personal profiles, credentials, playlists or backups are published.
+362 tests passed in a clean full suite. A final portrait adjustment then passed eight focused Insights tests and final analysis. Analysis, Windows release build and isolated native media/artwork, tray, window placement and clean-exit checks passed. Public source comparison, repeated focused checks and digests are recorded in [validation.json](../../release/validation.json). Controlled service responses verify implementation; personal Last.fm acceptance remains a separate user check. No personal profiles, credentials, playlists or backups are published.
 
 Installer: `MusicTime-Setup-2.4.0.exe` · 20477295 bytes.
 
 SHA256: `68656070BA6B4E920F2AC50789C63800F0B5BF1FB2F2D57CF99893D663C4FC84`
 
-The separate Ubuntu 2.2.1 preview is unchanged. Each user supplies their own provider registration: [setup and limitations](provider-setup.md). MIT and third-party terms remain in effect. Primary API contracts: [artist.getTopTracks](https://www.last.fm/api/show/artist.getTopTracks), [artist.getSimilar](https://www.last.fm/api/show/artist.getSimilar).
+The separate Ubuntu 2.2.1 preview is unchanged. Each user supplies their own provider registration: [setup and limitations](../provider-setup.md). MIT and third-party terms remain in effect. Primary API contracts: [artist.getTopTracks](https://www.last.fm/api/show/artist.getTopTracks), [artist.getSimilar](https://www.last.fm/api/show/artist.getSimilar).
 
 ## Português brasileiro
 

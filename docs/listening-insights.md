@@ -1,6 +1,6 @@
 # Listening Insights
 
-[README](../README.md) · [Release notes](release-2.2.0.md)
+[README](../README.md) · [Release notes](releases/release-2.2.0.md)
 
 1. In **Settings → Integrations → Last.fm**, configure your API key and public profile username. Do not share keys or passwords in issues. Public reading does not require authorizing a scrobbling session.
 2. Open **Listening Insights** below History. Choose an exact 7/30/90/180/365-day window, all time or custom dates.

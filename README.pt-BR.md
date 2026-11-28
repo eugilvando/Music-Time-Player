@@ -1,6 +1,6 @@
 # Music Time
 
-**3.0.11:** similaridades locais mais rápidas, cache preservado na navegação pelo Início, catálogo e Insights, e espaçamento corrigido na fila de reprodução. As conexões Last.fm, ListenBrainz e MusicBrainz são preservadas. [Integrações](docs/optional-integrations.md) · [Notas](docs/release-3.0.11.md).
+**3.0.11:** similaridades locais mais rápidas, cache preservado na navegação pelo Início, catálogo e Insights, e espaçamento corrigido na fila de reprodução. As conexões Last.fm, ListenBrainz e MusicBrainz são preservadas. [Integrações](docs/optional-integrations.md) · [Notas](docs/releases/release-3.0.11.md).
 
 **3.0.6:** progresso sem reconstruir a biblioteca, preparação limitada do Smart Flow, análise de crossfade fora da interface e verificação manual de atualizações no Sobre. Download e instalação continuam manuais. Veja [validação e limites](docs/playback-and-updates-3.0.6.md).
 
@@ -36,7 +36,7 @@ O cabeçalho da Biblioteca agora inclui **Organizar biblioteca**: escolha entre 
 
 A **3.0.3** transforma a Biblioteca em uma central com resumo da coleção e atalhos. Músicas ganha um destino próprio com rolagem contínua; listas recebem linhas alternadas e os contornos Solar/Phosphor ficam mais espessos. As páginas reutilizam conteúdo em cache durante atualizações em segundo plano. No Linux, a sessão MPRIS oferece controles de mídia mesmo com a janela oculta. Fila inteligente, Smart Flow, crossfade automático, AutoEQ e perfis de EQ por saída continuam disponíveis.
 
-[Notas Windows](docs/release-3.0.3.md) · [Áudio: uso e limites](docs/release-2.7.0.md) · [Instalação Ubuntu](docs/ubuntu-preview.md)
+[Notas Windows](docs/releases/release-3.0.3.md) · [Áudio: uso e limites](docs/releases/release-2.7.0.md) · [Instalação Ubuntu](docs/ubuntu-preview.md)
 
 Use os links de Windows e Ubuntu acima para obter os pacotes atuais. Tags do código e notas históricas permanecem no Git; instaladores antigos podem ser removidos nas limpezas.
 
@@ -87,7 +87,7 @@ O [guia de configuração](docs/provider-setup.md) traz as etapas e links oficia
 - **Fila por arraste:** faixas e álbuns da biblioteca, discografia e Home podem ser arrastados para a fila; álbuns seguem a ordem de disco/faixa. Salve a fila como playlist, preservando ordem e repetições. Ao desligar o shuffle, a ordem original é restaurada.
 - **Player:** controles completos, mudo pelo volume, shuffle, repeat, fila editável com repetições, estado/posição persistidos e restauração pausada. Cinco modelos de Now Playing, capa ampliada e fundos desfocados.
 - **Barra de reprodução:** organizador de ordem e visibilidade de itens, três separadores opcionais, campos de informações, tempos/progresso e status local/cache/permanente.
-- **Mixes e rádio:** mix somente do artista, inclusive ao partir de faixa/álbum, ordenado pelo ranking global Last.fm com fallback por reproduções locais. Rádio mantém a seleção por similaridade. Mix e rádio de artista têm tamanhos independentes, padrão 40 e intervalo 1–500, prévia e regeneração. Iniciam uma fila; salvar playlist é uma ação separada. Play contínuo oferece Fila inteligente e Smart Flow independentes. A continuação considera a fila inteira; o fluxo intercala sugestões. [Modos e funcionamento](docs/release-3.0.3.md).
+- **Mixes e rádio:** mix somente do artista, inclusive ao partir de faixa/álbum, ordenado pelo ranking global Last.fm com fallback por reproduções locais. Rádio mantém a seleção por similaridade. Mix e rádio de artista têm tamanhos independentes, padrão 40 e intervalo 1–500, prévia e regeneração. Iniciam uma fila; salvar playlist é uma ação separada. Play contínuo oferece Fila inteligente e Smart Flow independentes. A continuação considera a fila inteira; o fluxo intercala sugestões. [Modos e funcionamento](docs/releases/release-3.0.3.md).
 - **Crossfade:** desativado, automático ou manual, com transição suave, Smart fades e Mix only. O automático escolhe até seis segundos conforme a duração das faixas e análise compatível. Álbuns em ordem sequencial preservam suas transições.
 - **AutoEQ e perfis de saída:** importe `ParametricEQ.txt`, revise e salve perfis com filtros de pico, graves/agudos e pré-amplificação protetora. Associe um perfil a cada saída padrão do sistema; ao trocar de fone/caixas no Windows ou Ubuntu, o app aplica o perfil salvo. Saídas sem associação ficam sem EQ.
 - **Áudio e letras:** equalizador de cinco bandas com presets/compensação de ganho; letras LRC/TXT ao lado, MP3 embutidas suportadas, recuperação OneDrive e fallback opcional LRCLIB. Rolagem, seek, offset e apresentação configuráveis; palavras sincronizadas apenas com timestamps reais.
@@ -128,11 +128,11 @@ Mais capturas estão no [README em inglês](README.md#screenshots).
 - Sem timer, modo ReplayGain configurável, garantia gapless, seletor avançado de saída no app, início com Windows ou sistema completo de atalhos/notificações configuráveis.
 - Backup limitado a 128 MiB descompactados, com capas opcionais até 64 MiB. Credenciais exigem senha; sessões podem expirar. Versões antigas não leem o novo arquivo `.mtbackup`.
 
-Consulte [dados e privacidade](docs/privacy-and-data.md), [compilação](docs/building.md), [release](docs/release-3.0.3.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md). O código próprio do Music Time usa [MIT](LICENSE); as dependências mantêm suas licenças.
+Consulte [dados e privacidade](docs/privacy-and-data.md), [compilação](docs/building.md), [release](docs/releases/release-3.0.3.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md). O código próprio do Music Time usa [MIT](LICENSE); as dependências mantêm suas licenças.
 
 ## Validação
 
-Windows 3.0.3: consulte o [manifesto de validação](release/validation.json) para as regressões direcionadas, análise, compilação e instalação. A suíte completa não foi repetida nesta versão.
+Windows 3.0.11+76: análise estática, compilação de release, 50 testes de regressão direcionados e verificações nativas (controles de mídia com capa, bandeja e saída limpa) passaram, e a instalação preservou banco, preferências e cofre de credenciais. Ubuntu 3.0.11 passou no CI automatizado, incluindo uma sessão D-Bus real. As integrações de provedores foram testadas com respostas simuladas, não com contas reais, e a validação com dispositivo de áudio real não é presumida. O CI do Windows executa a suíte completa a cada push. Consulte as [notas da versão](docs/releases/release-3.0.11.md) e os manifestos de validação do [Windows](release/validation.json) e do [Ubuntu](release/validation-ubuntu.json).
 
 [Ubuntu 3.0.11 final](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11) · [Instalação e limites](docs/ubuntu-preview.md).
 

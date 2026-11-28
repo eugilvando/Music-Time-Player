@@ -16,7 +16,7 @@ SQLite18, logical backup17 and archive container2 are unchanged. No schema migra
 
 ## Validation
 
-51 targeted regressions passed in the final run, plus one package/About version check. Direct Dart analysis and formatting passed. Coverage includes complete/cancelled/failed scans, scope/account boundaries, persistent IDs, renamed/reappearing items, hidden-item persistence, SQL/in-memory parity, playlist repetitions/favorites, sidebar controls, catalog pagination and Home cache. Public-copy checks are recorded in [validation.json](../release/validation.json).
+51 targeted regressions passed in the final run, plus one package/About version check. Direct Dart analysis and formatting passed. Coverage includes complete/cancelled/failed scans, scope/account boundaries, persistent IDs, renamed/reappearing items, hidden-item persistence, SQL/in-memory parity, playlist repetitions/favorites, sidebar controls, catalog pagination and Home cache. Public-copy checks are recorded in [validation.json](../../release/validation.json).
 
 Windows release build passed (253.4 seconds). Isolated native checks passed for artwork, media controls, tray, styles/session, restored window placement and clean exit. Installer creation and the owner-authorized local update passed; existing data was preserved. Personal collection acceptance still requires a completed source scan after installation. No personal profiles, credentials or backups are published. Ubuntu Preview 2.4.1 is unchanged.
 
@@ -24,7 +24,7 @@ Installer: `MusicTime-Setup-2.5.4.exe` · 20547196 bytes.
 
 SHA256: `8DFADAAA271531139F9DE1BD491C21627D4EBD461BCB04DB7DF4BAD041123992`
 
-Users provide their own OneDrive/Google Drive application registrations: [provider setup and access limitations](provider-setup.md).
+Users provide their own OneDrive/Google Drive application registrations: [provider setup and access limitations](../provider-setup.md).
 
 ## Português brasileiro
 
