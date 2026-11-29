@@ -54,4 +54,3 @@ test/collections_test.dart
 test/auto_sync_3_2_test.dart
 test/first_run_3_2_test.dart
 test/mini_player_3_2_test.dart
-test/release_1_0_test.dart
