@@ -181,7 +181,7 @@ These images render actual application widgets using a **fictional, isolated dem
 
 ## Validation and development
 
-Windows 3.0.11+76 passed static analysis, the release build, 50 targeted regression tests and native integration checks (media controls with artwork, tray hide/restore and clean exit); the installed files matched the release hashes and the database, preferences and credentials vault were left unchanged. Ubuntu 3.0.11 passed automated CI, including a real D-Bus media session. Provider integrations were exercised with simulated responses, not live accounts, and real audio-device acceptance is not assumed. The Windows CI workflow runs the complete test suite on every push. See the [release notes](docs/releases/release-3.0.11.md) and the validation manifests for [Windows](release/validation.json) and [Ubuntu](release/validation-ubuntu.json).
+3.1.0+77 is validated by GitHub Actions: Windows static analysis, release build, the test suite and installer packaging, plus the Ubuntu 24.04 and macOS preview workflows. Hosted Windows runners have no sound device, so native audio tests use the silent output (`MUSIC_TIME_NULL_AUDIO=1`) and the WASAPI output test is skipped there. This version has not been verified on real audio hardware or with live provider accounts, its new screens have not had a visual review on a real desktop, and the stutter improvements still need to be measured in daily use. The `release/validation*.json` manifests describe 3.0.11. See the [release notes](docs/releases/release-3.1.0.md).
 
 See [building](docs/building.md), [provider setup](docs/provider-setup.md), [privacy and data](docs/privacy-and-data.md), [release notes](docs/releases/release-3.1.0.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 

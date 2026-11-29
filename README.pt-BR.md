@@ -130,9 +130,9 @@ Consulte [dados e privacidade](docs/privacy-and-data.md), [compilação](docs/bu
 
 ## Validação
 
-Windows 3.0.11+76: análise estática, compilação de release, 50 testes de regressão direcionados e verificações nativas (controles de mídia com capa, bandeja e saída limpa) passaram, e a instalação preservou banco, preferências e cofre de credenciais. Ubuntu 3.0.11 passou no CI automatizado, incluindo uma sessão D-Bus real. As integrações de provedores foram testadas com respostas simuladas, não com contas reais, e a validação com dispositivo de áudio real não é presumida. O CI do Windows executa a suíte completa a cada push. Consulte as [notas da versão](docs/releases/release-3.0.11.md) e os manifestos de validação do [Windows](release/validation.json) e do [Ubuntu](release/validation-ubuntu.json).
+A 3.1.0+77 é validada pelo GitHub Actions: no Windows, análise estática, compilação de release, suíte de testes e empacotamento do instalador; além dos fluxos do Ubuntu 24.04 e da prévia para macOS. Os servidores Windows não têm placa de som, então os testes de áudio nativo usam a saída silenciosa (`MUSIC_TIME_NULL_AUDIO=1`) e o teste da saída WASAPI é pulado. Esta versão não foi verificada em dispositivo de áudio real nem com contas reais de provedores, as telas novas não passaram por revisão visual em um computador e a redução das engasgadas ainda precisa ser medida no uso diário. Os manifestos `release/validation*.json` se referem à 3.0.11. Veja as [notas da versão](docs/releases/release-3.1.0.md).
 
-[Ubuntu 3.0.11 final](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11) · [Instalação e limites](docs/ubuntu-preview.md).
+[Ubuntu 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0) · [Versão anterior 3.0.11](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11) · [Instalação e limites](docs/ubuntu-preview.md).
 
 ## Music Time 3.0 — Biblioteca / Songs
 

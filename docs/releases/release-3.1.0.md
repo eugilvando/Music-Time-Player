@@ -24,6 +24,10 @@ Playback stability, lighter background work and a refreshed interface.
 - Home: new Now listening card with Up next and a lyrics button, new default section order, rounded covers and a more visible play button.
 - Updated cards, outlined buttons and menus across the application.
 
+## Validation
+
+Builds and tests ran on GitHub Actions only. Native audio tests used a silent output on Windows. Real audio devices, live provider accounts and a visual review of the new screens are still pending.
+
 ## Installing
 
 Windows: `MusicTime-Setup-3.1.0.exe`. Ubuntu 24.04: `music-time-preview_3.1.0-0ubuntu1_amd64.deb`. macOS 12+: universal preview zip. The packages are not code signed, so the system may ask for confirmation.
