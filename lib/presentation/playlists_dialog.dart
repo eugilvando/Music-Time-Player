@@ -29,6 +29,7 @@ import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
 import '../library/artwork.dart';
+import 'smart_playlists_dialog.dart';
 
 class PlaylistsPage extends StatefulWidget {
   const PlaylistsPage({
@@ -167,6 +168,28 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         context: context,
         builder: (_) => _PlaylistNameDialog(title: title, initial: initial),
       );
+
+  Future<void> openSmartPlaylists() => showDialog<void>(
+    context: context,
+    builder: (_) => SmartPlaylistsDialog(
+      store: widget.store,
+      settings: widget.settings!,
+      tracks: widget.tracks,
+      onShuffle: widget.onShuffle,
+      onPlay: (name, tracks) {
+        final named = widget.onPlayNamed;
+        if (named != null) {
+          named(tracks, 0, name);
+        } else {
+          widget.onPlay(tracks, 0);
+        }
+      },
+      onSaved: () {
+        widget.onChanged?.call();
+        refresh();
+      },
+    ),
+  );
 
   Future<void> create() async {
     final value = await name('Criar playlist');
@@ -1004,6 +1027,13 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                       label: const UiText('Importar playlist'),
                     ),
                   ],
+                  if (widget.settings != null)
+                    IconButton(
+                      key: const ValueKey('playlists.smart'),
+                      tooltip: ui(context, 'Playlists inteligentes'),
+                      onPressed: busy ? null : openSmartPlaylists,
+                      icon: const MtIcon(Icons.auto_awesome),
+                    ),
                   if (controlsExpanded)
                     Flexible(
                       flex: 3,

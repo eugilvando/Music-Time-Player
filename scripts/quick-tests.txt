@@ -49,3 +49,5 @@ test/album_queue_drag_test.dart
 test/album_review_test.dart
 test/sleep_timer_3_2_test.dart
 test/library_health_3_2_test.dart
+test/smart_playlist_3_2_test.dart
+test/collections_test.dart
