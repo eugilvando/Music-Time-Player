@@ -162,6 +162,61 @@ class HomeCardGrid extends StatelessWidget {
   );
 }
 
+/// Shows the first row of cards until the user asks for the rest. The choice
+/// is stored as text so that earlier versions can restore it from a backup.
+class MixCards extends StatelessWidget {
+  const MixCards({
+    super.key,
+    required this.settings,
+    required this.mode,
+    required this.collapsible,
+    required this.children,
+  });
+  final AppSettings settings;
+  final String mode;
+  final bool collapsible;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: settings,
+    builder: (context, _) => LayoutBuilder(builder: cards),
+  );
+
+  Widget cards(BuildContext context, BoxConstraints constraints) {
+    final columns =
+        ((constraints.maxWidth + 16) /
+                (MediaCardSizeScope.cardWidth(context) + 16))
+            .floor();
+    final limit = max(2, columns);
+    final expanded = settings.visualChoice('home_mixes_view', '') == 'all';
+    final hidden = collapsible && children.length > limit;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeCardLayout(
+          mode: mode,
+          children: hidden && !expanded
+              ? children.take(limit).toList()
+              : children,
+        ),
+        if (hidden)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const ValueKey('home.mixes.toggle'),
+              onPressed: () => settings.updateVisual(
+                'home_mixes_view',
+                expanded ? 'row' : 'all',
+              ),
+              child: UiText(expanded ? 'Ver menos' : 'Ver todos'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 String homeSectionMode(AppSettings settings, String key) {
   if (key == 'mixes') return 'grid';
   try {
@@ -603,6 +658,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
 
 class HomePage extends StatefulWidget {
   const HomePage({
+    this.compactMixes = false,
     super.key,
     required this.index,
     required this.tracks,
@@ -664,6 +720,9 @@ class HomePage extends StatefulWidget {
   final VoidCallback? onFilters;
   final Widget? activeFilters;
   final Future<List<Track>> Function(String)? lastfmMix;
+
+  /// Limits the mixes to one row with a button to show all of them.
+  final bool compactMixes;
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -1984,7 +2043,9 @@ class _HomePageState extends State<HomePage> {
                           'Seleções da sua coleção; diversidade de artistas, sem análise sonora.',
                         ),
                         const SizedBox(height: 24),
-                        HomeCardLayout(
+                        MixCards(
+                          settings: widget.settings,
+                          collapsible: widget.compactMixes,
                           mode: homeSectionMode(widget.settings, 'mixes'),
                           children: [
                             for (final mix

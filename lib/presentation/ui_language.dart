@@ -207,6 +207,8 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Ver menos': 'Show less',
+  'Ver todos': 'Show all',
   'Minha': 'Mine',
   'Essencial': 'Essential',
   'Completa': 'Complete',
