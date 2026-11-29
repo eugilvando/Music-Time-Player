@@ -3571,6 +3571,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       tracks: values,
                       settings: widget.settings,
                       compactMixes: true,
+                      firstRun: widget.tracks.isEmpty,
                       lastfmMix:
                           widget.downloads.remote is ProviderConnections &&
                               (widget.downloads.remote as ProviderConnections)

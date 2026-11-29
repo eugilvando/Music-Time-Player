@@ -32,6 +32,7 @@ import '../settings/app_settings.dart';
 import 'catalog_browser.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
+import 'first_run_guide.dart';
 
 const legacyHomeSections = {
   'continue': 'Ouvindo agora',
@@ -660,6 +661,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
 class HomePage extends StatefulWidget {
   const HomePage({
     this.compactMixes = false,
+    this.firstRun = false,
     super.key,
     required this.index,
     required this.tracks,
@@ -702,6 +704,9 @@ class HomePage extends StatefulWidget {
   final List<Map<String, Object?>> playlists;
   final void Function(int)? onPlaylist;
   final CatalogIndex index;
+
+  /// The whole library is empty, not only the current selection.
+  final bool firstRun;
   final VoidCallback? onSources;
   final Map<String, HomeData>? memory;
   final Map<String, Future<HomeData>>? jobs;
@@ -1695,6 +1700,12 @@ class _HomePageState extends State<HomePage> {
           ),
           Expanded(child: widget.library),
         ],
+      );
+    }
+    if (widget.tracks.isEmpty && widget.firstRun) {
+      return FirstRunGuide(
+        settings: widget.settings,
+        onAddSource: widget.onAddSource,
       );
     }
     if (widget.tracks.isEmpty) {

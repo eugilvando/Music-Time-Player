@@ -52,3 +52,4 @@ test/library_health_3_2_test.dart
 test/smart_playlist_3_2_test.dart
 test/collections_test.dart
 test/auto_sync_3_2_test.dart
+test/first_run_3_2_test.dart

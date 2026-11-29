@@ -207,6 +207,11 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Ative a sincronização automática, programe o timer para dormir e confira a saúde da biblioteca.': 'Turn on automatic synchronization, set the sleep timer and check your library health.',
+  'Depois, em Configurações': 'Later, in Settings',
+  'Ajuste a aparência': 'Adjust the appearance',
+  'Escolha pastas deste computador ou conecte uma nuvem. Os arquivos originais não são alterados.': 'Choose folders on this computer or connect a cloud. Your original files are not changed.',
+  'Adicione sua música': 'Add your music',
   'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.': 'Updates local folders and connected sources while the app is open. It only starts when nothing is playing.',
   'Uma vez por dia': 'Once a day',
   'A cada 6 horas': 'Every 6 hours',
