@@ -501,6 +501,14 @@ class PlayerBar extends StatelessWidget {
           child: SvgPicture.asset(
             'assets/design/lastfm-${lastfmActive ? 'active' : 'inactive'}.svg',
             semanticsLabel: 'Last.fm',
+            // The inactive artwork is too faint on the bar: tint it with a
+            // theme color that stays readable in light and dark.
+            colorFilter: lastfmActive
+                ? null
+                : ColorFilter.mode(
+                    Theme.of(context).colorScheme.onSurfaceVariant,
+                    BlendMode.srcIn,
+                  ),
           ),
         ),
       ),
