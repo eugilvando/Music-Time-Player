@@ -207,6 +207,13 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.': 'Updates local folders and connected sources while the app is open. It only starts when nothing is playing.',
+  'Uma vez por dia': 'Once a day',
+  'A cada 6 horas': 'Every 6 hours',
+  'A cada hora': 'Every hour',
+  'Desligada': 'Off',
+  'Intervalo': 'Interval',
+  'Sincronização automática': 'Automatic synchronization',
   'Limite de faixas (opcional)': 'Track limit (optional)',
   'Ordem': 'Order',
   'Adicionar regra': 'Add rule',

@@ -57,6 +57,7 @@ import '../library/local_source_sync.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../application/auto_sync.dart';
 import '../application/player_controller.dart';
 import '../application/playback_save_coordinator.dart';
 import '../domain/track.dart';
@@ -158,7 +159,58 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ? controller.duration
         : Duration.zero,
   );
-  Timer? cacheTimer;
+  Timer? cacheTimer, autoSyncTimer;
+  late final AutoSync autoSync = AutoSync(
+    preferences: widget.settings.preferences,
+    interval: () {
+      final hours =
+          int.tryParse(
+            widget.settings.visualChoice('auto_sync_hours', '0'),
+          ) ??
+          0;
+      return hours > 0 ? Duration(hours: hours) : null;
+    },
+    canRun: () =>
+        mounted &&
+        !shutdownRequested &&
+        !loading &&
+        !localSync.running &&
+        !providers.anyMicrosoftBusy &&
+        !providers.anyMicrosoftLoginPending &&
+        providers.additional.busy.isEmpty &&
+        !downloads.running &&
+        !controller.playing &&
+        !controller.opening &&
+        !(widget.settings.preferences.getBool('visual.offline_only') ??
+            false) &&
+        !(widget.settings.preferences.getBool('integrations.local_only') ??
+            false),
+    tasks: autoSyncTasks,
+  );
+
+  Future<List<Future<void> Function()>> autoSyncTasks() async {
+    final folders = await widget.store.localSources();
+    await providers.refreshStatus();
+    return [
+      for (final row in folders)
+        if (row['id'] != 'legacy' &&
+            !(row['id'] as String).startsWith('files:'))
+          () => localSync.sync(row['id'] as String),
+      for (final source in providers.microsoftSources)
+        if (source.microsoftConnected && source.microsoftFolderSelected)
+          source.importMicrosoft,
+      for (final source in providers.additional.connections)
+        if (source.connected) () => providers.additional.sync(source),
+    ];
+  }
+
+  Future<void> runAutoSync() async {
+    try {
+      if (await autoSync.tick() > 0 && mounted) await reloadCatalog();
+    } catch (_) {
+      // The next check tries again; manual synchronization reports errors.
+    }
+  }
   late final PrefetchScheduler prefetch;
   List<int>? savedLayout;
   String playbackConfiguration = '';
@@ -233,6 +285,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     downloads.addListener(scheduleAvailability);
     mediaCache.addListener(scheduleAvailability);
     widget.settings.addListener(configurePlayback);
+    if (!widget.validation && !widget.designPreview) {
+      autoSyncTimer = Timer.periodic(
+        const Duration(minutes: 5),
+        (_) => unawaited(runAutoSync()),
+      );
+    }
     cacheTimer = Timer.periodic(const Duration(hours: 1), (_) {
       if (!shutdownRequested) {
         unawaited(mediaCache.cleanup().catchError((Object _) {}));
@@ -1457,6 +1515,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     saveTimer?.cancel();
     if (!shutdownRequested) unawaited(save());
     cacheTimer?.cancel();
+    autoSyncTimer?.cancel();
     widget.settings.removeListener(configurePlayback);
     controller.removeListener(cachePlayback);
     libraryLyrics.dispose();

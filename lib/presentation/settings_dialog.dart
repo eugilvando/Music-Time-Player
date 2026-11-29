@@ -117,6 +117,7 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.library: [
       'Sua coleção',
       'Saúde da biblioteca',
+      'Sincronização automática',
       'Agrupamento visual',
       'Mostrar bibliotecas por fonte',
     ],
@@ -176,6 +177,8 @@ class SettingsPage extends StatefulWidget {
     'Timer para dormir': 'sleep timer dormir pausar pause desligar',
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain',
     'Sua coleção': 'summary collection tracks genres biography photos resumo músicas gêneros biografias fotos',
+    'Sincronização automática':
+        'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
     'Saúde da biblioteca':
         'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
     'Agrupamento visual':
@@ -991,6 +994,18 @@ class _SettingsPageState extends State<SettingsPage> {
             subsection('Saúde da biblioteca', [
               LibraryHealthPanel(store: widget.downloads!.store),
             ], collapsible: true),
+          if (widget.providers != null)
+            subsection('Sincronização automática', [
+              choice('auto_sync_hours', 'Intervalo', {
+                '0': 'Desligada',
+                '1': 'A cada hora',
+                '6': 'A cada 6 horas',
+                '24': 'Uma vez por dia',
+              }, '0'),
+              const UiText(
+                'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.',
+              ),
+            ]),
           if (widget.providers != null) library()[2],
           library().last,
           library()[1],
