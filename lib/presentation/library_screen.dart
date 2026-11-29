@@ -1,6 +1,7 @@
 import 'library_hub.dart';
 import 'queue_panel.dart';
 import 'fullscreen_now_playing.dart';
+import 'playback_shortcuts.dart';
 import '../library/artist_ranking.dart';
 import '../library/insight_artist_templates.dart';
 import '../platform/output_equalizer.dart';
@@ -1421,19 +1422,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
         context: context,
         useSafeArea: false,
         barrierDismissible: false,
-        builder: (routeContext) => FullscreenNowPlaying(
+        builder: (routeContext) => PlaybackShortcuts(
           controller: controller,
-          settings: widget.settings,
-          controls: (refresh) => reviewPlayerBar(onFavoriteChanged: refresh),
-          loadLyrics: libraryLyrics.load,
-          onExit: () => Navigator.pop(routeContext),
-          onQueue: () => showDialog<void>(
-            context: routeContext,
-            builder: (queueContext) => Dialog(
-              alignment: Alignment.centerRight,
-              child: SizedBox(
-                width: 380,
-                child: queueSidebar(close: () => Navigator.pop(queueContext)),
+          child: FullscreenNowPlaying(
+            controller: controller,
+            settings: widget.settings,
+            controls: (refresh) => reviewPlayerBar(onFavoriteChanged: refresh),
+            loadLyrics: libraryLyrics.load,
+            onExit: () => Navigator.pop(routeContext),
+            onQueue: () => showDialog<void>(
+              context: routeContext,
+              builder: (queueContext) => Dialog(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: 380,
+                  child: queueSidebar(close: () => Navigator.pop(queueContext)),
+                ),
               ),
             ),
           ),
@@ -2005,7 +2009,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       child: CatalogCoverScope(
         cache: coverCache,
         revision: catalogRevision,
-        child: playbackSurface(
+        child: PlaybackShortcuts(controller: controller, child: playbackSurface(
           Column(
             children: [
               Expanded(
@@ -2538,7 +2542,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               reviewPlayerBar(),
             ],
           ),
-        ),
+        )),
       ),
     ),
   );

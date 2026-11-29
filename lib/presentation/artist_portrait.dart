@@ -224,7 +224,7 @@ Future<bool> customizeArtistImage(BuildContext context, String artist) async {
     ),
   );
   if (source == null || !context.mounted) return false;
-  final imagesLabel = ui(context, 'Imagens');
+  final imagesLabel = uiFormat(context, 'Imagens', 'Images');
   try {
     final root = await ArtistPhotos.instance.directory();
     final key = sha256

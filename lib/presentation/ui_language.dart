@@ -207,6 +207,18 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Mostrar esta lista': 'Show this list',
+  'Limpar a busca ou sair da tela cheia': 'Clear the search or leave full screen',
+  'Buscar': 'Search',
+  'Diminuir o volume': 'Lower the volume',
+  'Aumentar o volume': 'Raise the volume',
+  'Reproduzir ou pausar': 'Play or pause',
+  'Espaço': 'Space',
+  'Atalhos de teclado': 'Keyboard shortcuts',
+  'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.': 'Fonts, Now Playing, menu and player bar return to their defaults. Your library and playlists are preserved.',
+  'Cores, fontes, menu, barra do player e demais ajustes visuais voltam ao padrão. A biblioteca e o idioma são preservados.': 'Colors, fonts, menu, player bar and other visual adjustments return to their defaults. Your library and language are preserved.',
+  'Crossfade': 'Crossfade',
+  'Restaurar': 'Restore',
   'Capa': 'Cover',
   'Quando a biblioteca não encontra similares, consulta a identificação e os gêneros do artista para procurar opções locais. Não modifica seus arquivos. Consultas são limitadas e os resultados ficam em cache.': 'When the library finds no similar artists, looks up the artist identity and genres to search for local options. Your files are not modified. Requests are rate limited and results are cached.',
   'Permite consultas de similaridades, rankings e perfil. Não altera a chave existente nem as opções de envio.': 'Allows similarity, ranking and profile requests. Your key and submission options are not changed.',

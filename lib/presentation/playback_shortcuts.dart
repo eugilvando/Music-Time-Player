@@ -1,0 +1,165 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../application/player_controller.dart';
+import 'ui_language.dart';
+
+enum PlaybackShortcut { toggle, next, previous, volumeUp, volumeDown, help }
+
+/// The playback action bound to [key]. [command] is Ctrl, or ⌘ on macOS.
+PlaybackShortcut? playbackShortcut(
+  LogicalKeyboardKey key, {
+  required bool command,
+  bool shift = false,
+  bool alt = false,
+}) {
+  if (alt) return null;
+  if (key == LogicalKeyboardKey.f1) return PlaybackShortcut.help;
+  if (command && key == LogicalKeyboardKey.slash) return PlaybackShortcut.help;
+  if (shift) return null;
+  if (!command) {
+    return key == LogicalKeyboardKey.space ? PlaybackShortcut.toggle : null;
+  }
+  if (key == LogicalKeyboardKey.arrowRight) return PlaybackShortcut.next;
+  if (key == LogicalKeyboardKey.arrowLeft) return PlaybackShortcut.previous;
+  if (key == LogicalKeyboardKey.arrowUp) return PlaybackShortcut.volumeUp;
+  if (key == LogicalKeyboardKey.arrowDown) return PlaybackShortcut.volumeDown;
+  return null;
+}
+
+/// Keyboard playback control while the screen that holds it is on top. Text
+/// fields keep every key, and a focused button keeps the space bar.
+class PlaybackShortcuts extends StatefulWidget {
+  const PlaybackShortcuts({
+    super.key,
+    required this.controller,
+    required this.child,
+  });
+  final PlayerController controller;
+  final Widget child;
+  @override
+  State<PlaybackShortcuts> createState() => _PlaybackShortcutsState();
+}
+
+class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(handle);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(handle);
+    super.dispose();
+  }
+
+  bool handle(KeyEvent event) {
+    if (!mounted ||
+        event is KeyUpEvent ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    final action = playbackShortcut(
+      event.logicalKey,
+      command: defaultTargetPlatform == TargetPlatform.macOS
+          ? keyboard.isMetaPressed
+          : keyboard.isControlPressed,
+      shift: keyboard.isShiftPressed,
+      alt: keyboard.isAltPressed,
+    );
+    if (action == null) return false;
+    final target = FocusManager.instance.primaryFocus?.context;
+    if (action != PlaybackShortcut.help && target != null) {
+      if (target.findAncestorStateOfType<EditableTextState>() != null) {
+        return false;
+      }
+      if (action == PlaybackShortcut.toggle &&
+          Actions.maybeFind<ActivateIntent>(target) != null) {
+        return false;
+      }
+    }
+    final volume =
+        action == PlaybackShortcut.volumeUp ||
+        action == PlaybackShortcut.volumeDown;
+    if (event is KeyRepeatEvent && !volume) return true;
+    final controller = widget.controller;
+    switch (action) {
+      case PlaybackShortcut.toggle:
+        unawaited(controller.toggle());
+      case PlaybackShortcut.next:
+        unawaited(controller.next());
+      case PlaybackShortcut.previous:
+        unawaited(controller.previous());
+      case PlaybackShortcut.volumeUp:
+        unawaited(controller.setVolume(controller.volume + 5));
+      case PlaybackShortcut.volumeDown:
+        unawaited(controller.setVolume(controller.volume - 5));
+      case PlaybackShortcut.help:
+        unawaited(showKeyboardShortcuts(context));
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+Future<void> showKeyboardShortcuts(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: const UiText('Atalhos de teclado'),
+    content: const SizedBox(
+      width: 420,
+      child: SingleChildScrollView(child: KeyboardShortcutList()),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const UiText('Fechar'),
+      ),
+    ],
+  ),
+);
+
+class KeyboardShortcutList extends StatelessWidget {
+  const KeyboardShortcutList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final command = defaultTargetPlatform == TargetPlatform.macOS
+        ? '⌘'
+        : 'Ctrl';
+    final space = ui(context, 'Espaço');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (label, keys) in [
+          ('Reproduzir ou pausar', space),
+          ('Próxima faixa', '$command + →'),
+          ('Faixa anterior', '$command + ←'),
+          ('Aumentar o volume', '$command + ↑'),
+          ('Diminuir o volume', '$command + ↓'),
+          ('Buscar', '$command + F'),
+          ('Limpar a busca ou sair da tela cheia', 'Esc'),
+          ('Mostrar esta lista', 'F1'),
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                Expanded(child: UiText(label)),
+                const SizedBox(width: 16),
+                Text(keys, style: Theme.of(context).textTheme.titleSmall),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

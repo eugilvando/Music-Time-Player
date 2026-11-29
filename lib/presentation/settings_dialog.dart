@@ -26,6 +26,7 @@ import '../application/player_controller.dart';
 import 'equalizer_panel.dart';
 import 'data_settings.dart';
 import 'player_bar_organizer.dart';
+import 'playback_shortcuts.dart';
 import 'collection_summary.dart';
 
 enum SettingsCategory {
@@ -80,20 +81,6 @@ class SettingsPage extends StatefulWidget {
   final Track? previewTrack;
   final DownloadManager? downloads;
   final int trackCount;
-  @override
-  State<SettingsPage> createState() => _SettingsPageState();
-}
-
-class _SettingsPageState extends State<SettingsPage> {
-  late SettingsCategory category = widget.initialCategory;
-  String subpage = '', search = '';
-  final searchController = TextEditingController();
-  final sectionKeys = <String, GlobalKey>{};
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
-  }
 
   static const pages = <SettingsCategory, List<String>>{
     SettingsCategory.general: [
@@ -102,6 +89,7 @@ class _SettingsPageState extends State<SettingsPage> {
       'Idioma',
       'Janela e bandeja',
       'Movimento e acessibilidade',
+      'Atalhos de teclado',
     ],
     SettingsCategory.customization: [
       'Tipografia',
@@ -118,6 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
     ],
     SettingsCategory.playback: [
       'Mixes and radios',
+      'Crossfade',
       'Play contínuo',
       'Equalizador',
     ],
@@ -130,6 +119,7 @@ class _SettingsPageState extends State<SettingsPage> {
     SettingsCategory.cache: [
       'Visão geral',
       'Disponibilidade',
+      'Cache e pré-carregamento',
       'Armazenamento e cache',
       'Limpeza',
     ],
@@ -149,6 +139,96 @@ class _SettingsPageState extends State<SettingsPage> {
     SettingsCategory.data: ['Backup e manutenção'],
     SettingsCategory.about: ['Sobre o Music Time'],
   };
+  static const searchTerms = <String, String>{
+    'Tema e cores': 'theme colors accent destaque windows claro escuro dark light',
+    'Ícones': 'icons solar phosphor material filled outlined contorno preenchido pacote',
+    'Idioma': 'language idioma português english inglês',
+    'Tipografia': 'font text texto fontes tamanho size',
+    'Fonte primária': 'font fonte títulos titles',
+    'Fonte secundária': 'font fonte textos body',
+    'Movimento e acessibilidade':
+        'animation accessibility reduce motion animações',
+    'Janela e bandeja': 'window tray close minimize fechar minimizar',
+    'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space',
+    'Página inicial': 'home início cartões cards seções sections',
+    'Sidebar': 'menu lateral sidebar navigation navegação',
+    'Now Playing':
+        'model style classic vinyl minimal cover lyrics modelo capa letras',
+    'Capas e fundo':
+        'artwork cover background blur size capa fundo desfoque tamanho',
+    'Informações e painéis': 'queue panel fila painel álbum information',
+    'Barra do player':
+        'organize order controls separator volume ordem controles separador fila queue fluxo flow',
+    'Informações da barra':
+        'artist album year format source artista ano formato fonte',
+    'Letras — apresentação':
+        'lyrics font scroll spacing letras rolagem espaçamento',
+    'Mixes and radios': 'mix radio rádio artist artista seleção selection',
+    'Crossfade':
+        'crossfade transition transição fade mix duração duration smart',
+    'Play contínuo':
+        'continuous smart flow queue fluxo inteligente fila contínua autoplay',
+    'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain',
+    'Sua coleção': 'summary collection tracks genres biography photos resumo músicas gêneros biografias fotos',
+    'Agrupamento visual':
+        'group merge artists albums agrupar artistas álbuns',
+    'Fontes conectadas':
+        'sources onedrive google drive webdav jellyfin emby smb pasta folder nuvem cloud sincronizar sync',
+    'Cache e pré-carregamento':
+        'cache preload prefetch limit gb pré-carregamento limite fila queue automático automatic',
+    'Cache automático': 'preload prefetch limit gb pré-carregamento limite',
+    'Limpeza':
+        'clear cache photos incomplete downloads limpar fotos incompletos',
+    'Visão geral':
+        'offline disk storage space occupied espaço ocupação armazenamento',
+    'Provedores de letras': 'lyrics lrclib online fallback letras',
+    'Last.fm': 'scrobble keys account import queue índices chaves conta fila importar',
+    'Backup e manutenção': 'export restore reset restart diagnostic exportar restaurar redefinir diagnóstico',
+  };
+
+  /// Sections whose category, name or keywords contain [query].
+  static List<(SettingsCategory, String)> matches(
+    String query, [
+    String Function(String)? translate,
+  ]) {
+    final q = query.toLowerCase().trim();
+    final label = translate ?? (value) => value;
+    return [
+      for (final entry in pages.entries)
+        for (final page in entry.value)
+          if (' ${label(entry.key.label)} ${label(page)} $page ${entry.key.label} ${searchTerms[page] ?? ''} '
+              .toLowerCase()
+              .contains(q))
+            (entry.key, page),
+    ];
+  }
+
+  /// The section card that shows [page] inside [category].
+  static String sectionTitle(SettingsCategory category, String page) =>
+      switch (page) {
+        'Fonte primária' || 'Fonte secundária' => 'Tipografia',
+        'Letras — apresentação' => 'Letras',
+        'Barra do player' => 'Organizar barra de reprodução',
+        'Página inicial' => 'Navegação e início',
+        'Limpeza' when category == SettingsCategory.cache => 'Limpeza de cache',
+        _ => page,
+      };
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  late SettingsCategory category = widget.initialCategory;
+  String subpage = '', search = '';
+  final searchController = TextEditingController();
+  final sectionKeys = <String, GlobalKey>{};
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
   void navigate(SettingsCategory next, [String page = '']) {
     setState(() {
       category = next;
@@ -157,12 +237,7 @@ class _SettingsPageState extends State<SettingsPage> {
       searchController.clear();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final title = switch (page) {
-        'Fonte primária' || 'Fonte secundária' => 'Tipografia',
-        'Letras — apresentação' => 'Letras',
-        'Barra do player' => 'Organizar barra de reprodução',
-        _ => page,
-      };
+      final title = SettingsPage.sectionTitle(next, page);
       final target = sectionKeys[title]?.currentContext;
       if (target != null && mounted) {
         Scrollable.ensureVisible(
@@ -174,7 +249,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   String get activePage =>
-      pages[category]!.contains(subpage) ? subpage : pages[category]!.first;
+      SettingsPage.pages[category]!.contains(subpage) ? subpage : SettingsPage.pages[category]!.first;
   Widget pageList(List<Widget> children) => SingleChildScrollView(
     key: ValueKey('settings.content.${category.name}.$activePage'),
     padding: const EdgeInsets.only(bottom: 24),
@@ -184,6 +259,32 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
   );
   Widget unavailable(String message) => Center(child: UiText(message));
+
+  Future<void> confirmReset(
+    String title,
+    String message,
+    Future<void> Function() reset,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: UiText(title),
+        content: UiText(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const UiText('Cancelar'),
+          ),
+          FilledButton(
+            key: const ValueKey('settings.reset.confirm'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const UiText('Restaurar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) await reset();
+  }
 
   Widget visualSwitch(
     String key,
@@ -538,7 +639,11 @@ class _SettingsPageState extends State<SettingsPage> {
         child: TextButton(
           onPressed: widget.settings.saving
               ? null
-              : widget.settings.resetVisual,
+              : () => confirmReset(
+                  'Restaurar padrões visuais',
+                  'Cores, fontes, menu, barra do player e demais ajustes visuais voltam ao padrão. A biblioteca e o idioma são preservados.',
+                  widget.settings.resetVisual,
+                ),
           child: const UiText('Restaurar padrões visuais'),
         ),
       ),
@@ -578,15 +683,7 @@ class _SettingsPageState extends State<SettingsPage> {
       visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
     ]),
   ];
-  List<Widget> controls() => [
-    subsection('Organizar barra de reprodução', [
-      PlayerBarOrganizer(settings: widget.settings),
-    ], collapsible: true),
-    subsection('Crossfade', [CrossfadeSettings(settings: widget.settings)]),
-    subsection('Play contínuo', [
-      ContinuousPlaybackSettings(settings: widget.settings),
-    ]),
-    subsection('Cache e pré-carregamento', [
+  Widget cacheSettings() => subsection('Cache e pré-carregamento', [
       visualSwitch(
         'cache_enabled',
         'Cache automático de áudio',
@@ -619,6 +716,14 @@ class _SettingsPageState extends State<SettingsPage> {
       const UiText(
         'Somente arquivos completos. Cache automático é limpo após 30 dias sem uso, respeitando o limite. Downloads explícitos são permanentes até você removê-los.',
       ),
+    ]);
+  List<Widget> controls() => [
+    subsection('Organizar barra de reprodução', [
+      PlayerBarOrganizer(settings: widget.settings),
+    ], collapsible: true),
+    subsection('Crossfade', [CrossfadeSettings(settings: widget.settings)]),
+    subsection('Play contínuo', [
+      ContinuousPlaybackSettings(settings: widget.settings),
     ]),
     subsection('Informações da barra', [
       const UiText(
@@ -788,6 +893,9 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: 'A preferência de acessibilidade do sistema também é respeitada.',
             ),
           ]),
+          subsection('Atalhos de teclado', [
+            const KeyboardShortcutList(),
+          ], collapsible: true),
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -812,7 +920,7 @@ class _SettingsPageState extends State<SettingsPage> {
             visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
             ...typography(lyrics: true),
           ]),
-          controls()[4],
+          controls()[3],
           controls().first,
           subsection('Informações e painéis', [
             visualSwitch('show_queue', 'Mostrar fila lateral'),
@@ -823,7 +931,11 @@ class _SettingsPageState extends State<SettingsPage> {
             child: OutlinedButton.icon(
               onPressed: widget.settings.saving
                   ? null
-                  : widget.settings.resetInterface,
+                  : () => confirmReset(
+                      'Restaurar interface e player',
+                      'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.',
+                      widget.settings.resetInterface,
+                    ),
               icon: const MtIcon(Icons.restore),
               label: const UiText('Restaurar interface e player'),
             ),
@@ -833,8 +945,21 @@ class _SettingsPageState extends State<SettingsPage> {
         return pageList([
           controls()[1],
           controls()[2],
-          controls()[3],
-          ArtistSelectionSettings(settings: widget.settings),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => navigate(
+                SettingsCategory.cache,
+                'Cache e pré-carregamento',
+              ),
+              icon: const MtIcon(Icons.arrow_forward),
+              label: const UiText('Cache e pré-carregamento'),
+            ),
+          ),
+          KeyedSubtree(
+            key: sectionKeys.putIfAbsent('Mixes and radios', () => GlobalKey()),
+            child: ArtistSelectionSettings(settings: widget.settings),
+          ),
           if (widget.controller != null) controls().last,
         ]);
       case SettingsCategory.library:
@@ -868,6 +993,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   shrinkWrap: true,
                 ),
                 library().first,
+                cacheSettings(),
                 subsection('Armazenamento e cache', [
                   StorageSettings(
                     manager: widget.downloads!,
@@ -933,53 +1059,22 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget searchResults() {
-    final q = search.toLowerCase().trim();
-    const terms = <String, String>{
-      'Tema e cores': 'theme colors accent destaque windows',
-      'Ícones': 'icons solar phosphor material filled outlined contorno preenchido pacote',
-      'Tipografia': 'font text texto fontes tamanho size',
-      'Movimento e acessibilidade':
-          'animation accessibility reduce motion animações',
-      'Janela e bandeja': 'window tray close minimize fechar minimizar',
-      'Now Playing':
-          'model style classic vinyl minimal cover lyrics modelo capa letras',
-      'Capas e fundo':
-          'artwork cover background blur size capa fundo desfoque tamanho',
-      'Barra do player':
-          'organize order controls separator volume ordem controles separador',
-      'Informações da barra':
-          'artist album year format source artista ano formato fonte',
-      'Letras — apresentação':
-          'lyrics font scroll spacing letras rolagem espaçamento',
-      'Sua coleção': 'summary collection tracks genres biography photos resumo músicas gêneros biografias fotos',
-      'Agrupamento visual':
-          'group merge artists albums agrupar artistas álbuns',
-      'Cache automático': 'preload prefetch limit gb pré-carregamento limite',
-      'Limpeza':
-          'clear cache photos incomplete downloads limpar fotos incompletos',
-      'Visão geral':
-          'offline disk storage space occupied espaço ocupação armazenamento',
-      'Provedores de letras': 'lyrics lrclib online fallback letras',
-      'Last.fm': 'scrobble keys account import queue índices chaves conta fila importar',
-      'Backup e manutenção': 'export restore reset restart diagnostic exportar restaurar redefinir diagnóstico',
-    };
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        for (final entry in pages.entries)
-          for (final page in entry.value)
-            if ((' ${ui(context, entry.key.label)} ${ui(context, page)} $page ${entry.key.label} ${terms[page] ?? ''} '
-                    .toLowerCase())
-                .contains(q))
-              Card(
-                child: ListTile(
-                  leading: MtIcon(entry.key.icon),
-                  title: UiText(page),
-                  subtitle: UiText(entry.key.label),
-                  trailing: const MtIcon(Icons.arrow_forward),
-                  onTap: () => navigate(entry.key, page),
-                ),
-              ),
+        for (final (found, page) in SettingsPage.matches(
+          search,
+          (value) => ui(context, value),
+        ))
+          Card(
+            child: ListTile(
+              leading: MtIcon(found.icon),
+              title: UiText(page),
+              subtitle: UiText(found.label),
+              trailing: const MtIcon(Icons.arrow_forward),
+              onTap: () => navigate(found, page),
+            ),
+          ),
       ],
     );
   }
