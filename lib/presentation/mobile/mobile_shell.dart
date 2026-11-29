@@ -66,10 +66,16 @@ class _MobileShellState extends State<MobileShell> {
   }
 
   Timer? availability;
+  /// Rebuilding a large catalogue waits until the downloads are quiet.
   void downloaded() {
-    if (availability?.isActive ?? false) return;
+    availability?.cancel();
     availability = Timer(const Duration(seconds: 3), () {
-      if (mounted) catalog.retry();
+      if (!mounted) return;
+      if (host.downloads.running) {
+        downloaded();
+      } else {
+        catalog.retry();
+      }
     });
   }
 

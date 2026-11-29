@@ -26,11 +26,28 @@ nova.
 7. Trocar entre Wi-Fi e dados móveis; ativar a economia de bateria.
 8. Fechar o app pela lista de recentes.
 9. Equalizador de 5 bandas.
+10. Interface: abas Início, Biblioteca, Buscar e Ajustes; mini player; tela
+    Tocando agora; folhas Fila, Letras, Fluxos, Timer e Ações; botão Voltar do
+    Android.
+
+## Interface do protótipo
+
+O Android usa a interface própria de `lib/presentation/mobile/`; o desktop não
+muda. As páginas de categorias (Músicas, Artistas, Playlists, Histórico etc.) e
+as páginas internas dos Ajustes são as mesmas do desktop, abertas dentro da nova
+navegação. O teste `test/android_interface_3_2_test.dart` percorre as telas em
+360 px, em português e inglês.
+
+Diferenças em relação ao protótipo:
+
+- "Baixar somente no Wi-Fi" não aparece: a função ainda não existe no app.
+- A tela de controles do sistema não é uma tela do app: o Android desenha a
+  notificação e a tela de bloqueio.
+- Os Ajustes têm mais linhas, para alcançar todas as páginas já existentes.
 
 ## Limitações conhecidas
 
-- Interface atual adaptada à largura menor; o desenho do protótipo Android ainda
-  não foi aplicado.
+- A aparência ainda não foi conferida em um aparelho real.
 - Exportar backup, M3U8 e CSV não funciona.
 - Redefinir o app não funciona (use "Limpar dados" no Android).
 - Perfis AutoEQ com filtros shelf são recusados.

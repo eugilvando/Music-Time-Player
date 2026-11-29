@@ -384,6 +384,8 @@ class _MobileSearchState extends State<MobileSearch> {
   String query = '';
   final _keys = <String, String>{};
   int _revision = -1;
+  List<Track> _found = const [];
+  Object? _searched;
 
   @override
   void dispose() {
@@ -404,7 +406,11 @@ class _MobileSearchState extends State<MobileSearch> {
         host.settings.visualBool('offline_only', fallback: false)
         ? widget.catalog.data?.offline ?? const <String>{}
         : null;
-    return host.tracks.where((t) {
+    // Playback rebuilds this screen often; large libraries are filtered once.
+    final searched = (query, host.revision, host.tracks.length, offline);
+    if (searched == _searched) return _found;
+    _searched = searched;
+    return _found = host.tracks.where((t) {
       if (t.libraryHidden || (offline != null && !offline.contains(t.id))) {
         return false;
       }
