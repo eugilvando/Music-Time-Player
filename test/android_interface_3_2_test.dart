@@ -110,6 +110,9 @@ void main() {
     await settle(tester);
     await tester.pumpWidget(const SizedBox());
     await drainCatalog(tester);
+    // The native player releases its engine a few seconds after dispose.
+    await tester.pump(const Duration(seconds: 6));
+    await drainCatalog(tester);
     settings.dispose();
     await tester.runAsync(store.close);
     debugMobileLayout = null;
