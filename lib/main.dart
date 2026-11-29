@@ -22,6 +22,7 @@ import 'presentation/ui_language.dart';
 import 'persistence/library_store.dart';
 import 'persistence/app_data.dart';
 import 'sources/microsoft_auth.dart';
+import 'platform/mini_window.dart';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
@@ -64,7 +65,7 @@ Future<Widget> initializeMusicTime(
       windowButtonVisibility: false,
     );
     await windowManager.waitUntilReadyToShow();
-    await windowManager.setMinimumSize(const Size(480, 600));
+    await windowManager.setMinimumSize(windowMinimumSize);
   }
   final validation = arguments.contains('--validation-profile');
   final designPreview = arguments.contains('--design-preview');

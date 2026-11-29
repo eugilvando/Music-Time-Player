@@ -207,6 +207,9 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Mini player': 'Mini player',
+  'Voltar à janela completa': 'Back to the full window',
+  'Nada tocando': 'Nothing playing',
   'Ative a sincronização automática, programe o timer para dormir e confira a saúde da biblioteca.': 'Turn on automatic synchronization, set the sleep timer and check your library health.',
   'Depois, em Configurações': 'Later, in Settings',
   'Ajuste a aparência': 'Adjust the appearance',

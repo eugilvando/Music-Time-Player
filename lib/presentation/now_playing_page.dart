@@ -36,6 +36,7 @@ class NowPlayingPage extends StatelessWidget {
     required this.onFavorite,
     required this.onDetails,
     this.onFullscreen,
+    this.onMiniPlayer,
     this.showLyrics,
     this.onArtist,
     this.onAlbum,
@@ -48,7 +49,7 @@ class NowPlayingPage extends StatelessWidget {
   final AppSettings settings;
   final bool favorite;
   final VoidCallback onFavorite, onDetails;
-  final VoidCallback? onFullscreen;
+  final VoidCallback? onFullscreen, onMiniPlayer;
 
   /// Favorite and track actions appear here only when the player bar does not
   /// already offer them.
@@ -249,6 +250,13 @@ class NowPlayingPage extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         SleepTimerButton(controller: controller),
+                        if (onMiniPlayer != null)
+                          IconButton(
+                            key: const ValueKey('nowPlaying.mini'),
+                            tooltip: ui(context, 'Mini player'),
+                            onPressed: onMiniPlayer,
+                            icon: const MtIcon(Icons.crop_square),
+                          ),
                         if (onFullscreen != null)
                           IconButton(
                             tooltip: ui(context, 'Alternar tela cheia'),

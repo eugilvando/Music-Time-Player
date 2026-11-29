@@ -83,6 +83,8 @@ import 'history_page.dart';
 import '../platform/windows_integration.dart';
 import '../offline/prefetch_scheduler.dart';
 import '../application/playback_diagnostics.dart';
+import '../platform/mini_window.dart';
+import 'mini_player.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
@@ -746,6 +748,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final tasks = backgroundTasks;
     if (!unsaved && tasks.isEmpty) return true;
     await windows?.show().timeout(const Duration(seconds: 3));
+    await leaveMiniPlayer?.call();
     if (!mounted) return false;
     return showExitConfirmation(context, tasks: tasks, unsaved: unsaved);
   }
@@ -1466,6 +1469,62 @@ class _LibraryScreenState extends State<LibraryScreen> {
         play(List.of(controller.queue), index, title: controller.queueTitle),
     trackActions: (track, index) => trackActions(track, queueIndex: index),
   );
+
+  /// Restores the window and closes the mini player, when it is open.
+  Future<void> Function()? leaveMiniPlayer;
+
+  Future<void> openMiniPlayer() async {
+    if (leaveMiniPlayer != null) return;
+    final navigator = Navigator.of(context);
+    Future<void> Function()? restore;
+    Future<void> restoreWindow() async {
+      final action = restore;
+      restore = null;
+      try {
+        await action?.call();
+      } catch (_) {
+        // The window can still be resized by hand.
+      }
+    }
+
+    late final PageRoute<void> route;
+    Future<void> leave() async {
+      await restoreWindow();
+      if (route.isActive) {
+        navigator.popUntil((other) => other == route);
+        navigator.pop();
+      }
+    }
+
+    // Opaque from the first frame, so the screen below is never laid out at
+    // the small size.
+    route = PageRouteBuilder<void>(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (context, _, _) => PlaybackShortcuts(
+        controller: controller,
+        child: MiniPlayer(
+          controller: controller,
+          onExit: leave,
+          onDrag: windowManager.startDragging,
+        ),
+      ),
+    );
+    leaveMiniPlayer = leave;
+    try {
+      final closed = navigator.push(route);
+      await WidgetsBinding.instance.endOfFrame;
+      try {
+        restore = await enterMiniWindow();
+      } catch (_) {
+        await leave();
+      }
+      await closed;
+    } finally {
+      await restoreWindow();
+      leaveMiniPlayer = null;
+    }
+  }
 
   Future<void> openFullscreen() async {
     final wasFullscreen =
@@ -2347,6 +2406,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             },
                                                             onFullscreen:
                                                                 openFullscreen,
+                                                            onMiniPlayer:
+                                                                widget.nativeIntegration &&
+                                                                    (Platform
+                                                                            .isWindows ||
+                                                                        Platform
+                                                                            .isLinux)
+                                                                ? openMiniPlayer
+                                                                : null,
                                                           ),
                                                         AppSection.playlists =>
                                                           PlaylistsPage(
