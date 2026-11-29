@@ -28,13 +28,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
-          mkdir assets
+          # "assets/" holds the application files of the checkout.
+          mkdir release-files
           find artifacts -type f \( -name 'MusicTime-Setup-*.exe' -o -name '*.deb' \
             -o -name 'MusicTime-*-macos-preview.zip' -o -name 'SHA256SUMS-*.txt' \) \
-            -exec cp {} assets/ \;
-          cp artifacts/music-time-ubuntu-*/SHA256SUMS.txt assets/SHA256SUMS-ubuntu.txt
+            -exec cp {} release-files/ \;
+          cp artifacts/music-time-ubuntu-*/SHA256SUMS.txt release-files/SHA256SUMS-ubuntu.txt
           for pattern in 'MusicTime-Setup-*.exe' '*.deb' '*-macos-preview.zip'; do
-            ls assets/$pattern
+            ls release-files/$pattern
           done
-          gh release create "v$VERSION" assets/* --draft --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" release-files/* --draft --target "$GITHUB_SHA" \
             --title "Music Time $VERSION" --notes-file "docs/releases/release-$VERSION.md"
