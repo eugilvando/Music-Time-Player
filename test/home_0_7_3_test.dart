@@ -221,7 +221,8 @@ void main() {
       final resume = find.byKey(const ValueKey('home.section.continue'));
       await tester.ensureVisible(resume);
       await tester.pumpAndSettle();
-      expect(tester.getSize(resume).height, inInclusiveRange(136, 180));
+      // 128 px cover, 20 px padding and the 24 px section spacing.
+      expect(tester.getSize(resume).height, inInclusiveRange(168, 220));
       await tester.tap(
         find.descendant(of: resume, matching: find.byType(FilledButton)),
       );

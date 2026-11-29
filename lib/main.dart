@@ -1,4 +1,5 @@
 import 'application/playback_diagnostics.dart';
+import 'presentation/design_tokens.dart';
 import 'presentation/design_preview.dart';
 import 'presentation/design_icon.dart';
 import 'presentation/icon_licenses.dart';
@@ -289,8 +290,11 @@ ThemeData musicTimeTheme(
   final surface = dark ? const Color(0xff111516) : const Color(0xfff7f7f5);
   final card = dark ? const Color(0xff16191a) : Colors.white;
   final border = dark
-      ? const Color(0xff717878).withValues(alpha: .20)
+      ? const Color(0xff717878).withValues(alpha: .25)
       : const Color(0xffd9dedd);
+  final controlBorder = dark
+      ? const Color(0xff6f7776)
+      : const Color(0xff9aa3a1);
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
       .copyWith(
         primary: primary,
@@ -331,7 +335,7 @@ ThemeData musicTimeTheme(
       titleLarge: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.bold,
-        fontSize: settings?.visualNumber('font_title', 22) ?? 22,
+        fontSize: settings?.visualNumber('font_title', 20) ?? 20,
       ),
       headlineSmall: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
@@ -394,11 +398,19 @@ ThemeData musicTimeTheme(
         borderSide: BorderSide(color: primary, width: 2),
       ),
     ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: dark ? const Color(0xff1d2223) : Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: border),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: card,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(MtDesign.cardRadius),
         side: BorderSide(color: border),
       ),
     ),
@@ -441,6 +453,8 @@ ThemeData musicTimeTheme(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: const StadiumBorder(),
+        foregroundColor: scheme.onSurface,
+        side: BorderSide(color: controlBorder),
       ),
     ),
     listTileTheme: ListTileThemeData(

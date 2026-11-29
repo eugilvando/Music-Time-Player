@@ -1,5 +1,6 @@
 import 'design_icon.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -19,6 +20,34 @@ class CatalogSearchField extends StatefulWidget {
 
 class _CatalogSearchFieldState extends State<CatalogSearchField> {
   late final controller = TextEditingController(text: widget.value);
+  final focus = FocusNode(debugLabel: 'catalog.search');
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(shortcut);
+  }
+
+  /// Ctrl+F (Command+F on macOS) focuses the search while its screen is on top.
+  bool shortcut(KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS
+        ? keyboard.isMetaPressed
+        : keyboard.isControlPressed;
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyF ||
+        !modifier ||
+        !mounted ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+    focus.requestFocus();
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    );
+    return true;
+  }
   @override
   void didUpdateWidget(covariant CatalogSearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -33,6 +62,8 @@ class _CatalogSearchFieldState extends State<CatalogSearchField> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(shortcut);
+    focus.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -45,6 +76,7 @@ class _CatalogSearchFieldState extends State<CatalogSearchField> {
       builder: (context, value, _) => TextField(
         key: const ValueKey('catalog.search'),
         controller: controller,
+        focusNode: focus,
         style: Theme.of(context).textTheme.bodySmall,
         onChanged: widget.onChanged,
         decoration: InputDecoration(
@@ -66,12 +98,40 @@ class _CatalogSearchFieldState extends State<CatalogSearchField> {
           ),
           hintText: ui(context, 'Buscar músicas, artistas, álbuns e playlists'),
           suffixIcon: value.text.isEmpty
-              ? null
+              ? const _ShortcutHint()
               : IconButton(
                   tooltip: ui(context, 'Limpar busca'),
                   onPressed: clear,
                   icon: const MtIcon(Icons.close),
                 ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ShortcutHint extends StatelessWidget {
+  const _ShortcutHint();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 12),
+    child: Align(
+      alignment: Alignment.centerRight,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: DecoratedBox(
+        key: const ValueKey('catalog.search.shortcut'),
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).dividerColor),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          child: Text(
+            defaultTargetPlatform == TargetPlatform.macOS ? '⌘ F' : 'Ctrl F',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ),
     ),

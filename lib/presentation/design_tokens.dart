@@ -10,6 +10,8 @@ abstract final class MtDesign {
   static const pageInset = 24.0;
   static const queue = 300.0;
   static const lyrics = 480.0;
+  static const cardRadius = 16.0;
+  static const coverRadius = 12.0;
   static const headingFont = 'Bricolage Grotesque';
   static const bodyFont = 'Inter';
 }

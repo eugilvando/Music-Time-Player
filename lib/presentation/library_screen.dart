@@ -1320,6 +1320,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await save();
   }
 
+  void openLyrics() {
+    setState(() => lyricsOpen = true);
+    widget.settings.updateVisual('show_queue', false);
+    final box =
+        queueScaffoldKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && box.size.width < 900) {
+      queueScaffoldKey.currentState?.openEndDrawer();
+    }
+  }
+
   void showQueue() {
     setState(() => lyricsOpen = false);
     final box =
@@ -1548,8 +1558,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Widget libraryPage({String? category}) {
+    final upNext = controller.current == null
+        ? const <Track>[]
+        : controller.upcoming(3);
     final key =
-        '$category|${widget.section}|$catalogRevision|$loading|$query|${identityHashCode(favorites)}|${controller.current?.id}|${controller.current?.title}|${controller.playing}';
+        '$category|${widget.section}|$catalogRevision|$loading|$query|${identityHashCode(favorites)}|${controller.current?.id}|${controller.current?.title}|${controller.playing}|${upNext.map((t) => t.id).join(',')}';
     if (cachedLibraryPage != null && cachedLibraryPageKey == key) {
       return cachedLibraryPage!;
     }
@@ -1580,6 +1593,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       resumeTitle: controller.current?.title,
       resumeTrack: controller.current,
       resumePlaying: controller.playing,
+      upNext: upNext,
+      onLyrics: controller.current == null ? null : openLyrics,
       onNowPlaying: () => widget.onNavigate(AppSection.nowPlaying),
       onPlaylist: (id) {
         selectedPlaylist = id;
@@ -1929,15 +1944,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       }
     },
     onLyrics: () {
-      final enabled = !lyricsActive;
-      setState(() => lyricsOpen = enabled);
-      if (enabled) {
-        widget.settings.updateVisual('show_queue', false);
-        final box =
-            queueScaffoldKey.currentContext?.findRenderObject() as RenderBox?;
-        if (box != null && box.size.width < 900) {
-          queueScaffoldKey.currentState?.openEndDrawer();
-        }
+      if (lyricsActive) {
+        setState(() => lyricsOpen = false);
+      } else {
+        openLyrics();
       }
     },
     onQueue: showQueue,

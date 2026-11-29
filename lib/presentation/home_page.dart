@@ -29,6 +29,7 @@ import '../domain/track.dart';
 import '../library/catalog.dart';
 import '../settings/app_settings.dart';
 import 'catalog_browser.dart';
+import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
 
 const legacyHomeSections = {
@@ -45,8 +46,9 @@ const legacyHomeSections = {
 };
 
 const homeSections = {
-  'mixes': 'Feito para você',
   'continue': 'Ouvindo agora',
+  'mixes': 'Feito para você',
+  'recent_albums': 'Álbuns adicionados recentemente',
   'favorite_playlists': 'Playlists favoritas',
   'favorite_tracks': 'Faixas favoritas',
   'favorite_albums': 'Álbuns favoritos',
@@ -54,14 +56,37 @@ const homeSections = {
   'discover_albums': 'Descobrir álbuns',
   'discover_artists': 'Descobrir artistas',
   'recent_artists': 'Artistas adicionados recentemente',
-  'recent_albums': 'Álbuns adicionados recentemente',
   'most_played_artists': 'Artistas mais ouvidos',
   'history': 'Últimas reproduções',
 };
 final allHomeSections = {...legacyHomeSections, ...homeSections};
 
-List<String> selectedHomeSections(AppSettings settings) => settings
-    .visualList('home_sections', homeSections.keys.toList())
+/// Default order before 3.1. The first run saved it for everyone, so a list
+/// that still matches it was never customized and follows the current default.
+const _previousHomeOrder = [
+  'mixes',
+  'continue',
+  'favorite_playlists',
+  'favorite_tracks',
+  'favorite_albums',
+  'favorite_artists',
+  'discover_albums',
+  'discover_artists',
+  'recent_artists',
+  'recent_albums',
+  'most_played_artists',
+  'history',
+];
+
+List<String> _savedHomeSections(AppSettings settings) {
+  final saved = settings.visualList('home_sections', homeSections.keys.toList());
+  return listEquals(saved, _previousHomeOrder)
+      ? homeSections.keys.toList()
+      : saved;
+}
+
+List<String> selectedHomeSections(AppSettings settings) =>
+    _savedHomeSections(settings)
     .expand(
       (key) =>
           key == 'favorites' ? ['favorite_tracks', 'favorite_albums'] : [key],
@@ -603,6 +628,8 @@ class HomePage extends StatefulWidget {
     this.onSources,
     this.resumeTrack,
     this.resumePlaying = false,
+    this.upNext = const [],
+    this.onLyrics,
     this.store,
     this.playlists = const [],
     this.onPlaylist,
@@ -612,6 +639,8 @@ class HomePage extends StatefulWidget {
   onArtistSelection;
   final Track? resumeTrack;
   final bool resumePlaying;
+  final List<Track> upNext;
+  final VoidCallback? onLyrics;
   final LibraryStore? store;
   final List<Map<String, Object?>> playlists;
   final void Function(int)? onPlaylist;
@@ -1307,22 +1336,47 @@ class _HomePageState extends State<HomePage> {
                 aspectRatio: 1,
                 child: Stack(
                   children: [
-                    Positioned.fill(child: artwork(group)),
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          MtDesign.coverRadius,
+                        ),
+                        child: artwork(group),
+                      ),
+                    ),
                     Positioned(
-                      top: 0,
-                      left: 0,
-                      child: IconButton(
+                      bottom: 8,
+                      right: 8,
+                      child: IconButton.filled(
+                        style: IconButton.styleFrom(
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimary,
+                          minimumSize: const Size(40, 40),
+                        ),
                         tooltip: ui(context, 'Reproduzir'),
                         onPressed: () => widget.onPlay(group.tracks, 0),
                         icon: const MtIcon(Icons.play_arrow),
                       ),
                     ),
                     Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: menu(
-                        group.tracks,
-                        artistName: type == 'albums' ? null : group.name,
+                      top: 4,
+                      right: 4,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surface
+                              .withValues(alpha: .72),
+                          shape: BoxShape.circle,
+                        ),
+                        child: menu(
+                          group.tracks,
+                          artistName: type == 'albums' ? null : group.name,
+                        ),
                       ),
                     ),
                   ],
@@ -1411,33 +1465,99 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget upNextColumn(List<Track> tracks) => SizedBox(
+    key: const ValueKey('home.continue.upNext'),
+    width: 260,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        UiText('A seguir', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        for (final next in tracks.take(3))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox.square(
+                    dimension: 32,
+                    child: TrackCover(track: next),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        next.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        next.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
   Widget keepListening(List<Track> visible) {
     final track = widget.resumeTrack;
     final available =
         widget.onResume != null &&
         (track == null || visible.any((t) => t.id == track.id));
+    final colors = Theme.of(context).colorScheme;
     return Card(
       key: const ValueKey('home.section.continue'),
       margin: EdgeInsets.only(top: sectionSpacing),
       clipBehavior: Clip.antiAlias,
-      color: Theme.of(context).colorScheme.surfaceContainer,
+      color: Color.alphaBlend(
+        colors.primary.withValues(alpha: .05),
+        colors.surfaceContainer,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(MtDesign.cardRadius),
+        side: BorderSide(color: colors.primary.withValues(alpha: .28)),
+      ),
       child: InkWell(
         onTap: widget.onNowPlaying,
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: LayoutBuilder(
             builder: (context, space) {
-              final cover = SizedBox.square(
-                dimension: space.maxWidth < 460 ? 72 : 96,
-                child: TrackCover(track: track),
+              final scale = MediaQuery.textScalerOf(context).scale(1);
+              final narrow = space.maxWidth < 460;
+              final cover = ClipRRect(
+                borderRadius: BorderRadius.circular(MtDesign.coverRadius),
+                child: SizedBox.square(
+                  dimension: narrow ? 72 : (space.maxWidth < 600 ? 96 : 128),
+                  child: TrackCover(track: track),
+                ),
               );
+              final playLabel = widget.resumePlaying ? 'Pausar' : 'Reproduzir';
+              final playIcon = widget.resumePlaying
+                  ? Icons.pause
+                  : Icons.play_arrow;
               final details = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   UiText(
                     'Ouvindo agora',
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: colors.primary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -1446,7 +1566,9 @@ class _HomePageState extends State<HomePage> {
                         ui(context, 'Sessão atual'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineMedium,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontSize: widget.settings.visualNumber('font_title', 28),
+                    ),
                   ),
                   if (track != null)
                     Text(
@@ -1458,35 +1580,54 @@ class _HomePageState extends State<HomePage> {
                     ),
                   if (!available)
                     const UiText('Start a track to keep listening here.'),
+                  if (!narrow) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                          ),
+                          onPressed: available ? widget.onResume : null,
+                          icon: MtIcon(playIcon, size: 20),
+                          label: UiText(playLabel),
+                        ),
+                        if (available && widget.onLyrics != null)
+                          OutlinedButton.icon(
+                            key: const ValueKey('home.continue.lyrics'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                            ),
+                            onPressed: widget.onLyrics,
+                            icon: const MtIcon(Icons.lyrics, size: 18),
+                            label: const UiText('Ver letra'),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
-              );
-              final play = FilledButton.icon(
-                onPressed: available ? widget.onResume : null,
-                icon: MtIcon(
-                  widget.resumePlaying ? Icons.pause : Icons.play_arrow,
-                  size: 20,
-                ),
-                label: UiText(widget.resumePlaying ? 'Pausar' : 'Reproduzir'),
               );
               return Row(
                 children: [
                   cover,
                   const SizedBox(width: 24),
                   Expanded(child: details),
-                  const SizedBox(width: 12),
-                  if (space.maxWidth >= 460)
-                    play
-                  else
+                  if (narrow) ...[
+                    const SizedBox(width: 12),
                     IconButton.filled(
-                      tooltip: ui(
-                        context,
-                        widget.resumePlaying ? 'Pausar' : 'Reproduzir',
-                      ),
+                      tooltip: ui(context, playLabel),
                       onPressed: available ? widget.onResume : null,
-                      icon: MtIcon(
-                        widget.resumePlaying ? Icons.pause : Icons.play_arrow,
-                      ),
+                      icon: MtIcon(playIcon),
                     ),
+                  ] else if (space.maxWidth >= 860 * scale &&
+                      available &&
+                      widget.upNext.isNotEmpty) ...[
+                    const SizedBox(width: 24),
+                    upNextColumn(widget.upNext),
+                  ],
                 ],
               );
             },
@@ -1728,12 +1869,27 @@ class _HomePageState extends State<HomePage> {
                 onPressed: widget.onSources,
                 icon: const MtIcon(Icons.storage),
               ),
-              IconButton(
-                key: const ValueKey('home.customize'),
-                tooltip: ui(context, 'Personalizar início'),
-                onPressed: () => customizeHome(context, widget.settings),
-                icon: const MtIcon(Icons.tune),
-              ),
+              if (constraints.maxWidth <
+                  960 * MediaQuery.textScalerOf(context).scale(1))
+                IconButton(
+                  key: const ValueKey('home.customize'),
+                  tooltip: ui(context, 'Personalizar início'),
+                  onPressed: () => customizeHome(context, widget.settings),
+                  icon: const MtIcon(Icons.tune),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Tooltip(
+                    message: ui(context, 'Personalizar início'),
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('home.customize'),
+                      onPressed: () => customizeHome(context, widget.settings),
+                      icon: const MtIcon(Icons.tune, size: 18),
+                      label: const UiText('Personalizar início'),
+                    ),
+                  ),
+                ),
             ];
             if (constraints.maxWidth <
                 700 * MediaQuery.textScalerOf(context).scale(1)) {

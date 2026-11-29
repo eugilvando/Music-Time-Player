@@ -162,6 +162,8 @@ class CatalogBrowser extends StatefulWidget {
     this.resumeTitle,
     this.resumeTrack,
     this.resumePlaying = false,
+    this.upNext = const [],
+    this.onLyrics,
   });
   final Future<void> Function(List<Track>, int, String)? onPlayNamed;
   final Future<void> Function(String, bool, List<Track>, String)?
@@ -177,6 +179,8 @@ class CatalogBrowser extends StatefulWidget {
   final String? resumeTitle;
   final Track? resumeTrack;
   final bool resumePlaying;
+  final List<Track> upNext;
+  final VoidCallback? onLyrics;
   final String query, initialCategory;
   final String? pageTitle;
   final CatalogMemory? memory;
@@ -3588,6 +3592,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       resumeTitle: widget.resumeTitle,
                       resumeTrack: widget.resumeTrack,
                       resumePlaying: widget.resumePlaying,
+                      upNext: widget.upNext,
+                      onLyrics: widget.onLyrics,
                       onNowPlaying: widget.onNowPlaying,
                       store: widget.store,
                       playlists: playlists,

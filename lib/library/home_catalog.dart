@@ -5,8 +5,9 @@ import 'catalog.dart';
 import 'artist_selection.dart';
 
 const homeSectionLabels = {
-  'mixes': 'Made for you',
   'continue': 'Now listening',
+  'mixes': 'Made for you',
+  'recent_albums': 'Recently Added Albums',
   'favorite_playlists': 'Favorite Playlists',
   'favorite_tracks': 'Favorite Tracks',
   'favorite_albums': 'Favorite Albums',
@@ -14,7 +15,6 @@ const homeSectionLabels = {
   'discover_albums': 'Discover Albums',
   'discover_artists': 'Discover Artists',
   'recent_artists': 'Recently Added Artists',
-  'recent_albums': 'Recently Added Albums',
   'most_played_artists': 'Most played artists',
   'history': 'Last Played',
 };

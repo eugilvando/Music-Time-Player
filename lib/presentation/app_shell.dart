@@ -94,80 +94,105 @@ class _AppShellState extends State<AppShell> {
     ),
   );
 
+  List<AppSection> visibleSections() {
+    final enabled = widget.settings.visualList('sidebar_items', sidebarItems);
+    return sidebarOrder(
+          widget.settings.visualList('sidebar_order', sidebarItems),
+        )
+        .where(enabled.contains)
+        .map((id) => AppSection.values.firstWhere((s) => s.name == id))
+        .toList();
+  }
+
+  Widget groupHeading(String label, bool compact) => compact
+      ? const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14),
+          child: Divider(height: 17),
+        )
+      : Padding(
+          key: ValueKey('navigation.group.$label'),
+          padding: const EdgeInsets.fromLTRB(28, 12, 16, 4),
+          child: UiText(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        );
+
+  Widget navigationList({required bool drawer, required bool compact}) {
+    final sections = visibleSections();
+    final headings = sidebarHeadings(
+      sections.map((s) => s.name).toList(),
+      saved: widget.settings.preferences.getStringList('visual.sidebar_order'),
+    );
+    return ListView(
+      key: const ValueKey('navigation.sidebar'),
+      padding: const EdgeInsets.only(bottom: 12),
+      children: [
+        for (final section in sections) ...[
+          if (headings[section.name] case final heading?)
+            if (!compact || section != sections.first)
+              groupHeading(heading, compact),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 7 : 16,
+              vertical: 2,
+            ),
+            child: Tooltip(
+              message: ui(context, section.label),
+              child: ListTile(
+                minTileHeight: 40,
+                key: ValueKey('navigation.${section.name}'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                selected: selected == section,
+                selectedTileColor: Theme.of(context)
+                    .colorScheme
+                    .secondaryContainer,
+                leading: compact ? null : MtIcon(section.icon, size: 20),
+                title: compact
+                    ? Center(child: MtIcon(section.icon, size: 20))
+                    : UiText(
+                        section.label,
+                        style: TextStyle(
+                          fontSize: widget.settings.visualNumber(
+                            'font_navigation',
+                            14,
+                          ),
+                          fontFamily: widget.settings.secondaryFont,
+                          fontWeight: selected == section
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                horizontalTitleGap: 8,
+                contentPadding: compact
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.symmetric(horizontal: 12),
+                onTap: () {
+                  setState(() {
+                    selected = section;
+                    navigationReset++;
+                  });
+                  if (drawer) scaffoldKey.currentState?.closeDrawer();
+                },
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget sidebar({required bool drawer, bool compact = false}) => SafeArea(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         brand(compact),
-        Expanded(
-          child: ListView(
-            key: const ValueKey('navigation.sidebar'),
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            children: [
-              for (final section
-                  in sidebarOrder(
-                        widget.settings.visualList(
-                          'sidebar_order',
-                          sidebarItems,
-                        ),
-                      )
-                      .where(
-                        (id) => widget.settings
-                            .visualList('sidebar_items', sidebarItems)
-                            .contains(id),
-                      )
-                      .map(
-                        (id) =>
-                            AppSection.values.firstWhere((s) => s.name == id),
-                      ))
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 7 : 16,
-                    vertical: 4,
-                  ),
-                  child: Tooltip(
-                    message: ui(context, section.label),
-                    child: ListTile(
-                      minTileHeight: 44,
-                      key: ValueKey('navigation.${section.name}'),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      selected: selected == section,
-                      selectedTileColor: Theme.of(context)
-                          .colorScheme
-                          .secondaryContainer,
-                      leading: compact ? null : MtIcon(section.icon, size: 20),
-                      title: compact
-                          ? Center(child: MtIcon(section.icon, size: 20))
-                          : UiText(
-                              section.label,
-                              style: TextStyle(
-                                fontSize: widget.settings.visualNumber(
-                                  'font_navigation',
-                                  14,
-                                ),
-                                fontFamily: widget.settings.secondaryFont,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                      horizontalTitleGap: 8,
-                      contentPadding: compact
-                          ? EdgeInsets.zero
-                          : const EdgeInsets.symmetric(horizontal: 12),
-                      onTap: () {
-                        setState(() {
-                          selected = section;
-                          navigationReset++;
-                        });
-                        if (drawer) scaffoldKey.currentState?.closeDrawer();
-                      },
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        Expanded(child: navigationList(drawer: drawer, compact: compact)),
         SizedBox(
           key: const ValueKey("navigation.settings.footer"),
           height: 52,
