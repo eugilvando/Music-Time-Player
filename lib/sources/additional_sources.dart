@@ -13,6 +13,7 @@ import '../application/playback_diagnostics.dart';
 import '../domain/ports.dart';
 import '../domain/track.dart';
 import '../library/cloud_metadata.dart';
+import 'sync_throttle.dart';
 import '../library/local_metadata.dart';
 import '../persistence/library_store.dart';
 import 'microsoft_auth.dart';
@@ -56,6 +57,14 @@ List<Map<String, Object>> _parseDavListing(List<int> bytes) {
       if (prop == null) continue;
       items.add({
         'href': href,
+        'size':
+            int.tryParse(
+              prop
+                      .getElement('getcontentlength', namespaceUri: 'DAV:')
+                      ?.innerText ??
+                  '',
+            ) ??
+            0,
         'folder': prop
             .findAllElements('collection', namespaceUri: 'DAV:')
             .isNotEmpty,
@@ -712,7 +721,10 @@ class AdditionalSources extends ChangeNotifier
     try {
       final oldRows = await store.database.query(
         'tracks',
-        columns: LibraryStore.metadataColumns,
+        columns: [
+          ...LibraryStore.metadataColumns,
+          '(cover IS NOT NULL OR cover_hash IS NOT NULL) AS has_cover',
+        ],
         where: "json_extract(metadata,'\$.sourceAccount')=? AND json_extract(metadata,'\$.sourceProvider')=?",
         whereArgs: [s.id, s.type],
       );
@@ -766,6 +778,8 @@ class AdditionalSources extends ChangeNotifier
     } finally {
       PlaybackDiagnostics.shared.record('source_sync_end');
       _previous.remove(s.id);
+      _syncAuth.remove(s.id);
+      _throttles.remove(s.id);
       busy.remove(s.id);
       cancelled.remove(s.id);
       changed();
@@ -821,26 +835,59 @@ class AdditionalSources extends ChangeNotifier
     revision: revision,
     format: path.extension(name).replaceFirst('.', '').toUpperCase(),
   );
+  final _syncAuth =
+      <String, ({DateTime at, Future<Map<String, String>> value})>{};
+  final _throttles = <String, SyncThrottle>{};
+
+  /// Credentials are read once a minute instead of once for every file.
+  Future<Map<String, String>> _syncHeaders(SourceConnection s) {
+    final known = _syncAuth[s.id];
+    if (known != null &&
+        DateTime.now().difference(known.at) < const Duration(minutes: 1)) {
+      return known.value;
+    }
+    final value = headers(s);
+    _syncAuth[s.id] = (at: DateTime.now(), value: value);
+    return value;
+  }
+
+  SyncThrottle _throttle(SourceConnection s) => _throttles[s.id] ??=
+      SyncThrottle(
+        cancelled: () => cancelled.contains(s.id) || disposed,
+        initial: 4,
+        maximum: 6,
+      );
+
   Future<CloudTags?> remoteTags(
     SourceConnection s,
     String item,
-    String name,
-  ) async {
+    String name, {
+    int? size,
+  }) async {
+    if (!cloudTagsReadable(name)) return null;
     final t = track(s, item, name);
     final uri = await resolve(t);
-    try {
-      return await CloudMetadataReader(
-        _SourceClient(
-          client,
-          s.type == 'google' ? (u) => u == uri : s.contains,
-          await headers(s),
-        ),
-        allowedUri: (u) => u == uri,
-        cancelled: () => cancelled.contains(s.id) || disposed,
-      ).read(uri, name);
-    } catch (_) {
-      return null;
+    final throttle = _throttle(s);
+    for (var attempt = 0; attempt < 3; attempt++) {
+      await throttle.ready();
+      try {
+        return await CloudMetadataReader(
+          _SourceClient(
+            client,
+            s.type == 'google' ? (u) => u == uri : s.contains,
+            await _syncHeaders(s),
+          ),
+          allowedUri: (u) => u == uri,
+          cancelled: () => cancelled.contains(s.id) || disposed,
+        ).read(uri, name, fileSize: size);
+      } on MetadataThrottled catch (limit) {
+        throttle.pause(limit.retryAfter);
+      } catch (_) {
+        _syncAuth.remove(s.id);
+        return null;
+      }
     }
+    return null;
   }
 
   Future<Track> indexFile(
@@ -849,14 +896,12 @@ class AdditionalSources extends ChangeNotifier
     String name, {
     required String folder,
     required String revision,
+    int? size,
   }) async {
     final old = _previous[s.id]?[trackId(s, item)];
     CloudTags? tags;
     var tagsVersion = old?.cloudTagsVersion ?? 0;
-    final readable = RegExp(
-      r'\.(mp3|flac)$',
-      caseSensitive: false,
-    ).hasMatch(name);
+    final readable = cloudTagsReadable(name);
     if (old == null ||
         revision.isEmpty ||
         revision != old.revision ||
@@ -864,7 +909,7 @@ class AdditionalSources extends ChangeNotifier
             (old.cloudTagsVersion == 0 ||
                 old.discNumber == null &&
                     old.cloudTagsVersion < cloudMetadataVersion)) {
-      tags = await remoteTags(s, item, name);
+      tags = await remoteTags(s, item, name, size: size);
       if (tags != null) {
         tagsVersion = cloudMetadataVersion;
       } else if (old != null && revision != old.revision) {
@@ -899,6 +944,31 @@ class AdditionalSources extends ChangeNotifier
     );
   }
 
+  /// Reads several files of one listing at a time, keeping the listing order.
+  Stream<Track> _indexAll(
+    SourceConnection s,
+    List<Future<Track> Function()> jobs,
+  ) async* {
+    final throttle = _throttle(s);
+    var start = 0;
+    while (start < jobs.length) {
+      if (cancelled.contains(s.id) || disposed) {
+        throw const MediaSourceFailure('Cancelled. Existing catalog preserved.');
+      }
+      final end = start + throttle.workers < jobs.length
+          ? start + throttle.workers
+          : jobs.length;
+      final tracks = await Future.wait([
+        for (var i = start; i < end; i++) jobs[i](),
+      ]);
+      throttle.batchDone();
+      start = end;
+      for (final track in tracks) {
+        yield track;
+      }
+    }
+  }
+
   Stream<Track> googleTracks(SourceConnection s) async* {
     final folders = <(String, String)>[
       (s.folder.isEmpty ? 'root' : s.folder, '/source'),
@@ -917,10 +987,11 @@ class AdditionalSources extends ChangeNotifier
             'q': q,
             'pageSize': '100',
             'fields':
-                'nextPageToken,files(id,name,mimeType,modifiedTime,version)',
+                'nextPageToken,files(id,name,mimeType,modifiedTime,version,size)',
             if (token != null) 'pageToken': token,
           }),
         );
+        final jobs = <Future<Track> Function()>[];
         for (final raw in data['files'] as List? ?? []) {
           final row = Map<String, dynamic>.from(raw as Map),
               id = row['id'] as String,
@@ -928,15 +999,20 @@ class AdditionalSources extends ChangeNotifier
           if (row['mimeType'] == 'application/vnd.google-apps.folder') {
             folders.add((id, '$folder/$name'));
           } else if (audio(name)) {
-            yield await indexFile(
-              s,
-              id,
-              name,
-              folder: folder,
-              revision: '${row['version'] ?? row['modifiedTime'] ?? ''}',
+            final location = folder;
+            jobs.add(
+              () => indexFile(
+                s,
+                id,
+                name,
+                folder: location,
+                revision: '${row['version'] ?? row['modifiedTime'] ?? ''}',
+                size: int.tryParse('${row['size'] ?? ''}'),
+              ),
             );
           }
         }
+        yield* _indexAll(s, jobs);
         token = data['nextPageToken'] as String?;
       } while (token != null);
     }
@@ -955,6 +1031,7 @@ class AdditionalSources extends ChangeNotifier
         body: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getetag/><d:getlastmodified/><d:getcontentlength/></d:prop></d:propfind>',
       );
       final rows = await compute(_parseDavListing, bytes);
+      final jobs = <Future<Track> Function()>[];
       for (final row in rows) {
         final uri = folder.resolve(row['href'] as String);
         if (!s.contains(uri) ||
@@ -973,15 +1050,20 @@ class AdditionalSources extends ChangeNotifier
         final name = uri.pathSegments.last;
         if (!audio(name)) continue;
         final item = uri.toString().substring(s.base.toString().length);
-        yield await indexFile(
-          s,
-          item,
-          name,
-          folder:
-              '/source/${uri.pathSegments.skip(s.base.pathSegments.length - 1).take(uri.pathSegments.length - s.base.pathSegments.length).join('/')}',
-          revision: row['revision'] as String,
+        final location =
+            '/source/${uri.pathSegments.skip(s.base.pathSegments.length - 1).take(uri.pathSegments.length - s.base.pathSegments.length).join('/')}';
+        jobs.add(
+          () => indexFile(
+            s,
+            item,
+            name,
+            folder: location,
+            revision: row['revision'] as String,
+            size: row['size'] as int?,
+          ),
         );
       }
+      yield* _indexAll(s, jobs);
     }
   }
 
@@ -1082,17 +1164,53 @@ class AdditionalSources extends ChangeNotifier
   }
 
   Stream<Track> smbBatch(SourceConnection s, List<String> files) async* {
-    final tags = await compute(readLocalTracks, List<String>.of(files));
-    for (final t in tags) {
-      final relative = path.windows.relative(t.localPath!, from: s.address);
-      final stat = await File(t.localPath!).stat();
+    final changed = <String>[];
+    final revisions = <String, String>{};
+    for (final file in files) {
+      final stat = await File(file).stat();
+      final revision = '${stat.size}:${stat.modified.millisecondsSinceEpoch}';
+      revisions[file] = revision;
+      final relative = path.windows.relative(file, from: s.address);
+      final old = _previous[s.id]?[trackId(s, relative)];
+      // An unchanged file with artwork keeps what was already read.
+      if (old == null || old.revision != revision || !old.hasArtwork) {
+        changed.add(file);
+        continue;
+      }
       yield track(
         s,
         relative,
         path.windows.basename(relative),
         folder:
             '/source/${path.windows.dirname(relative).replaceAll(r'\', '/')}',
-        revision: '${stat.size}:${stat.modified.millisecondsSinceEpoch}',
+        revision: revision,
+        tagsVersion: old.cloudTagsVersion,
+        tags: CloudTags(
+          title: old.title,
+          artists: old.artistNames,
+          album: old.album,
+          albumArtists: old.albumArtistNames,
+          genres: old.genreNames,
+          year: old.year,
+          trackNumber: old.trackNumber,
+          discNumber: old.discNumber,
+          duration: old.duration,
+          albumId: old.albumId,
+          edition: old.edition,
+        ),
+      );
+    }
+    if (changed.isEmpty) return;
+    final tags = await compute(readLocalTracks, changed);
+    for (final t in tags) {
+      final relative = path.windows.relative(t.localPath!, from: s.address);
+      yield track(
+        s,
+        relative,
+        path.windows.basename(relative),
+        folder:
+            '/source/${path.windows.dirname(relative).replaceAll(r'\', '/')}',
+        revision: revisions[t.localPath!]!,
         tags: CloudTags(
           title: t.title,
           artists: t.artistNames,

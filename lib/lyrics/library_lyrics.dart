@@ -71,7 +71,9 @@ class LibraryLyrics {
     LyricsDocument? previous;
     try {
       // Preserve existing offline lyrics from versions that keyed by revision only.
-      final legacyKey = '${track.id}|${track.revision}';
+      // Local files had no revision when those caches were written.
+      final legacyKey =
+          '${track.id}|${track.localPath != null ? '' : track.revision}';
       final legacy = File(
         path.join(
           directory.path,

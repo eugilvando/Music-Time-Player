@@ -59,7 +59,9 @@ class Track {
   }
 
   bool get hasArtwork => cover != null || coverAvailable;
-  Track withCover(Uint8List? value) => Track(
+  Track withRevision(String value) => _copy(cover, coverAvailable, value);
+  Track withCover(Uint8List? value) => _copy(value, value != null, revision);
+  Track _copy(Uint8List? picture, bool pictured, String version) => Track(
     id: id,
     title: title,
     artist: artist,
@@ -68,7 +70,7 @@ class Track {
     fileName: fileName,
     cloudTagsVersion: cloudTagsVersion,
     cloudCoverEmbedded: cloudCoverEmbedded,
-    revision: revision,
+    revision: version,
     available: available,
     libraryHidden: libraryHidden,
     albumArtist: albumArtist,
@@ -76,7 +78,7 @@ class Track {
     year: year,
     trackNumber: trackNumber,
     discNumber: discNumber,
-    cover: value,
+    cover: picture,
     duration: duration,
     localPath: localPath,
     driveId: driveId,
@@ -90,7 +92,7 @@ class Track {
     sourceAccount: sourceAccount,
     format: format,
     addedAt: addedAt,
-    coverAvailable: value != null,
+    coverAvailable: pictured,
   );
   List<String> get artistNames =>
       separateArtistNames(artists.isEmpty ? [artist] : artists);

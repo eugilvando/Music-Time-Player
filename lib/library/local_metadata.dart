@@ -100,16 +100,34 @@ Uint8List? embeddedArtwork(List<Picture> pictures) {
 List<Track> readLocalSyncTracks(Map<String, Object> arguments) {
   final failed = <String>{};
   final previous = arguments['previous'] as Map<String, Track>;
-  return readLocalTracks(
-        arguments['paths'] as List<String>,
-        onFailure: failed.add,
-      )
-      .map(
-        (t) => failed.contains(t.id) && previous.containsKey(t.id)
-            ? previous[t.id]!.withCover(t.cover ?? previous[t.id]!.cover)
-            : t,
-      )
-      .toList();
+  final unchanged = <String, Track>{};
+  final revisions = <String, String>{};
+  final changed = <String>[];
+  final paths = arguments['paths'] as List<String>;
+  for (final value in paths) {
+    final stat = File(value).statSync();
+    final revision = '${stat.size}:${stat.modified.microsecondsSinceEpoch}';
+    revisions[value] = revision;
+    final old = previous[value];
+    // Same size and date: the tags are not read again. A file without artwork
+    // is read again only when its folder now offers one.
+    if (old != null &&
+        old.revision == revision &&
+        (old.cover != null || folderArtwork(value) == null)) {
+      unchanged[value] = old;
+    } else {
+      changed.add(value);
+    }
+  }
+  final read = {
+    for (final t in readLocalTracks(changed, onFailure: failed.add))
+      t.id: failed.contains(t.id) && previous.containsKey(t.id)
+          ? previous[t.id]!.withCover(t.cover ?? previous[t.id]!.cover)
+          : failed.contains(t.id)
+          ? t
+          : t.withRevision(revisions[t.id]!),
+  };
+  return [for (final value in paths) unchanged[value] ?? read[value]!];
 }
 
 List<Track> readLocalTracks(

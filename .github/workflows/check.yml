@@ -1,0 +1,28 @@
+# Fast feedback for development branches. The complete suite runs on Windows.
+name: Quick check
+on:
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Install SQLite
+        run: sudo apt-get install -y libsqlite3-dev || (sudo apt-get update && sudo apt-get install -y libsqlite3-dev)
+      - run: flutter pub get --enforce-lockfile
+      - name: Analyze
+        run: python3 scripts/ci_report.py analyze dart analyze --fatal-infos
+      - name: Test the areas under development
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/ci_report.py tests flutter test --no-pub $(grep -v '^#' scripts/quick-tests.txt)

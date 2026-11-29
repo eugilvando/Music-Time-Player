@@ -167,7 +167,7 @@ void main() {
             requests.any(
               (r) =>
                   r.contains('/root/') ||
-                  r.contains('/delta') ||
+                  r.contains('/delta') && !r.endsWith('/items/music/delta') ||
                   r.contains('/outside/'),
             ),
             false,

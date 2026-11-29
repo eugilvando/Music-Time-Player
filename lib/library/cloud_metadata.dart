@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
@@ -8,12 +9,26 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart' show compute;
 
 import 'artwork.dart';
+import 'embedded_tags.dart';
 import 'local_metadata.dart';
 import 'mp3_duration.dart';
 import '../lyrics/id3_lyrics.dart';
 
 const maxCloudMetadataBytes = 8 * 1024 * 1024;
 const cloudMetadataVersion = 3;
+
+/// The first request of a file. Most tags, covers and duration headers fit.
+const cloudPrefetchBytes = 128 * 1024;
+
+/// Formats whose tags can be read through partial requests.
+bool cloudTagsReadable(String name) =>
+    RegExp(r'\.(mp3|flac|m4a|ogg|opus)$', caseSensitive: false).hasMatch(name);
+
+/// The content server asked for a pause.
+class MetadataThrottled implements Exception {
+  const MetadataThrottled(this.retryAfter);
+  final Duration retryAfter;
+}
 
 class CloudTags {
   const CloudTags({
@@ -45,6 +60,50 @@ class CloudMetadataReader {
   final bool Function()? cancelled;
   int received = 0;
   int? totalBytes;
+  int requests = 0;
+  Uint8List? _window;
+  int _windowStart = 0;
+  int? _fileSize;
+
+  int? get _size => totalBytes ?? _fileSize;
+
+  /// Serves a range from the bytes already read, requesting only what is
+  /// missing. `ahead` asks for more than needed to avoid small requests.
+  Future<Uint8List> _bytes(
+    Uri uri,
+    int start,
+    int length, {
+    int ahead = 4096,
+  }) async {
+    final window = _window;
+    var have = Uint8List(0);
+    if (window != null &&
+        start >= _windowStart &&
+        start < _windowStart + window.length) {
+      final from = start - _windowStart;
+      if (from + length <= window.length) {
+        return window.sublist(from, from + length);
+      }
+      have = window.sublist(from);
+    }
+    final next = start + have.length;
+    final missing = length - have.length;
+    var wanted = missing;
+    final size = _size;
+    if (size != null && next + missing < size) {
+      wanted = max(
+        missing,
+        min(min(ahead, size - next), maxCloudMetadataBytes - received),
+      );
+    }
+    final more = await _range(uri, next, wanted);
+    _window = more;
+    _windowStart = next;
+    return (BytesBuilder(copy: false)
+          ..add(have)
+          ..add(Uint8List.sublistView(more, 0, missing)))
+        .takeBytes();
+  }
 
   Future<String?> readEmbeddedLyrics(Uri uri) async {
     received = 0;
@@ -106,7 +165,12 @@ class CloudMetadataReader {
     throw const FormatException('Invalid lyrics redirect');
   }
 
-  Future<Uint8List> _range(Uri uri, int start, int length) async {
+  Future<Uint8List> _range(
+    Uri uri,
+    int start,
+    int length, {
+    bool allowShort = false,
+  }) async {
     if (length < 1 ||
         received + length > maxCloudMetadataBytes ||
         cancelled?.call() == true) {
@@ -123,6 +187,7 @@ class CloudMetadataReader {
       }
       final request = http.Request('GET', uri)..followRedirects = false;
       request.headers['Range'] = 'bytes=$start-${start + length - 1}';
+      requests++;
       final response = await client
           .send(request)
           .timeout(const Duration(seconds: 20));
@@ -133,16 +198,27 @@ class CloudMetadataReader {
         uri = uri.resolve(location);
         continue;
       }
+      if (response.statusCode == 429 || response.statusCode == 503) {
+        await response.stream.listen(null).cancel();
+        final seconds = int.tryParse(response.headers['retry-after'] ?? '');
+        throw MetadataThrottled(Duration(seconds: seconds ?? 5));
+      }
       final range = RegExp(r'^bytes (\d+)-(\d+)/(\d+)$')
           .firstMatch(response.headers['content-range'] ?? '');
       final type = (response.headers['content-type'] ?? '').toLowerCase();
+      // A file shorter than the first request answers up to its last byte.
+      var expected = length;
+      if (allowShort && range != null) {
+        final total = int.parse(range.group(3)!);
+        if (total > start && total - start < expected) expected = total - start;
+      }
       if (response.statusCode != 206 ||
           range == null ||
           int.parse(range.group(1)!) != start ||
-          int.parse(range.group(2)!) != start + length - 1 ||
-          int.parse(range.group(3)!) <= start + length - 1 ||
+          int.parse(range.group(2)!) != start + expected - 1 ||
+          int.parse(range.group(3)!) <= start + expected - 1 ||
           (response.contentLength != null &&
-              response.contentLength != length) ||
+              response.contentLength != expected) ||
           type.startsWith('text/') ||
           type.contains('json')) {
         await response.stream.listen(null).cancel();
@@ -155,7 +231,7 @@ class CloudMetadataReader {
       try {
         while (await chunks.moveNext()) {
           if (cancelled?.call() == true ||
-              bytes.length + chunks.current.length > length) {
+              bytes.length + chunks.current.length > expected) {
             throw const FormatException('Leitura interrompida');
           }
           bytes.add(chunks.current);
@@ -163,7 +239,7 @@ class CloudMetadataReader {
       } finally {
         await chunks.cancel();
       }
-      if (bytes.length != length) {
+      if (bytes.length != expected) {
         throw const FormatException('Metadados incompletos');
       }
       received += bytes.length;
@@ -175,42 +251,53 @@ class CloudMetadataReader {
 
   Future<CloudTags?> read(Uri uri, String name, {int? fileSize}) async {
     received = 0;
+    requests = 0;
     totalBytes = null;
-    if (!RegExp(r'\.(mp3|flac)$', caseSensitive: false).hasMatch(name)) {
-      return null;
+    _window = null;
+    _windowStart = 0;
+    _fileSize = fileSize != null && fileSize > 0 ? fileSize : null;
+    if (!cloudTagsReadable(name)) return null;
+    _window = await _range(
+      uri,
+      0,
+      min(cloudPrefetchBytes, _fileSize ?? cloudPrefetchBytes),
+      allowShort: true,
+    );
+    if (_window!.length < 12) return null;
+    final head = await _bytes(uri, 0, 12);
+    final magic = ascii.decode(head.sublist(0, 4), allowInvalid: true);
+    if (ascii.decode(head.sublist(4, 8), allowInvalid: true) == 'ftyp') {
+      return _readMp4(uri);
     }
-    final head = await _range(uri, 0, 10);
+    if (magic == 'OggS') return _readOgg(uri);
     Uint8List data;
-    var mp3 = ascii.decode(head.sublist(0, 3), allowInvalid: true) == 'ID3';
+    var mp3 = magic.startsWith('ID3');
     var id3v1 = false;
     Duration? duration;
-    Future<Duration?> audioDuration(int offset) async {
-      final available = (fileSize ?? totalBytes ?? 0) - offset;
-      if (available < 64 || received > maxCloudMetadataBytes - 4096) {
-        return null;
-      }
-      try {
-        return mp3FrameDuration(
-          await _range(uri, offset, available.clamp(0, 256)),
-        );
-      } catch (_) {
-        // Optional duration must not discard valid tags or Graph metadata.
-        return null;
-      }
-    }
 
     if (mp3) {
       if (!{3, 4}.contains(head[3]) ||
           (head[3] == 3 ? head[5] & 0x1f != 0 : head[5] & 0x8f != 0) ||
-          head.sublist(6).any((b) => b > 127)) {
+          head.sublist(6, 10).any((b) => b > 127)) {
         return null;
       }
       final size = (head[6] << 21) | (head[7] << 14) | (head[8] << 7) | head[9];
       if (size == 0 || size + 10 > maxCloudMetadataBytes) return null;
-      var body = await _range(uri, 10, size);
-      duration = await audioDuration(
-        size + 10 + (head[3] == 4 && head[5] & 0x10 != 0 ? 10 : 0),
+      // The duration header follows the tag: both are read in one request.
+      final audio = size + 10 + (head[3] == 4 && head[5] & 0x10 != 0 ? 10 : 0);
+      final available = (_size ?? 0) - audio;
+      final sample = available < 64 ? 0 : min(available, 256);
+      final combined = sample > 0 && audio + sample < maxCloudMetadataBytes - 16;
+      final block = await _bytes(
+        uri,
+        10,
+        combined ? audio - 10 + sample : size,
+        ahead: 0,
       );
+      var body = Uint8List.sublistView(block, 0, size);
+      if (combined) {
+        duration = mp3FrameDuration(Uint8List.sublistView(block, audio - 10));
+      }
       if (head[3] == 3 && head[5] & 0x80 != 0) {
         final restored = BytesBuilder(copy: false);
         for (var i = 0; i < body.length; i++) {
@@ -243,18 +330,22 @@ class CloudMetadataReader {
       // Existing parser counts its header in its frame offset. Padding keeps
       // the final frame readable without changing any original tag fields.
       final paddedSize = body.length + 10;
-      final header = Uint8List.fromList(head);
+      final header = head.sublist(0, 10);
       header[5] = 0;
       for (var i = 0; i < 4; i++) {
         header[9 - i] = (paddedSize >> (7 * i)) & 127;
       }
-      data = Uint8List.fromList([...header, ...body, ...Uint8List(10)]);
-    } else if (ascii.decode(head.sublist(0, 4), allowInvalid: true) == 'fLaC') {
+      data = (BytesBuilder(copy: false)
+            ..add(header)
+            ..add(body)
+            ..add(Uint8List(10)))
+          .takeBytes();
+    } else if (magic == 'fLaC') {
       final blocks = <Uint8List>[];
       var offset = 4;
       var ended = false;
       for (var count = 0; count < 128; count++) {
-        final header = await _range(uri, offset, 4);
+        final header = await _bytes(uri, offset, 4);
         final type = header[0] & 127;
         final size = (header[1] << 16) | (header[2] << 8) | header[3];
         if (count == 0 && (type != 0 || size != 34)) return null;
@@ -262,7 +353,7 @@ class CloudMetadataReader {
             size > 0 &&
             size + received <= maxCloudMetadataBytes &&
             (type != 6 || size <= maxArtworkBytes + 1024)) {
-          final body = await _range(uri, offset + 4, size);
+          final body = await _bytes(uri, offset + 4, size);
           if (!_validFlacBlock(type, body)) return null;
           blocks.add(Uint8List.fromList([type, ...header.sublist(1), ...body]));
         }
@@ -274,14 +365,13 @@ class CloudMetadataReader {
       }
       if (!ended || blocks.isEmpty) return null;
       blocks.last[0] |= 128;
-      data = Uint8List.fromList([
-        ...ascii.encode('fLaC'),
-        for (final block in blocks) ...block,
-      ]);
-    } else if (name.toLowerCase().endsWith('.mp3') &&
-        (fileSize ?? totalBytes ?? 0) >= 128) {
-      duration = await audioDuration(0);
-      data = await _range(uri, (fileSize ?? totalBytes!) - 128, 128);
+      final joined = BytesBuilder(copy: false)..add(ascii.encode('fLaC'));
+      blocks.forEach(joined.add);
+      data = joined.takeBytes();
+    } else if (name.toLowerCase().endsWith('.mp3') && (_size ?? 0) >= 128) {
+      final size = _size!;
+      duration = mp3FrameDuration(await _bytes(uri, 0, min(size, 256)));
+      data = await _bytes(uri, size - 128, 128, ahead: 0);
       if (ascii.decode(data.sublist(0, 3), allowInvalid: true) != 'TAG') {
         return duration == null ? null : CloudTags(duration: duration);
       }
@@ -289,57 +379,164 @@ class CloudMetadataReader {
     } else {
       return null;
     }
-    final temporary = await Directory.systemTemp.createTemp('music-time-tags-');
-    try {
-      final file = await File('${temporary.path}/tags').writeAsBytes(data);
-      final reader = file.openSync();
-      try {
-        if (mp3) {
-          final tags = id3v1
-              ? ID3v1Parser().parse(reader)
-              : ID3v2Parser(fetchImage: true).parse(reader);
-          return CloudTags(
-            title: tags.songName?.trim() ?? '',
-            artists: _names([tags.leadPerformer ?? '']),
-            album: tags.album?.trim() ?? '',
-            albumArtists: _names([tags.bandOrOrchestra ?? '']),
-            genres: _names(tags.genres),
-            year: _positive(
-              tags.year ??
-                  int.tryParse(
-                    (tags.customMetadata['TDRC'] ?? '').split('-').first,
-                  ),
-            ),
-            trackNumber: _positive(tags.trackNumber),
-            discNumber:
-                _positive(tags.discNumber) ?? metadataPosition(tags.partOfSet),
-            duration: duration ?? tags.duration,
-            cover: embeddedArtwork(tags.pictures),
+    // Parsing runs outside the interface thread.
+    return compute(_parseTagData, (
+      data: data,
+      mp3: mp3,
+      id3v1: id3v1,
+      duration: duration,
+    ));
+  }
+
+  /// Walks the top level atoms and downloads only `moov`, wherever it is.
+  Future<CloudTags?> _readMp4(Uri uri) async {
+    final size = _size;
+    if (size == null) return null;
+    var offset = 0;
+    for (var count = 0; count < 64 && offset + 8 <= size; count++) {
+      final header = await _bytes(uri, offset, min(16, size - offset));
+      final view = ByteData.sublistView(header);
+      var length = view.getUint32(0);
+      var prefix = 8;
+      if (length == 1) {
+        if (header.length < 16) return null;
+        length = view.getUint64(8);
+        prefix = 16;
+      } else if (length == 0) {
+        length = size - offset;
+      }
+      if (length < prefix || length > size - offset) return null;
+      if (ascii.decode(header.sublist(4, 8), allowInvalid: true) == 'moov') {
+        if (length - prefix > maxCloudMetadataBytes - received) return null;
+        final movie = await _bytes(
+          uri,
+          offset + prefix,
+          length - prefix,
+          ahead: 0,
+        );
+        return _fromEmbedded(await compute(parseMp4Movie, movie));
+      }
+      offset += length;
+    }
+    return null;
+  }
+
+  /// Collects the second packet of the first logical stream: its comments.
+  Future<CloudTags?> _readOgg(Uri uri) async {
+    var offset = 0;
+    var packets = 0;
+    int? serial;
+    final packet = BytesBuilder(copy: false);
+    for (var pages = 0; pages < 512; pages++) {
+      final header = await _bytes(uri, offset, 27, ahead: cloudPrefetchBytes);
+      if (ascii.decode(header.sublist(0, 4), allowInvalid: true) != 'OggS') {
+        return null;
+      }
+      final stream = ByteData.sublistView(header).getUint32(14, Endian.little);
+      final segments = header[26];
+      final table = segments == 0
+          ? Uint8List(0)
+          : await _bytes(
+              uri,
+              offset + 27,
+              segments,
+              ahead: cloudPrefetchBytes,
+            );
+      final length = table.fold<int>(0, (sum, value) => sum + value);
+      var position = offset + 27 + segments;
+      offset = position + length;
+      serial ??= stream;
+      if (stream != serial) continue;
+      for (final segment in table) {
+        // The first packet identifies the codec and is not needed.
+        if (packets == 1 && segment > 0) {
+          if (packet.length + segment > maxCloudMetadataBytes) return null;
+          packet.add(
+            await _bytes(uri, position, segment, ahead: cloudPrefetchBytes),
           );
         }
-        final tags = FlacParser(fetchImage: true).parse(reader);
-        return CloudTags(
-          title: tags.title.firstOrNull?.trim() ?? '',
-          artists: _names(tags.artist),
-          album: tags.album.firstOrNull?.trim() ?? '',
-          albumArtists: _names(tags.albumArtist),
-          genres: _names(tags.genres),
-          year: _positive(tags.date.firstOrNull?.year),
-          trackNumber: _positive(tags.trackNumber.firstOrNull),
-          discNumber:
-              _positive(tags.discNumber) ??
-              metadataPosition(tags.unknowns['DISC']),
-          duration: tags.duration,
-          cover: embeddedArtwork(tags.pictures),
-          albumId: tags.unknowns['MUSICBRAINZ_ALBUMID'] ?? '',
-          edition: tags.unknowns['EDITION'] ?? '',
-        );
-      } finally {
-        reader.closeSync();
+        position += segment;
+        if (segment < 255) {
+          if (packets == 1) {
+            final tags = await compute(parseOggComments, packet.takeBytes());
+            return tags == null ? null : _fromEmbedded(tags);
+          }
+          packets++;
+        }
       }
-    } finally {
-      await temporary.delete(recursive: true);
     }
+    return null;
+  }
+}
+
+CloudTags _fromEmbedded(EmbeddedTags tags) => CloudTags(
+  title: tags.title,
+  artists: tags.artists,
+  album: tags.album,
+  albumArtists: tags.albumArtists,
+  genres: tags.genres,
+  year: tags.year,
+  trackNumber: tags.trackNumber,
+  discNumber: tags.discNumber,
+  duration: tags.duration,
+  cover: tags.cover,
+  albumId: tags.albumId,
+  edition: tags.edition,
+);
+
+CloudTags _parseTagData(
+  ({Uint8List data, bool mp3, bool id3v1, Duration? duration}) input,
+) {
+  final temporary = Directory.systemTemp.createTempSync('music-time-tags-');
+  try {
+    final file = File('${temporary.path}/tags')..writeAsBytesSync(input.data);
+    final reader = file.openSync();
+    try {
+      if (input.mp3) {
+        final tags = input.id3v1
+            ? ID3v1Parser().parse(reader)
+            : ID3v2Parser(fetchImage: true).parse(reader);
+        return CloudTags(
+          title: tags.songName?.trim() ?? '',
+          artists: _names([tags.leadPerformer ?? '']),
+          album: tags.album?.trim() ?? '',
+          albumArtists: _names([tags.bandOrOrchestra ?? '']),
+          genres: _names(tags.genres),
+          year: _positive(
+            tags.year ??
+                int.tryParse(
+                  (tags.customMetadata['TDRC'] ?? '').split('-').first,
+                ),
+          ),
+          trackNumber: _positive(tags.trackNumber),
+          discNumber:
+              _positive(tags.discNumber) ?? metadataPosition(tags.partOfSet),
+          duration: input.duration ?? tags.duration,
+          cover: embeddedArtwork(tags.pictures),
+        );
+      }
+      final tags = FlacParser(fetchImage: true).parse(reader);
+      return CloudTags(
+        title: tags.title.firstOrNull?.trim() ?? '',
+        artists: _names(tags.artist),
+        album: tags.album.firstOrNull?.trim() ?? '',
+        albumArtists: _names(tags.albumArtist),
+        genres: _names(tags.genres),
+        year: _positive(tags.date.firstOrNull?.year),
+        trackNumber: _positive(tags.trackNumber.firstOrNull),
+        discNumber:
+            _positive(tags.discNumber) ??
+            metadataPosition(tags.unknowns['DISC']),
+        duration: tags.duration,
+        cover: embeddedArtwork(tags.pictures),
+        albumId: tags.unknowns['MUSICBRAINZ_ALBUMID'] ?? '',
+        edition: tags.unknowns['EDITION'] ?? '',
+      );
+    } finally {
+      reader.closeSync();
+    }
+  } finally {
+    temporary.deleteSync(recursive: true);
   }
 }
 

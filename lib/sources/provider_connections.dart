@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/ports.dart';
+import 'sync_throttle.dart';
 import '../application/playback_diagnostics.dart';
 import '../domain/track.dart';
 import '../infrastructure/onedrive.dart';
@@ -194,6 +195,7 @@ class ProviderConnections extends ChangeNotifier
     try {
       await store.removeCloudSource('onedrive:$sourceId');
       await store.clearCloudCheckpoint(microsoftSessionKey);
+      await store.clearCloudCheckpoint('delta:$microsoftSessionKey');
       await _clearMicrosoftFolder();
       await microsoft.disconnect();
       _microsoft = null;
@@ -766,10 +768,14 @@ class ProviderConnections extends ChangeNotifier
       imported = 0;
       cancelSync = false;
       final context = await _microsoftContext(force: true);
+      final throttle = SyncThrottle(
+        cancelled: () => cancelSync || _disposed,
+      );
       final graph = OneDriveClient(
         client,
         context.tokens,
         cancelled: () => cancelSync || _disposed,
+        onThrottle: throttle.pause,
       );
       final drive = context.drive;
       final driveId = drive['id'] as String;
@@ -806,6 +812,60 @@ class ProviderConnections extends ChangeNotifier
         await store.clearCloudCheckpoint(checkpointKey);
         checkpoint = null;
       }
+      // A completed synchronization leaves a bookmark. While Microsoft reports
+      // no change since then, the catalog is already up to date.
+      final deltaKey = 'delta:$checkpointKey';
+      Uri? bookmark;
+      if (checkpoint == null) {
+        final saved = await store.cloudCheckpoint(deltaKey);
+        final summary = syncSummary;
+        if (saved != null &&
+            summary != null &&
+            sameOneDrive(saved['drive'] as String?, driveId) &&
+            saved['folder'] == folder &&
+            saved['link'] is String &&
+            _catalogMatches(existing.values, folder, summary)) {
+          Uri? next;
+          try {
+            next = await graph.unchangedSince(
+              Uri.parse(saved['link'] as String),
+            );
+          } catch (_) {
+            // An expired bookmark only means a complete listing is needed.
+            if (cancelSync) rethrow;
+          }
+          if (next != null) {
+            await context.tokens.requireCurrent();
+            await store.saveCloudCheckpoint(deltaKey, {
+              'drive': driveId,
+              'folder': folder,
+              'link': next.toString(),
+            }, const []);
+            imported = summary['total'] as int;
+            final updated = await preferences.setString(
+              _sourceKey('microsoft.sync_summary'),
+              jsonEncode({
+                ...summary,
+                'completedAt': DateTime.now().toIso8601String(),
+              }),
+            );
+            if (!updated) throw StateError('Resumo não salvo');
+            return;
+          }
+        }
+        final folderId = preferences.getString(
+          _sourceKey('microsoft.folder_id'),
+        );
+        // Without an identifier, only the whole account can be bookmarked.
+        if (folderId != null || folder.isEmpty) {
+          try {
+            bookmark = await graph.latestDeltaLink(folderId);
+          } catch (_) {
+            if (cancelSync) rethrow;
+          }
+        }
+      }
+      final albumThumbnails = <String, Future<Uint8List?>>{};
       final pending = <({String? id, String path, String? next})>[
         (
           id: preferences.getString(_sourceKey('microsoft.folder_id')),
@@ -964,27 +1024,37 @@ class ProviderConnections extends ChangeNotifier
                 albumId: previous.albumId,
                 edition: previous.edition,
               );
-            } else if (RegExp(
-              r'\.(mp3|flac)$',
-              caseSensitive: false,
-            ).hasMatch(name)) {
-              try {
-                final uri = await graph.resolve(
-                  Track(
-                    id: 'onedrive:$drive:$id',
-                    title: '',
-                    artist: '',
-                    driveId: drive,
-                    itemId: id,
-                  ),
-                );
-                await context.tokens.requireCurrent();
-                embedded = await CloudMetadataReader(
-                  client,
-                  cancelled: () => cancelSync || _disposed,
-                ).read(uri, name, fileSize: (item['size'] as num?)?.toInt());
-              } catch (_) {
-                // Optional tags do not erase a track or its known metadata.
+            } else if (cloudTagsReadable(name)) {
+              // The listing already carries a temporary address. A new one is
+              // requested only when it is absent or no longer accepted.
+              var listed = OneDriveClient.listedDownload(item);
+              for (var attempt = 0; attempt < 3; attempt++) {
+                await throttle.ready();
+                try {
+                  final uri =
+                      listed ??
+                      await graph.resolve(
+                        Track(
+                          id: 'onedrive:$drive:$id',
+                          title: '',
+                          artist: '',
+                          driveId: drive,
+                          itemId: id,
+                        ),
+                      );
+                  await context.tokens.requireCurrent();
+                  embedded = await CloudMetadataReader(
+                    client,
+                    cancelled: () => cancelSync || _disposed,
+                  ).read(uri, name, fileSize: (item['size'] as num?)?.toInt());
+                  break;
+                } on MetadataThrottled catch (limit) {
+                  throttle.pause(limit.retryAfter);
+                } catch (_) {
+                  // Optional tags do not erase a track or its known metadata.
+                  if (listed == null) break;
+                  listed = null;
+                }
               }
             }
             if (embedded != null) {
@@ -1003,7 +1073,15 @@ class ProviderConnections extends ChangeNotifier
                               revision.isNotEmpty &&
                               previous?.revision == revision
                           ? null
-                          : await graph.thumbnail(item) ??
+                          : await _albumThumbnail(
+                                  graph,
+                                  item,
+                                  albumThumbnails,
+                                  parentPath,
+                                  embedded?.album ??
+                                      audio['album'] as String? ??
+                                      '',
+                                ) ??
                                 folderCover ??
                                 previous?.cover);
             if (cancelSync) throw StateError('Sincronização cancelada');
@@ -1136,7 +1214,10 @@ class ProviderConnections extends ChangeNotifier
             }
           }
 
-          await Future.wait(List.generate(3, (_) => worker()));
+          await Future.wait(
+            List.generate(throttle.workers, (_) => worker()),
+          );
+          throttle.batchDone();
           await context.tokens.requireCurrent();
           await store.addTracks(tracks, preserveCovers: true);
           final remaining = [
@@ -1207,6 +1288,13 @@ class ProviderConnections extends ChangeNotifier
       );
       if (!saved) throw StateError('Resumo não salvo');
       await store.clearCloudCheckpoint(checkpointKey);
+      if (bookmark != null) {
+        await store.saveCloudCheckpoint(deltaKey, {
+          'drive': driveId,
+          'folder': folder,
+          'link': bookmark.toString(),
+        }, const []);
+      }
     });
     if (errorCode == 'http_400' || errorCode == 'http_410') {
       await store.clearCloudCheckpoint(microsoftSessionKey);
@@ -1220,6 +1308,51 @@ class ProviderConnections extends ChangeNotifier
         ? 'cancelled'
         : 'failed';
     _notify();
+  }
+
+  /// Whether the local catalog still holds what the last synchronization saw and
+  /// no readable file is waiting for its tags.
+  bool _catalogMatches(
+    Iterable<Track> known,
+    String folder,
+    Map<String, dynamic> summary,
+  ) {
+    final scoped = known.where(
+      (track) =>
+          track.available &&
+          (folder.isEmpty ||
+              track.sourcePath == folder ||
+              track.sourcePath.startsWith('$folder/')),
+    );
+    final total = summary['total'];
+    return total is int &&
+        total > 0 &&
+        scoped.length == total &&
+        !scoped.any(
+          (track) =>
+              track.cloudTagsVersion == 0 &&
+              cloudTagsReadable(track.fileName),
+        );
+  }
+
+  /// Files of one album in one folder normally share a thumbnail.
+  Future<Uint8List?> _albumThumbnail(
+    OneDriveClient graph,
+    Map<String, dynamic> item,
+    Map<String, Future<Uint8List?>> cache,
+    String folder,
+    String album,
+  ) async {
+    if (album.isEmpty) return graph.thumbnail(item);
+    final key = '$folder|$album';
+    final pending = cache[key];
+    if (pending != null) {
+      final shared = await pending;
+      if (shared != null) return shared;
+    }
+    final request = graph.thumbnail(item);
+    cache[key] = request;
+    return request;
   }
 
   Future<List<Map<String, dynamic>>> folders({String? itemId}) async {

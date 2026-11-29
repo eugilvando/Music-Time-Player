@@ -62,7 +62,10 @@ http.Response rangeResponse(http.Request request, Uint8List file) {
   expect(request.headers.containsKey('Authorization'), false);
   final range = RegExp(r'^bytes=(\d+)-(\d+)$')
       .firstMatch(request.headers['Range']!)!;
-  final start = int.parse(range.group(1)!), end = int.parse(range.group(2)!);
+  final start = int.parse(range.group(1)!);
+  // Like a server, answer up to the last byte of a shorter file.
+  final requested = int.parse(range.group(2)!);
+  final end = requested < file.length ? requested : file.length - 1;
   return http.Response.bytes(
     file.sublist(start, end + 1),
     206,
@@ -181,7 +184,7 @@ void main() {
     },
   );
   test('ID3v1 lê somente cabeçalho e 128 bytes finais', () async {
-    final file = Uint8List(2048);
+    final file = Uint8List(300000);
     final start = file.length - 128;
     file.setRange(start, start + 3, ascii.encode('TAG'));
     file.setRange(start + 3, start + 8, ascii.encode('Title'));
@@ -200,16 +203,27 @@ void main() {
     expect(tags!.artists, ['Artist']);
     expect(tags.album, 'Album');
     expect(tags.year, 1999);
-    expect(reader.received, 138 + 256);
+    expect(reader.received, cloudPrefetchBytes + 128);
+    expect(reader.requests, 2);
   });
   test('tamanho ID3 fora do limite não provoca segunda requisição', () async {
     var requests = 0;
     final client = MockClient((r) async {
       requests++;
+      final head = Uint8List(cloudPrefetchBytes)
+        ..setAll(0, [
+          ...ascii.encode('ID3'),
+          3,
+          0,
+          0,
+          ...syncsafe(maxCloudMetadataBytes),
+        ]);
       return http.Response.bytes(
-        [...ascii.encode('ID3'), 3, 0, 0, ...syncsafe(maxCloudMetadataBytes)],
+        head,
         206,
-        headers: {'content-range': 'bytes 0-9/20000000'},
+        headers: {
+          'content-range': 'bytes 0-${cloudPrefetchBytes - 1}/20000000',
+        },
       );
     });
     addTearDown(client.close);
@@ -222,7 +236,7 @@ void main() {
   });
   for (final version in [3, 4]) {
     test(
-      'MP3 ID3v2.$version lê tags/capa e somente 256 bytes do cabeçalho de áudio',
+      'MP3 ID3v2.$version lê tags, capa e duração em uma única requisição',
       () async {
         final image = await File('assets/branding/icon.png').readAsBytes();
         final file = mp3Fixture(image, version: version);
@@ -244,7 +258,7 @@ void main() {
         expect(tags.discNumber, 2);
         expect(tags.cover, image);
         expect(tags.duration!.inSeconds, 199);
-        expect(received, file.length - 1024 + 256);
+        expect(received, file.length);
       },
     );
   }
@@ -295,7 +309,7 @@ void main() {
       final file = Uint8List.fromList([
         ...ascii.encode('fLaC'),
         ...block(0, stream),
-        ...block(1, Uint8List(65536)),
+        ...block(1, Uint8List(400000)),
         ...block(4, comment),
         ...block(0x86, picture),
         ...Uint8List(1024),
@@ -410,7 +424,7 @@ void main() {
       expect(providers.syncSummary?['tagsRead'], 1);
       await providers.importMicrosoft();
       expect(providers.error, isNull);
-      expect(reads, 3);
+      expect(reads, 1);
       // An unchanged old metadata revision without a disc must be read once
       // with the new parser, while retaining the persistent track identity.
       await store.database.rawUpdate(
@@ -422,9 +436,9 @@ void main() {
       expect(refreshed.id, track.id);
       expect(refreshed.discNumber, 2);
       expect(refreshed.cloudTagsVersion, 3);
-      expect(reads, 6);
+      expect(reads, 2);
       await providers.importMicrosoft();
-      expect(reads, 6);
+      expect(reads, 2);
       expect((await store.downloadTasks()), isEmpty);
     },
   );

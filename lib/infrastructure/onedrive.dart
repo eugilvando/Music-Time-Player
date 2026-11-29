@@ -34,8 +34,17 @@ class DrivePage {
 /// Transporte Graph somente leitura. Cursor deve ser salvo apenas junto com
 /// o commit das alterações no catálogo (incluindo tombstones deleted).
 class OneDriveClient implements MediaSourceResolver {
-  OneDriveClient(this.httpClient, this.tokens, {this.cancelled, this.wait});
+  OneDriveClient(
+    this.httpClient,
+    this.tokens, {
+    this.cancelled,
+    this.wait,
+    this.onThrottle,
+  });
   final bool Function()? cancelled;
+
+  /// Told when Graph asks for a pause, so parallel work can wait too.
+  final void Function(Duration)? onThrottle;
   final Future<void> Function(Duration)? wait;
   final http.Client httpClient;
   final AccessTokenProvider tokens;
@@ -95,6 +104,9 @@ class OneDriveClient implements MediaSourceResolver {
         final delay =
             (int.tryParse(response.headers['retry-after'] ?? '') ??
             (1 << attempt));
+        if (response.statusCode == 429) {
+          onThrottle?.call(Duration(seconds: delay < 1 ? 1 : delay));
+        }
         await pause(delay < 1 ? 1 : delay);
         continue;
       }
@@ -223,6 +235,26 @@ class OneDriveClient implements MediaSourceResolver {
     );
   }
 
+  /// A bookmark of the folder as it is now, without listing its content.
+  Future<Uri?> latestDeltaLink(String? itemId) async {
+    final location = itemId == null
+        ? 'root'
+        : 'items/${Uri.encodeComponent(itemId)}';
+    final json = await _get(
+      Uri.parse(
+        'https://graph.microsoft.com/v1.0/me/drive/$location/delta?token=latest',
+      ),
+    );
+    final link = json['@odata.deltaLink'];
+    return link is String ? Uri.parse(link) : null;
+  }
+
+  /// The next bookmark when nothing changed since `link`, otherwise null.
+  Future<Uri?> unchangedSince(Uri link) async {
+    final page = await delta(cursor: link);
+    return page.items.isEmpty && page.nextLink == null ? page.deltaLink : null;
+  }
+
   Future<DrivePage> childrenPage({
     String? itemId,
     String folderPath = '',
@@ -240,7 +272,7 @@ class OneDriveClient implements MediaSourceResolver {
     final json = await _get(
       next ??
           Uri.parse(
-            'https://graph.microsoft.com/v1.0/me/drive/$location/children?\$expand=thumbnails&\$top=50',
+            'https://graph.microsoft.com/v1.0/me/drive/$location/children?\$expand=thumbnails&\$top=200',
           ),
     );
     return DrivePage(
@@ -250,6 +282,20 @@ class OneDriveClient implements MediaSourceResolver {
           : Uri.parse(json['@odata.nextLink'] as String),
       null,
     );
+  }
+
+  /// The temporary download address that came with a listing, when safe to use.
+  static Uri? listedDownload(Map<String, dynamic> item) {
+    final url = item['@microsoft.graph.downloadUrl'];
+    if (url is! String) return null;
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+            uri.scheme == 'https' &&
+            uri.host.isNotEmpty &&
+            uri.port == 443 &&
+            uri.userInfo.isEmpty
+        ? uri
+        : null;
   }
 
   Future<Uint8List?> thumbnail(Map<String, dynamic> item) async {

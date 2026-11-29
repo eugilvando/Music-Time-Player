@@ -1,0 +1,12 @@
+# Test files run by the quick check, one per line.
+test/cloud_formats_3_2_test.dart
+test/cloud_metadata_test.dart
+test/disc_metadata_test.dart
+test/onedrive_sync_test.dart
+test/onedrive_context_test.dart
+test/microsoft_sources_test.dart
+test/catalog_scale_sources_test.dart
+test/source_removal_test.dart
+test/local_source_sync_test.dart
+test/metadata_artwork_test.dart
+test/stability_3_1_test.dart
