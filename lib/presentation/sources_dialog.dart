@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'design_icon.dart';
 import 'settings_card.dart';
@@ -9,6 +10,7 @@ import '../sources/additional_sources.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../sources/provider_connections.dart';
 import '../sources/microsoft_auth.dart' show openSystemBrowser;
@@ -226,9 +228,9 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     );
   }
 
-  Future<void> connect() async {
+  Future<void> connect({bool useCode = false}) async {
     final p = widget.providers;
-    await p.connectMicrosoft(useCode: false);
+    await p.connectMicrosoft(useCode: useCode);
     if (!mounted || p.error != null || !p.microsoftConnected) return;
     await p.checkMicrosoftDrive();
     if (mounted && p.error == null) await chooseFolder();
@@ -321,11 +323,30 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                         await p.run(() => p.configure(clientId.text, '', ''));
                         if (p.error != null || !p.microsoftConfigured) return;
                       }
-                      await connect();
+                      await connect(useCode: Platform.isAndroid);
                     },
               icon: const MtIcon(Icons.login),
-              label: const UiText('Conectar pelo navegador'),
+              label: UiText(
+                Platform.isAndroid
+                    ? 'Conectar com código'
+                    : 'Conectar pelo navegador',
+              ),
             ),
+            if (Platform.isAndroid)
+              TextButton(
+                onPressed: p.busy || p.anyMicrosoftLoginPending
+                    ? null
+                    : () async {
+                        if (!p.microsoftConfigured) {
+                          await p.run(
+                            () => p.configure(clientId.text, '', ''),
+                          );
+                          if (p.error != null || !p.microsoftConfigured) return;
+                        }
+                        await connect();
+                      },
+                child: const UiText('Conectar pelo navegador'),
+              ),
             TextButton(
               onPressed:
                   p.busy ||
@@ -361,6 +382,27 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
             ),
           ],
         ),
+        if (p.pendingMicrosoftCode case final code?) ...[
+          const UiText('Digite este código na página da Microsoft:'),
+          SelectableText(
+            code.userCode,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: () =>
+                    Clipboard.setData(ClipboardData(text: code.userCode)),
+                child: const UiText('Copiar código'),
+              ),
+              FilledButton(
+                onPressed: () => unawaited(p.openMicrosoftVerification()),
+                child: const UiText('Abrir página da Microsoft'),
+              ),
+            ],
+          ),
+        ],
         if (p.microsoftLoginPending)
           TextButton(
             onPressed: p.cancelMicrosoftLogin,

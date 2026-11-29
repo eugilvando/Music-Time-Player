@@ -1,0 +1,112 @@
+# Test build of the Android preview. It uploads an artifact and publishes nothing.
+name: Android preview
+on:
+  workflow_dispatch:
+  push:
+    branches: ['preview/android-**']
+permissions:
+  contents: read
+concurrency:
+  group: android-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libx11-dev libxi-dev libxrandr-dev libmpv2 libsqlite3-dev
+      - run: flutter pub get --enforce-lockfile
+      - name: Analyze
+        run: python3 scripts/ci_report.py analyze dart analyze --fatal-infos
+      - name: Test the areas under development
+        if: ${{ !cancelled() }}
+        env:
+          MUSIC_TIME_LIBMPV: /usr/lib/x86_64-linux-gnu/libmpv.so.2
+        run: |
+          python3 scripts/ci_report.py tests flutter test --no-pub $(grep -v '^#' scripts/quick-tests.txt)
+
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Restore the preview signing key
+        id: key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-preview-signing-v1
+      - name: Create the key on the first run
+        run: |
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair \
+            -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname 'CN=Music Time Preview'
+      - name: Keep the new key for the next previews
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-preview-signing-v1
+      - name: Generate and configure the Android project
+        run: |
+          command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+          flutter create --no-pub --platforms=android --org io.github.eugilvando --project-name music_time .
+          python3 tool/android/prepare.py
+          flutter pub get --enforce-lockfile
+      - name: Build the APK for phones
+        run: |
+          python3 scripts/ci_report.py build flutter build apk --release --no-pub \
+            --target-platform android-arm64,android-arm --build-number $((3200 + GITHUB_RUN_NUMBER))
+          mkdir -p dist/android
+          cp build/app/outputs/flutter-apk/app-release.apk dist/android/MusicTime-3.2.0-android-preview.apk
+          (cd dist/android && sha256sum *.apk > SHA256SUMS-android.txt)
+      - name: Check the APK
+        run: python3 tool/android/report_apk.py dist/android/MusicTime-3.2.0-android-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-time-android-3.2.0-preview
+          path: dist/android/
+          retention-days: 30
+      - name: Build the APK for the emulator
+        run: |
+          python3 scripts/ci_report.py build flutter build apk --release --no-pub \
+            --target-platform android-x64 --build-number $((3200 + GITHUB_RUN_NUMBER))
+      - name: Allow the emulator to use virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash tool/android/smoke.sh build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: android-smoke-log
+          path: dist/smoke/
+          if-no-files-found: ignore
+          retention-days: 7

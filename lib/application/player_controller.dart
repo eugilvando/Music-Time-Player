@@ -672,6 +672,13 @@ class PlayerController extends ChangeNotifier {
     if (target.platform is! NativePlayer) {
       throw UnsupportedError('Equalizador indisponível');
     }
+    // The Android audio runtime only ships the peaking filter. Refuse shelf
+    // profiles instead of leaving playback with a broken filter chain.
+    if (enabled &&
+        Platform.isAndroid &&
+        profile.filters.any((f) => f.type == 'LSC' || f.type == 'HSC')) {
+      throw UnsupportedError('Equalizador indisponível');
+    }
     final native = target.platform as NativePlayer;
     await native.setProperty(
       'replaygain-fallback',

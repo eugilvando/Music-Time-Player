@@ -9,6 +9,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'dart:io';
 
 import 'presentation/startup_gate.dart';
+import 'presentation/android_frame.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -255,7 +256,7 @@ class MusicTimeApp extends StatelessWidget {
         child: MtIconTheme(
           pack: settings.iconPack,
           style: settings.iconStyle,
-          child: child!,
+          child: Platform.isAndroid ? AndroidFrame(child: child!) : child!,
         ),
       ),
       theme: musicTimeTheme(

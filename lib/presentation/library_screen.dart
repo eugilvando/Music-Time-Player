@@ -81,6 +81,8 @@ import '../offline/download_manager.dart';
 import 'downloads_dialog.dart';
 import 'history_page.dart';
 import '../platform/windows_integration.dart';
+import '../platform/android_media.dart';
+import '../platform/android_permissions.dart';
 import '../offline/prefetch_scheduler.dart';
 import '../application/playback_diagnostics.dart';
 import '../platform/mini_window.dart';
@@ -124,6 +126,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final ProviderConnections providers;
   late final DownloadManager downloads;
   WindowsIntegration? windows;
+  AndroidMedia? androidMedia;
   final historyClaims = <String>{};
   final tracks = <Track>[];
   String query = '';
@@ -322,6 +325,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(windows!.initialize());
       });
+    }
+    if (Platform.isAndroid && !widget.validation && !widget.designPreview) {
+      androidMedia = AndroidMedia(
+        controller,
+        onError: (message) {
+          if (mounted) setState(() => storageError = message);
+        },
+      );
+      unawaited(androidMedia!.initialize());
     }
     unawaited(load());
     unawaited(widget.store.recoverScrobbles());
@@ -828,12 +840,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> restoreBackup() async {
+    // Android filters by MIME type and has none for .mtbackup files.
     final file = await openFile(
       acceptedTypeGroups: [
-        const XTypeGroup(
-          label: 'Backup Music Time',
-          extensions: ['json', 'mtbackup'],
-        ),
+        if (!Platform.isAndroid)
+          const XTypeGroup(
+            label: 'Backup Music Time',
+            extensions: ['json', 'mtbackup'],
+          ),
       ],
     );
     if (file == null || !mounted) return;
@@ -977,6 +991,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> addFolder() async {
+    if (!await requestAudioAccess()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: UiText(
+              'Permita o acesso a músicas nas configurações do Android.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
     final folder = await getDirectoryPath();
     if (folder == null || !mounted) return;
     await syncLocalSource(folder);
@@ -1583,6 +1609,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     prefetch.dispose();
     mediaCache.dispose();
     windows?.dispose();
+    androidMedia?.dispose();
     outputEqualizer?.dispose();
     controller.dispose();
     downloads.dispose();
