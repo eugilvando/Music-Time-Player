@@ -1,4 +1,5 @@
 import 'album_queue_drag.dart';
+import 'cover_stack.dart';
 import 'rounded_select.dart';
 import 'design_icon.dart';
 import 'mix_artist_picker.dart';
@@ -1206,24 +1207,19 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   AspectRatio(
                     aspectRatio: 1,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(child: TrackCover(track: t)),
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          child: IconButton(
+                    child: CoverStack(
+                      cover: TrackCover(track: t),
+                      actions: [
+                        (
+                          Alignment.topLeft,
+                          IconButton(
                             tooltip: ui(context, 'Reproduzir'),
                             onPressed: () =>
                                 widget.onPlay(values, values.indexOf(t)),
                             icon: const MtIcon(Icons.play_arrow),
                           ),
                         ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: widget.trackActions(t),
-                        ),
+                        (Alignment.bottomRight, widget.trackActions(t)),
                       ],
                     ),
                   ),
@@ -1393,20 +1389,15 @@ class _HomePageState extends State<HomePage> {
             children: [
               AspectRatio(
                 aspectRatio: 1,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          MtDesign.coverRadius,
-                        ),
-                        child: artwork(group),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: IconButton.filled(
+                child: CoverStack(
+                  cover: ClipRRect(
+                    borderRadius: BorderRadius.circular(MtDesign.coverRadius),
+                    child: artwork(group),
+                  ),
+                  actions: [
+                    (
+                      Alignment.bottomRight,
+                      IconButton.filled(
                         style: IconButton.styleFrom(
                           backgroundColor: Theme.of(context)
                               .colorScheme
@@ -1421,21 +1412,11 @@ class _HomePageState extends State<HomePage> {
                         icon: const MtIcon(Icons.play_arrow),
                       ),
                     ),
-                    Positioned(
-                      top: 4,
-                      right: 4,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surface
-                              .withValues(alpha: .72),
-                          shape: BoxShape.circle,
-                        ),
-                        child: menu(
-                          group.tracks,
-                          artistName: type == 'albums' ? null : group.name,
-                        ),
+                    (
+                      Alignment.topRight,
+                      menu(
+                        group.tracks,
+                        artistName: type == 'albums' ? null : group.name,
                       ),
                     ),
                   ],

@@ -1,3 +1,4 @@
+import 'cover_stack.dart';
 import 'design_icon.dart';
 import 'media_details_table.dart';
 
@@ -241,14 +242,10 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
                   children: [
                     AspectRatio(
                       aspectRatio: 1,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(child: artwork),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: actions(id, item.tracks),
-                          ),
+                      child: CoverStack(
+                        cover: artwork,
+                        actions: [
+                          (Alignment.bottomRight, actions(id, item.tracks)),
                         ],
                       ),
                     ),

@@ -1,3 +1,4 @@
+import 'cover_stack.dart';
 import 'rounded_select.dart';
 import 'design_icon.dart';
 import 'media_card_size.dart';
@@ -482,9 +483,12 @@ class _CollectionBrowserState extends State<CollectionBrowser> {
                               : CrossAxisAlignment.center,
                           children: [
                             Expanded(
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(child: image(group)),
+                              child: CoverStack(
+                                cover: image(group),
+                                actions: [
+                                  (Alignment.topRight, actions(group)),
+                                ],
+                                status: [
                                   if (isOffline(group))
                                     const Positioned(
                                       bottom: 8,
@@ -495,11 +499,6 @@ class _CollectionBrowserState extends State<CollectionBrowser> {
                                         size: 22,
                                       ),
                                     ),
-                                  Positioned(
-                                    top: 0,
-                                    right: 0,
-                                    child: actions(group),
-                                  ),
                                 ],
                               ),
                             ),

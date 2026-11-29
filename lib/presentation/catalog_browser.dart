@@ -3,6 +3,7 @@ import 'artist_featured_tracks.dart';
 import '../library/artist_ranking.dart';
 import '../library/insight_artist_templates.dart';
 import 'album_queue_drag.dart';
+import 'cover_stack.dart';
 import 'home_skeleton.dart';
 import 'alphabet_scrollbar.dart';
 import 'rounded_select.dart';
@@ -1670,26 +1671,26 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Stack(
-                      children: [
-                        Positioned.fill(child: groupImage(g, type)),
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          child: IconButton(
+                    child: CoverStack(
+                      cover: groupImage(g, type),
+                      actions: [
+                        (
+                          Alignment.topLeft,
+                          IconButton(
                             tooltip: ui(context, 'Reproduzir'),
                             onPressed: () => widget.onPlay(g.tracks, 0),
                             icon: const MtIcon(Icons.play_arrow),
                           ),
                         ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: actions(
+                        (
+                          Alignment.bottomRight,
+                          actions(
                             g.tracks,
                             collection: collectionKey(g, type),
                           ),
                         ),
+                      ],
+                      status: [
                         if (g.tracks.every((t) => offline.contains(t.id)))
                           const Positioned(
                             left: 4,

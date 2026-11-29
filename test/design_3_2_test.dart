@@ -1,8 +1,11 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/persistence/app_data.dart';
 import 'package:music_time/presentation/alphabet_scrollbar.dart';
 import 'package:music_time/presentation/home_page.dart';
+import 'package:music_time/presentation/cover_stack.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:music_time/settings/player_bar_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,5 +90,44 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
     settings.dispose();
+  });
+
+  testWidgets('cover actions appear under the mouse', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox.square(
+              dimension: 200,
+              child: CoverStack(
+                cover: const ColoredBox(color: Colors.black),
+                actions: [
+                  (
+                    Alignment.topLeft,
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.play_arrow),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    double opacity() => tester
+        .widget<AnimatedOpacity>(find.byType(AnimatedOpacity))
+        .opacity;
+    expect(opacity(), 1);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(500, 500));
+    addTearDown(mouse.removePointer);
+    await tester.pumpAndSettle();
+    expect(opacity(), 0);
+    await mouse.moveTo(const Offset(100, 100));
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
   });
 }
