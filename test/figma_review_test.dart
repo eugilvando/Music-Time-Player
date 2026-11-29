@@ -39,8 +39,8 @@ void main() {
       PackageInfo.setMockInitialValues(
         appName: 'Music Time',
         packageName: 'music_time',
-        version: '3.0.7',
-        buildNumber: '72',
+        version: '3.2.0',
+        buildNumber: '78',
         buildSignature: '',
       );
       SharedPreferences.setMockInitialValues({});

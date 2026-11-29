@@ -1,0 +1,38 @@
+# Temporary: renders the README screenshots from the fictional demo library.
+name: Screenshots
+on:
+  push:
+    branches: ['docs/screenshots-**']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libx11-dev libxi-dev libxrandr-dev libmpv2 libsqlite3-dev
+      - run: flutter pub get --enforce-lockfile
+      - name: Capture screens
+        env:
+          MUSIC_TIME_LIBMPV: /usr/lib/x86_64-linux-gnu/libmpv.so.2
+          MUSIC_TIME_NULL_AUDIO: '1'
+        run: python3 scripts/ci_report.py tests flutter test --no-pub tool/capture_screenshots_test.dart
+      - name: Commit the captures to this branch
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p captures
+          cp build/figma-review/*.png captures/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add captures
+          git commit -m 'docs: captured screens [skip ci]'
+          git push origin HEAD:${GITHUB_REF_NAME}
