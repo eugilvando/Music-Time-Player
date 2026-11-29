@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -20,7 +22,11 @@ class ArtistFeaturedTracks extends StatefulWidget {
     required this.actions,
     required this.onPlay,
     required this.onShuffle,
+    this.compact = false,
   });
+
+  /// Shows two rows of cards until the user asks for all of them.
+  final bool compact;
   final String artist;
   final List<Track> tracks;
   final Map<String, Map<String, Object?>> stats;
@@ -36,7 +42,7 @@ class ArtistFeaturedTracks extends StatefulWidget {
 class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
   List<Track> tracks = [];
   int generation = 0, remoteMatches = 0;
-  bool loading = true;
+  bool loading = true, expanded = false;
   @override
   void initState() {
     super.initState();
@@ -46,6 +52,7 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
   @override
   void didUpdateWidget(ArtistFeaturedTracks old) {
     super.didUpdateWidget(old);
+    if (old.artist != widget.artist) expanded = false;
     if (old.artist != widget.artist ||
         old.offline != widget.offline ||
         old.stats != widget.stats ||
@@ -116,33 +123,54 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
           ),
           const SizedBox(height: 12),
           LayoutBuilder(
-            builder: (context, constraints) => GridView.builder(
-              shrinkWrap: true,
-              primary: false,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: ((constraints.maxWidth + 12) / 208)
-                    .floor()
-                    .clamp(1, 6),
-                mainAxisExtent: 53 * MediaQuery.textScalerOf(context).scale(1),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-              ),
-              itemCount: tracks.length,
-              itemBuilder: (context, i) => MediaCardSizeScope(
-                value: 'Small',
-                onChanged: (_) {},
-                child: CompactMediaCard(
-                  key: ValueKey('artist.featured.${tracks[i].id}'),
-                  artwork: TrackCover(track: tracks[i]),
-                  title: tracks[i].title,
-                  subtitle: tracks[i].artist,
-                  actions: widget.actions(tracks[i]),
-                  dragTracks: [tracks[i]],
-                  onTap: () => widget.onPlay(List.of(tracks), i),
-                ),
-              ),
-            ),
+            builder: (context, constraints) {
+              final columns = ((constraints.maxWidth + 12) / 208).floor().clamp(
+                1,
+                6,
+              );
+              final limit = max(5, columns * 2);
+              final hidden = widget.compact && tracks.length > limit;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GridView.builder(
+                    shrinkWrap: true,
+                    primary: false,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisExtent:
+                          53 * MediaQuery.textScalerOf(context).scale(1),
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                    ),
+                    itemCount: hidden && !expanded ? limit : tracks.length,
+                    itemBuilder: (context, i) => MediaCardSizeScope(
+                      value: 'Small',
+                      onChanged: (_) {},
+                      child: CompactMediaCard(
+                        key: ValueKey('artist.featured.${tracks[i].id}'),
+                        artwork: TrackCover(track: tracks[i]),
+                        title: tracks[i].title,
+                        subtitle: tracks[i].artist,
+                        actions: widget.actions(tracks[i]),
+                        dragTracks: [tracks[i]],
+                        onTap: () => widget.onPlay(List.of(tracks), i),
+                      ),
+                    ),
+                  ),
+                  if (hidden)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        key: const ValueKey('artist.featured.toggle'),
+                        onPressed: () => setState(() => expanded = !expanded),
+                        child: UiText(expanded ? 'Ver menos' : 'Ver todos'),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),

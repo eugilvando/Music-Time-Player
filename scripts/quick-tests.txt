@@ -41,3 +41,9 @@ test/artist_mix_entry_test.dart
 test/artist_update_test.dart
 test/multiple_artists_test.dart
 test/artist_biography_test.dart
+test/playlist_actions_test.dart
+test/playlist_display_test.dart
+test/playlist_pending_test.dart
+test/library_visibility_test.dart
+test/album_queue_drag_test.dart
+test/album_review_test.dart

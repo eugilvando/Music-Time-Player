@@ -47,6 +47,15 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
         .where((r) => !showMissingOnly || r['track_id'] == null)
         .toList();
     final byId = {for (final t in widget.queue) t.id: t};
+    Future<void> move(int from, int to) async {
+      if (widget.busy) return;
+      final ids = values.map((r) => r['id'] as int).toList();
+      ids.insert(to, ids.removeAt(from));
+      await widget.onChanged(
+        () => widget.store.reorderPlaylist(widget.id, ids),
+      );
+    }
+
     Widget item(int i) {
       final row = values[i], track = byId[values[i]['track_id']];
       final trackMenu = track == null ? null : widget.trackActions?.call(track);
@@ -89,6 +98,24 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (!showMissingOnly && values.length > 1)
+                  for (final (step, label, icon) in [
+                    (-1, 'Mover para cima', Icons.arrow_upward),
+                    (1, 'Mover para baixo', Icons.arrow_downward),
+                  ])
+                    IconButton(
+                      key: ValueKey(
+                        'playlist.move.${step < 0 ? 'up' : 'down'}.${row['id']}',
+                      ),
+                      tooltip: ui(context, label),
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      onPressed:
+                          widget.busy || i + step < 0 || i + step >= values.length
+                          ? null
+                          : () => move(i, i + step),
+                      icon: MtIcon(icon),
+                    ),
                 PopupMenuButton<String>(
                   tooltip: ui(context, 'Ações da faixa'),
                   enabled: !widget.busy,
@@ -258,14 +285,7 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
                 )
               : ReorderableListView.builder(
                   itemCount: values.length,
-                  onReorderItem: (a, b) async {
-                    if (widget.busy) return;
-                    final ids = values.map((r) => r['id'] as int).toList();
-                    ids.insert(b, ids.removeAt(a));
-                    await widget.onChanged(
-                      () => widget.store.reorderPlaylist(widget.id, ids),
-                    );
-                  },
+                  onReorderItem: move,
                   itemBuilder: (_, i) => item(i),
                 ),
         ),

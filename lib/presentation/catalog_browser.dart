@@ -2141,25 +2141,28 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                   horizontal: 16,
                   vertical: 8,
                 ),
+                // The album header already shows the cover, so its rows only
+                // number the tracks.
                 leading: category == 'albums'
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            track.trackNumber?.toString() ?? (i + 1).toString(),
+                          SizedBox(
+                            width: 32,
+                            child: Text(
+                              track.trackNumber?.toString() ??
+                                  (i + 1).toString(),
+                              textAlign: TextAlign.end,
+                            ),
                           ),
-                          const SizedBox(width: 12),
-                          if (showSelection || selectedIds.isNotEmpty)
+                          if (showSelection || selectedIds.isNotEmpty) ...[
+                            const SizedBox(width: 12),
                             Checkbox(
                               value: selectedIds.contains(track.id),
                               onChanged: (_) =>
                                   select(track, values, checkbox: true),
-                            )
-                          else
-                            SizedBox.square(
-                              dimension: 44,
-                              child: TrackCover(track: track),
                             ),
+                          ],
                         ],
                       )
                     : showSelection || selectedIds.isNotEmpty
@@ -2557,7 +2560,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 favoriteCollection('album:${g.id}', g.tracks),
           )
           .toList();
-      content.add(collectionSliver(albums, 'albums', releaseOrder: true));
       final eligible = eligibleArtistTracks(
         values,
         offline,
@@ -2569,6 +2571,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       content.add(
         SliverToBoxAdapter(
           child: ArtistFeaturedTracks(
+            compact: true,
             artist: original.name,
             tracks: eligible,
             stats: stats,
@@ -2609,6 +2612,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ),
         ),
       );
+      content.add(collectionSliver(albums, 'albums', releaseOrder: true));
     } else if ({'genres', 'years', 'decades'}.contains(category)) {
       headers.add(
         Wrap(
