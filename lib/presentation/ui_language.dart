@@ -207,6 +207,10 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Fim da faixa': 'End of track',
+  'Desligado': 'Off',
+  'Pausa a reprodução depois de um tempo ou ao terminar a faixa.': 'Pauses playback after a while or when the track ends.',
+  'Timer para dormir': 'Sleep timer',
   'Tentar sincronizar novamente': 'Try synchronizing again',
   'Ouvir rádio': 'Hear radio',
   'Ouvir mix': 'Hear mix',

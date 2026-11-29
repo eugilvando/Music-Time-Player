@@ -47,3 +47,4 @@ test/playlist_pending_test.dart
 test/library_visibility_test.dart
 test/album_queue_drag_test.dart
 test/album_review_test.dart
+test/sleep_timer_3_2_test.dart

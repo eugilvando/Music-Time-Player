@@ -13,6 +13,7 @@ import '../lyrics/lyrics_view.dart';
 import '../lyrics/lyrics.dart';
 import '../domain/track.dart';
 import 'now_playing_artwork.dart';
+import 'sleep_timer_control.dart';
 
 // Map the full saved slider range to the available layout, without an early plateau.
 double coverFraction(double value) =>
@@ -247,6 +248,7 @@ class NowPlayingPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
+                        SleepTimerButton(controller: controller),
                         if (onFullscreen != null)
                           IconButton(
                             tooltip: ui(context, 'Alternar tela cheia'),

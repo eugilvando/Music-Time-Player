@@ -29,6 +29,7 @@ import 'data_settings.dart';
 import 'player_bar_organizer.dart';
 import 'playback_shortcuts.dart';
 import 'collection_summary.dart';
+import 'sleep_timer_control.dart';
 
 enum SettingsCategory {
   general('Geral e aparência', Icons.settings_outlined),
@@ -109,6 +110,7 @@ class SettingsPage extends StatefulWidget {
       'Mixes and radios',
       'Crossfade',
       'Play contínuo',
+      'Timer para dormir',
       'Equalizador',
     ],
     SettingsCategory.library: [
@@ -169,6 +171,7 @@ class SettingsPage extends StatefulWidget {
         'crossfade transition transição fade mix duração duration smart',
     'Play contínuo':
         'continuous smart flow queue fluxo inteligente fila contínua autoplay',
+    'Timer para dormir': 'sleep timer dormir pausar pause desligar',
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain',
     'Sua coleção': 'summary collection tracks genres biography photos resumo músicas gêneros biografias fotos',
     'Agrupamento visual':
@@ -968,7 +971,12 @@ class _SettingsPageState extends State<SettingsPage> {
             key: sectionKeys.putIfAbsent('Mixes and radios', () => GlobalKey()),
             child: ArtistSelectionSettings(settings: widget.settings),
           ),
-          if (widget.controller != null) controls().last,
+          if (widget.controller != null) ...[
+            subsection('Timer para dormir', [
+              SleepTimerOptions(controller: widget.controller!),
+            ]),
+            controls().last,
+          ],
         ]);
       case SettingsCategory.library:
         return pageList([

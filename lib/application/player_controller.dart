@@ -76,8 +76,10 @@ class PlayerController extends ChangeNotifier {
           _settle();
           playing = false;
           completed = true;
+          final sleep = sleepAfterTrack;
+          sleepAfterTrack = false;
           _notify();
-          unawaited(next(automatic: true));
+          if (!sleep) unawaited(next(automatic: true));
         }
       }),
     );
@@ -374,8 +376,57 @@ class PlayerController extends ChangeNotifier {
   ParametricEqProfile? _eqProfile;
   List<double> _eqGains = const [0, 0, 0, 0, 0];
 
+  Timer? _sleepTimer;
+  DateTime? sleepAt;
+  Duration? sleepDelay;
+  bool sleepAfterTrack = false;
+  bool get sleeping => sleepAt != null || sleepAfterTrack;
+
+  /// Pauses after [delay] or when the current track ends. With neither, the
+  /// sleep timer is turned off. It is not kept between sessions.
+  void setSleepTimer({Duration? delay, bool afterTrack = false}) {
+    if (_disposed) return;
+    _sleepTimer?.cancel();
+    sleepDelay = delay;
+    sleepAt = delay == null ? null : DateTime.now().add(delay);
+    sleepAfterTrack = afterTrack;
+    if (delay != null) {
+      _sleepTimer = Timer(delay, () => unawaited(_sleepNow()));
+    }
+    if (afterTrack) {
+      // A transition already being prepared would start the next track.
+      _generation++;
+      _attemptedKey = null;
+    }
+    _notify();
+  }
+
+  Future<void> _sleepNow() async {
+    if (_disposed) return;
+    if (opening) {
+      _sleepTimer = Timer(
+        const Duration(seconds: 1),
+        () => unawaited(_sleepNow()),
+      );
+      return;
+    }
+    sleepAt = null;
+    sleepDelay = null;
+    _generation++;
+    _attemptedKey = null;
+    await _finishFade();
+    if (_disposed) return;
+    try {
+      await player.pause();
+    } catch (_) {
+      error = 'Falha ao controlar reprodução.';
+    }
+    _notify();
+  }
+
   void _checkTransition() {
     if (fadeSeconds <= 0 ||
+        sleepAfterTrack ||
         !playing ||
         opening ||
         buffering ||
@@ -460,6 +511,7 @@ class PlayerController extends ChangeNotifier {
             !opening &&
             !seeking &&
             fadeSeconds > 0 &&
+            !sleepAfterTrack &&
             queueIndex >= 0 &&
             queueKeys[queueIndex] == outgoingKey &&
             queueIndex + 1 < queueKeys.length &&
@@ -1246,6 +1298,7 @@ class PlayerController extends ChangeNotifier {
     _disposed = true;
     unawaited(_finishFade());
     _timer.cancel();
+    _sleepTimer?.cancel();
     _errorCheck?.cancel();
     _clock.stop();
     for (final subscription in _subscriptions) {
