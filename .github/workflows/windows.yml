@@ -1,6 +1,7 @@
 name: Windows validation
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main, 'release/**']
   pull_request:

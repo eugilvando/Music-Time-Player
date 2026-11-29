@@ -1,6 +1,7 @@
 name: macOS preview
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main, 'release/**']
     paths: ['macos/**', '.github/workflows/platform-previews.yml', 'lib/**', 'pubspec.*']

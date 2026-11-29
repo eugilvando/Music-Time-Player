@@ -1,0 +1,40 @@
+# Run manually from main, after the release was approved. It builds the three
+# packages and creates a DRAFT release; publishing it stays a manual action.
+name: Draft release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  ubuntu:
+    uses: ./.github/workflows/ubuntu-preview.yml
+  macos:
+    uses: ./.github/workflows/platform-previews.yml
+  draft:
+    needs: [windows, ubuntu, macos]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          mkdir assets
+          find artifacts -type f \( -name 'MusicTime-Setup-*.exe' -o -name '*.deb' \
+            -o -name 'MusicTime-*-macos-preview.zip' -o -name 'SHA256SUMS-*.txt' \) \
+            -exec cp {} assets/ \;
+          cp artifacts/music-time-ubuntu-*/SHA256SUMS.txt assets/SHA256SUMS-ubuntu.txt
+          for pattern in 'MusicTime-Setup-*.exe' '*.deb' '*-macos-preview.zip'; do
+            ls assets/$pattern
+          done
+          gh release create "v$VERSION" assets/* --draft --target "$GITHUB_SHA" \
+            --title "Music Time $VERSION" --notes-file "docs/releases/release-$VERSION.md"

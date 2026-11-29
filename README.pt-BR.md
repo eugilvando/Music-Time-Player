@@ -1,33 +1,31 @@
 # Music Time
 
-**3.0.11:** similaridades locais mais rápidas, cache preservado na navegação pelo Início, catálogo e Insights, e espaçamento corrigido na fila de reprodução. As conexões Last.fm, ListenBrainz e MusicBrainz são preservadas. [Integrações](docs/optional-integrations.md) · [Notas](docs/releases/release-3.0.11.md).
-
-**3.0.6:** progresso sem reconstruir a biblioteca, preparação limitada do Smart Flow, análise de crossfade fora da interface e verificação manual de atualizações no Sobre. Download e instalação continuam manuais. Veja [validação e limites](docs/playback-and-updates-3.0.6.md).
-
-
+**3.1.0:** reprodução mais estável (os downloads esperam enquanto a faixa de rede carrega), correções de fontes e cache, menu lateral agrupado, busca com `Ctrl+F` e novo Início. [Notas da versão (inglês)](docs/releases/release-3.1.0.md) · [Voltar para a 3.0.11](docs/releases/release-3.1.0.md#going-back-to-3011).
 
 Escolha **Atual (Material Symbols Rounded), Solar ou Phosphor**, com estilo **Preenchido ou Contorno**, em Configurações → Geral e aparência → Ícones. A prévia é imediata, a escolha fica salva e os ícones funcionam offline.
 
-**Sua música, sua biblioteca, seu tempo.** Player pessoal para Windows e Ubuntu, com arquivos locais, nuvens e servidores de mídia. Flutter/Dart, MediaKit/libmpv e SQLite, sem backend próprio.
+**Sua música, sua biblioteca, seu tempo.** Player pessoal para Windows, Ubuntu e macOS (prévia), com arquivos locais, nuvens e servidores de mídia. Flutter/Dart, MediaKit/libmpv e SQLite, sem backend próprio.
 
-[Baixar para Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11) · [English / documentação completa das funcionalidades](README.md) · [Configurar fontes](docs/provider-setup.md)
+[Baixar para Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0) · [English / documentação completa das funcionalidades](README.md) · [Configurar fontes](docs/provider-setup.md)
 
-**Versão: 3.0.11+76 — Windows x64 e Ubuntu 24.04 amd64.** Este repositório começa com uma cópia da versão atual. Não inclui o histórico do repositório de desenvolvimento, banco pessoal, credenciais, playlists pessoais, backups nem logs internos.
+**Versão: 3.1.0+77 — Windows x64, Ubuntu 24.04 amd64 e prévia para macOS 12+.** Este repositório começa com uma cópia da versão atual. Não inclui o histórico do repositório de desenvolvimento, banco pessoal, credenciais, playlists pessoais, backups nem logs internos.
 
 ![Biblioteca do Music Time 3.0 com dados fictícios](docs/images/library-3.0.2.png)
 
 Design: **Gilvando Souza**.
 
-**Ubuntu 24.04 x64:** [versão final 3.0.11](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11). Validação de áudio, troca de saída e bandeja na VM/partição continua separada.
+**Ubuntu 24.04 x64:** [versão final 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Validação de áudio, troca de saída e bandeja na VM/partição continua separada.
 
-**Prévia macOS:** [download na release 3.0.11](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11). Aplicativo universal para macOS 12+, Intel e Apple Silicon. Experimental: ainda precisa de validação em um Mac real. [Instalação e limites](docs/platform-previews.md).
+**Prévia macOS:** [download na release 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Aplicativo universal para macOS 12+, Intel e Apple Silicon. Experimental: ainda precisa de validação em um Mac real. [Instalação e limites](docs/platform-previews.md).
 
 ## Destaques atuais
+
+**3.1.0 — Interface:** menu lateral agrupado em Ouvir, Biblioteca e Você (uma ordem personalizada é mantida como salva); `Ctrl+F` (`⌘F` no macOS) foca a busca; o Início começa por Ouvindo agora, com letra e próximas faixas. Para voltar à versão anterior, veja o [guia de downgrade](docs/releases/release-3.1.0.md#going-back-to-3011).
 
 **3.0.5 — Backup e capas:** corrigida a rejeição do Smart Flow. Backups com capas gravam as imagens usadas por partes, preservam a proteção por senha e mostram o andamento. Os formatos antigos continuam legíveis. O tamanho da capa responde também em Somente capa e na composição com letras. Backups novos com capas exigem 3.0.5 ou posterior para restaurar. [Detalhes e validação](docs/backup-and-artwork-3.0.5.md).
 
 
-**Letras na 3.0.4:** prioridade para letras locais e embutidas, preparação da faixa atual e das duas próximas, cache entre consultas e sessões, fallback LRCLIB → lyrics.ovh e botão para atualizar a letra. Validação Windows aprovada; esta atualização do código não inclui um novo pacote Ubuntu. [Detalhes e validação](docs/lyrics-3.0.4.md).
+**Letras na 3.0.4:** prioridade para letras locais e embutidas, preparação da faixa atual e das duas próximas, cache entre consultas e sessões, fallback LRCLIB → lyrics.ovh e botão para atualizar a letra. Incluída desde os pacotes 3.0.11. [Detalhes e validação](docs/lyrics-3.0.4.md).
 
 
 O início prioriza conteúdo leve e prepara somente as coleções necessárias. Favoritos reaproveita resultados durante a sessão. Playlists têm miniaturas arredondadas e separadas; gêneros e anos ganham capas coloridas geradas localmente.
@@ -42,7 +40,7 @@ Use os links de Windows e Ubuntu acima para obter os pacotes atuais. Tags do có
 
 ## Instalação
 
-1. Baixe `MusicTime-Setup-3.0.11.exe` na [release Windows 3.0.11](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11).
+1. Baixe `MusicTime-Setup-3.1.0.exe` na [release 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0).
 2. Instale no seu usuário do Windows. Não é necessário instalar Flutter/Dart para usar o player.
 3. Em **Settings → Music sources**, adicione arquivos/pastas locais ou configure uma fonte. A reprodução local não exige uma conta.
 4. Sincronize o catálogo e reproduza músicas, álbuns ou playlists.
@@ -104,7 +102,7 @@ Editar informações, mesclar entidades ou remover uma ocorrência de playlist *
 
 ## Capturas
 
-A galeria mostra o Music Time 2.9.0, usando componentes reais e uma biblioteca fictícia isolada, com capas e textos criados para demonstração. Não são contas conectadas nem músicas incluídas no download.
+A galeria mostra o Music Time 2.9.0, anterior às mudanças da 3.1.0 no menu, Início e cards, usando componentes reais e uma biblioteca fictícia isolada, com capas e textos criados para demonstração. Não são contas conectadas nem músicas incluídas no download.
 
 | Biblioteca | Tocando agora e fila |
 | --- | --- |
@@ -116,7 +114,7 @@ Mais capturas estão no [README em inglês](README.md#screenshots).
 
 ## Limitações atuais
 
-- Pacotes para Windows x64 e Ubuntu 24.04 x64. Ubuntu passou em 152 testes direcionados, instalação apt e abertura gráfica em dois modos; áudio, troca de saída e bandeja reais ainda precisam de aceite na VM/partição. macOS permanece experimental, aguardando validação em um Mac real.
+- Pacotes para Windows x64 e Ubuntu 24.04 x64. O CI do Ubuntu executa testes direcionados, instalação apt e abertura gráfica em dois modos; áudio, troca de saída e bandeja reais ainda precisam de aceite na VM/partição. macOS permanece experimental, aguardando validação em um Mac real.
 - Google Drive, WebDAV, Jellyfin, Emby, SMB e envios Last.fm têm implementação/testes controlados, mas ainda precisam de aceites reais mais amplos. Testes não equivalem a certificação por serviço.
 - Sincronização manual/completa; não há política geral automática/incremental. Google oferece um seletor visual de pastas. Não há transcodificação Jellyfin/Emby.
 - Agrupamentos de artistas/álbuns ainda não são integralmente paginados em SQL. Coleções grandes exigem medição na máquina real.
@@ -128,7 +126,7 @@ Mais capturas estão no [README em inglês](README.md#screenshots).
 - Sem timer, modo ReplayGain configurável, garantia gapless, seletor avançado de saída no app, início com Windows ou sistema completo de atalhos/notificações configuráveis.
 - Backup limitado a 128 MiB descompactados, com capas opcionais até 64 MiB. Credenciais exigem senha; sessões podem expirar. Versões antigas não leem o novo arquivo `.mtbackup`.
 
-Consulte [dados e privacidade](docs/privacy-and-data.md), [compilação](docs/building.md), [release](docs/releases/release-3.0.3.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md). O código próprio do Music Time usa [MIT](LICENSE); as dependências mantêm suas licenças.
+Consulte [dados e privacidade](docs/privacy-and-data.md), [compilação](docs/building.md), [release](docs/releases/release-3.1.0.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md). O código próprio do Music Time usa [MIT](LICENSE); as dependências mantêm suas licenças.
 
 ## Validação
 

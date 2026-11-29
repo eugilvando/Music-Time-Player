@@ -5,34 +5,31 @@
 
 # Music Time
 
-**3.0.11:** faster local similarities, session caching across navigation for Home/catalog/Insights, and corrected playback queue toolbar spacing. Optional ListenBrainz/MusicBrainz and existing Last.fm connections are preserved. [Integration details](docs/optional-integrations.md) · [Release notes](docs/releases/release-3.0.11.md).
-
-**3.0.6:** lighter playback progress updates, bounded Smart Flow preparation, crossfade analysis off the UI thread and manual update checks in About. Downloads and installation remain manual. See [validation and limitations](docs/playback-and-updates-3.0.6.md).
-
+**3.1.0:** steadier playback (downloads wait while the network track is buffering), source and cache fixes, a grouped sidebar, `Ctrl+F` search and a redesigned Home. [Release notes](docs/releases/release-3.1.0.md) · [Going back to 3.0.11](docs/releases/release-3.1.0.md#going-back-to-3011).
 
 Choose **Current (Material Symbols Rounded), Solar or Phosphor**, with **Filled or Outlined** styles, under Settings → General and appearance → Icons. Preview changes immediately; preferences persist and the icons work offline.
 
 
-**Your music, your library, your time.** A personal Windows and Ubuntu music player for local files, cloud libraries and media servers. Built with Flutter, Dart, MediaKit/libmpv and SQLite, without a Music Time backend.
+**Your music, your library, your time.** A personal desktop music player for Windows, Ubuntu and macOS (preview), for local files, cloud libraries and media servers. Built with Flutter, Dart, MediaKit/libmpv and SQLite, without a Music Time backend.
 
-[Download for Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11) · [Português brasileiro](README.pt-BR.md) · [Provider setup](docs/provider-setup.md) · [Build from source](docs/building.md)
+[Download for Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0) · [Português brasileiro](README.pt-BR.md) · [Provider setup](docs/provider-setup.md) · [Build from source](docs/building.md)
 
-**Version: 3.0.11+76 — Windows x64 and Ubuntu 24.04 amd64.** This repository starts from the current application snapshot. It does not contain the development repository's history, personal catalog, playlists, credentials, backups or internal operational logs.
+**Version: 3.1.0+77 — Windows x64, Ubuntu 24.04 amd64 and macOS 12+ preview.** This repository starts from the current application snapshot. It does not contain the development repository's history, personal catalog, playlists, credentials, backups or internal operational logs.
 
 ![Music Time 3.0 Library with fictional demonstration data](docs/images/library-3.0.2.png)
 
 Design by **Gilvando Souza**.
 
-**Ubuntu 24.04 x64:** [Download 3.0.11 final](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11). Shared release with separate platform installers; real audio, output switching, tray and VM acceptance remain pending. [Install and scope](docs/ubuntu-preview.md).
+**Ubuntu 24.04 x64:** [Download 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Shared release with separate platform installers; real audio, output switching, tray and VM acceptance remain pending. [Install and scope](docs/ubuntu-preview.md).
 
-**macOS preview:** [download the macOS 12+ universal preview from release 3.0.11](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11). Supports Intel and Apple Silicon; real-device validation is still pending. [Installation and limits](docs/platform-previews.md).
+**macOS preview:** [download the macOS 12+ universal preview from release 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Supports Intel and Apple Silicon; real-device validation is still pending. [Installation and limits](docs/platform-previews.md).
 
 ## Current highlights
 
 **3.0.5 backup and artwork fixes:** Smart Flow preferences now export correctly. Backups with artwork stream referenced images individually, retain password protection and show progress; older backups remain readable. Artwork sizing now responds in cover-only and lyrics layouts as well as Classic, Vinyl and Minimal. New artwork backups require version 3.0.5 or later to restore. [Details and validation](docs/backup-and-artwork-3.0.5.md).
 
 
-**3.0.4 lyrics update:** local and embedded lyrics take priority; the current track and next two queue entries are prepared in the background. Session and disk caching avoid repeated requests, with LRCLIB followed by lyrics.ovh as an online fallback. A refresh button is available in the lyrics panel. Included in the 3.0.11 Windows and Ubuntu packages. [Scope and validation](docs/lyrics-3.0.4.md).
+**3.0.4 lyrics update:** local and embedded lyrics take priority; the current track and next two queue entries are prepared in the background. Session and disk caching avoid repeated requests, with LRCLIB followed by lyrics.ovh as an online fallback. A refresh button is available in the lyrics panel. Included since the 3.0.11 packages. [Scope and validation](docs/lyrics-3.0.4.md).
 
 
 The Home page prepares only enabled collections and shows lightweight content first. Favorites reuse session results across navigation. Playlists have separated rounded thumbnails; genres and years have colorful offline artwork.
@@ -47,7 +44,7 @@ Use the Windows and Ubuntu download links above for the current packages. Histor
 
 ## Install and start listening
 
-1. Download `MusicTime-Setup-3.0.11.exe` from the [3.0.11 release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11).
+1. Download `MusicTime-Setup-3.1.0.exe` from the [3.1.0 release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0).
 2. Install for your Windows user. Flutter and Dart SDKs are **not** required to run the installed app.
 3. Open **Settings → Music sources** and add local files or a music folder. Local playback does not require a cloud account.
 4. To connect a cloud or server source, follow the [setup guide](docs/provider-setup.md), then synchronize its catalog.
@@ -77,8 +74,10 @@ Google uses the **restricted** `drive.readonly` scope. Unverified/testing projec
 ### Home and navigation
 
 - Home, Now Playing, Library, Songs, Years, Genres, Artists, Albums, Favorites, Playlists, History and Listening Insights, with Settings in the sidebar footer.
-- Collapsible sidebar, responsive layouts, persistent player and a raised side queue.
-- Configurable Home sections: **Made for you, Now listening, Favorite Playlists, Favorite Tracks, Favorite Albums, Favorite Artists/Album artists, Discover Albums, Discover Artists, Recently Added Artists, Recently Added Albums, Most played artists and Last Played**.
+- Sidebar grouped into Listen, Library and You (a custom order is shown as saved), collapsible, with responsive layouts, persistent player and a raised side queue.
+- `Ctrl+F` (`⌘F` on macOS) focuses the search field.
+- Home opens with the Now listening card: playback, lyrics and the next tracks.
+- Configurable Home sections: **Now listening, Made for you, Recently Added Albums, Favorite Playlists, Favorite Tracks, Favorite Albums, Favorite Artists/Album artists, Discover Albums, Discover Artists, Recently Added Artists, Most played artists and Last Played**.
 - Per-section order, visibility, quantity, layout and independent card size, with live preview while customizing.
 - Grid, list, carousel and horizontal compact-card styles; five card sizes: Extra Small, Small, Medium, Large and Extra Large.
 - Now listening opens the full player. Source visibility and available-offline filtering are accessible from Home.
@@ -148,7 +147,7 @@ Google uses the **restricted** `drive.readonly` scope. Unverified/testing projec
 
 ## Screenshots
 
-These images render actual application widgets using a **fictional, isolated demonstration library**. The gallery shows Music Time 2.9.0. Album artwork and lyric text were created for the demo. They do not show personal accounts, a bundled music catalog or proof of a live cloud-service connection.
+These images render actual application widgets using a **fictional, isolated demonstration library**. The gallery shows Music Time 2.9.0, before the 3.1.0 changes to the sidebar, Home and cards. Album artwork and lyric text were created for the demo. They do not show personal accounts, a bundled music catalog or proof of a live cloud-service connection.
 
 | Library | Now Playing |
 | --- | --- |
@@ -166,7 +165,7 @@ These images render actual application widgets using a **fictional, isolated dem
 
 ## Current limits
 
-- Windows x64 and Ubuntu 24.04 x64 packages are available. Ubuntu passed 152 targeted CI tests, apt installation and graphical checks in two rendering modes; real audio, output switching and tray acceptance in the user VM/partition remain pending. macOS is experimental and has not yet completed real-device validation.
+- Windows x64 and Ubuntu 24.04 x64 packages are available. Ubuntu CI runs targeted tests, apt installation and graphical checks in two rendering modes; real audio, output switching and tray acceptance in the user VM/partition remain pending. macOS is experimental and has not yet completed real-device validation.
 - No streaming subscription, catalog acquisition, bundled songs, DRM bypass or Music Time backend.
 - Source synchronization is currently manual/full within the selected scope. Checkpoints are not a general automatic/incremental sync system. Google Drive includes a paginated visual folder picker.
 - OneDrive personal playback/reopening has user evidence. Google Drive, WebDAV, Jellyfin, Emby, SMB, multiple-account edge cases and live Last.fm delivery still need broader real-account/device validation. Controlled tests do not imply service certification.
@@ -184,7 +183,7 @@ These images render actual application widgets using a **fictional, isolated dem
 
 Windows 3.0.11+76 passed static analysis, the release build, 50 targeted regression tests and native integration checks (media controls with artwork, tray hide/restore and clean exit); the installed files matched the release hashes and the database, preferences and credentials vault were left unchanged. Ubuntu 3.0.11 passed automated CI, including a real D-Bus media session. Provider integrations were exercised with simulated responses, not live accounts, and real audio-device acceptance is not assumed. The Windows CI workflow runs the complete test suite on every push. See the [release notes](docs/releases/release-3.0.11.md) and the validation manifests for [Windows](release/validation.json) and [Ubuntu](release/validation-ubuntu.json).
 
-See [building](docs/building.md), [provider setup](docs/provider-setup.md), [privacy and data](docs/privacy-and-data.md), [release notes](docs/releases/release-3.0.11.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [building](docs/building.md), [provider setup](docs/provider-setup.md), [privacy and data](docs/privacy-and-data.md), [release notes](docs/releases/release-3.1.0.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## License
 
