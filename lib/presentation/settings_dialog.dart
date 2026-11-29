@@ -19,6 +19,7 @@ import '../sources/provider_connections.dart';
 import '../domain/track.dart';
 import '../offline/download_manager.dart';
 import 'sources_dialog.dart';
+import 'media_indicators.dart';
 import 'now_playing_artwork.dart';
 import 'now_playing_page.dart';
 import 'downloads_dialog.dart';
@@ -556,10 +557,17 @@ class _SettingsPageState extends State<SettingsPage> {
                       children: [
                         SizedBox(
                           height: 92,
+                          // Previews show only the layout, without badges.
                           child: Center(
-                            child: NowPlayingArtwork(
-                              style: entry.key,
-                              track: widget.previewTrack,
+                            child: MediaIndicatorScope(
+                              favorites: const {},
+                              collections: const {},
+                              child: NowPlayingArtwork(
+                                style: entry.key == 'lyrics_only'
+                                    ? 'lyrics'
+                                    : entry.key,
+                                track: widget.previewTrack,
+                              ),
                             ),
                           ),
                         ),

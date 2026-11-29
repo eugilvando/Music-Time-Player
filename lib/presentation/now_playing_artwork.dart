@@ -143,7 +143,11 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
             if (label)
               SizedBox.square(
                 dimension: size * .31,
-                child: TrackCover(track: widget.track, circular: true),
+                child: TrackCover(
+                  track: widget.track,
+                  circular: true,
+                  indicators: false,
+                ),
               ),
             Container(
               width: size * .035,
@@ -162,12 +166,15 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
   @override
   Widget build(BuildContext context) => switch (widget.style) {
     'minimal' => Center(
-      child: FractionallySizedBox(
-        widthFactor: .78,
-        heightFactor: .78,
-        child: TrackCover(
-          track: widget.track,
-          circular: widget.coverShape == 'circle',
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: FractionallySizedBox(
+          widthFactor: .78,
+          heightFactor: .78,
+          child: TrackCover(
+            track: widget.track,
+            circular: widget.coverShape == 'circle',
+          ),
         ),
       ),
     ),
