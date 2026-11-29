@@ -26,6 +26,7 @@ import 'dart:ui' as ui_effects;
 import 'metadata_editor.dart';
 import '../offline/media_cache.dart';
 import '../lyrics/library_lyrics.dart';
+import '../lyrics/lyrics.dart';
 import '../library/intelligent_queue.dart';
 import '../library/catalog.dart' show artistNameKey;
 import '../library/artist_similarity.dart';
@@ -87,6 +88,11 @@ import '../offline/prefetch_scheduler.dart';
 import '../application/playback_diagnostics.dart';
 import '../platform/mini_window.dart';
 import 'mini_player.dart';
+import 'mobile/mobile_host.dart';
+import 'mobile/mobile_layout.dart';
+import 'mobile/mobile_shell.dart';
+
+part 'mobile/library_host.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
@@ -1689,19 +1695,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       cachedLibraryPage = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        catalogKey.currentState?.resetRoot(
-          widget.section == AppSection.artists
-              ? 'albumArtists'
-              : widget.section == AppSection.albums
-              ? 'albums'
-              : widget.section == AppSection.years
-              ? 'years'
-              : widget.section == AppSection.genres
-              ? 'genres'
-              : widget.section == AppSection.favorites
-              ? 'favorites'
-              : 'songs',
-        );
+        catalogKey.currentState?.resetRoot(rootCategory(widget.section));
       });
     }
   }
@@ -2142,170 +2136,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: Listenable.merge([controller, widget.settings, providers]),
-    builder: (context, _) => MediaIndicatorScope(
-      favorites: favorites,
-      collections: indicatorCollections,
-      currentId: controller.current?.id,
-      currentTrack: controller.current,
-      playing: controller.playing,
-      child: CatalogCoverScope(
-        cache: coverCache,
-        revision: catalogRevision,
-        child: PlaybackShortcuts(controller: controller, child: playbackSurface(
-          Column(
-            children: [
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.sidebar != null) widget.sidebar!,
-                    Expanded(
-                      child: Scaffold(
-                        backgroundColor: Colors.transparent,
-                        key: queueScaffoldKey,
-                        extendBodyBehindAppBar: false,
-                        endDrawer: Drawer(
-                          backgroundColor: Colors.transparent,
-                          elevation: 0,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 84, 16, 16),
-                            child: Card(
-                              elevation: 12,
-                              clipBehavior: Clip.antiAlias,
-                              child: sidePanel(drawer: true),
-                            ),
-                          ),
-                        ),
-                        appBar: AppBar(
-                          backgroundColor: sharedBackdrop
-                              ? Colors.transparent
-                              : null,
-                          surfaceTintColor: sharedBackdrop
-                              ? Colors.transparent
-                              : null,
-                          flexibleSpace:
-                              (widget.nativeIntegration || widget.designPreview)
-                              ? const DragToMoveArea(child: SizedBox.expand())
-                              : null,
-                          actions: [
-                            if (widget.designPreview)
-                              Tooltip(
-                                message: ui(
-                                  context,
-                                  'Perfil temporário com coleção de demonstração',
-                                ),
-                                child: Chip(
-                                  label: UiText(
-                                    'Prévia de design',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
-                                  ),
-                                ),
-                              ),
-                            if (widget.nativeIntegration ||
-                                widget.designPreview)
-                              const WindowControls(),
-                          ],
-                          toolbarHeight: MtDesign.topbar,
-                          centerTitle: true,
-                          title: ConstrainedBox(
-                            key: const ValueKey('search.global.container'),
-                            constraints: const BoxConstraints(maxWidth: 640),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(child: searchField()),
-                                  if ({
-                                    AppSection.home,
-                                    AppSection.songs,
-                                    AppSection.years,
-                                    AppSection.genres,
-                                    AppSection.artists,
-                                    AppSection.albums,
-                                    AppSection.favorites,
-                                  }.contains(widget.section))
-                                    IconButton(
-                                      tooltip: ui(context, 'Filtros da página'),
-                                      icon: const MtIcon(Icons.filter_alt),
-                                      onPressed: () => catalogKey.currentState
-                                          ?.editFilters(),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          leading: widget.onMenu == null
-                              ? null
-                              : IconButton(
-                                  tooltip: ui(context, widget.menuTooltip),
-                                  icon: const MtIcon(Icons.menu),
-                                  onPressed: widget.onMenu,
-                                ),
-                        ),
-                        body: SafeArea(
-                          child: Padding(
-                            padding: EdgeInsets.zero,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, constraints) => Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              if (!{
-                                                AppSection.library,
-                                                AppSection.home,
-                                                AppSection.songs,
-                                                AppSection.years,
-                                                AppSection.genres,
-                                                AppSection.favorites,
-                                                AppSection.artists,
-                                                AppSection.albums,
-                                                AppSection.settings,
-                                                AppSection.nowPlaying,
-                                                AppSection.playlists,
-                                                AppSection.insights,
-                                              }.contains(widget.section))
-                                                Padding(
-                                                  key: const ValueKey(
-                                                    'page.heading',
-                                                  ),
-                                                  padding:
-                                                      const EdgeInsets.fromLTRB(
-                                                        24,
-                                                        12,
-                                                        24,
-                                                        24,
-                                                      ),
-                                                  child: UiText(
-                                                    widget.section.label,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .headlineSmall
-                                                        ?.copyWith(
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                  ),
-                                                ),
-                                              Expanded(
-                                                child:
-                                                    globalSearch &&
+  /// The page of the current section, shared by both interfaces.
+  Widget currentPage() => globalSearch &&
                                                         query.trim().isNotEmpty
                                                     ? GlobalLibrarySearch(
                                                         tracks:
@@ -2537,8 +2369,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                               SettingsCategory
                                                                   .general,
                                                           key: ValueKey(
-                                                            'settings.root.${widget.navigationReset}',
+                                                            'settings.root.${widget.navigationReset}${useMobileLayout ? '.${settingsDestination?.name}' : ''}',
                                                           ),
+                                                          phone:
+                                                              useMobileLayout,
                                                           settings:
                                                               widget.settings,
                                                           canOptimizeArtwork: () =>
@@ -2546,7 +2380,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                               !shutdownRequested &&
                                                               !localSync
                                                                   .running,
-                                                          onCustomizeHome: () {
+                                                          onCustomizeHome: useMobileLayout ? null : () {
                                                             widget.onNavigate(
                                                               AppSection.home,
                                                             );
@@ -2599,7 +2433,225 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           onReset: () =>
                                                               restartForMaintenance(),
                                                         ),
-                                                      },
+                                                      };
+
+  late final phoneHost = _PhoneHost(this);
+
+  void showPhoneSection(AppSection section, SettingsCategory? category) {
+    setState(() {
+      settingsDestination = category;
+      query = '';
+    });
+    widget.onNavigate(section);
+  }
+
+  void openPhoneCatalog(AppSection section) {
+    setState(() {
+      query = '';
+      selectedPlaylist = null;
+      cachedLibraryPage = null;
+    });
+    widget.onNavigate(section);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) catalogKey.currentState?.resetRoot(rootCategory(section));
+    });
+  }
+
+  String rootCategory(AppSection section) => switch (section) {
+    AppSection.artists => 'albumArtists',
+    AppSection.albums => 'albums',
+    AppSection.years => 'years',
+    AppSection.genres => 'genres',
+    AppSection.favorites => 'favorites',
+    _ => 'songs',
+  };
+
+  Widget phoneInterface() => MediaIndicatorScope(
+    favorites: favorites,
+    collections: indicatorCollections,
+    currentId: controller.current?.id,
+    currentTrack: controller.current,
+    playing: controller.playing,
+    child: CatalogCoverScope(
+      cache: coverCache,
+      revision: catalogRevision,
+      child: PlaybackShortcuts(
+        controller: controller,
+        child: MobileShell(
+          host: phoneHost,
+          section: widget.section,
+          navigationReset: widget.navigationReset,
+          settingsCategory: settingsDestination,
+          closeCatalogGroup: () =>
+              catalogKey.currentState?.closeGroup() ?? false,
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: Listenable.merge([controller, widget.settings, providers]),
+    builder: (context, _) => useMobileLayout ? phoneInterface() : MediaIndicatorScope(
+      favorites: favorites,
+      collections: indicatorCollections,
+      currentId: controller.current?.id,
+      currentTrack: controller.current,
+      playing: controller.playing,
+      child: CatalogCoverScope(
+        cache: coverCache,
+        revision: catalogRevision,
+        child: PlaybackShortcuts(controller: controller, child: playbackSurface(
+          Column(
+            children: [
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.sidebar != null) widget.sidebar!,
+                    Expanded(
+                      child: Scaffold(
+                        backgroundColor: Colors.transparent,
+                        key: queueScaffoldKey,
+                        extendBodyBehindAppBar: false,
+                        endDrawer: Drawer(
+                          backgroundColor: Colors.transparent,
+                          elevation: 0,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 84, 16, 16),
+                            child: Card(
+                              elevation: 12,
+                              clipBehavior: Clip.antiAlias,
+                              child: sidePanel(drawer: true),
+                            ),
+                          ),
+                        ),
+                        appBar: AppBar(
+                          backgroundColor: sharedBackdrop
+                              ? Colors.transparent
+                              : null,
+                          surfaceTintColor: sharedBackdrop
+                              ? Colors.transparent
+                              : null,
+                          flexibleSpace:
+                              (widget.nativeIntegration || widget.designPreview)
+                              ? const DragToMoveArea(child: SizedBox.expand())
+                              : null,
+                          actions: [
+                            if (widget.designPreview)
+                              Tooltip(
+                                message: ui(
+                                  context,
+                                  'Perfil temporário com coleção de demonstração',
+                                ),
+                                child: Chip(
+                                  label: UiText(
+                                    'Prévia de design',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ),
+                              ),
+                            if (widget.nativeIntegration ||
+                                widget.designPreview)
+                              const WindowControls(),
+                          ],
+                          toolbarHeight: MtDesign.topbar,
+                          centerTitle: true,
+                          title: ConstrainedBox(
+                            key: const ValueKey('search.global.container'),
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(child: searchField()),
+                                  if ({
+                                    AppSection.home,
+                                    AppSection.songs,
+                                    AppSection.years,
+                                    AppSection.genres,
+                                    AppSection.artists,
+                                    AppSection.albums,
+                                    AppSection.favorites,
+                                  }.contains(widget.section))
+                                    IconButton(
+                                      tooltip: ui(context, 'Filtros da página'),
+                                      icon: const MtIcon(Icons.filter_alt),
+                                      onPressed: () => catalogKey.currentState
+                                          ?.editFilters(),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          leading: widget.onMenu == null
+                              ? null
+                              : IconButton(
+                                  tooltip: ui(context, widget.menuTooltip),
+                                  icon: const MtIcon(Icons.menu),
+                                  onPressed: widget.onMenu,
+                                ),
+                        ),
+                        body: SafeArea(
+                          child: Padding(
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) => Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              if (!{
+                                                AppSection.library,
+                                                AppSection.home,
+                                                AppSection.songs,
+                                                AppSection.years,
+                                                AppSection.genres,
+                                                AppSection.favorites,
+                                                AppSection.artists,
+                                                AppSection.albums,
+                                                AppSection.settings,
+                                                AppSection.nowPlaying,
+                                                AppSection.playlists,
+                                                AppSection.insights,
+                                              }.contains(widget.section))
+                                                Padding(
+                                                  key: const ValueKey(
+                                                    'page.heading',
+                                                  ),
+                                                  padding:
+                                                      const EdgeInsets.fromLTRB(
+                                                        24,
+                                                        12,
+                                                        24,
+                                                        24,
+                                                      ),
+                                                  child: UiText(
+                                                    widget.section.label,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .headlineSmall
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                  ),
+                                                ),
+                                              Expanded(
+                                                child: currentPage(),
                                               ),
                                             ],
                                           ),

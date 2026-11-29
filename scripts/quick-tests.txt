@@ -54,3 +54,4 @@ test/collections_test.dart
 test/auto_sync_3_2_test.dart
 test/first_run_3_2_test.dart
 test/mini_player_3_2_test.dart
+test/android_interface_3_2_test.dart

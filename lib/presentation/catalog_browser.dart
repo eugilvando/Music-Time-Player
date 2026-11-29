@@ -907,6 +907,23 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     });
   }
 
+  /// Goes one level up from an artist, album or other group.
+  bool closeGroup() {
+    if (selectedGroup == null) return false;
+    setState(() {
+      if (groupHistory.isNotEmpty) {
+        final previous = groupHistory.removeLast();
+        category = previous.$1;
+        selectedGroup = previous.$2;
+        artistTab = previous.$3;
+      } else {
+        selectedGroup = null;
+      }
+      selectedIds.clear();
+    });
+    return true;
+  }
+
   void chooseCategory(String value) {
     setState(() {
       category = value;
@@ -2257,17 +2274,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               IconButton(
                 tooltip: ui(context, 'Voltar'),
                 icon: const MtIcon(Icons.arrow_back),
-                onPressed: () => setState(() {
-                  if (groupHistory.isNotEmpty) {
-                    final previous = groupHistory.removeLast();
-                    category = previous.$1;
-                    selectedGroup = previous.$2;
-                    artistTab = previous.$3;
-                  } else {
-                    selectedGroup = null;
-                  }
-                  selectedIds.clear();
-                }),
+                onPressed: closeGroup,
               ),
               SizedBox.square(
                 dimension:

@@ -18,8 +18,10 @@ class LyricsView extends StatefulWidget {
     required this.settings,
     this.loader,
     this.immersive = false,
+    this.activeColor,
   });
   final bool immersive;
+  final Color? activeColor;
   final PlayerController controller;
   final AppSettings settings;
   final Future<LyricsDocument?> Function(Track, bool)? loader;
@@ -287,7 +289,8 @@ class _LyricsViewState extends State<LyricsView> {
                         final line = lyrics.lines[index];
                         final current = index == active;
                         final textColor = current || !lyrics.synchronized
-                            ? Theme.of(context).colorScheme.onSurface
+                            ? (current ? widget.activeColor : null) ??
+                                  Theme.of(context).colorScheme.onSurface
                             : Theme.of(context).colorScheme.onSurface
                                   .withValues(alpha: .46);
                         final effective = position - lyrics.offset - offset;

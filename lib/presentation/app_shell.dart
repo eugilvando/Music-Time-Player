@@ -6,6 +6,7 @@ import 'ui_language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'mobile/mobile_layout.dart';
 import 'library_screen.dart';
 import 'navigation.dart';
 import '../settings/sidebar_layout.dart';
@@ -268,14 +269,18 @@ class _AppShellState extends State<AppShell> {
     animation: widget.settings,
     builder: (context, _) => LayoutBuilder(
       builder: (context, constraints) {
-        final desktop = constraints.maxWidth >= 900;
+        // The phone interface brings its own bottom navigation.
+        final phone = useMobileLayout;
+        final desktop = !phone && constraints.maxWidth >= 900;
         final collapsed = widget.settings.visualBool(
           'sidebar_collapsed',
           fallback: false,
         );
         return Scaffold(
           key: scaffoldKey,
-          drawer: desktop ? null : Drawer(child: sidebar(drawer: true)),
+          drawer: desktop || phone
+              ? null
+              : Drawer(child: sidebar(drawer: true)),
           body: Column(
             children: [
               Expanded(
@@ -288,7 +293,9 @@ class _AppShellState extends State<AppShell> {
                           key: libraryKey,
                           section: selected,
                           navigationReset: navigationReset,
-                          onMenu: desktop
+                          onMenu: phone
+                              ? null
+                              : desktop
                               ? () => widget.settings.updateVisual(
                                   'sidebar_collapsed',
                                   !collapsed,

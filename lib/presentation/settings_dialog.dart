@@ -55,6 +55,7 @@ class SettingsPage extends StatefulWidget {
     required this.settings,
     required this.onAddFiles,
     required this.trackCount,
+    this.phone = false,
     this.onAddFolder,
     this.providers,
     this.onImported,
@@ -70,6 +71,9 @@ class SettingsPage extends StatefulWidget {
     this.canOptimizeArtwork,
     this.initialCategory = SettingsCategory.general,
   });
+
+  /// The phone lists the categories on its own screen.
+  final bool phone;
   final SettingsCategory initialCategory;
   final PlayerController? controller;
   final OutputEqualizer? outputEqualizer;
@@ -1135,7 +1139,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
+              if (!widget.phone) SizedBox(
                 width: compact ? 48 : 240,
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -1182,7 +1186,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
               ),
-              SizedBox(width: compact ? 12 : 20),
+              if (!widget.phone) SizedBox(width: compact ? 12 : 20),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
