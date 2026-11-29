@@ -3357,7 +3357,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         positions: paged
             ? (pageLoading ? const {} : pageLetters)
             : alphabetPositions(names),
-        itemCount: names.length,
+        itemCount: paged ? pageTotal : names.length,
         onSelect: paged
             ? (letter) async {
                 final rank = pageLetters[letter];

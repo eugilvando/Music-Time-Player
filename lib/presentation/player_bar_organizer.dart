@@ -29,7 +29,24 @@ class PlayerBarOrganizer extends StatelessWidget {
             'Arraste para ordenar. Ative ou desative cada item; a barra muda imediatamente.',
           ),
           const SizedBox(height: 12),
-
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final preset in ['Completa', 'Essencial', 'Minha'])
+                ChoiceChip(
+                  key: ValueKey('player.preset.$preset'),
+                  label: UiText(preset),
+                  selected:
+                      (matchingPlayerBarPreset(visible) ?? 'Minha') == preset,
+                  onSelected:
+                      preset == 'Minha' && savedPlayerBarItems(settings).isEmpty
+                      ? null
+                      : (_) => applyPlayerBarPreset(settings, preset),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           ReorderableListView.builder(
             key: const ValueKey('player.organizer'),
             shrinkWrap: true,

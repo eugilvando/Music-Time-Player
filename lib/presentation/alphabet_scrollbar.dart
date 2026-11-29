@@ -20,6 +20,9 @@ Map<String, int> alphabetPositions(Iterable<String> names) {
   return result;
 }
 
+/// Shorter lists fit a few screens, so the letter index would only take space.
+const alphabetMinimumItems = 30;
+
 /// Works with lazy lists, grids and detailed tables without loading row widgets.
 class AlphabetScrollbar extends StatefulWidget {
   const AlphabetScrollbar({
@@ -109,42 +112,46 @@ class _AlphabetScrollbarState extends State<AlphabetScrollbar> {
       Expanded(
         child: KeyedSubtree(key: content, child: widget.child),
       ),
-      SizedBox(
-        width: 28,
-        child: ListView(
-          key: const ValueKey('alphabet.rail'),
-          primary: false,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(600),
-          itemExtent: 20,
-          children: [
-            for (final letter in [
-              '#',
-              ...List.generate(26, (i) => String.fromCharCode(65 + i)),
-            ])
-              Tooltip(
-                message: letter,
-                child: InkWell(
-                  key: ValueKey('alphabet.$letter'),
-                  onTap: widget.positions.containsKey(letter)
-                      ? () => select(letter)
-                      : null,
-                  child: Center(
-                    child: Text(
-                      letter,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: widget.positions.containsKey(letter)
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).disabledColor,
-                      ),
-                    ),
+      if (widget.itemCount >= alphabetMinimumItems) rail(context),
+    ],
+  );
+
+  Widget rail(BuildContext context) => SizedBox(
+    width: 28,
+    child: ListView(
+      key: const ValueKey('alphabet.rail'),
+      primary: false,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+      itemExtent: 20,
+      children: [
+        for (final letter in [
+          '#',
+          ...List.generate(26, (i) => String.fromCharCode(65 + i)),
+        ])
+          Tooltip(
+            message: letter,
+            child: InkWell(
+              key: ValueKey('alphabet.$letter'),
+              onTap: widget.positions.containsKey(letter)
+                  ? () => select(letter)
+                  : null,
+              child: Center(
+                child: Text(
+                  letter,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: widget.positions.containsKey(letter)
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: widget.positions.containsKey(letter)
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
-    ],
+            ),
+          ),
+      ],
+    ),
   );
 }

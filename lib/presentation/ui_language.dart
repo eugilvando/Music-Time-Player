@@ -207,6 +207,9 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Minha': 'Mine',
+  'Essencial': 'Essential',
+  'Completa': 'Complete',
   'Mostrar esta lista': 'Show this list',
   'Limpar a busca ou sair da tela cheia': 'Clear the search or leave full screen',
   'Buscar': 'Search',

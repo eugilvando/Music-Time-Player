@@ -18,3 +18,14 @@ test/ui_0_7_4_test.dart
 test/catalog_widget_test.dart
 test/settings_test.dart
 test/shortcuts_3_2_test.dart
+test/design_3_2_test.dart
+test/refinements_2_5_test.dart
+test/player_bar_organizer_test.dart
+test/continuous_bar_test.dart
+test/playback_settings_test.dart
+test/interface_308_test.dart
+test/ui_1_1_1_test.dart
+test/ui_0_7_2_test.dart
+test/playback_cover_size_test.dart
+test/library_3_test.dart
+test/library_cards_test.dart

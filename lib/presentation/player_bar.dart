@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../application/player_controller.dart';
 import '../domain/queue_navigation.dart';
+import '../library/intelligent_queue.dart';
 import '../settings/app_settings.dart';
 import '../settings/player_bar_layout.dart';
 import 'now_playing_artwork.dart';
@@ -102,6 +103,18 @@ class PlayerBar extends StatelessWidget {
   final String? lastfmStatus;
   final Widget? availability;
   final VoidCallback? onArtist, onAlbum;
+
+  /// Names the active continuous flows, so the lit icon is not a guess.
+  String continuousSummary(BuildContext context) {
+    final active = [
+      if (settings.intelligentQueueEnabled)
+        '${ui(context, 'Fila inteligente')}: ${ui(context, intelligentQueueModes[settings.intelligentQueueMode] ?? '')}',
+      if (settings.smartFlowEnabled)
+        'Smart Flow: ${ui(context, smartFlowModes[settings.smartFlowMode] ?? '')}',
+    ];
+    final title = ui(context, 'Play contínuo');
+    return active.isEmpty ? title : '$title — ${active.join(' · ')}';
+  }
 
   Widget progress() => ValueListenableBuilder<Duration>(
     valueListenable: controller.progress,
@@ -271,7 +284,7 @@ class PlayerBar extends StatelessWidget {
         visualDensity: VisualDensity.standard,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      tooltip: ui(context, 'Play contínuo'),
+      tooltip: continuousSummary(context),
       icon: MtIcon(
         const IconData(0xf6b5, fontFamily: 'Material Symbols Rounded'),
         size: 20,

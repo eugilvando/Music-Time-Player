@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_time/persistence/app_data.dart';
+import 'package:music_time/presentation/alphabet_scrollbar.dart';
+import 'package:music_time/settings/app_settings.dart';
+import 'package:music_time/settings/player_bar_layout.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test('player bar presets keep the personal set available', () async {
+    SharedPreferences.setMockInitialValues({
+      'visual.bar_items': <String>['play', 'queue'],
+    });
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    expect(matchingPlayerBarPreset(playerBarVisible(settings)), isNull);
+    await applyPlayerBarPreset(settings, 'Essencial');
+    expect(
+      matchingPlayerBarPreset(playerBarVisible(settings)),
+      'Essencial',
+    );
+    expect(playerBarVisible(settings), containsAll(['lyrics', 'queue']));
+    await applyPlayerBarPreset(settings, 'Completa');
+    expect(matchingPlayerBarPreset(playerBarVisible(settings)), 'Completa');
+    await applyPlayerBarPreset(settings, 'Minha');
+    expect(playerBarVisible(settings), {'play', 'queue'});
+    settings.dispose();
+  });
+
+  test('the saved player bar can be restored by earlier versions', () {
+    expect(AppData.preferenceAllowed('visual.bar_saved'), isTrue);
+    expect(
+      AppData.validPreferenceType('visual.bar_saved', 'play,queue'),
+      isTrue,
+    );
+  });
+
+  testWidgets('short lists have no letter index', (tester) async {
+    for (final count in [alphabetMinimumItems - 1, alphabetMinimumItems]) {
+      final scroll = ScrollController();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AlphabetScrollbar(
+              controller: scroll,
+              positions: const {'A': 0},
+              itemCount: count,
+              child: ListView(controller: scroll),
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('alphabet.rail')),
+        count < alphabetMinimumItems ? findsNothing : findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+      scroll.dispose();
+    }
+  });
+}
