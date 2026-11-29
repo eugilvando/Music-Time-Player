@@ -35,11 +35,30 @@ def excerpt(lines):
     return "\n".join(picked or lines[-80:])[:60000]
 
 
+def tail_parts(lines, size=3500, count=5):
+    """The last lines of the output, newest last, split into small messages."""
+    parts, current = [], []
+    for line in reversed(lines):
+        line = line[:600]
+        if current and sum(len(x) + 1 for x in current) + len(line) > size:
+            parts.append("\n".join(reversed(current)))
+            current = []
+            if len(parts) == count:
+                break
+        current.append(line)
+    if current and len(parts) < count:
+        parts.append("\n".join(reversed(current)))
+    return list(reversed(parts)) or [""]
+
+
 def annotations(title, lines):
     """One list of failed tests followed by their details, within GitHub limits."""
     blocks = failures(lines)
     if not blocks:
-        return [(title, excerpt(lines))]
+        picked = excerpt(lines)
+        # GitHub cuts long annotations, so publish the end of the output in parts.
+        parts = tail_parts(picked.splitlines())
+        return [(f"{title} part {i + 1}", part) for i, part in enumerate(parts)]
     names = "\n".join(block[0] for block in blocks)
     result = [(f"{title}: {len(blocks)} failed", names[:4000])]
     size = max(1, -(-len(blocks) // 8))
