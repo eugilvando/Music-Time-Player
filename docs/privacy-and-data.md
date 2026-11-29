@@ -9,11 +9,13 @@ Music Time runs locally, without a Music Time backend. The installed app creates
 - Preferences store interface and source configuration. OAuth sessions/server secrets use the system secure-storage integration, not a shared repository config.
 - Explicit downloads and automatic audio cache occupy local disk separately from original music. Artwork is shared by content hash, but large collections and cover images still consume space.
 - Since 3.1.0 a local `playback_diagnostics.log` (512 KB, one rotated copy) records playback event names, times and durations, without file names, paths or titles. It is not uploaded; you may delete it.
+- Smart playlist rules are stored with the preferences and are part of backups.
+- The CSV export of the library health view is written only where you choose and describes your catalog; share it with the same care as your library.
 - Build output, account configuration, provider credential JSON, databases, caches, personal backups and logs are excluded from this public repository.
 
 ## Network access
 
-Connecting a source contacts the provider/server you selected. Microsoft/Google authentication opens their browser pages and receives a loopback callback. Synchronization reads the selected scope; playback/downloads can request audio and artwork. Source credentials must not be sent to issue trackers or chat.
+Connecting a source contacts the provider/server you selected. Automatic synchronization, off by default, repeats the synchronization of connected sources while the app is open. Microsoft/Google authentication opens their browser pages and receives a loopback callback. Synchronization reads the selected scope; playback/downloads can request audio and artwork. Source credentials must not be sent to issue trackers or chat.
 
 Optional Last.fm requests can send the configured user profile and track/artist/album information; authorized now-playing/scrobbles send listening metadata. Artist portraits/biographies query TheAudioDB by artist name. Optional LRCLIB fallback queries music metadata to find lyrics. Those services have their own policies and availability. These integrations can be left unconfigured or disabled where exposed in Settings.
 

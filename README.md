@@ -5,26 +5,28 @@
 
 # Music Time
 
-**3.1.0:** steadier playback (downloads wait while the network track is buffering), source and cache fixes, a grouped sidebar, `Ctrl+F` search and a redesigned Home. [Release notes](docs/releases/release-3.1.0.md) · [Going back to 3.0.11](docs/releases/release-3.1.0.md#going-back-to-3011).
+**3.2.0:** faster cloud metadata, smart playlists, a mini player (Windows and Linux), sleep timer, automatic synchronization, library health with CSV export and more translated screens. Includes the 3.1.0 playback stability changes and redesign. [Release notes](docs/releases/release-3.2.0.md) · [Going back to an earlier version](docs/releases/release-3.2.0.md#going-back-to-an-earlier-version).
 
 Choose **Current (Material Symbols Rounded), Solar or Phosphor**, with **Filled or Outlined** styles, under Settings → General and appearance → Icons. Preview changes immediately; preferences persist and the icons work offline.
 
 
 **Your music, your library, your time.** A personal desktop music player for Windows, Ubuntu and macOS (preview), for local files, cloud libraries and media servers. Built with Flutter, Dart, MediaKit/libmpv and SQLite, without a Music Time backend.
 
-[Download for Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0) · [Português brasileiro](README.pt-BR.md) · [Provider setup](docs/provider-setup.md) · [Build from source](docs/building.md)
+[Download for Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0) · [Português brasileiro](README.pt-BR.md) · [Provider setup](docs/provider-setup.md) · [Build from source](docs/building.md)
 
-**Version: 3.1.0+77 — Windows x64, Ubuntu 24.04 amd64 and macOS 12+ preview.** This repository starts from the current application snapshot. It does not contain the development repository's history, personal catalog, playlists, credentials, backups or internal operational logs.
+**Version: 3.2.0+78 — Windows x64, Ubuntu 24.04 amd64 and macOS 12+ preview.** This repository starts from the current application snapshot. It does not contain the development repository's history, personal catalog, playlists, credentials, backups or internal operational logs.
 
 ![Music Time 3.0 Library with fictional demonstration data](docs/images/library-3.0.2.png)
 
 Design by **Gilvando Souza**.
 
-**Ubuntu 24.04 x64:** [Download 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Shared release with separate platform installers; real audio, output switching, tray and VM acceptance remain pending. [Install and scope](docs/ubuntu-preview.md).
+**Ubuntu 24.04 x64:** [Download 3.2.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0). Shared release with separate platform installers; real audio, output switching, tray and VM acceptance remain pending. [Install and scope](docs/ubuntu-preview.md).
 
-**macOS preview:** [download the macOS 12+ universal preview from release 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Supports Intel and Apple Silicon; real-device validation is still pending. [Installation and limits](docs/platform-previews.md).
+**macOS preview:** [download the macOS 12+ universal preview from release 3.2.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0). Supports Intel and Apple Silicon; real-device validation is still pending. [Installation and limits](docs/platform-previews.md).
 
 ## Current highlights
+
+**3.2.0:** smart playlists with AND/OR rules (Playlists screen); a mini player kept on top, opened from Now Playing (`Esc` returns); sleep timer; optional automatic synchronization that only starts when nothing is playing; library health (missing tags or artwork, possible duplicates) with CSV export; a first run guide; keyboard shortcuts (`F1` lists them). Custom system-wide shortcuts are not included.
 
 **3.0.5 backup and artwork fixes:** Smart Flow preferences now export correctly. Backups with artwork stream referenced images individually, retain password protection and show progress; older backups remain readable. Artwork sizing now responds in cover-only and lyrics layouts as well as Classic, Vinyl and Minimal. New artwork backups require version 3.0.5 or later to restore. [Details and validation](docs/backup-and-artwork-3.0.5.md).
 
@@ -44,7 +46,7 @@ Use the Windows and Ubuntu download links above for the current packages. Histor
 
 ## Install and start listening
 
-1. Download `MusicTime-Setup-3.1.0.exe` from the [3.1.0 release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0).
+1. Download `MusicTime-Setup-3.2.0.exe` from the [3.2.0 release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0).
 2. Install for your Windows user. Flutter and Dart SDKs are **not** required to run the installed app.
 3. Open **Settings → Music sources** and add local files or a music folder. Local playback does not require a cloud account.
 4. To connect a cloud or server source, follow the [setup guide](docs/provider-setup.md), then synchronize its catalog.
@@ -181,9 +183,9 @@ These images render actual application widgets using a **fictional, isolated dem
 
 ## Validation and development
 
-3.1.0+77 is validated by GitHub Actions: Windows static analysis, release build, the test suite and installer packaging, plus the Ubuntu 24.04 and macOS preview workflows. Hosted Windows runners have no sound device, so native audio tests use the silent output (`MUSIC_TIME_NULL_AUDIO=1`) and the WASAPI output test is skipped there. This version has not been verified on real audio hardware or with live provider accounts, its new screens have not had a visual review on a real desktop, and the stutter improvements still need to be measured in daily use. The `release/validation*.json` manifests describe 3.0.11. See the [release notes](docs/releases/release-3.1.0.md).
+3.2.0+78 is validated by GitHub Actions: Windows static analysis, release build, the test suite and installer packaging, plus the Ubuntu 24.04 and macOS preview workflows. Hosted Windows runners have no sound device, so native audio tests use the silent output (`MUSIC_TIME_NULL_AUDIO=1`) and the WASAPI output test is skipped there. This version has not been verified on real audio hardware or with live provider accounts, its new screens have not had a visual review on a real desktop, and the stutter improvements still need to be measured in daily use. The `release/validation*.json` manifests describe 3.0.11. See the [release notes](docs/releases/release-3.2.0.md).
 
-See [building](docs/building.md), [provider setup](docs/provider-setup.md), [privacy and data](docs/privacy-and-data.md), [release notes](docs/releases/release-3.1.0.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [building](docs/building.md), [provider setup](docs/provider-setup.md), [privacy and data](docs/privacy-and-data.md), [release notes](docs/releases/release-3.2.0.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## License
 

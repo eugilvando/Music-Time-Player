@@ -1,24 +1,26 @@
 # Music Time
 
-**3.1.0:** reprodução mais estável (os downloads esperam enquanto a faixa de rede carrega), correções de fontes e cache, menu lateral agrupado, busca com `Ctrl+F` e novo Início. [Notas da versão (inglês)](docs/releases/release-3.1.0.md) · [Voltar para a 3.0.11](docs/releases/release-3.1.0.md#going-back-to-3011).
+**3.2.0:** metadados de nuvem mais rápidos, playlists inteligentes, mini player (Windows e Linux), timer para dormir, sincronização automática, saúde da biblioteca com exportação CSV e mais telas traduzidas. Inclui a estabilidade de reprodução e o novo design da 3.1.0. [Notas da versão (inglês)](docs/releases/release-3.2.0.md) · [Voltar a uma versão anterior](docs/releases/release-3.2.0.md#going-back-to-an-earlier-version).
 
 Escolha **Atual (Material Symbols Rounded), Solar ou Phosphor**, com estilo **Preenchido ou Contorno**, em Configurações → Geral e aparência → Ícones. A prévia é imediata, a escolha fica salva e os ícones funcionam offline.
 
 **Sua música, sua biblioteca, seu tempo.** Player pessoal para Windows, Ubuntu e macOS (prévia), com arquivos locais, nuvens e servidores de mídia. Flutter/Dart, MediaKit/libmpv e SQLite, sem backend próprio.
 
-[Baixar para Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0) · [English / documentação completa das funcionalidades](README.md) · [Configurar fontes](docs/provider-setup.md)
+[Baixar para Windows x64](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0) · [English / documentação completa das funcionalidades](README.md) · [Configurar fontes](docs/provider-setup.md)
 
-**Versão: 3.1.0+77 — Windows x64, Ubuntu 24.04 amd64 e prévia para macOS 12+.** Este repositório começa com uma cópia da versão atual. Não inclui o histórico do repositório de desenvolvimento, banco pessoal, credenciais, playlists pessoais, backups nem logs internos.
+**Versão: 3.2.0+78 — Windows x64, Ubuntu 24.04 amd64 e prévia para macOS 12+.** Este repositório começa com uma cópia da versão atual. Não inclui o histórico do repositório de desenvolvimento, banco pessoal, credenciais, playlists pessoais, backups nem logs internos.
 
 ![Biblioteca do Music Time 3.0 com dados fictícios](docs/images/library-3.0.2.png)
 
 Design: **Gilvando Souza**.
 
-**Ubuntu 24.04 x64:** [versão final 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Validação de áudio, troca de saída e bandeja na VM/partição continua separada.
+**Ubuntu 24.04 x64:** [versão final 3.2.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0). Validação de áudio, troca de saída e bandeja na VM/partição continua separada.
 
-**Prévia macOS:** [download na release 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0). Aplicativo universal para macOS 12+, Intel e Apple Silicon. Experimental: ainda precisa de validação em um Mac real. [Instalação e limites](docs/platform-previews.md).
+**Prévia macOS:** [download na release 3.2.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0). Aplicativo universal para macOS 12+, Intel e Apple Silicon. Experimental: ainda precisa de validação em um Mac real. [Instalação e limites](docs/platform-previews.md).
 
 ## Destaques atuais
+
+**3.2.0 — Recursos novos:** playlists inteligentes com regras E/OU (tela Playlists); mini player sempre no topo, aberto pela tela Tocando agora (`Esc` volta); timer para dormir; sincronização automática opcional, que só começa quando nada está tocando; saúde da biblioteca (sem tags, sem capa, possíveis duplicadas) com exportação CSV; guia de primeiro uso; atalhos de teclado (`F1` mostra a lista). Atalhos globais personalizáveis não estão incluídos.
 
 **3.1.0 — Interface:** menu lateral agrupado em Ouvir, Biblioteca e Você (uma ordem personalizada é mantida como salva); `Ctrl+F` (`⌘F` no macOS) foca a busca; o Início começa por Ouvindo agora, com letra e próximas faixas. Para voltar à versão anterior, veja o [guia de downgrade](docs/releases/release-3.1.0.md#going-back-to-3011).
 
@@ -40,7 +42,7 @@ Use os links de Windows e Ubuntu acima para obter os pacotes atuais. Tags do có
 
 ## Instalação
 
-1. Baixe `MusicTime-Setup-3.1.0.exe` na [release 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0).
+1. Baixe `MusicTime-Setup-3.2.0.exe` na [release 3.2.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0).
 2. Instale no seu usuário do Windows. Não é necessário instalar Flutter/Dart para usar o player.
 3. Em **Settings → Music sources**, adicione arquivos/pastas locais ou configure uma fonte. A reprodução local não exige uma conta.
 4. Sincronize o catálogo e reproduza músicas, álbuns ou playlists.
@@ -126,13 +128,13 @@ Mais capturas estão no [README em inglês](README.md#screenshots).
 - Sem timer, modo ReplayGain configurável, garantia gapless, seletor avançado de saída no app, início com Windows ou sistema completo de atalhos/notificações configuráveis.
 - Backup limitado a 128 MiB descompactados, com capas opcionais até 64 MiB. Credenciais exigem senha; sessões podem expirar. Versões antigas não leem o novo arquivo `.mtbackup`.
 
-Consulte [dados e privacidade](docs/privacy-and-data.md), [compilação](docs/building.md), [release](docs/releases/release-3.1.0.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md). O código próprio do Music Time usa [MIT](LICENSE); as dependências mantêm suas licenças.
+Consulte [dados e privacidade](docs/privacy-and-data.md), [compilação](docs/building.md), [release](docs/releases/release-3.2.0.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md). O código próprio do Music Time usa [MIT](LICENSE); as dependências mantêm suas licenças.
 
 ## Validação
 
-A 3.1.0+77 é validada pelo GitHub Actions: no Windows, análise estática, compilação de release, suíte de testes e empacotamento do instalador; além dos fluxos do Ubuntu 24.04 e da prévia para macOS. Os servidores Windows não têm placa de som, então os testes de áudio nativo usam a saída silenciosa (`MUSIC_TIME_NULL_AUDIO=1`) e o teste da saída WASAPI é pulado. Esta versão não foi verificada em dispositivo de áudio real nem com contas reais de provedores, as telas novas não passaram por revisão visual em um computador e a redução das engasgadas ainda precisa ser medida no uso diário. Os manifestos `release/validation*.json` se referem à 3.0.11. Veja as [notas da versão](docs/releases/release-3.1.0.md).
+A 3.2.0+78 é validada pelo GitHub Actions: no Windows, análise estática, compilação de release, suíte de testes e empacotamento do instalador; além dos fluxos do Ubuntu 24.04 e da prévia para macOS. Os servidores Windows não têm placa de som, então os testes de áudio nativo usam a saída silenciosa (`MUSIC_TIME_NULL_AUDIO=1`) e o teste da saída WASAPI é pulado. Esta versão não foi verificada em dispositivo de áudio real nem com contas reais de provedores, as telas novas não passaram por revisão visual em um computador e a redução das engasgadas ainda precisa ser medida no uso diário. Os manifestos `release/validation*.json` se referem à 3.0.11. Veja as [notas da versão](docs/releases/release-3.2.0.md).
 
-[Ubuntu 3.1.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.1.0) · [Versão anterior 3.0.11](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11) · [Instalação e limites](docs/ubuntu-preview.md).
+[Ubuntu 3.2.0](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0) · [Versão anterior 3.0.11](https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.0.11) · [Instalação e limites](docs/ubuntu-preview.md).
 
 ## Music Time 3.0 — Biblioteca / Songs
 
