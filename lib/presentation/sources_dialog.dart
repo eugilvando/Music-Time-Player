@@ -459,6 +459,14 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               'Embedded tags: ${p.syncTagsRead}; metadata fallback: ${p.syncTagsSkipped}.',
             ),
           ),
+          if (p.syncProgressEstimate case final estimate?)
+            Text(
+              uiFormat(
+                context,
+                'Cerca de ${estimate.perMinute} músicas por minuto${estimate.remaining == null ? '' : '; faltam cerca de ${estimate.remaining!.inMinutes + 1} min, com base na última sincronização'}.',
+                'About ${estimate.perMinute} tracks per minute${estimate.remaining == null ? '' : '; about ${estimate.remaining!.inMinutes + 1} min left, based on the last synchronization'}.',
+              ),
+            ),
           if (p.syncCurrentFile.isNotEmpty)
             Text(
               uiFormat(
@@ -479,6 +487,17 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
         if (p.syncStatus == 'cancelled')
           const UiText(
             'Sincronização cancelada. Algumas páginas podem ter sido catalogadas; execute novamente para concluir.',
+          ),
+        if (!p.syncingMicrosoft &&
+            (p.syncStatus == 'failed' || p.syncStatus == 'cancelled'))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey('sync.retry'),
+              onPressed: p.busy ? null : p.importMicrosoft,
+              icon: const MtIcon(Icons.refresh),
+              label: const UiText('Tentar sincronizar novamente'),
+            ),
           ),
         if (p.syncSummary case final summary?) ...[
           const Divider(height: 40),

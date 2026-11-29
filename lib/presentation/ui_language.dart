@@ -207,6 +207,7 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Tentar sincronizar novamente': 'Try synchronizing again',
   'Ouvir rádio': 'Hear radio',
   'Ouvir mix': 'Hear mix',
   'Ver menos': 'Show less',

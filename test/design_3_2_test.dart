@@ -8,9 +8,29 @@ import 'package:music_time/presentation/home_page.dart';
 import 'package:music_time/presentation/cover_stack.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:music_time/settings/player_bar_layout.dart';
+import 'package:music_time/sources/sync_estimate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('synchronization estimates wait for enough files', () {
+    expect(
+      syncEstimate(
+        processed: 5,
+        processedAtStart: 0,
+        elapsed: const Duration(minutes: 1),
+      ),
+      isNull,
+    );
+    final estimate = syncEstimate(
+      processed: 400,
+      processedAtStart: 100,
+      elapsed: const Duration(minutes: 2),
+      expected: 700,
+    )!;
+    expect(estimate.perMinute, 150);
+    expect(estimate.remaining, const Duration(minutes: 2));
+  });
+
   test('player bar presets keep the personal set available', () async {
     SharedPreferences.setMockInitialValues({
       'visual.bar_items': <String>['play', 'queue'],

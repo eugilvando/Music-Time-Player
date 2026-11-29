@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/ports.dart';
+import 'sync_estimate.dart';
 import 'sync_throttle.dart';
 import '../application/playback_diagnostics.dart';
 import '../domain/track.dart';
@@ -266,6 +267,25 @@ class ProviderConnections extends ChangeNotifier
   int syncTagsRead = 0, syncTagsSkipped = 0;
   String syncCurrentFile = '';
   String syncStatus = 'idle';
+  DateTime? _syncStartedAt;
+  int _syncImportedAtStart = 0;
+
+  /// Speed and expected time of the running synchronization.
+  ({int perMinute, Duration? remaining})? get syncProgressEstimate {
+    final started = _syncStartedAt;
+    if (!syncingMicrosoft || started == null) return null;
+    final summary = syncSummary;
+    final folder =
+        preferences.getString(_sourceKey('microsoft.folder_name')) ??
+        'Toda a conta';
+    return syncEstimate(
+      processed: imported,
+      processedAtStart: _syncImportedAtStart,
+      elapsed: DateTime.now().difference(started),
+      expected: summary?['folder'] == folder ? summary!['total'] as int? : null,
+    );
+  }
+
   Map<String, dynamic>? get syncSummary {
     try {
       final value = preferences.getString(_sourceKey('microsoft.sync_summary'));
@@ -763,6 +783,8 @@ class ProviderConnections extends ChangeNotifier
     syncPages = syncExamined = 0;
     syncTagsRead = syncTagsSkipped = 0;
     syncCurrentFile = '';
+    _syncStartedAt = DateTime.now();
+    _syncImportedAtStart = 0;
     PlaybackDiagnostics.shared.record('source_sync_start');
     await run(() async {
       imported = 0;
@@ -898,7 +920,7 @@ class ProviderConnections extends ChangeNotifier
           : (await store.cloudSeen(checkpointKey))
                 .map((id) => stableIds[id] ?? id)
                 .toSet();
-      imported = processed.length;
+      imported = _syncImportedAtStart = processed.length;
       while (pending.isNotEmpty) {
         final current = pending.removeLast();
         if (current.next == null && !visited.add(current.id ?? current.path)) {
