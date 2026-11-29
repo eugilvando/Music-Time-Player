@@ -10,6 +10,7 @@ import '../library/catalog.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
 import 'listening_insights_page.dart';
+import 'ui_language.dart';
 
 Map<String, String> availableInsightSources({
   required bool lastfm,
@@ -142,14 +143,14 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
                     },
                   )
                 else
-                  Text(
+                  UiText(
                     'Insights locais',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 const Spacer(),
                 TextButton(
                   onPressed: widget.onConfigure,
-                  child: const Text('Integrações'),
+                  child: const UiText('Integrações'),
                 ),
               ],
             ),

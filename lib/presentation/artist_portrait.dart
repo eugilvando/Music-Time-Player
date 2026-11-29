@@ -224,6 +224,7 @@ Future<bool> customizeArtistImage(BuildContext context, String artist) async {
     ),
   );
   if (source == null || !context.mounted) return false;
+  final imagesLabel = ui(context, 'Imagens');
   try {
     final root = await ArtistPhotos.instance.directory();
     final key = sha256
@@ -239,8 +240,8 @@ Future<bool> customizeArtistImage(BuildContext context, String artist) async {
     if (source == 'file') {
       final file = await openFile(
         acceptedTypeGroups: [
-          const XTypeGroup(
-            label: 'Imagens',
+          XTypeGroup(
+            label: imagesLabel,
             extensions: ['jpg', 'jpeg', 'png', 'webp'],
           ),
         ],

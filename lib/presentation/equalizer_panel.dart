@@ -169,7 +169,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      '${parsed.filters.length} filtros · Preamp ${parsed.effectivePreamp.toStringAsFixed(1)} dB',
+                      '${uiCount(context, parsed.filters.length, 'filtro', 'filtros')} · Preamp ${parsed.effectivePreamp.toStringAsFixed(1)} dB',
                     ),
                     const SizedBox(height: 12),
                     for (final f in parsed.filters)
@@ -552,7 +552,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
       if (activeProfile != null) ...[
         const SizedBox(height: 12),
         Text(
-          '${activeProfile!.filters.length} filtros · Preamp ${activeProfile!.effectivePreamp.toStringAsFixed(1)} dB',
+          '${uiCount(context, activeProfile!.filters.length, 'filtro', 'filtros')} · Preamp ${activeProfile!.effectivePreamp.toStringAsFixed(1)} dB',
         ),
         const SizedBox(height: 8),
         const UiText(

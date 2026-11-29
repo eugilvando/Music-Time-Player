@@ -618,7 +618,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                     artwork: artwork(item),
                     title: item['name'] as String,
                     subtitle:
-                        '${item['track_count']} ${ui(context, 'músicas')}',
+                        uiCount(context, item['track_count'], 'música', 'músicas'),
                     actions: playlistActions(item),
                     onTap: () {
                       if (!busy) openPlaylist(id);
@@ -652,7 +652,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '${item['track_count']} ${ui(context, 'músicas')}',
+                          uiCount(context, item['track_count'], 'música', 'músicas'),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         if ((item['pending_count'] as int? ?? 0) > 0)
@@ -736,7 +736,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
               ],
             ),
             subtitle: Text(
-              '${values[index]['track_count']} ${ui(context, 'músicas')}',
+              uiCount(context, values[index]['track_count'], 'música', 'músicas'),
             ),
             onTap: busy
                 ? null

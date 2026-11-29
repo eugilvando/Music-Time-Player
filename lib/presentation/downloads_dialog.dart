@@ -383,7 +383,7 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
             for (final row in selections)
               ListTile(
                 title: Text('${row['selection']}'),
-                subtitle: Text('${row['count']} ${ui(context, 'faixas')}'),
+                subtitle: Text(uiCount(context, row['count'], 'faixa', 'faixas')),
                 trailing: IconButton(
                   tooltip: ui(context, 'Remover seleção offline'),
                   icon: const MtIcon(Icons.delete_outline),

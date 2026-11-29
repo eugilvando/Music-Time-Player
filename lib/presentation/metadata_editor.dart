@@ -59,7 +59,7 @@ Future<bool> editAlbumMetadata(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('${tracks.length} ${ui(context, 'faixas')}'),
+                Text(uiCount(context, tracks.length, 'faixa', 'faixas')),
                 const UiText(
                   'Somente campos marcados serão aplicados a todas as faixas. Títulos, artistas de faixa e números de disco/faixa serão preservados. Arquivos originais não serão alterados.',
                 ),

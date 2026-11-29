@@ -25,6 +25,76 @@ String ui(BuildContext context, String value) =>
       _ => value,
     };
 
+/// Messages that carry numbers or names, translated in both directions.
+/// Each `{}` is a variable part and keeps its order in both languages.
+const messageTemplates = <(String, String)>[
+  (
+    'Serviço indisponível (HTTP {}).',
+    'Service unavailable (HTTP {}).',
+  ),
+  (
+    'Last.fm: erro {}',
+    'Last.fm: error {}',
+  ),
+  (
+    'Last.fm indisponível (erro {}). Tente novamente mais tarde.',
+    'Last.fm is unavailable (error {}). Try again later.',
+  ),
+  (
+    'Last.fm rejeitou o envio (código {}).',
+    'Last.fm rejected the submission (code {}).',
+  ),
+  (
+    'Conectado como {}. Ative os envios abaixo.',
+    'Connected as {}. Enable submissions below.',
+  ),
+  (
+    'Último envio: {}',
+    'Last submission: {}',
+  ),
+  (
+    'ListenBrainz recusou um envio ({}).',
+    'ListenBrainz rejected a submission ({}).',
+  ),
+  (
+    'O serviço Brainz está indisponível (HTTP {}). Tente novamente mais tarde.',
+    'The Brainz service is unavailable (HTTP {}). Try again later.',
+  ),
+  (
+    'O conteúdo musical não pôde ser lido (HTTP {}). Tente novamente para renovar o endereço temporário.',
+    'The music content could not be read (HTTP {}). Retry to renew the temporary address.',
+  ),
+  (
+    'Arquivo musical: leitura inicial confirmada ({} bytes, sem salvar o áudio).',
+    'Music file: initial read confirmed ({} bytes, audio not saved).',
+  ),
+  (
+    'Linha {}: referência ambígua entre contas/fontes. {} referência(s) precisam de revisão. Localize a faixa ou remova-a da importação.',
+    'Line {}: ambiguous reference between accounts or sources. {} reference(s) need review. Locate the track or remove it from the import.',
+  ),
+  (
+    'Linha {}: faixa não encontrada no catálogo sincronizado. {} referência(s) precisam de revisão. Localize a faixa ou remova-a da importação.',
+    'Line {}: track not found in the synchronized catalog. {} reference(s) need review. Locate the track or remove it from the import.',
+  ),
+];
+final _templatePatterns = <String, RegExp>{};
+String? _fromTemplate(String value, {required bool toEnglish}) {
+  for (final (portuguese, english) in messageTemplates) {
+    final source = toEnglish ? portuguese : english;
+    final pattern = _templatePatterns[source] ??= RegExp(
+      '^${source.split('{}').map(RegExp.escape).join(r'([\s\S]+?)')}\$',
+    );
+    final match = pattern.firstMatch(value);
+    if (match == null) continue;
+    var group = 0;
+    return (toEnglish ? english : portuguese).replaceAllMapped(
+      '{}',
+      (_) => match[++group]!,
+    );
+  }
+  return null;
+}
+
 final _portugueseLabels = <String, String>{
   for (final pair in englishLabels.entries) pair.value: pair.key,
   'Musics': 'Músicas',
@@ -47,7 +117,7 @@ String portugueseLabel(String value) {
   if (failed != null) {
     return 'A solicitação da fonte falhou (HTTP ${failed[1]}).';
   }
-  return value;
+  return _fromTemplate(value, toEnglish: false) ?? value;
 }
 
 String uiSourceFolder(BuildContext context, String value) =>
@@ -63,6 +133,14 @@ String uiFormat(BuildContext context, String portuguese, String english) =>
     Localizations.of<UiLanguage>(context, UiLanguage)?.code == 'en'
     ? english
     : portuguese;
+
+/// "1 faixa" / "2 faixas": the noun follows the count in both languages.
+String uiCount(
+  BuildContext context,
+  Object? count,
+  String singular,
+  String plural,
+) => '$count ${ui(context, '$count' == '1' ? singular : plural)}';
 
 String englishLabel(String value) {
   final exact = englishLabels[value];
@@ -95,7 +173,7 @@ String englishLabel(String value) {
       return '${pair.value}${value.substring(pair.key.length)}';
     }
   }
-  return value;
+  return _fromTemplate(value, toEnglish: true) ?? value;
 }
 
 class UiText extends StatelessWidget {
@@ -129,6 +207,205 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Capa': 'Cover',
+  'Quando a biblioteca não encontra similares, consulta a identificação e os gêneros do artista para procurar opções locais. Não modifica seus arquivos. Consultas são limitadas e os resultados ficam em cache.': 'When the library finds no similar artists, looks up the artist identity and genres to search for local options. Your files are not modified. Requests are rate limited and results are cached.',
+  'Permite consultas de similaridades, rankings e perfil. Não altera a chave existente nem as opções de envio.': 'Allows similarity, ranking and profile requests. Your key and submission options are not changed.',
+  'Registra faixas após metade da duração ou quatro minutos ouvidos. Pendências ficam vinculadas à conta que as criou; pausar o envio preserva a fila.': 'Records tracks after half their length or four minutes played. Pending items stay tied to the account that created them; pausing keeps the queue.',
+  'Imagens': 'Images',
+  'músicas favoritas': 'favorite songs',
+  'música favorita': 'favorite song',
+  'artistas': 'artists',
+  'gêneros': 'genres',
+  'gênero': 'genre',
+  'anos': 'years',
+  'ano': 'year',
+  'Enviando': 'Sending',
+  'Recusados': 'Rejected',
+  'Enviados': 'Sent',
+  'Aguardando envio': 'Waiting to send',
+  'Últimos 100 registros:': 'Last 100 records:',
+  'Salvo somente no cofre seguro do sistema': 'Saved only in the system secure vault',
+  'Token ListenBrainz': 'ListenBrainz token',
+  'scrobbles': 'scrobbles',
+  'scrobble': 'scrobble',
+  'filtro': 'filter',
+  'arquivo': 'file',
+  'álbuns': 'albums',
+  'Equalizador indisponível': 'Equalizer unavailable',
+  'Ganhos inválidos': 'Invalid gains',
+  'Não foi possível alterar o volume.': 'Could not change the volume.',
+  'Falha ao controlar reprodução.': 'Could not control playback.',
+  'Falha ao avançar a faixa.': 'Could not skip the track.',
+  'O ListenBrainz não reconheceu este token. Copie o User token em listenbrainz.org/settings. Se acabou de criar a conta ou trocar o token, aguarde e tente novamente.': 'ListenBrainz did not recognize this token. Copy the User token at listenbrainz.org/settings. If you just created the account or changed the token, wait and try again.',
+  'Método não permitido': 'Method not allowed',
+  'Last.fm indisponível': 'Last.fm is unavailable',
+  'Confira o usuário e período Last.fm': 'Check the Last.fm user and period',
+  'Informe a chave da API e o usuário Last.fm': 'Enter the Last.fm API key and user',
+  'Favoritos excedem 20 mil itens; importação não concluída': 'Favorites exceed 20,000 items; import not completed',
+  'Artista e título são obrigatórios': 'Artist and title are required',
+  'ListenBrainz: selecione um período de até 365 dias. A leitura de todo o histórico exige a exportação do serviço.': 'ListenBrainz: choose a period of up to 365 days. Reading the whole history requires the service export.',
+  'vários artistas': 'various artists',
+  'Pasta não informada': 'Folder not provided',
+  'Década não informada': 'Decade not provided',
+  'Índice inválido': 'Invalid index',
+  'Índice Last.fm indisponível. Confira usuário, chave e conexão.': 'Last.fm index unavailable. Check the user, key and connection.',
+  'Não foi possível ler a conexão ListenBrainz.': 'Could not read the ListenBrainz connection.',
+  'Saia do modo offline para conectar o ListenBrainz.': 'Leave offline mode to connect ListenBrainz.',
+  'O token foi validado, mas não foi possível salvar a conexão no cofre do sistema. Tente novamente.': 'The token was validated, but the connection could not be saved in the system vault. Try again.',
+  'Desconectado. As pendências foram preservadas.': 'Disconnected. Pending items were preserved.',
+  'Não foi possível enviar ao ListenBrainz. Confira a conexão.': 'Could not send to ListenBrainz. Check the connection.',
+  'Envio adiado. As reproduções continuam salvas.': 'Delivery postponed. Your plays remain saved.',
+  'Resposta desconhecida; envio não repetido para evitar duplicação.': 'Unknown response; delivery was not repeated to avoid duplicates.',
+  'Fila ListenBrainz indisponível. Tente novamente.': 'ListenBrainz queue unavailable. Try again.',
+  'Sincronização em andamento': 'Synchronization in progress',
+  'Pasta indisponível': 'Folder unavailable',
+  'Sincronização cancelada; lotes já lidos foram preservados. A reconciliação final não foi aplicada.': 'Synchronization cancelled; batches already read were preserved. Final reconciliation was not applied.',
+  'Fonte inacessível ou leitura interrompida. Confira a pasta e tente novamente; a reconciliação final não foi aplicada.': 'Source unreachable or reading interrupted. Check the folder and retry; final reconciliation was not applied.',
+  'A playlist não contém faixas.': 'The playlist has no tracks.',
+  'A operação de dados não foi concluída. Confira o backup, espaço em disco e cofre do Windows; tente novamente em Configurações → Dados.': 'The data operation did not finish. Check the backup, disk space and Windows vault; try again in Settings → Data.',
+  'Faixa em uso': 'Track in use',
+  'Diretório gerenciado inválido': 'Invalid managed directory',
+  'Arquivo fora do diretório gerenciado': 'File outside the managed directory',
+  'Arquivo gerenciado inválido': 'Invalid managed file',
+  'Download indisponível': 'Download unavailable',
+  'Faixa em reprodução': 'Track is playing',
+  'Tabelas inválidas.': 'Invalid tables.',
+  'Registro inválido.': 'Invalid record.',
+  'Valor inválido.': 'Invalid value.',
+  'Preferência inválida ou privada.': 'Invalid or private preference.',
+  'Falha ao limpar preferências.': 'Could not clear preferences.',
+  'Tipo de coluna inválido.': 'Invalid column type.',
+  'Metadados inválidos.': 'Invalid metadata.',
+  'Referências inválidas.': 'Invalid references.',
+  'Solicitação inválida.': 'Invalid request.',
+  'Solicitação incompatível.': 'Incompatible request.',
+  'Ação inválida.': 'Invalid action.',
+  'Preparando catálogo e preferências…': 'Preparing catalog and preferences…',
+  'Preparando proteção do backup…': 'Preparing backup protection…',
+  'Uma imagem excede o limite do backup.': 'An image exceeds the backup limit.',
+  'Uma capa excede 32 MB. Exporte sem capas ou substitua essa imagem.': 'A cover exceeds 32 MB. Export without artwork or replace that image.',
+  'Registro de backup inválido.': 'Invalid backup record.',
+  'Catálogo de backup inválido.': 'Invalid backup catalog.',
+  'Seções de backup inválidas.': 'Invalid backup sections.',
+  'Backup incompleto ou com registros extras.': 'Incomplete backup or extra records.',
+  'Cabeçalho inválido.': 'Invalid header.',
+  'Capa inválida.': 'Invalid artwork.',
+  'Referência de capa inválida.': 'Invalid artwork reference.',
+  'Perfil AutoEQ indisponível.': 'AutoEQ profile unavailable.',
+  'Preset indisponível.': 'Preset unavailable.',
+  'Bandeja indisponível': 'Tray unavailable',
+  'Abrir Music Time': 'Open Music Time',
+  'Reproduzir/Pausar': 'Play/Pause',
+  'Sair': 'Exit',
+  'Bandeja indisponível; fechar a janela encerrará o aplicativo.': 'Tray unavailable; closing the window will quit the application.',
+  'Os controles de mídia do Linux não puderam ser ativados.': 'Linux media controls could not be enabled.',
+  'Os controles de mídia do Windows não puderam ser ativados.': 'Windows media controls could not be enabled.',
+  'Não foi possível atualizar os controles de mídia do Windows.': 'Could not update the Windows media controls.',
+  'Dados e recomendações': 'Data and recommendations',
+  'As integrações são opcionais. A biblioteca, favoritos, histórico e seleção local de faixas continuam funcionando sem contas externas.': 'Integrations are optional. Your library, favorites, history and local track selection keep working without external accounts.',
+  'A seleção local usa gêneros e afinidade nas playlists; época e favoritos ajudam a ordenar. Sem informação suficiente, os modos de reprodução usam suas alternativas locais. Não há análise do áudio.': 'Local selection uses genres and playlist affinity; era and favorites help ordering. Without enough information, playback modes use local alternatives. Audio is not analyzed.',
+  'Registre suas reproduções em uma conta independente do Last.fm. Conectar não ativa os envios. O histórico anterior não é exportado automaticamente.': 'Record your plays in an account independent from Last.fm. Connecting does not enable submissions. Earlier history is not exported automatically.',
+  'Validar e conectar': 'Validate and connect',
+  'Obter meu token': 'Get my token',
+  'Mostra a faixa que está tocando no ListenBrainz.': 'Shows the playing track on ListenBrainz.',
+  'Enviar reproduções ao ListenBrainz': 'Send plays to ListenBrainz',
+  'Reconexão necessária': 'Reconnection required',
+  'Resposta incerta (sem reenvio automático)': 'Uncertain response (not resent automatically)',
+  'Nenhum envio nesta conta.': 'No submissions for this account.',
+  'Envios ListenBrainz': 'ListenBrainz submissions',
+  'Consultar fila': 'Check queue',
+  'Complemento de metadados, sem scrobbling e sem necessidade de conectar uma conta. Não substitui o ListenBrainz.': 'Extra metadata, without scrobbling and without connecting an account. Does not replace ListenBrainz.',
+  'Complementar gêneros de artistas': 'Complete artist genres',
+  'Artistas com nomes ambíguos não são associados automaticamente. A opção “Usar apenas dados locais” bloqueia novas consultas.': 'Artists with ambiguous names are not matched automatically. The “Use only local data” option blocks new requests.',
+  'Mais músicas': 'More songs',
+  'Não foi possível concluir. Aguarde operações em andamento e tente novamente. Confira se o backup é válido e se há espaço no disco.': 'Could not finish. Wait for running operations and try again. Check that the backup is valid and there is disk space.',
+  'Não foi possível consultar os downloads.': 'Could not read the downloads.',
+  'Remove somente cache automático. Downloads explícitos, músicas originais e a faixa em reprodução são preservados.': 'Removes automatic cache only. Explicit downloads, original music and the playing track are preserved.',
+  'Não foi possível limpar o cache.': 'Could not clear the cache.',
+  'Remove somente esta cópia automática; original e downloads explícitos são preservados.': 'Removes this automatic copy only; the original and explicit downloads are preserved.',
+  'Não foi possível remover a cópia em cache.': 'Could not remove the cached copy.',
+  'Remove a seleção. Arquivos usados por outra seleção, cache automático e músicas originais são preservados.': 'Removes the selection. Files used by another selection, automatic cache and original music are preserved.',
+  'Preferência não salva': 'Preference not saved',
+  'Não foi possível aplicar ou salvar o preset.': 'Could not apply or save the preset.',
+  'O arquivo de perfil é muito grande.': 'The profile file is too large.',
+  'Informe um nome diferente para o perfil.': 'Enter a different name for the profile.',
+  'Já existe um preset com esse nome.': 'A preset with this name already exists.',
+  'Não foi possível salvar o preset.': 'Could not save the preset.',
+  'Não foi possível remover o preset.': 'Could not remove the preset.',
+  'O motor não conseguiu aplicar o equalizador.': 'The engine could not apply the equalizer.',
+  'Carregando início': 'Loading home',
+  'Não foi possível carregar os dados. Tente novamente.': 'Could not load the data. Try again.',
+  'Contagem não informada': 'Count not provided',
+  'Não foi possível restaurar o equalizador.': 'Could not restore the equalizer.',
+  'Não foi possível restaurar a biblioteca.': 'Could not restore the library.',
+  'Não foi possível salvar a fila.': 'Could not save the queue.',
+  'Operação em andamento': 'Operation in progress',
+  'Aguarde as operações em andamento.': 'Wait for running operations.',
+  'Restaurando catálogo e capas…': 'Restoring catalog and artwork…',
+  'Áudio': 'Audio',
+  'Não foi possível registrar histórico.': 'Could not record history.',
+  'Resumo indisponível': 'Summary unavailable',
+  'Edição': 'Edition',
+  'Mesclar com outro álbum': 'Merge with another album',
+  'Automático': 'Automatic',
+  'Não foi possível carregar playlists.': 'Could not load playlists.',
+  'Não foi possível salvar a alteração.': 'Could not save the change.',
+  'Não foi possível ler a imagem.': 'Could not read the image.',
+  'Last.fm — Últimas tocadas': 'Last.fm — Recently played',
+  'Navegador indisponível': 'Browser unavailable',
+  'Downloads de áudio': 'Audio downloads',
+  'Capas no catálogo': 'Catalog artwork',
+  'As fotos serão buscadas novamente quando necessário. As músicas, capas do catálogo e downloads offline são preservados.': 'Photos will be fetched again when needed. Music, catalog artwork and offline downloads are preserved.',
+  'Remove apenas arquivos temporários de downloads interrompidos. Downloads concluídos e músicas originais são preservados.': 'Removes only temporary files from interrupted downloads. Completed downloads and original music are preserved.',
+  'Tipo de preferência inválido': 'Invalid preference type',
+  'Não foi possível salvar a configuração. Tente novamente.': 'Could not save the setting. Try again.',
+  'Não foi possível restaurar todas as preferências.': 'Could not restore all preferences.',
+  'Não salvo': 'Not saved',
+  'Não foi possível salvar a aparência. Tente novamente.': 'Could not save the appearance. Try again.',
+  'Perfil de equalização inválido.': 'Invalid equalizer profile.',
+  'O perfil contém mais de uma pré-amplificação.': 'The profile has more than one preamp value.',
+  'Use o arquivo ParametricEQ.txt exportado pelo AutoEQ. Filtros não reconhecidos não serão ignorados.': 'Use the ParametricEQ.txt file exported by AutoEQ. Unknown filters are not ignored.',
+  'Conexão cancelada.': 'Connection cancelled.',
+  'Resposta de autenticação inválida.': 'Invalid authentication response.',
+  'Não foi possível abrir a fila ListenBrainz.': 'Could not open the ListenBrainz queue.',
+  'Fonte não salva': 'Source not saved',
+  'Use um nome de 1 a 80 caracteres.': 'Use a name with 1 to 80 characters.',
+  'Nome não salvo': 'Name not saved',
+  'A pasta selecionada pertence a outra conta. Escolha a pasta musical desta conta antes de sincronizar.': 'The selected folder belongs to another account. Choose this account\'s music folder before synchronizing.',
+  'O OneDrive limitou as consultas. Aguarde um minuto e tente novamente.': 'OneDrive is limiting requests. Wait a minute and try again.',
+  'A conexão foi pausada pelo modo offline. Desative-o para conectar.': 'The connection is paused by offline mode. Turn it off to connect.',
+  'O ListenBrainz recusou a autenticação. Confira o User token em listenbrainz.org/settings.': 'ListenBrainz rejected the authentication. Check the User token at listenbrainz.org/settings.',
+  'O serviço Brainz negou o acesso (HTTP 403). Tente novamente mais tarde.': 'The Brainz service denied access (HTTP 403). Try again later.',
+  'O serviço Brainz limitou as consultas. Aguarde um minuto e tente novamente.': 'The Brainz service is limiting requests. Wait a minute and try again.',
+  'Outra conta está fazendo login.': 'Another account is signing in.',
+  'Esta fonte pertence a outra conta. Reconecte a conta original ou use Adicionar fonte para uma nova conta.': 'This source belongs to another account. Reconnect the original account or use Add source for a new one.',
+  'Pasta selecionada: leitura autorizada.': 'Selected folder: read access confirmed.',
+  'Selecione uma pasta': 'Select a folder',
+  'Resumo não salvo': 'Summary not saved',
+  'Sincronização cancelada': 'Synchronization cancelled',
+  'Esta pasta pertence a outra conta. Abra o seletor novamente.': 'This folder belongs to another account. Open the picker again.',
+  'Inicie a autorização primeiro': 'Start the authorization first',
+  'Não foi possível carregar a letra. Tentar novamente': 'Could not load lyrics. Retry',
+  'Nenhuma letra encontrada. Coloque um LRC/TXT ao lado do áudio ou inclua a letra nas tags. Tentar novamente': 'No lyrics found. Add a matching LRC/TXT beside the audio file, or embed lyrics in its tags. Retry',
+  'Letra': 'Lyrics',
+  'Insights locais': 'Local insights',
+  'filtros': 'filters',
+  'música': 'song',
+  'Música': 'Song',
+  'Faixa': 'Track',
+  'álbum': 'album',
+  'faixa da biblioteca': 'library track',
+  'artista': 'artist',
+  'playlist': 'playlist',
+  'A pasta não retornou uma lista WebDAV.': 'The server did not return a WebDAV listing.',
+  'Use uma URL HTTPS sem credenciais nem parâmetros. HTTP exige permissão explícita.': 'Use an HTTPS server URL without credentials or query parameters. HTTP requires explicit permission.',
+  'Use um caminho UNC do Windows, como \\\\servidor\\pasta\\Músicas. Autentique pelo Gerenciador de Credenciais do Windows.': 'Use a Windows UNC path such as \\\\server\\share\\Music. Authenticate through Windows Credential Manager.',
+  'O servidor não retornou uma sessão de usuário válida.': 'The server did not return a valid user session.',
+  'Endereço da API do Google inválido.': 'Invalid Google API endpoint.',
+  'O servidor retornou um endereço fora desta fonte.': 'The server returned a URL outside this source.',
+  'A resposta da fonte excede o limite de tamanho.': 'The source response exceeds its size limit.',
+  'A fonte está temporariamente indisponível. Tente mais tarde.': 'The source is temporarily unavailable. Retry later.',
+  'Reconecte a conta da fonte desta faixa.': 'Reconnect the source account for this track.',
   'Abrir download e notas': 'Open download and release notes',
   'Não foi possível verificar. Confira sua conexão e tente novamente.':
       'Could not check for updates. Check your connection and try again.',

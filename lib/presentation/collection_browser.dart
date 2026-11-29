@@ -517,7 +517,7 @@ class _CollectionBrowserState extends State<CollectionBrowser> {
                                   ? (group.first.albumArtist.isEmpty
                                         ? group.first.artist
                                         : group.first.albumArtist)
-                                  : '${group.length} ${ui(context, 'músicas')}',
+                                  : uiCount(context, group.length, 'música', 'músicas'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodySmall,
@@ -538,7 +538,7 @@ class _CollectionBrowserState extends State<CollectionBrowser> {
                         ),
                         title: Text(title(group)),
                         subtitle: Text(
-                          '${group.length} ${ui(context, 'músicas')}',
+                          uiCount(context, group.length, 'música', 'músicas'),
                         ),
                         trailing: actions(group),
                         onTap: () => setState(() => selected = key(group)),

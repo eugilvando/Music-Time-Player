@@ -100,9 +100,12 @@ class _BrainzSettingsState extends State<BrainzSettings> {
               obscureText: true,
               enableSuggestions: false,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Token ListenBrainz',
-                helperText: 'Salvo somente no cofre seguro do sistema',
+              decoration: InputDecoration(
+                labelText: ui(context, 'Token ListenBrainz'),
+                helperText: ui(
+                  context,
+                  'Salvo somente no cofre seguro do sistema',
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -175,8 +178,8 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                         title: const UiText('Envios ListenBrainz'),
                         content: Text(
                           rows.isEmpty
-                              ? 'Nenhum envio nesta conta.'
-                              : 'Últimos 100 registros:\n${counts.entries.map((e) => '${labels[e.key] ?? e.key}: ${e.value}').join('\n')}',
+                              ? ui(context, 'Nenhum envio nesta conta.')
+                              : '${ui(context, 'Últimos 100 registros:')}\n${counts.entries.map((e) => '${ui(context, labels[e.key] ?? e.key)}: ${e.value}').join('\n')}',
                         ),
                         actions: [
                           TextButton(

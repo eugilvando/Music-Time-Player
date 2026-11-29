@@ -577,7 +577,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           height: 28,
           child: Row(
             children: [
-              Text('$pageTotal músicas'),
+              Text(uiCount(context, pageTotal, 'música', 'músicas')),
               const Spacer(),
               if (pageLoading && pageHasData)
                 const SizedBox.square(
@@ -1544,7 +1544,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     key: ValueKey('collection.${group.id}'),
     artwork: groupImage(group, type),
     title: group.name,
-    subtitle: '${group.tracks.length} ${ui(context, 'faixas')}',
+    subtitle: uiCount(context, group.tracks.length, 'faixa', 'faixas'),
     actions: groupActions(group, type),
     onTap: () => openGroup(group, type: type),
   );
@@ -1637,8 +1637,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 ),
                 subtitle: Text(
                   view == 'detailed'
-                      ? '${g.tracks.length} ${ui(context, 'Músicas')} · ${index.groups('albums', g.tracks).length} ${ui(context, 'Álbuns')} · ${catalogTime(g.tracks.fold(Duration.zero, (sum, t) => sum + t.duration))}'
-                      : '${g.tracks.length} ${ui(context, 'Músicas')}',
+                      ? '${uiCount(context, g.tracks.length, 'música', 'músicas')} · ${uiCount(context, index.groups('albums', g.tracks).length, 'álbum', 'álbuns')} · ${catalogTime(g.tracks.fold(Duration.zero, (sum, t) => sum + t.duration))}'
+                      : uiCount(context, g.tracks.length, 'música', 'músicas'),
                 ),
                 trailing: actions(g.tracks, collection: collectionKey(g, type)),
                 onTap: () => openGroup(g, type: type),
@@ -1712,7 +1712,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                   Text(
                     type == 'albums'
                         ? g.tracks.first.albumArtistNames.join('; ')
-                        : '${g.tracks.length} ${ui(context, 'músicas')}',
+                        : uiCount(context, g.tracks.length, 'música', 'músicas'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1862,8 +1862,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               ),
               subtitle: Text(
                 view == 'detailed'
-                    ? '${group.tracks.length} ${ui(context, 'Músicas')} · ${group.tracks.first.albumArtistNames.join('; ')} · ${catalogTime(group.tracks.fold(Duration.zero, (sum, t) => sum + t.duration))}'
-                    : '${group.tracks.length} ${ui(context, 'Músicas')}',
+                    ? '${uiCount(context, group.tracks.length, 'música', 'músicas')} · ${group.tracks.first.albumArtistNames.join('; ')} · ${catalogTime(group.tracks.fold(Duration.zero, (sum, t) => sum + t.duration))}'
+                    : uiCount(context, group.tracks.length, 'música', 'músicas'),
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -2091,7 +2091,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 onPressed: () => setState(() => showSelection = !showSelection),
                 icon: const MtIcon(Icons.checklist),
               ),
-              Text('${(queue ?? values).length} ${ui(context, 'músicas')}'),
+              Text(uiCount(context, (queue ?? values).length, 'música', 'músicas')),
               TextButton(
                 onPressed: () => setState(
                   () =>
@@ -2745,7 +2745,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          '${g.tracks.length} ${ui(context, 'arquivos')}',
+                          uiCount(context, g.tracks.length, 'arquivo', 'arquivos'),
                         ),
                         trailing: actions(g.tracks),
                         onTap: () => openGroup(g, type: 'folders'),

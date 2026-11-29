@@ -156,36 +156,12 @@ class LibraryHub extends StatelessWidget {
           'Suas últimas reproduções',
           'Your recent listening',
         ),
-        AppSection.songs: uiFormat(
-          context,
-          '${tracks.length} músicas',
-          '${tracks.length} songs',
-        ),
-        AppSection.albums: uiFormat(
-          context,
-          '$albums álbuns',
-          '$albums albums',
-        ),
-        AppSection.artists: uiFormat(
-          context,
-          '$artists artistas',
-          '$artists artists',
-        ),
-        AppSection.years: uiFormat(
-          context,
-          '${tracks.map((t) => t.year).whereType<int>().toSet().length} anos',
-          '${tracks.map((t) => t.year).whereType<int>().toSet().length} years',
-        ),
-        AppSection.genres: uiFormat(
-          context,
-          '${tracks.expand((t) => t.genreNames).toSet().length} gêneros',
-          '${tracks.expand((t) => t.genreNames).toSet().length} genres',
-        ),
-        AppSection.favorites: uiFormat(
-          context,
-          '${tracks.where((t) => favorites.contains(t.id)).length} músicas favoritas',
-          '${tracks.where((t) => favorites.contains(t.id)).length} favorite songs',
-        ),
+        AppSection.songs: uiCount(context, tracks.length, 'música', 'músicas'),
+        AppSection.albums: uiCount(context, albums, 'álbum', 'álbuns'),
+        AppSection.artists: uiCount(context, artists, 'artista', 'artistas'),
+        AppSection.years: uiCount(context, tracks.map((t) => t.year).whereType<int>().toSet().length, 'ano', 'anos'),
+        AppSection.genres: uiCount(context, tracks.expand((t) => t.genreNames).toSet().length, 'gênero', 'gêneros'),
+        AppSection.favorites: uiCount(context, tracks.where((t) => favorites.contains(t.id)).length, 'música favorita', 'músicas favoritas'),
         AppSection.playlists: uiFormat(
           context,
           'Suas seleções e descobertas',

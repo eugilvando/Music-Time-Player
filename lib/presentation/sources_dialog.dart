@@ -424,7 +424,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
           for (final check in p.microsoftChecks)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(check),
+              child: UiText(check),
             ),
           if (p.microsoftCheckedAt != null)
             Text(syncDate(p.microsoftCheckedAt!.toIso8601String())),

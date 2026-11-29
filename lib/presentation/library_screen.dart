@@ -874,8 +874,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     try {
       final files = await openFiles(
         acceptedTypeGroups: [
-          const XTypeGroup(
-            label: 'Áudio',
+          XTypeGroup(
+            label: ui(context, 'Áudio'),
             extensions: ['mp3', 'flac', 'm4a', 'ogg', 'wav', 'opus'],
           ),
         ],

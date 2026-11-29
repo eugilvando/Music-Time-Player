@@ -10,3 +10,4 @@ test/source_removal_test.dart
 test/local_source_sync_test.dart
 test/metadata_artwork_test.dart
 test/stability_3_1_test.dart
+test/translation_3_2_test.dart

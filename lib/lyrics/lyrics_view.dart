@@ -122,7 +122,9 @@ class _LyricsViewState extends State<LyricsView> {
             child: TextButton.icon(
               onPressed: reload,
               icon: const MtIcon(Icons.refresh),
-              label: const Text('Could not load lyrics. Retry'),
+              label: const UiText(
+                'Não foi possível carregar a letra. Tentar novamente',
+              ),
             ),
           );
         }
@@ -132,8 +134,8 @@ class _LyricsViewState extends State<LyricsView> {
             child: TextButton.icon(
               onPressed: reload,
               icon: const MtIcon(Icons.refresh),
-              label: const Text(
-                'No lyrics found. Add a matching LRC/TXT beside the audio file, or embed lyrics in its tags. Retry',
+              label: const UiText(
+                'Nenhuma letra encontrada. Coloque um LRC/TXT ao lado do áudio ou inclua a letra nas tags. Tentar novamente',
               ),
             ),
           );
@@ -192,7 +194,7 @@ class _LyricsViewState extends State<LyricsView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (lyrics.source != null) Text('Lyrics · ${lyrics.source}'),
+                  if (lyrics.source != null) Text('${ui(context, 'Letra')} · ${lyrics.source}'),
                   IconButton(
                     tooltip: ui(context, 'Atualizar letras'),
                     onPressed: reload,

@@ -21,6 +21,7 @@ import '../application/exit_coordinator.dart';
 import '../settings/app_settings.dart';
 import '../sources/microsoft_auth.dart';
 import '../domain/queue_navigation.dart';
+import '../presentation/ui_language.dart';
 import 'system_accent.dart';
 
 class WindowsIntegration with WindowListener {
@@ -48,6 +49,27 @@ class WindowsIntegration with WindowListener {
   tray.TrayIcon? icon;
   tray.Menu? menu;
   tray.MenuItem? playItem;
+  final _trayItems = <tray.MenuItem, String>{};
+  String _trayLanguage = '';
+  String _trayLabel(String portuguese) =>
+      settings.language == 'en' ? englishLabel(portuguese) : portuguese;
+  void _setPlayLabel() {
+    final item = playItem;
+    if (item == null) return;
+    final title = controller.playing ? 'Pausar' : 'Reproduzir';
+    _trayItems[item] = title;
+    item.label = _trayLabel(title);
+  }
+
+  /// The tray menu is native, so it is relabelled when the language changes.
+  void relabelTray() {
+    if (settings.language == _trayLanguage) return;
+    _trayLanguage = settings.language;
+    for (final entry in _trayItems.entries) {
+      entry.key.label = _trayLabel(entry.value);
+    }
+  }
+
   bool _disposed = false, _syncing = false, _mediaReady = false;
   bool get _exiting => _exit.running;
   late final _exit = ExitCoordinator(
@@ -157,6 +179,8 @@ class WindowsIntegration with WindowListener {
       addMenu('Próxima', controller.next);
       menu!.addSeparator();
       addMenu('Sair', exit);
+      _trayLanguage = settings.language;
+      settings.addListener(relabelTray);
       icon!.setContextMenu(menu);
       icon!.setContextMenuTrigger(tray.ContextMenuTrigger.rightClicked);
       icon!.setVisible(true);
@@ -294,9 +318,10 @@ class WindowsIntegration with WindowListener {
 
   tray.MenuItem? addMenu(String title, Future<void> Function() action) {
     final item = tray.MenuItem.createWithLabelAndType(
-      title,
+      _trayLabel(title),
       tray.MenuItemType.normal,
     );
+    if (item != null) _trayItems[item] = title;
     item?.addListener((event) {
       if (event is tray.MenuItemClickedEvent) unawaited(action());
     });
@@ -382,11 +407,11 @@ class WindowsIntegration with WindowListener {
   void changed() {
     if (_disposed || _exiting) return;
     if (Platform.isLinux) {
-      playItem?.label = controller.playing ? 'Pausar' : 'Reproduzir';
+      _setPlayLabel();
       return;
     }
     if (!_mediaReady) return;
-    playItem?.label = controller.playing ? 'Pausar' : 'Reproduzir';
+    _setPlayLabel();
     unawaited(sync());
   }
 
@@ -478,6 +503,7 @@ class WindowsIntegration with WindowListener {
     controller.removeListener(changed);
     controller.progress.removeListener(progressChanged);
     windowManager.removeListener(this);
+    settings.removeListener(relabelTray);
     if (Platform.isWindows) session.clearActionHandler();
     icon?.dispose();
     menu?.dispose();

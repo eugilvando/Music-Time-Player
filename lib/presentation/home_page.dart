@@ -1283,7 +1283,7 @@ class _HomePageState extends State<HomePage> {
     final items = groups.take(count).map((group) {
       final subtitle = type == 'albums'
           ? group.tracks.first.albumArtistNames.join('; ')
-          : '${group.tracks.length} ${ui(context, 'faixas')}';
+          : uiCount(context, group.tracks.length, 'faixa', 'faixas');
       if (homeCompactItem(mode) || mode == 'detailed') {
         return CompactMediaCard(
           dragTracks: type == 'albums' ? group.tracks : null,
@@ -2023,7 +2023,7 @@ class _HomePageState extends State<HomePage> {
                                   title: homeMixLabel(context, mix.key),
                                   subtitle: homeMixReference(mix.key).isNotEmpty
                                       ? homeMixReference(mix.key)
-                                      : '${mix.value.length} ${ui(context, 'faixas')}',
+                                      : uiCount(context, mix.value.length, 'faixa', 'faixas'),
                                   actions: menu(mix.value, mixName: mix.key),
                                   onTap: () => configureMix(mix.key, mix.value),
                                 )
@@ -2105,11 +2105,11 @@ class _HomePageState extends State<HomePage> {
                                                     )
                                                   : homeMixType(mix.key) ==
                                                         'artists'
-                                                  ? 'Choose an artist'
+                                                  ? ui(context, 'Escolha um artista')
                                                   : homeMixType(mix.key) ==
                                                         'decades'
-                                                  ? 'Choose a period'
-                                                  : '${mix.value.length} ${ui(context, 'faixas da biblioteca')}',
+                                                  ? ui(context, 'Escolha um período')
+                                                  : uiCount(context, mix.value.length, 'faixa da biblioteca', 'faixas da biblioteca'),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: Theme.of(context)
@@ -2157,7 +2157,7 @@ class _HomePageState extends State<HomePage> {
                                   artwork: const MtIcon(Icons.explore),
                                   title: item.$2.name,
                                   subtitle:
-                                      '${item.$2.tracks.length} ${ui(context, 'faixas')}',
+                                      uiCount(context, item.$2.tracks.length, 'faixa', 'faixas'),
                                   actions: menu(item.$2.tracks),
                                   onTap: () {
                                     widget.onExplore(item.$1, item.$2);
