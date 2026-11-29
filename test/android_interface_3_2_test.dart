@@ -67,6 +67,15 @@ void main() {
       await tester.runAsync(() => store.addTracks(tracks));
     }
     await tester.pumpWidget(MusicTimeApp(settings: settings, store: store));
+    // The library is ready once the native player has also been configured.
+    final dynamic state = tester.state(find.byType(LibraryScreen));
+    for (var i = 0; i < 30 && state.loading == true; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+    expect(state.loading, isFalse);
     return (settings, store);
   }
 
@@ -127,6 +136,7 @@ void main() {
         }
 
         await waitFor(tester, key('mobile.tabs'));
+        await waitFor(tester, find.textContaining('comemorativa'));
         await settle(tester);
         expect(find.byType(Drawer), findsNothing);
 
@@ -136,6 +146,7 @@ void main() {
         player.queue.addAll(songs.take(4));
         player.queueKeys.addAll([9001, 9002, 9003, 9004]);
         player.queueIndex = 0;
+        player.current = songs.first;
         state.setState(() {});
         await settle(tester);
         expect(key('mobile.mini'), findsOneWidget);
@@ -217,6 +228,8 @@ void main() {
         step = 'home';
         await tap(key('mobile.tab.home'));
         await close(tester, settings, store);
+      } catch (error) {
+        problems.add('$step stopped: $error');
       } finally {
         FlutterError.onError = report;
       }
