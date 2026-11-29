@@ -118,8 +118,10 @@ void main() {
       expect(
         tester
             .widgetList<CompactMediaCard>(find.byType(CompactMediaCard))
-            .take(3)
-            .map((c) => c.title),
+            .map((c) => c.title)
+            // Artist highlights come before the discography.
+            .where((title) => title.endsWith(' album'))
+            .take(3),
         ['Old album', 'New album', 'Unknown album'],
       );
       expect(find.text('Top Tracks'), findsOneWidget);
