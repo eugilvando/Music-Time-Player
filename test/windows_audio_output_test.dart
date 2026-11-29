@@ -77,8 +77,11 @@ void main() {
         await folder.delete(recursive: true);
       }
     },
-    skip: !Platform.isWindows || lib == null
-        ? 'Windows native audio required'
+    skip:
+        !Platform.isWindows ||
+            lib == null ||
+            Platform.environment['MUSIC_TIME_NULL_AUDIO'] == '1'
+        ? 'Windows native audio device required'
         : false,
   );
 }

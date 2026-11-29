@@ -176,7 +176,11 @@ class PlayerController extends ChangeNotifier {
       );
       PlaybackDiagnostics.shared.record('audio_tuning_enabled');
     }
-    if (Platform.isWindows) {
+    if (Platform.environment['MUSIC_TIME_NULL_AUDIO'] == '1') {
+      // Automated runs on machines without a sound device. Playback keeps real
+      // timing and produces no sound.
+      await native.setProperty('ao', 'null');
+    } else if (Platform.isWindows) {
       // Restrict the backend list (no trailing comma): the bundled OpenAL
       // fallback can pass a null renderer string to strstr and crash the
       // process when opening 32-bit audio without a valid OpenAL context.

@@ -34,6 +34,8 @@ jobs:
           $env:PATH = (Split-Path $env:MUSIC_TIME_LIBMPV) + ';' + $env:PATH
           if (-not (Test-Path $env:MUSIC_TIME_LIBMPV)) { throw 'Missing audio runtime' }
           if (-not (Test-Path (Join-Path (Split-Path $env:MUSIC_TIME_LIBMPV) 'vulkan-1.dll'))) { throw 'Missing Vulkan loader' }
+          # Hosted runners have no sound device: use mpv's silent output.
+          $env:MUSIC_TIME_NULL_AUDIO = '1'
           python scripts/ci_report.py tests flutter test --no-pub --concurrency=1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package installer
