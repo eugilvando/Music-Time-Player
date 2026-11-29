@@ -9,19 +9,45 @@ import subprocess
 import sys
 
 
+def failures(lines):
+    """Failed test blocks from the Flutter GitHub and expanded reporters."""
+    blocks = []
+    for index, line in enumerate(lines):
+        if "\u274c" not in line and "[E]" not in line:
+            continue
+        block = [line.replace("::group::", "")]
+        for following in lines[index + 1 : index + 40]:
+            if "::group::" in following or "::endgroup::" in following:
+                break
+            if following.strip() and not following.lstrip().startswith("#"):
+                block.append(following)
+        blocks.append(block)
+    return blocks
+
+
 def excerpt(lines):
     picked = []
-    for index, line in enumerate(lines):
-        if re.match(r"\s*(error|warning|info) [-•]", line):
+    for line in lines:
+        if re.match(r"\s*(error|warning|info) [-\u2022]", line):
             picked.append(line)
-        elif "[E]" in line:
-            picked.extend(lines[index : index + 14])
         elif re.search(r"(: Error:|error [A-Z]+\d+:)", line):
             picked.append(line)
-    if not picked:
-        picked = lines[-80:]
-    tests = [line for line in lines if "[E]" in line]
-    return "\n".join(tests[:60] + picked)[:60000]
+    return "\n".join(picked or lines[-80:])[:60000]
+
+
+def annotations(title, lines):
+    """One list of failed tests followed by their details, within GitHub limits."""
+    blocks = failures(lines)
+    if not blocks:
+        return [(title, excerpt(lines))]
+    names = "\n".join(block[0] for block in blocks)
+    result = [(f"{title}: {len(blocks)} failed", names[:4000])]
+    size = max(1, -(-len(blocks) // 8))
+    for start in range(0, len(blocks), size):
+        group = blocks[start : start + size]
+        detail = "\n\n".join("\n".join(block[:18])[:1800] for block in group)
+        result.append((f"{title} detail {start // size + 1}", detail))
+    return result
 
 
 def main():
@@ -43,12 +69,13 @@ def main():
         sys.stdout.flush()
     code = process.wait()
     if code != 0:
-        message = excerpt(lines)
-        for old, new in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A")):
-            message = message.replace(old, new)
-        sys.stdout.buffer.write(
-            f"::error title={title}::{message}\n".encode("utf-8")
-        )
+        for heading, message in annotations(title, lines):
+            for old, new in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A")):
+                message = message.replace(old, new)
+            heading = heading.replace(":", " -").replace(",", " ")
+            sys.stdout.buffer.write(
+                f"::error title={heading}::{message}\n".encode("utf-8")
+            )
     return code
 
 
