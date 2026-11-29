@@ -926,16 +926,54 @@ class LibraryStore {
         }
         await batch.commit(noResult: true);
       }
-      await txn.insert('playback', {
-        'id': 1,
-        'current_index': index,
-        'position_ms': position.inMilliseconds,
-        'shuffle': shuffle ? 1 : 0,
-        'repeat': repeat,
-        'volume': volume,
-        'title': title,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await _writePlaybackRow(
+        txn,
+        index,
+        position,
+        shuffle: shuffle,
+        repeat: repeat,
+        volume: volume,
+        title: title,
+      );
     });
+  }
+
+  /// Saves progress through an unchanged queue without reading or rewriting it.
+  Future<void> savePlaybackPosition(
+    int index,
+    Duration position, {
+    bool shuffle = false,
+    String repeat = 'off',
+    double volume = 100,
+    String? title,
+  }) => _writePlaybackRow(
+    database,
+    index,
+    position,
+    shuffle: shuffle,
+    repeat: repeat,
+    volume: volume,
+    title: title,
+  );
+
+  Future<void> _writePlaybackRow(
+    DatabaseExecutor executor,
+    int index,
+    Duration position, {
+    required bool shuffle,
+    required String repeat,
+    required double volume,
+    required String? title,
+  }) async {
+    await executor.insert('playback', {
+      'id': 1,
+      'current_index': index,
+      'position_ms': position.inMilliseconds,
+      'shuffle': shuffle ? 1 : 0,
+      'repeat': repeat,
+      'volume': volume,
+      'title': title,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<SavedPlayback> loadPlayback({bool includeCovers = true}) async {

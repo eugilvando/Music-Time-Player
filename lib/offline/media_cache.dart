@@ -11,6 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../domain/track.dart';
 import '../domain/ports.dart';
+import '../application/playback_diagnostics.dart';
 import '../persistence/library_store.dart';
 
 /// Complete automatic files only. Never shares paths with original music/offline selections.
@@ -32,11 +33,35 @@ class MediaCache extends ChangeNotifier {
   int maxBytes = 10 * 1000 * 1000 * 1000, prefetchCount = 5, _epoch = 0;
   String? pinned, current;
   final pending = <String>{};
+  final _queued = <String, Track>{};
   Future<void> _tail = Future.value();
   Future<void> get idle => _tail;
   Completer<void>? _abort;
   StreamIterator<List<int>>? _reader;
-  bool _clearing = false;
+  bool _clearing = false, _held = false;
+  Completer<void>? _gate;
+  static const _flushBytes = 1024 * 1024;
+  bool get held => _held;
+
+  /// Stops reading automatic downloads while playback needs the connection.
+  void hold(bool value) {
+    if (_held == value) return;
+    _held = value;
+    if (!value) _release();
+  }
+
+  void _release() {
+    final gate = _gate;
+    _gate = null;
+    if (gate != null && !gate.isCompleted) gate.complete();
+  }
+
+  Future<void> _waitWhileHeld(int epoch) async {
+    while (_held && epoch == _epoch && !_disposed) {
+      await (_gate ??= Completer<void>()).future;
+    }
+  }
+
   void suspendForExit() {
     enabled = false;
     _epoch++;
@@ -46,6 +71,8 @@ class MediaCache extends ChangeNotifier {
   void _cancelActive() {
     if (_abort?.isCompleted == false) _abort!.complete();
     unawaited(_reader?.cancel() ?? Future<void>.value());
+    // Waiting work must wake up to notice that it was cancelled.
+    _release();
   }
 
   Future<Directory> root() async => directory != null
@@ -75,11 +102,33 @@ class MediaCache extends ChangeNotifier {
   }) => store.database.rawQuery(
     "SELECT c.*,COALESCE(json_extract(t.metadata,'\$.userOverride.title'),t.title) AS title,COALESCE(json_extract(t.metadata,'\$.userOverride.artist'),t.artist) AS artist FROM media_cache c JOIN tracks t ON t.id=c.track_id ${validOnly ? "WHERE c.revision=COALESCE(json_extract(t.metadata,'\$.revision'),'')" : ''} ORDER BY COALESCE(c.last_played,c.cached_at) DESC",
   );
+  /// Cancelling the writer also cancels every queued download. Callers ask for
+  /// the unaffected ones again once the files they need are released.
+  List<Track> _queuedExcept(Set<String> ids) => [
+    for (final track in _queued.values)
+      if (!ids.contains(track.id)) track,
+  ];
+
+  void _requestAll(List<Track> tracks) {
+    for (final track in tracks) {
+      request(track);
+    }
+  }
+
   Future<void> remove(String id) async {
     if (id == pinned) throw StateError('Faixa em reprodução');
+    final others = _queuedExcept({id});
     _epoch++;
     _cancelActive();
     await _tail;
+    try {
+      await _removeStored(id);
+    } finally {
+      _requestAll(others);
+    }
+  }
+
+  Future<void> _removeStored(String id) async {
     final records = await store.database.query(
       'media_cache',
       where: 'track_id=?',
@@ -112,6 +161,7 @@ class MediaCache extends ChangeNotifier {
 
   Future<void> removeSourceTracks(Set<String> ids) async {
     if (ids.contains(pinned)) throw StateError('Faixa em reprodução');
+    final others = _queuedExcept(ids);
     _clearing = true;
     _epoch++;
     _cancelActive();
@@ -124,6 +174,7 @@ class MediaCache extends ChangeNotifier {
       }
     } finally {
       _clearing = false;
+      _requestAll(others);
     }
   }
 
@@ -149,7 +200,9 @@ class MediaCache extends ChangeNotifier {
     }
   }
 
-  Future<void> markPlayed(Track track) async {
+  /// Pins the playing track. With [download] false, an uncached track is left
+  /// for the caller to request once it no longer competes with playback.
+  Future<void> markPlayed(Track track, {bool download = true}) async {
     pinned = track.id;
     if (await valid(track) != null) {
       await store.database.update(
@@ -159,7 +212,7 @@ class MediaCache extends ChangeNotifier {
         whereArgs: [track.id],
       );
       _notify();
-    } else {
+    } else if (download) {
       request(track);
     }
   }
@@ -192,6 +245,7 @@ class MediaCache extends ChangeNotifier {
         !pending.add(track.id)) {
       return;
     }
+    _queued[track.id] = track;
     final epoch = _epoch;
     _tail = _tail
         .then((_) async {
@@ -202,13 +256,19 @@ class MediaCache extends ChangeNotifier {
               await File(permanent!['path'] as String).exists()) {
             return;
           }
+          await _waitWhileHeld(epoch);
+          if (_disposed || epoch != _epoch) return;
           current = track.id;
           _notify();
-          await _fetch(track, epoch);
+          await PlaybackDiagnostics.shared.measure(
+            'prefetch',
+            () => _fetch(track, epoch),
+          );
         })
         .catchError((Object _) {})
         .whenComplete(() {
           pending.remove(track.id);
+          _queued.remove(track.id);
           current = null;
           _notify();
         });
@@ -277,7 +337,7 @@ class MediaCache extends ChangeNotifier {
         await response.stream.listen(null).cancel();
         return;
       }
-      var bytes = 0;
+      var bytes = 0, unflushed = 0;
       sink = part.openWrite();
       reader = StreamIterator(
         response.stream.timeout(const Duration(seconds: 30)),
@@ -291,6 +351,14 @@ class MediaCache extends ChangeNotifier {
         bytes += chunk.length;
         if (bytes > maxBytes) throw StateError('Cache limit');
         sink.add(chunk);
+        unflushed += chunk.length;
+        if (unflushed >= _flushBytes) {
+          // Wait for the disk instead of queueing the whole file in memory.
+          await sink.flush();
+          unflushed = 0;
+        }
+        await _waitWhileHeld(epoch);
+        if (epoch != _epoch || _disposed) throw StateError('Cancelled');
       }
       await sink.flush();
       await sink.close();
@@ -301,15 +369,14 @@ class MediaCache extends ChangeNotifier {
           _disposed) {
         return;
       }
-      await cleanup(reserve: bytes);
-      final usage = await store.database.rawQuery(
-        'SELECT COALESCE(SUM(bytes),0) AS bytes FROM media_cache',
-      );
-      if ((usage.single['bytes'] as int) + bytes > maxBytes ||
-          epoch != _epoch ||
-          _disposed) {
-        return;
+      // A full scan is only needed when the limit would be exceeded; expired
+      // and orphaned files are handled by the periodic cleanup.
+      var used = await _usedBytes(except: track.id);
+      if (used + bytes > maxBytes) {
+        await cleanup(reserve: bytes);
+        used = await _usedBytes(except: track.id);
       }
+      if (used + bytes > maxBytes || epoch != _epoch || _disposed) return;
       await part.rename(completed.path);
       part = null;
       promoted = completed;
@@ -346,7 +413,21 @@ class MediaCache extends ChangeNotifier {
     }
   }
 
-  Future<void> cleanup({int reserve = 0, bool all = false}) async {
+  Future<int> _usedBytes({required String except}) async {
+    final usage = await store.database.rawQuery(
+      'SELECT COALESCE(SUM(bytes),0) AS bytes FROM media_cache WHERE track_id<>?',
+      [except],
+    );
+    return usage.single['bytes'] as int;
+  }
+
+  Future<void> cleanup({int reserve = 0, bool all = false}) =>
+      PlaybackDiagnostics.shared.measure(
+        'cache_cleanup',
+        () => _cleanup(reserve: reserve, all: all),
+      );
+
+  Future<void> _cleanup({required int reserve, required bool all}) async {
     final values = await rows();
     final originals = (await store.database.query(
       'tracks',

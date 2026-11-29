@@ -1,6 +1,7 @@
 import 'tray_window.dart';
 import 'linux_media.dart';
 import 'linux_tray_host.dart';
+import 'media_artwork.dart';
 
 import 'dart:async';
 import 'dart:io';
@@ -12,7 +13,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:crypto/crypto.dart';
 
-import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
@@ -76,6 +76,7 @@ class WindowsIntegration with WindowListener {
   String lastState = '', lastMetadata = '';
   Uint8List? _hashedCover;
   String _artworkHash = 'fallback';
+  final _artwork = MediaArtworkFiles();
   int _progressSecond = -1;
   void progressChanged() {
     final second = controller.position.inSeconds;
@@ -418,20 +419,7 @@ class WindowsIntegration with WindowListener {
                 track.cover ??
                 (await rootBundle.load('assets/branding/icon.png')).buffer
                     .asUint8List();
-            final extension =
-                bytes.length > 2 && bytes[0] == 0xff && bytes[1] == 0xd8
-                ? 'jpg'
-                : 'png';
-            final cover = File(
-              path.join(
-                support.path,
-                '${sha256.convert(utf8.encode(track.id))}-$artworkHash.$extension',
-              ),
-            );
-            if (!await cover.exists()) {
-              await cover.writeAsBytes(bytes, flush: true);
-            }
-            artwork = cover.path;
+            artwork = await _artwork.write(support, bytes, artworkHash);
           }
           await platform.updateMetadata(
             media.MediaMetadata(

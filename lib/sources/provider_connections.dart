@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/ports.dart';
+import '../application/playback_diagnostics.dart';
 import '../domain/track.dart';
 import '../infrastructure/onedrive.dart';
 import '../infrastructure/lastfm.dart';
@@ -760,6 +761,7 @@ class ProviderConnections extends ChangeNotifier
     syncPages = syncExamined = 0;
     syncTagsRead = syncTagsSkipped = 0;
     syncCurrentFile = '';
+    PlaybackDiagnostics.shared.record('source_sync_start');
     await run(() async {
       imported = 0;
       cancelSync = false;
@@ -1127,7 +1129,7 @@ class ProviderConnections extends ChangeNotifier
           Future<void> worker() async {
             while (itemIndex < page.items.length) {
               if (cancelSync || _disposed) {
-                throw StateError('Sincroniza??o cancelada');
+                throw StateError('Sincronização cancelada');
               }
               final item = page.items[itemIndex++];
               await processItem(item);
@@ -1209,6 +1211,7 @@ class ProviderConnections extends ChangeNotifier
     if (errorCode == 'http_400' || errorCode == 'http_410') {
       await store.clearCloudCheckpoint(microsoftSessionKey);
     }
+    PlaybackDiagnostics.shared.record('source_sync_end');
     syncingMicrosoft = false;
     syncCurrentFile = '';
     syncStatus = error == null

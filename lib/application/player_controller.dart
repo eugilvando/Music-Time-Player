@@ -12,6 +12,7 @@ import '../domain/track.dart';
 import '../domain/scrobble_policy.dart';
 import '../domain/queue_navigation.dart';
 import '../domain/ports.dart';
+import 'playback_diagnostics.dart';
 
 class PlayerController extends ChangeNotifier {
   PlayerController({this.onListening, this.resolver, this.coverLoader}) {
@@ -45,6 +46,9 @@ class PlayerController extends ChangeNotifier {
         if (buffering == value) return;
         _settle();
         buffering = value;
+        PlaybackDiagnostics.shared.record(
+          value ? 'buffering_start' : 'buffering_end',
+        );
         _updateClock();
         _notify();
       }),
@@ -78,15 +82,81 @@ class PlayerController extends ChangeNotifier {
       }),
     );
     _subscriptions.add(
-      player.stream.error.listen((_) {
+      player.stream.error.listen((message) {
         if (_disposed || !identical(player, boundPlayer)) return;
-        _settle();
-        playing = false;
-        error = 'Não foi possível reproduzir este arquivo.';
-        _notify();
+        PlaybackDiagnostics.shared.record(
+          message.startsWith('tcp:') ? 'player_error_network' : 'player_error',
+        );
+        _handlePlayerError(boundPlayer);
+      }),
+    );
+    _subscriptions.add(
+      player.stream.log.listen((entry) {
+        if (_disposed || !identical(player, boundPlayer)) return;
+        _recordNativeLog(entry);
       }),
     );
   }
+
+  Timer? _errorCheck;
+  DateTime? _lastNativeLog;
+
+  /// Native errors can be recoverable, for example during a reconnection. While
+  /// audio is running, confirm that it really stopped before saying so.
+  void _handlePlayerError(Player failed) {
+    if (!playing || opening || !failed.state.playing) {
+      _showPlaybackError();
+      return;
+    }
+    final active = current;
+    final before = position;
+    _errorCheck?.cancel();
+    _errorCheck = Timer(const Duration(seconds: 2), () {
+      if (_disposed ||
+          !identical(player, failed) ||
+          !identical(current, active) ||
+          opening) {
+        return;
+      }
+      if (failed.state.playing &&
+          !failed.state.buffering &&
+          position != before) {
+        PlaybackDiagnostics.shared.record('player_error_recovered');
+        return;
+      }
+      _showPlaybackError();
+    });
+  }
+
+  void _showPlaybackError() {
+    _settle();
+    playing = false;
+    error = 'Não foi possível reproduzir este arquivo.';
+    _notify();
+  }
+
+  /// Only the sender and level are kept: message text may contain addresses.
+  void _recordNativeLog(PlayerLog entry) {
+    if (entry.text.toLowerCase().contains('underrun')) {
+      PlaybackDiagnostics.shared.record('audio_underrun');
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastNativeLog;
+    if (last != null && now.difference(last) < const Duration(seconds: 1)) {
+      return;
+    }
+    _lastNativeLog = now;
+    final source = entry.prefix.toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]+'),
+      '_',
+    );
+    PlaybackDiagnostics.shared.record('native_${entry.level}_$source');
+  }
+
+  static Player _createPlayer() => Player(
+    configuration: const PlayerConfiguration(logLevel: MPVLogLevel.warn),
+  );
 
   Future<void> _configureNative(NativePlayer native) async {
     // Lyrics are handled by Music Time, without native sidecar loading.
@@ -94,6 +164,18 @@ class PlayerController extends ChangeNotifier {
     await native.setProperty('vid', 'no');
     // MediaCache owns persistent downloads; native read-ahead stays in RAM.
     await native.setProperty('cache-on-disk', 'no');
+    if (Platform.environment['MUSIC_TIME_AUDIO_TUNING'] == '1') {
+      // Comparison profile for diagnosing dropouts. Not enabled by default
+      // until measurements on real devices show an improvement.
+      await native.setProperty('audio-buffer', '0.8');
+      await native.setProperty('demuxer-readahead-secs', '20');
+      await native.setProperty('network-timeout', '20');
+      await native.setProperty(
+        'stream-lavf-o',
+        'reconnect=1,reconnect_streamed=1,reconnect_delay_max=5',
+      );
+      PlaybackDiagnostics.shared.record('audio_tuning_enabled');
+    }
     if (Platform.isWindows) {
       // Restrict the backend list (no trailing comma): the bundled OpenAL
       // fallback can pass a null renderer string to strstr and crash the
@@ -242,7 +324,7 @@ class PlayerController extends ChangeNotifier {
 
   /// Position updates must not rebuild the library or schedule prefetch work.
   final progress = ValueNotifier<Duration>(Duration.zero);
-  Player player = Player();
+  Player player = _createPlayer();
   int fadeSeconds = 0;
   String fadeMode = 'fixed';
   void configureFade({required String mode, required int seconds}) {
@@ -330,8 +412,10 @@ class PlayerController extends ChangeNotifier {
   Future<void> _overlap(Track next, int nextKey, int generation) async {
     _preparing = true;
     Player? incoming;
+    final outgoingKey = queueKeys[queueIndex];
+    var interrupted = false, swapped = false;
+    PlaybackDiagnostics.shared.record('crossfade_prepare');
     try {
-      final outgoingKey = queueKeys[queueIndex];
       // Queue entries omit artwork bytes. Hydrate the staged track just as in
       // open(), before publishing it to the player bar and OS media controls.
       if (next.cover == null && next.hasArtwork && coverLoader != null) {
@@ -342,7 +426,7 @@ class PlayerController extends ChangeNotifier {
         }
         if (_disposed || generation != _generation) return;
       }
-      final staged = Player();
+      final staged = _createPlayer();
       incoming = staged;
       await staged.setVolume(0);
       if (staged.platform is NativePlayer) {
@@ -364,19 +448,24 @@ class PlayerController extends ChangeNotifier {
             .timeout(const Duration(seconds: 3));
       }
       final mode = fadeMode;
-      bool valid() =>
-          generation == _generation &&
-          !_disposed &&
-          playing &&
-          !opening &&
-          !seeking &&
-          fadeSeconds > 0 &&
-          queueIndex >= 0 &&
-          queueKeys[queueIndex] == outgoingKey &&
-          queueIndex + 1 < queueKeys.length &&
-          queueKeys[queueIndex + 1] == nextKey &&
-          repeat != PlaybackRepeat.track &&
-          fadeMode == mode;
+      bool valid() {
+        final result =
+            generation == _generation &&
+            !_disposed &&
+            playing &&
+            !opening &&
+            !seeking &&
+            fadeSeconds > 0 &&
+            queueIndex >= 0 &&
+            queueKeys[queueIndex] == outgoingKey &&
+            queueIndex + 1 < queueKeys.length &&
+            queueKeys[queueIndex + 1] == nextKey &&
+            repeat != PlaybackRepeat.track &&
+            fadeMode == mode;
+        if (!result) interrupted = true;
+        return result;
+      }
+
       if (!valid()) return;
       int? window = mode == 'auto'
           ? automaticOverlapMs(duration, staged.state.duration)
@@ -430,6 +519,9 @@ class PlayerController extends ChangeNotifier {
       _subscriptions.clear();
       player = staged;
       incoming = null;
+      swapped = true;
+      streaming = source.scheme != 'file';
+      PlaybackDiagnostics.shared.record('crossfade_start');
       _tail = outgoing;
       _tailSession = session;
       _tailClock
@@ -469,6 +561,13 @@ class PlayerController extends ChangeNotifier {
     } catch (_) {
       // A failed preload leaves the ordinary end-of-track advance available.
     } finally {
+      // An attempt interrupted by pause, seek or a queue change may run again.
+      // Failures and tracks that cannot be mixed are not retried.
+      if (!swapped &&
+          (interrupted || generation != _generation) &&
+          _attemptedKey == outgoingKey) {
+        _attemptedKey = null;
+      }
       if (incoming != null) await incoming.dispose();
       if (_tail != null) await _finishFade();
       _preparing = false;
@@ -587,6 +686,22 @@ class PlayerController extends ChangeNotifier {
   }
 
   int _nextQueueKey = 0;
+
+  /// Compact description of the queue arrangement. While it stays equal, the
+  /// stored queue and its restore snapshots do not need to be written again.
+  List<int> get queueLayout => [
+    ...queueKeys,
+    -1,
+    ..._originalQueueKeys,
+    -1,
+    shuffle ? 1 : 0,
+    ..._flowHandled,
+    -1,
+    for (final entry in automaticEntries.entries) ...[
+      entry.key,
+      entry.value.hashCode,
+    ],
+  ];
   bool get canGoPrevious => queueIndex > 0;
   int queueIndex = -1;
   List<Track> upcoming(int count) {
@@ -611,6 +726,9 @@ class PlayerController extends ChangeNotifier {
   }
 
   Track? current;
+
+  /// True while the active track is being read from the network.
+  bool streaming = false;
   ListeningSession? session;
   bool playing = false, buffering = false, opening = false;
   bool completed = false, seeking = false, _disposed = false;
@@ -709,6 +827,8 @@ class PlayerController extends ChangeNotifier {
       }
     }
     current = track;
+    streaming = false;
+    _errorCheck?.cancel();
     session = play ? ListeningSession(track, DateTime.now().toUtc()) : null;
     error = null;
     position = Duration.zero;
@@ -725,6 +845,10 @@ class PlayerController extends ChangeNotifier {
       final headers = resolver == null
           ? <String, String>{}
           : await mediaHeaders(resolver!, track, source);
+      streaming = source.scheme != 'file';
+      PlaybackDiagnostics.shared.record(
+        streaming ? 'track_open_network' : 'track_open_file',
+      );
       await player.open(
         Media(source.toString(), httpHeaders: headers),
         play: false,
@@ -1118,6 +1242,7 @@ class PlayerController extends ChangeNotifier {
     _disposed = true;
     unawaited(_finishFade());
     _timer.cancel();
+    _errorCheck?.cancel();
     _clock.stop();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());

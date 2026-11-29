@@ -9,6 +9,7 @@ import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
+import '../application/playback_diagnostics.dart';
 import '../domain/ports.dart';
 import '../domain/track.dart';
 import '../library/cloud_metadata.dart';
@@ -707,6 +708,7 @@ class AdditionalSources extends ChangeNotifier
     changed();
     final seen = <String>{};
     final batch = <Track>[];
+    PlaybackDiagnostics.shared.record('source_sync_start');
     try {
       final oldRows = await store.database.query(
         'tracks',
@@ -762,6 +764,7 @@ class AdditionalSources extends ChangeNotifier
       messages[s.id] = error is MediaSourceFailure ? error.message : 'Source unavailable. Check the address, account permissions and connection, then retry.';
       rethrow;
     } finally {
+      PlaybackDiagnostics.shared.record('source_sync_end');
       _previous.remove(s.id);
       busy.remove(s.id);
       cancelled.remove(s.id);
@@ -850,14 +853,25 @@ class AdditionalSources extends ChangeNotifier
     final old = _previous[s.id]?[trackId(s, item)];
     CloudTags? tags;
     var tagsVersion = old?.cloudTagsVersion ?? 0;
+    final readable = RegExp(
+      r'\.(mp3|flac)$',
+      caseSensitive: false,
+    ).hasMatch(name);
     if (old == null ||
         revision.isEmpty ||
         revision != old.revision ||
-        old.discNumber == null &&
-            old.cloudTagsVersion < cloudMetadataVersion &&
-            RegExp(r'\.(mp3|flac)$', caseSensitive: false).hasMatch(name)) {
+        readable &&
+            (old.cloudTagsVersion == 0 ||
+                old.discNumber == null &&
+                    old.cloudTagsVersion < cloudMetadataVersion)) {
       tags = await remoteTags(s, item, name);
-      if (tags != null) tagsVersion = cloudMetadataVersion;
+      if (tags != null) {
+        tagsVersion = cloudMetadataVersion;
+      } else if (old != null && revision != old.revision) {
+        // The file changed but could not be read. Known tags stay visible and
+        // version zero asks the next synchronization to try again.
+        tagsVersion = 0;
+      }
     }
     tags ??= old == null
         ? null

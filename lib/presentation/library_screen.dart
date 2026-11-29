@@ -79,6 +79,8 @@ import '../offline/download_manager.dart';
 import 'downloads_dialog.dart';
 import 'history_page.dart';
 import '../platform/windows_integration.dart';
+import '../offline/prefetch_scheduler.dart';
+import '../application/playback_diagnostics.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
@@ -156,7 +158,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         : Duration.zero,
   );
   Timer? cacheTimer;
-  String cacheSignature = '';
+  late final PrefetchScheduler prefetch;
+  List<int>? savedLayout;
   String playbackConfiguration = '';
   String flowConfiguration = '';
   bool shutdownRequested = false;
@@ -205,6 +208,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             )
           : null,
     );
+    prefetch = PrefetchScheduler(mediaCache);
     downloads = DownloadManager(
       widget.store,
       providers,
@@ -385,7 +389,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             : null,
       );
     }
-    cacheSignature = '';
+    prefetch.reset();
     cachePlayback();
   }
 
@@ -456,21 +460,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (track != null) track,
       if (track != null) ...controller.upcoming(2),
     ]);
-    if (track == null) {
-      mediaCache.pinned = null;
-      cacheSignature = '';
-      return;
-    }
-    if (!controller.playing || controller.opening) return;
-    final next = controller.upcoming(mediaCache.prefetchCount);
-    final signature =
-        '${track.id}:${track.revision}|${next.map((t) => '${t.id}:${t.revision}').join('|')}';
-    if (signature == cacheSignature) return;
-    cacheSignature = signature;
-    unawaited(mediaCache.markPlayed(track).catchError((Object _) {}));
-    for (final item in next) {
-      mediaCache.request(item);
-    }
+    prefetch.update(
+      current: track,
+      upcoming: track == null
+          ? const []
+          : controller.upcoming(mediaCache.prefetchCount),
+      playing: controller.playing,
+      buffering: controller.buffering,
+      opening: controller.opening,
+      streaming: controller.streaming,
+    );
   }
 
   void openCollection(
@@ -508,6 +507,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final values = await widget.store.loadTracks(includeCovers: false);
       final favoriteIds = await widget.store.favoriteIds();
       final playback = await widget.store.loadPlayback(includeCovers: false);
+      // The stored queue may have changed: write it in full on the next save.
+      savedLayout = null;
       if (!mounted) return;
       setState(() {
         favorites = favoriteIds;
@@ -592,17 +593,34 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (shutdownRequested) throw StateError('Playback is still opening');
       return;
     }
-    final queue = List<Track>.of(controller.queue);
     final shuffle = controller.shuffle;
-    final originalOrder = controller.originalQueueOrder;
-    final automation = jsonEncode(controller.automationSnapshot);
     final index = controller.queueIndex;
     final position = controller.position;
+    // The periodic save writes the whole queue only when its layout changed.
+    final layout = controller.queueLayout;
+    final layoutChanged =
+        shutdownRequested || !listEquals(layout, savedLayout);
     final signature =
-        '${queue.map((track) => track.id).join('|')}:$index:${position.inMilliseconds}:$shuffle:${originalOrder.join(',')}:${controller.repeat.name}:${controller.volume}:${controller.queueTitle}:$automation';
-    if (signature == lastSaved) return;
+        '$index:${position.inMilliseconds}:$shuffle:${controller.repeat.name}:${controller.volume}:${controller.queueTitle}';
+    if (!layoutChanged && signature == lastSaved) return;
     saving = true;
     try {
+      if (!layoutChanged) {
+        await widget.store.savePlaybackPosition(
+          index,
+          position,
+          shuffle: shuffle,
+          repeat: controller.repeat.name,
+          volume: controller.volume,
+          title: controller.queueTitle,
+        );
+        lastSaved = signature;
+        return;
+      }
+      final clock = Stopwatch()..start();
+      final queue = List<Track>.of(controller.queue);
+      final originalOrder = controller.originalQueueOrder;
+      final automation = jsonEncode(controller.automationSnapshot);
       await widget.store.savePlayback(
         queue,
         index,
@@ -637,7 +655,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         );
       }
       lastSaved = signature;
+      savedLayout = layout;
+      PlaybackDiagnostics.shared.record('queue_save', elapsed: clock.elapsed);
     } catch (_) {
+      savedLayout = null;
       if (mounted) {
         setState(() => storageError = 'Não foi possível salvar a fila.');
       }
@@ -1427,6 +1448,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     libraryLyrics.dispose();
     downloads.removeListener(scheduleAvailability);
     mediaCache.removeListener(scheduleAvailability);
+    prefetch.dispose();
     mediaCache.dispose();
     windows?.dispose();
     outputEqualizer?.dispose();

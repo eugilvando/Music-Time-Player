@@ -2,7 +2,7 @@ name: Windows validation
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
     branches: [main]
 permissions:
@@ -19,13 +19,37 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart analyze --fatal-infos
-      - run: flutter build windows --release
+      - name: Analyze
+        run: python scripts/ci_report.py analyze dart analyze --fatal-infos
+      - name: Build Windows release
+        id: build
+        if: ${{ !cancelled() }}
+        run: python scripts/ci_report.py build flutter build windows --release
       - name: Run baseline tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
           $env:MUSIC_TIME_LIBMPV = Join-Path $PWD 'build/windows/x64/runner/Release/libmpv-2.dll'
           $env:PATH = (Split-Path $env:MUSIC_TIME_LIBMPV) + ';' + $env:PATH
           if (-not (Test-Path $env:MUSIC_TIME_LIBMPV)) { throw 'Missing audio runtime' }
           if (-not (Test-Path (Join-Path (Split-Path $env:MUSIC_TIME_LIBMPV) 'vulkan-1.dll'))) { throw 'Missing Vulkan loader' }
-          flutter test --no-pub --concurrency=1
+          python scripts/ci_report.py tests flutter test --no-pub --concurrency=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package installer
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --no-progress -y
+          }
+          ./scripts/package-windows.ps1
+      - name: Upload installer
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: music-time-windows-x64-installer
+          path: |
+            dist/MusicTime-Setup-*.exe
+            dist/SHA256SUMS-windows.txt
+          if-no-files-found: error
+          retention-days: 14

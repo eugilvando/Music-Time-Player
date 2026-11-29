@@ -1,3 +1,4 @@
+import 'application/playback_diagnostics.dart';
 import 'presentation/design_preview.dart';
 import 'presentation/design_icon.dart';
 import 'presentation/icon_licenses.dart';
@@ -82,6 +83,7 @@ Future<Widget> initializeMusicTime(
         )
       : await getApplicationSupportDirectory();
   await directory.create(recursive: true);
+  PlaybackDiagnostics.shared.attach(directory);
   if (designPreview) {
     PathProviderPlatform.instance = DesignPreviewPaths(directory.path);
   }

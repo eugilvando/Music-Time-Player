@@ -309,7 +309,8 @@ class DownloadManager extends ChangeNotifier
       }
       if (response.statusCode != 200) throw StateError('Download indisponível');
       final total = response.contentLength;
-      var received = 0, checkpoint = 0;
+      var received = 0, unflushed = 0;
+      final progress = Stopwatch()..start();
       sink = temporary.openWrite();
       await store.updateDownload(track.id, 'downloading', total: total);
       await for (final bytes in response.stream.timeout(
@@ -323,8 +324,15 @@ class DownloadManager extends ChangeNotifier
         }
         sink.add(bytes);
         received += bytes.length;
-        if (received - checkpoint >= 262144) {
-          checkpoint = received;
+        unflushed += bytes.length;
+        if (unflushed >= 1024 * 1024) {
+          // Wait for the disk instead of queueing the whole file in memory.
+          await sink.flush();
+          unflushed = 0;
+        }
+        // Progress drives database and interface work: twice a second is enough.
+        if (progress.elapsedMilliseconds >= 500) {
+          progress.reset();
           await store.updateDownload(
             track.id,
             'downloading',
