@@ -2354,6 +2354,26 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                               aliases: collectionAliases(collection, values),
                             ),
                           ),
+                        if (artist && widget.onArtistSelection != null)
+                          for (final (radio, label, icon) in [
+                            (false, 'Ouvir mix', Icons.auto_awesome),
+                            (true, 'Ouvir rádio', Icons.explore),
+                          ])
+                            OutlinedButton.icon(
+                              key: ValueKey(
+                                radio ? 'artist.radio' : 'artist.mix',
+                              ),
+                              onPressed: values.isEmpty
+                                  ? null
+                                  : () => widget.onArtistSelection?.call(
+                                      original.name,
+                                      radio,
+                                      filtered(),
+                                      'preview',
+                                    ),
+                              icon: MtIcon(icon),
+                              label: UiText(label),
+                            ),
                         PopupMenuButton<String>(
                           tooltip: ui(context, 'Ações da coleção'),
                           onSelected: (action) async {
@@ -2429,16 +2449,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             }
                           },
                           itemBuilder: (_) => [
-                            if (album) ...[
-                              const PopupMenuItem(
-                                value: 'album_cover',
-                                child: UiText('Escolher capa do álbum'),
-                              ),
-                              const PopupMenuItem(
-                                value: 'album_cover_reset',
-                                child: UiText('Restaurar capa da fonte'),
-                              ),
-                            ],
                             if (artist && widget.onArtistSelection != null) ...[
                               const PopupMenuItem(
                                 value: 'artist_mix',
@@ -2463,6 +2473,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                                   'Iniciar rádio a partir deste item',
                                 ),
                               ),
+                            const PopupMenuDivider(),
                             const PopupMenuItem(
                               value: 'queue',
                               child: UiText('Adicionar à fila'),
@@ -2475,6 +2486,21 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                               value: 'offline',
                               child: UiText('Disponibilizar offline'),
                             ),
+                            const PopupMenuDivider(),
+                            if (album) ...[
+                              const PopupMenuItem(
+                                value: 'album_cover',
+                                child: UiText('Escolher capa do álbum'),
+                              ),
+                              const PopupMenuItem(
+                                value: 'album_cover_reset',
+                                child: UiText('Restaurar capa da fonte'),
+                              ),
+                              const PopupMenuItem(
+                                value: 'album_metadata',
+                                child: UiText('Revisar metadados do álbum'),
+                              ),
+                            ],
                             if (artist)
                               const PopupMenuItem(
                                 value: 'image',
@@ -2495,13 +2521,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                                     : 'Ocultar da biblioteca',
                               ),
                             ),
-                            if (album) ...[
-                              const PopupMenuDivider(),
-                              const PopupMenuItem(
-                                value: 'album_metadata',
-                                child: UiText('Revisar metadados do álbum'),
-                              ),
-                            ],
                           ],
                         ),
                       ],

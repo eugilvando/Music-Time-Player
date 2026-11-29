@@ -37,3 +37,7 @@ test/design_3_1_test.dart
 test/ui_0_7_test.dart
 test/artist_selection_ui_test.dart
 test/session_cache_test.dart
+test/artist_mix_entry_test.dart
+test/artist_update_test.dart
+test/multiple_artists_test.dart
+test/artist_biography_test.dart
