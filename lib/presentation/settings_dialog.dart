@@ -29,6 +29,7 @@ import 'data_settings.dart';
 import 'player_bar_organizer.dart';
 import 'playback_shortcuts.dart';
 import 'collection_summary.dart';
+import 'library_health_panel.dart';
 import 'sleep_timer_control.dart';
 
 enum SettingsCategory {
@@ -115,6 +116,7 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.library: [
       'Sua coleção',
+      'Saúde da biblioteca',
       'Agrupamento visual',
       'Mostrar bibliotecas por fonte',
     ],
@@ -174,6 +176,8 @@ class SettingsPage extends StatefulWidget {
     'Timer para dormir': 'sleep timer dormir pausar pause desligar',
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain',
     'Sua coleção': 'summary collection tracks genres biography photos resumo músicas gêneros biografias fotos',
+    'Saúde da biblioteca':
+        'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
     'Agrupamento visual':
         'group merge artists albums agrupar artistas álbuns',
     'Fontes conectadas':
@@ -983,6 +987,10 @@ class _SettingsPageState extends State<SettingsPage> {
           if (widget.downloads != null)
             CollectionSummary(store: widget.downloads!.store),
           const SizedBox(height: 20),
+          if (widget.downloads != null)
+            subsection('Saúde da biblioteca', [
+              LibraryHealthPanel(store: widget.downloads!.store),
+            ], collapsible: true),
           if (widget.providers != null) library()[2],
           library().last,
           library()[1],

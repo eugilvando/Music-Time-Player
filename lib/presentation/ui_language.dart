@@ -207,6 +207,13 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Não foi possível exportar o catálogo.': 'Could not export the catalog.',
+  'Não foi possível analisar a biblioteca.': 'Could not analyze the library.',
+  'Catálogo exportado.': 'Catalog exported.',
+  'Exportar catálogo em CSV': 'Export catalog as CSV',
+  'Analisar biblioteca': 'Analyze library',
+  'Encontre faixas sem informações, sem capa ou possivelmente repetidas. Nenhum arquivo é alterado.': 'Find tracks with missing information, without artwork or possibly repeated. No file is changed.',
+  'Saúde da biblioteca': 'Library health',
   'Fim da faixa': 'End of track',
   'Desligado': 'Off',
   'Pausa a reprodução depois de um tempo ou ao terminar a faixa.': 'Pauses playback after a while or when the track ends.',
