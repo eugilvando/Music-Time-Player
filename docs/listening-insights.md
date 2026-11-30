@@ -1,5 +1,7 @@
 # Listening Insights
 
+> Free Last.fm accounts can only open previously saved Last.fm reports. Choose ListenBrainz or local data for new periods.
+
 [README](../README.md) · [Release notes](releases/release-2.2.0.md)
 
 1. In **Settings → Integrations → Last.fm**, configure your API key and public profile username. Do not share keys or passwords in issues. Public reading does not require authorizing a scrobbling session.

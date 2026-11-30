@@ -63,3 +63,25 @@ Optional MusicBrainz lookups send the artist name and application identification
 They cache artist identity and genres without modifying files. Local recommendations
 use catalog genres, playlists, era and favorites without sending the library.
 New Brainz integrations are off by default; Last.fm preferences are preserved.
+
+## ListenBrainz recommendations (3.3.0)
+
+Off by default. When turned on, artist names are sent to MusicBrainz to find an
+identifier, and the identifier, tag names and recording identifiers are sent to
+ListenBrainz with your token. Your top tracks are read with your user name. Answers
+are cached in the local database for about a week (statistics for a day), are
+excluded from backups and are discarded on restore/reset. Offline mode and
+"Use local data only" stop these queries; saved answers stay available.
+
+Sending favorites is a separate option, also off by default. For each new favorite
+the artist, title and album are sent to identify the recording, which is then marked
+as loved on your account. Removing a favorite in the app does not remove it there.
+Pending sends are stored locally per account. Importing loved tracks only changes
+local favorites, after you confirm.
+
+## Free Last.fm accounts (3.3.0)
+
+Unless you declare a Pro account, the app only authorizes, announces the current
+track and scrobbles on Last.fm. Previously saved data stays on your computer and can
+be exported to a CSV file without keys or sessions.
+

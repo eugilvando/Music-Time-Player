@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0"><b>Download 3.2.0</b></a> ·
-  <a href="docs/releases/release-3.2.0.md">What's new</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.3.0"><b>Download 3.3.0</b></a> ·
+  <a href="docs/releases/release-3.3.0.md">What's new</a> ·
   <a href="README.pt-BR.md">Português</a>
 </p>
 
@@ -35,7 +35,7 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Settings](docs/images/settings.png) |
 
-<sub>Version 3.2.0 with a fictional demonstration library.</sub>
+<sub>Version 3.3.0 with a fictional demonstration library.</sub>
 
 ## Features
 
@@ -53,9 +53,9 @@
 
 | System | Package | Notes |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-3.2.0.exe` | Main target. |
-| Ubuntu 24.04 amd64 | `music-time-preview_3.2.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel and Apple Silicon) | `MusicTime-3.2.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-3.3.0.exe` | Main target. |
+| Ubuntu 24.04 amd64 | `music-time-preview_3.3.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel and Apple Silicon) | `MusicTime-3.3.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
@@ -67,14 +67,15 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Current limits
 
-- 3.2.0 was validated on GitHub Actions only. Real audio hardware, live cloud accounts and the new screens on a real desktop are still pending.
+- 3.3.0 was validated on GitHub Actions only. Real audio hardware, live cloud accounts and the new screens on a real desktop are still pending.
+- Free Last.fm accounts can only scrobble and send the current track; rankings and recommendations come from ListenBrainz (optional) or from previously saved data.
 - macOS has not been validated on a real device.
 - No streaming service, bundled music or Music Time backend.
 - No custom system-wide shortcuts. Tags of remote WAV, AAC and WMA files are not read.
 
 ## Documentation
 
-[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Listening Insights](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-3.2.0.md#going-back-to-an-earlier-version)
+[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Listening Insights](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-3.3.0.md#going-back-to-an-earlier-version)
 
 ## License
 

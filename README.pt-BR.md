@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.2.0"><b>Baixar a 3.2.0</b></a> ·
-  <a href="docs/releases/release-3.2.0.md">Novidades (inglês)</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.3.0"><b>Baixar a 3.3.0</b></a> ·
+  <a href="docs/releases/release-3.3.0.md">Novidades (inglês)</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -35,7 +35,7 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Configurações](docs/images/settings.png) |
 
-<sub>Versão 3.2.0 com uma biblioteca fictícia de demonstração.</sub>
+<sub>Versão 3.3.0 com uma biblioteca fictícia de demonstração.</sub>
 
 ## Recursos
 
@@ -53,9 +53,9 @@
 
 | Sistema | Pacote | Observações |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-3.2.0.exe` | Plataforma principal. |
-| Ubuntu 24.04 amd64 | `music-time-preview_3.2.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel e Apple Silicon) | `MusicTime-3.2.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-3.3.0.exe` | Plataforma principal. |
+| Ubuntu 24.04 amd64 | `music-time-preview_3.3.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel e Apple Silicon) | `MusicTime-3.3.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
@@ -67,14 +67,15 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 3.2.0 foi validada apenas no GitHub Actions. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
+- A 3.3.0 foi validada apenas no GitHub Actions. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
+- Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.
 - Não há atalhos globais personalizáveis. Tags de arquivos remotos WAV, AAC e WMA não são lidas.
 
 ## Documentação (inglês)
 
-[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-3.2.0.md#going-back-to-an-earlier-version)
+[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-3.3.0.md#going-back-to-an-earlier-version)
 
 ## Licença
 

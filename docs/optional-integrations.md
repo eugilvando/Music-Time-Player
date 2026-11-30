@@ -3,6 +3,21 @@
 O Music Time mantém a conexão e a chave Last.fm existentes. ListenBrainz e
 MusicBrainz são serviços independentes, desativados por padrão.
 
+## Contas grátis do Last.fm e recomendações (3.3.0)
+
+Desde dezembro de 2026, a conta grátis do Last.fm só conecta, envia a música atual
+e faz scrobbling. Quem tem Pro ativa “Minha conta Last.fm é Pro” em Avançado.
+
+“Consultar recomendações do ListenBrainz” (desligado por padrão, exige a conta
+conectada) fornece rankings de artista, artistas semelhantes, popularidade de
+álbum, tags e os seus mais ouvidos. “Priorizar dados de” define qual serviço
+responde primeiro; o outro só complementa, e contagens pessoais nunca são somadas.
+Os artistas são identificados pelo MusicBrainz, apenas com um único nome
+correspondente. As respostas ficam salvas por uma semana (estatísticas, um dia).
+
+O envio de novos favoritos ao ListenBrainz é opcional. A faixa só é marcada quando
+título e artista identificados conferem. Desfavoritar no app não remove no serviço.
+
 ## Seleção local
 
 O motor de artistas relacionados consulta o índice persistente do catálogo, sem
