@@ -1365,6 +1365,7 @@ const englishLabels = <String, String>{
   'Suas mais ouvidas': 'Your top tracks',
   'Suas mais ouvidas · Último mês': 'Your top tracks · Last month',
   'Popularidade do álbum': 'Album popularity',
+  'Artistas relacionados': 'Related artists',
   'Consultando rankings…': 'Loading rankings…',
   'Ranking online, complementado pelas reproduções locais.': 'Online ranking, completed with local play counts.',
   'O serviço de recomendações está indisponível. Dados salvos ou recomendações locais usados quando possível.': 'The recommendation service is unavailable. Saved data or local recommendations are used when possible.',
