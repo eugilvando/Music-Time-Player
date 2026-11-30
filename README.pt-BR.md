@@ -35,7 +35,7 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Configurações](docs/images/settings.png) |
 
-<sub>Versão 3.3.0 com uma biblioteca fictícia de demonstração.</sub>
+<sub>Telas da versão 3.2.0 com uma biblioteca fictícia de demonstração.</sub>
 
 ## Recursos
 

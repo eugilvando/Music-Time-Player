@@ -35,7 +35,7 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Settings](docs/images/settings.png) |
 
-<sub>Version 3.3.0 with a fictional demonstration library.</sub>
+<sub>Screenshots from version 3.2.0 with a fictional demonstration library.</sub>
 
 ## Features
 
