@@ -257,6 +257,7 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                             SimilarityIssue.network => 'Last.fm is unavailable. Saved data or local recommendations are used when possible.',
                             SimilarityIssue.offline => 'Offline mode: only saved similar artists and local recommendations are available.',
                             SimilarityIssue.noResults => 'Last.fm returned no recommendations. Local matching was attempted automatically.',
+                            SimilarityIssue.requiresPro => 'New Last.fm recommendations require a Pro account. Local matching was attempted automatically.',
                             SimilarityIssue.none => '',
                           }),
                       ],

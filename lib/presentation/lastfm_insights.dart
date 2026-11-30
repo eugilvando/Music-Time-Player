@@ -74,7 +74,15 @@ class _LastFmInsightsState extends State<LastFmInsights> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) {
+    // Album popularity needs a Pro key; related artists keep their local data.
+    if (widget.album != null && !widget.providers.lastfmPro) {
+      return const SizedBox.shrink();
+    }
+    return card(context);
+  }
+
+  Widget card(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     child: ExpansionTile(

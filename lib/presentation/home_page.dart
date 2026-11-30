@@ -5,6 +5,7 @@ import 'design_icon.dart';
 import 'mix_artist_picker.dart';
 import 'media_card_size.dart';
 import 'item_action_region.dart';
+import '../infrastructure/lastfm.dart';
 import '../persistence/library_store.dart';
 import 'artist_portrait.dart';
 import 'home_favorite_playlists.dart';
@@ -1061,12 +1062,14 @@ class _HomePageState extends State<HomePage> {
       } else {
         await widget.onAction(action, result);
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: UiText(
-              'Não foi possível criar o mix. Confira os filtros e a configuração Last.fm.',
+              error is LastFmProRequired
+                  ? 'Não há dados salvos do Last.fm para este mix. Atualizá-los exige conta Pro.'
+                  : 'Não foi possível criar o mix. Confira os filtros e a configuração Last.fm.',
             ),
           ),
         );

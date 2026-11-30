@@ -47,6 +47,13 @@ class LastFmFavoriteSync {
     try {
       final client = await api();
       if (!allowed()) return;
+      if (!client.proEnabled) {
+        // Nothing new is queued; earlier pending favorites stay saved.
+        _status(
+          'Favorito salvo no app. O envio de favoritos ao Last.fm exige conta Pro.',
+        );
+        return;
+      }
       if (!_connected(client)) {
         _status(
           'Favorito salvo no app. Conecte o Last.fm para enviar novos favoritos.',
@@ -87,7 +94,12 @@ class LastFmFavoriteSync {
     _running = true;
     try {
       final client = await api();
-      if (!_connected(client) || !allowed() || !online()) return;
+      if (!client.proEnabled ||
+          !_connected(client) ||
+          !allowed() ||
+          !online()) {
+        return;
+      }
       final account = _account(client);
       await _schema();
       final rows = await store.database.query(
@@ -100,7 +112,8 @@ class LastFmFavoriteSync {
         if (!allowed() || !online()) return;
         // Recheck authorization after every await/between requests.
         final current = await api();
-        if (!_connected(current) ||
+        if (!current.proEnabled ||
+            !_connected(current) ||
             _account(current) != account ||
             !allowed() ||
             !online()) {

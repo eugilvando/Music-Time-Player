@@ -28,6 +28,9 @@ class LastFmProfileIndex extends ChangeNotifier {
       (preferences.getBool('integrations.local_only') ?? false) ||
       !(preferences.getBool('lastfm.recommendations') ?? true);
   bool get automatic => preferences.getBool('lastfm.index_auto') ?? true;
+  bool get pro => preferences.getBool('lastfm.pro') ?? false;
+  static const freeStatus =
+      'Conta grátis: o app mostra só os dados do Last.fm já salvos.';
   int get delaySeconds =>
       (preferences.getInt('lastfm.index_delay_seconds') ?? 30).clamp(10, 300);
   void _notify() {
@@ -37,6 +40,12 @@ class LastFmProfileIndex extends ChangeNotifier {
   void schedule({Duration? delay}) {
     _timer?.cancel();
     if (_disposed || suspended) return;
+    if (!pro) {
+      status = freeStatus;
+      _notify();
+      unawaited(loadSaved().catchError((Object _) {}));
+      return;
+    }
     if (!automatic || user.isEmpty) {
       status = automatic
           ? 'Informe seu usuário Last.fm para atualizar os índices.'
@@ -60,6 +69,32 @@ class LastFmProfileIndex extends ChangeNotifier {
   Future<void> _schema() => store.database.execute(
     'CREATE TABLE IF NOT EXISTS lastfm_profile_cache (user TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(user,kind))',
   );
+
+  /// Date and size of the saved indexes, for a session that cannot update them.
+  Future<void> loadSaved() async {
+    if (_disposed || user.isEmpty) return;
+    await _schema();
+    if (_disposed) return;
+    final rows = await store.database.query(
+      'lastfm_profile_cache',
+      where: "user=? AND kind IN ('loved','recent','overall','1month')",
+      whereArgs: [user.toLowerCase()],
+    );
+    if (_disposed || rows.isEmpty) return;
+    DateTime? newest;
+    final saved = <String, int>{};
+    for (final row in rows) {
+      final date = DateTime.tryParse(row['updated_at'] as String);
+      if (date != null && (newest == null || date.isAfter(newest))) {
+        newest = date;
+      }
+      saved[row['kind'] as String] =
+          (jsonDecode(row['payload'] as String) as List).length;
+    }
+    updatedAt = newest;
+    counts = saved;
+    _notify();
+  }
 
   Future<List<LastFmTrack>?> cached(String kind) async {
     await _schema();
@@ -88,6 +123,7 @@ class LastFmProfileIndex extends ChangeNotifier {
     }
     final saved = await cached(kind);
     if (saved != null) return saved;
+    if (!pro) throw const LastFmProRequired();
     await refresh();
     final result = await cached(kind);
     if (result == null) {
@@ -111,6 +147,11 @@ class LastFmProfileIndex extends ChangeNotifier {
   }
 
   Future<void> _refresh() async {
+    if (!pro) {
+      status = freeStatus;
+      _notify();
+      return;
+    }
     if (offline || user.isEmpty) {
       status = offline
           ? 'Índices preservados; modo offline ativo.'
@@ -124,7 +165,7 @@ class LastFmProfileIndex extends ChangeNotifier {
     _notify();
     try {
       final client = await api();
-      if (_disposed || suspended || offline) return;
+      if (_disposed || suspended || offline || !pro) return;
       final snapshots = <String, List<LastFmTrack>>{};
       for (final kind in ['loved', 'recent', 'overall', '1month']) {
         if (_disposed || suspended || offline || user != profile) return;

@@ -305,6 +305,11 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         loading = false;
         error = exception is ListenBrainzConnectionFailure
             ? exception.message
+            : exception is LastFmProRequired
+            ? t(
+                'Free Last.fm account: only saved reports are shown. Updating requires Pro.',
+                'Conta Last.fm grátis: só relatórios salvos são exibidos. Atualizar exige Pro.',
+              )
             : widget.repository.source != 'lastfm'
             ? t(
                 'Could not load ${widget.sourceLabel}. Saved data was preserved.',

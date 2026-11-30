@@ -54,3 +54,15 @@ test/collections_test.dart
 test/auto_sync_3_2_test.dart
 test/first_run_3_2_test.dart
 test/mini_player_3_2_test.dart
+test/lastfm_free_mode_test.dart
+test/lastfm_favorite_sync_test.dart
+test/lastfm_profile_index_test.dart
+test/lastfm_profile_storage_test.dart
+test/brainz_integrations_test.dart
+test/artist_selection_test.dart
+test/insight_tags_test.dart
+test/refinements_2_4_test.dart
+test/listening_insights_test.dart
+test/listening_insights_widget_test.dart
+test/app_data_test.dart
+test/backup_archive_test.dart

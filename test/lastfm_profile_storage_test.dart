@@ -23,6 +23,7 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'lastfm.profile_user': 'fixture-user',
+        'lastfm.pro': true,
       });
       final store = (await tester.runAsync(
         () => LibraryStore.open(':memory:'),

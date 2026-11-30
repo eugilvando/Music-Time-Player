@@ -534,6 +534,10 @@ class ProviderConnections extends ChangeNotifier
         _ =>
           'O serviço Brainz está indisponível (HTTP ${failure.code}). Tente novamente mais tarde.',
       };
+    } on LastFmProRequired {
+      errorStage = 'lastfm';
+      errorCode = 'pro_required';
+      error = LastFmProRequired.message;
     } on LastFmException catch (failure) {
       errorStage = 'lastfm';
       errorCode = '${failure.code}';
@@ -1472,8 +1476,19 @@ class ProviderConnections extends ChangeNotifier
     unawaited(favoriteSync.flush());
   }
 
+  /// Chosen by the user: the API does not report the account type.
+  bool get lastfmPro => preferences.getBool('lastfm.pro') ?? false;
+
+  Future<void> setLastfmPro(bool value) async {
+    await preferences.setBool('lastfm.pro', value);
+    profileIndex.schedule();
+    if (value) unawaited(favoriteSync.flush());
+    _notify();
+  }
+
   Future<LastFmClient> lastfm() async => LastFmClient(
     client,
+    proEnabled: lastfmPro,
     apiKey: await vault.read('lastfm.api_key') ?? '',
     apiSecret: await vault.read('lastfm.api_secret') ?? '',
     sessionKey: await vault.read('lastfm.session'),

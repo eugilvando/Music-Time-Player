@@ -6,7 +6,14 @@ import '../persistence/library_store.dart';
 import 'catalog.dart';
 import 'local_similarity.dart';
 
-enum SimilarityIssue { none, offline, missingKey, network, noResults }
+enum SimilarityIssue {
+  none,
+  offline,
+  missingKey,
+  network,
+  noResults,
+  requiresPro,
+}
 
 class SimilarityResult {
   const SimilarityResult(
@@ -121,6 +128,16 @@ class ArtistSimilarity {
     }
     try {
       final client = await api().timeout(requestTimeout);
+      if (!client.proEnabled) {
+        // Saved lists stay useful at any age; this is not a network failure.
+        return SimilarityResult(
+          cached,
+          cached: row != null,
+          issue: cached.isEmpty
+              ? SimilarityIssue.requiresPro
+              : SimilarityIssue.none,
+        );
+      }
       if (client.apiKey.trim().isEmpty) {
         return SimilarityResult(
           cached,

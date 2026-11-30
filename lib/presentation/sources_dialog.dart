@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'design_icon.dart';
 import 'settings_card.dart';
@@ -9,10 +10,12 @@ import '../sources/additional_sources.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:file_selector/file_selector.dart';
 
 import '../sources/provider_connections.dart';
 import '../sources/microsoft_auth.dart' show openSystemBrowser;
 import '../library/lastfm_profile.dart';
+import '../library/lastfm_export.dart';
 import 'playlist_import_review.dart';
 
 class ProviderSettingsPage extends StatefulWidget {
@@ -660,286 +663,426 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
 
   Widget lastfmContent() {
     final p = widget.providers;
+    final pro = p.lastfmPro;
+    final notice =
+        !pro && !(p.preferences.getBool('lastfm.free_notice_seen') ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         UiText('Last.fm', style: Theme.of(context).textTheme.titleLarge),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: UiText(
-            'Conexão',
+        if (notice) lastfmNotice(p),
+        ...lastfmConnection(p),
+        if (!pro) ...[
+          ...lastfmSending(p),
+          const Divider(height: 40),
+          UiText(
+            'Requer Last.fm Pro',
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton(
-              onPressed: p.busy
-                  ? null
-                  : () async {
-                      await p.run(
-                        () => p.configure('', apiKey.text, secret.text),
-                      );
-                      if (p.error == null) await p.beginLastfm();
-                    },
-              child: const UiText('Autorizar Last.fm'),
-            ),
-            TextButton(
-              onPressed: p.busy || p.pendingLastfmToken == null
-                  ? null
-                  : p.finishLastfm,
-              child: const UiText('Concluir após autorizar no navegador'),
-            ),
-            TextButton(
-              onPressed: p.busy || !p.lastfmConnected
-                  ? null
-                  : p.disconnectLastfm,
-              child: const UiText('Desconectar'),
-            ),
-          ],
-        ),
-        UiText(
-          p.lastfmConnected
-              ? 'Sessão Last.fm salva no cofre'
-              : 'Last.fm desconectado',
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const UiText('Enviar novos favoritos ao Last.fm'),
-          subtitle: const UiText(
-            'Ao favoritar uma faixa no app, marcar também no Last.fm conectado. Desfavoritar no app não remove o favorito no Last.fm.',
+          const UiText(
+            'Disponível quando a opção de conta Pro estiver ativada em Avançado.',
           ),
-          value: p.preferences.getBool('lastfm.sync_favorites') ?? true,
-          onChanged: (value) async {
-            await p.preferences.setBool('lastfm.sync_favorites', value);
-            if (value) unawaited(p.favoriteSync.flush());
-            if (mounted) setState(() {});
-          },
-        ),
-        UiText(p.favoriteSync.status),
-        const Divider(height: 40),
-        UiText(
-          'Dados do perfil',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const UiText(
-          'Importe favoritos e até 200 reproduções recentes usando a chave da API e seu nome de usuário. Não exige conexão para scrobbling; perfis privados podem restringir a consulta.',
-        ),
-        TextField(
-          controller: lastfmUser,
-          decoration: InputDecoration(
-            labelText: ui(context, 'Usuário Last.fm'),
-          ),
-        ),
-        const Divider(height: 40),
-        UiText(
-          'Sincronização e índices',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const UiText('Atualizar índices após iniciar'),
-          subtitle: const UiText(
-            'Favoritos, recentes e rankings ficam disponíveis para consulta. A importação para favoritos e playlists continua separada.',
-          ),
-          value: p.profileIndex.automatic,
-          onChanged: (value) async {
-            await p.preferences.setBool('lastfm.index_auto', value);
-            await p.preferences.setString(
-              'lastfm.profile_user',
-              lastfmUser.text.trim(),
-            );
-            p.profileIndex.schedule();
-          },
-        ),
-        Text(
-          uiFormat(
-            context,
-            'Atraso após iniciar: ${p.profileIndex.delaySeconds} s',
-            'Delay after startup: ${p.profileIndex.delaySeconds} s',
-          ),
-        ),
-        Slider(
-          value: p.profileIndex.delaySeconds.toDouble(),
-          min: 10,
-          max: 300,
-          divisions: 29,
-          onChanged: (value) async {
-            await p.preferences.setInt(
-              'lastfm.index_delay_seconds',
-              value.round(),
-            );
-            p.profileIndex.schedule();
-          },
-        ),
-        UiText(p.profileIndex.status),
-        if (p.profileIndex.updatedAt != null)
-          Text(
-            uiFormat(
-              context,
-              'Atualizado em ${p.profileIndex.updatedAt!.toLocal()}',
-              'Updated ${p.profileIndex.updatedAt!.toLocal()}',
-            ),
-          ),
-        if (p.profileIndex.counts.isNotEmpty)
-          Text(
-            uiFormat(
-              context,
-              '${p.profileIndex.counts['loved'] ?? 0} favoritos • ${p.profileIndex.counts['recent'] ?? 0} recentes • ${p.profileIndex.counts['overall'] ?? 0} mais ouvidas • ${p.profileIndex.counts['1month'] ?? 0} no último mês',
-              '${p.profileIndex.counts['loved'] ?? 0} loved tracks • ${p.profileIndex.counts['recent'] ?? 0} recent plays • ${p.profileIndex.counts['overall'] ?? 0} top tracks • ${p.profileIndex.counts['1month'] ?? 0} last month',
-            ),
-          ),
-        TextButton.icon(
-          icon: const MtIcon(Icons.sync),
-          label: UiText(
-            p.profileIndex.running
-                ? 'Atualizando índices'
-                : 'Atualizar índices agora',
-          ),
-          onPressed: p.profileIndex.running || p.busy
-              ? null
-              : () async {
-                  await p.run(() async {
-                    await p.configure('', apiKey.text, secret.text);
-                    await p.preferences.setString(
-                      'lastfm.profile_user',
-                      lastfmUser.text.trim(),
-                    );
-                  });
-                  if (p.error == null) await p.profileIndex.refresh();
-                },
-        ),
-        const Divider(height: 40),
-        UiText(
-          'Importação',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            OutlinedButton(
-              onPressed: p.busy ? null : () => importLastfmProfile(true),
-              child: const UiText('Importar favoritos'),
-            ),
-            OutlinedButton(
-              onPressed: p.busy ? null : () => importLastfmProfile(false),
-              child: const UiText('Importar últimas tocadas'),
-            ),
-          ],
-        ),
-        const Divider(height: 40),
-        UiText(
-          'Scrobbling',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const UiText('Enviar música atual'),
-          value: p.preferences.getBool('lastfm.now_playing') ?? false,
-          onChanged: p.busy
-              ? null
-              : (value) => p.run(() async {
-                  await p.preferences.setBool('lastfm.now_playing', value);
-                }),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const UiText('Ativar scrobbling'),
-          subtitle: const UiText(
-            'Registra as reproduções elegíveis e processa a fila offline.',
-          ),
-          value: p.preferences.getBool('lastfm.scrobbling') ?? false,
-          onChanged: p.busy
-              ? null
-              : (value) => p.run(() async {
-                  await p.preferences.setBool('lastfm.scrobbling', value);
-                }),
-        ),
-        const Divider(height: 40),
-        UiText(
-          'Pendências',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            TextButton(
-              onPressed: showOutbox,
-              child: const UiText('Consultar fila de envios'),
-            ),
-            TextButton(
-              onPressed: p.busy ? null : p.flushScrobbles,
-              child: const UiText('Processar pendentes'),
-            ),
-          ],
-        ),
-        const Divider(height: 40),
-        ExpansionTile(
-          title: const UiText('Avançado'),
-          childrenPadding: const EdgeInsets.all(16),
-          children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  icon: const MtIcon(Icons.open_in_new),
-                  label: const UiText('Obter chave da API Last.fm'),
-                  onPressed: p.busy
-                      ? null
-                      : () => p.run(() async {
-                          if (!await openSystemBrowser(
-                            Uri.parse('https://www.last.fm/api/account/create'),
-                          )) {
-                            throw StateError('Navegador indisponível');
-                          }
-                        }),
-                ),
-                TextButton(
-                  onPressed: p.busy
-                      ? null
-                      : () => p.run(() async {
-                          if (!await openSystemBrowser(
-                            Uri.parse('https://www.last.fm/api/account'),
-                          )) {
-                            throw StateError('Navegador indisponível');
-                          }
-                        }),
-                  child: const UiText('Consultar minhas chaves'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: apiKey,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: ui(context, 'API key Last.fm'),
-                helperText: ui(
-                  context,
-                  'Deixe vazio para manter a chave salva',
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: secret,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: ui(context, 'API secret Last.fm'),
-                helperText: ui(context, 'Salvo no cofre do sistema'),
-              ),
-            ),
-          ],
-        ),
+        ],
+        ...lastfmFavorites(p),
+        ...lastfmProfileData(p),
+        if (pro) ...lastfmSending(p),
+        ...lastfmSaved(p),
+        ...lastfmAdvanced(p),
       ],
     );
   }
+
+  Widget lastfmNotice(ProviderConnections p) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: Container(
+      key: const ValueKey('lastfm.free_notice'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const UiText(
+            'Desde dezembro de 2026, contas grátis do Last.fm permitem conectar, enviar a música atual e fazer scrobbling. Os outros recursos exigem Pro, e os dados já salvos continuam no app.',
+          ),
+          TextButton(
+            onPressed: () async {
+              await p.preferences.setBool('lastfm.free_notice_seen', true);
+              if (mounted) setState(() {});
+            },
+            child: const UiText('Entendi'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  List<Widget> lastfmSaved(ProviderConnections p) => [
+    const Divider(height: 40),
+    UiText(
+      'Dados salvos do Last.fm',
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    ),
+    const UiText(
+      'Exporta em CSV os favoritos, recentes, rankings, relatórios e artistas relacionados guardados neste computador, sem chaves nem sessões. O backup do app não inclui esses dados.',
+    ),
+    const SizedBox(height: 8),
+    OutlinedButton(
+      onPressed: p.busy ? null : exportLastfmData,
+      child: const UiText('Exportar dados salvos do Last.fm'),
+    ),
+  ];
+
+  Future<void> exportLastfmData() async {
+    final p = widget.providers;
+    String? message;
+    await p.run(() async {
+      final data = await lastfmSavedData(p.store);
+      if (data.rows == 0) {
+        message = 'Não há dados salvos do Last.fm para exportar.';
+        return;
+      }
+      final location = await getSaveLocation(
+        suggestedName: 'MusicTime-Lastfm.csv',
+        acceptedTypeGroups: [
+          const XTypeGroup(label: 'CSV', extensions: ['csv']),
+        ],
+      );
+      if (location == null) return;
+      await XFile.fromData(
+        utf8.encode(data.csv),
+        mimeType: 'text/csv',
+      ).saveTo(location.path);
+      message = 'Dados do Last.fm exportados.';
+    });
+    if (mounted && message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: UiText(message!)),
+      );
+    }
+  }
+
+  List<Widget> lastfmConnection(ProviderConnections p) => [
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: UiText(
+        'Conexão',
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(fontWeight: FontWeight.bold),
+      ),
+    ),
+    Wrap(
+      spacing: 8,
+      children: [
+        FilledButton(
+          onPressed: p.busy
+              ? null
+              : () async {
+                  await p.run(
+                    () => p.configure('', apiKey.text, secret.text),
+                  );
+                  if (p.error == null) await p.beginLastfm();
+                },
+          child: const UiText('Autorizar Last.fm'),
+        ),
+        TextButton(
+          onPressed: p.busy || p.pendingLastfmToken == null
+              ? null
+              : p.finishLastfm,
+          child: const UiText('Concluir após autorizar no navegador'),
+        ),
+        TextButton(
+          onPressed: p.busy || !p.lastfmConnected
+              ? null
+              : p.disconnectLastfm,
+          child: const UiText('Desconectar'),
+        ),
+      ],
+    ),
+    UiText(
+      p.lastfmConnected
+          ? 'Sessão Last.fm salva no cofre'
+          : 'Last.fm desconectado',
+    ),
+  ];
+
+  List<Widget> lastfmFavorites(ProviderConnections p) => [
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const UiText('Enviar novos favoritos ao Last.fm'),
+      subtitle: const UiText(
+        'Ao favoritar uma faixa no app, marcar também no Last.fm conectado. Desfavoritar no app não remove o favorito no Last.fm.',
+      ),
+      value:
+          p.lastfmPro &&
+          (p.preferences.getBool('lastfm.sync_favorites') ?? true),
+      onChanged: !p.lastfmPro
+          ? null
+          : (value) async {
+              await p.preferences.setBool('lastfm.sync_favorites', value);
+              if (value) unawaited(p.favoriteSync.flush());
+              if (mounted) setState(() {});
+            },
+    ),
+    UiText(
+      p.lastfmPro
+          ? p.favoriteSync.status
+          : 'Favoritos pendentes continuam salvos no app.',
+    ),
+  ];
+
+  List<Widget> lastfmProfileData(ProviderConnections p) => [
+    const Divider(height: 40),
+    UiText(
+      'Dados do perfil',
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    const UiText(
+      'Importe favoritos e até 200 reproduções recentes usando a chave da API e seu nome de usuário. Não exige conexão para scrobbling; perfis privados podem restringir a consulta.',
+    ),
+    TextField(
+      controller: lastfmUser,
+      enabled: p.lastfmPro,
+      decoration: InputDecoration(
+        labelText: ui(context, 'Usuário Last.fm'),
+      ),
+    ),
+    const Divider(height: 40),
+    UiText(
+      'Sincronização e índices',
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const UiText('Atualizar índices após iniciar'),
+      subtitle: const UiText(
+        'Favoritos, recentes e rankings ficam disponíveis para consulta. A importação para favoritos e playlists continua separada.',
+      ),
+      value: p.lastfmPro && p.profileIndex.automatic,
+      onChanged: !p.lastfmPro
+          ? null
+          : (value) async {
+              await p.preferences.setBool('lastfm.index_auto', value);
+              await p.preferences.setString(
+                'lastfm.profile_user',
+                lastfmUser.text.trim(),
+              );
+              p.profileIndex.schedule();
+            },
+    ),
+    Text(
+      uiFormat(
+        context,
+        'Atraso após iniciar: ${p.profileIndex.delaySeconds} s',
+        'Delay after startup: ${p.profileIndex.delaySeconds} s',
+      ),
+    ),
+    Slider(
+      value: p.profileIndex.delaySeconds.toDouble(),
+      min: 10,
+      max: 300,
+      divisions: 29,
+      onChanged: !p.lastfmPro
+          ? null
+          : (value) async {
+              await p.preferences.setInt(
+                'lastfm.index_delay_seconds',
+                value.round(),
+              );
+              p.profileIndex.schedule();
+            },
+    ),
+    UiText(p.profileIndex.status),
+    if (p.profileIndex.updatedAt != null)
+      Text(
+        uiFormat(
+          context,
+          'Atualizado em ${p.profileIndex.updatedAt!.toLocal()}',
+          'Updated ${p.profileIndex.updatedAt!.toLocal()}',
+        ),
+      ),
+    if (p.profileIndex.counts.isNotEmpty)
+      Text(
+        uiFormat(
+          context,
+          '${p.profileIndex.counts['loved'] ?? 0} favoritos • ${p.profileIndex.counts['recent'] ?? 0} recentes • ${p.profileIndex.counts['overall'] ?? 0} mais ouvidas • ${p.profileIndex.counts['1month'] ?? 0} no último mês',
+          '${p.profileIndex.counts['loved'] ?? 0} loved tracks • ${p.profileIndex.counts['recent'] ?? 0} recent plays • ${p.profileIndex.counts['overall'] ?? 0} top tracks • ${p.profileIndex.counts['1month'] ?? 0} last month',
+        ),
+      ),
+    TextButton.icon(
+      icon: const MtIcon(Icons.sync),
+      label: UiText(
+        p.profileIndex.running
+            ? 'Atualizando índices'
+            : 'Atualizar índices agora',
+      ),
+      onPressed: !p.lastfmPro || p.profileIndex.running || p.busy
+          ? null
+          : () async {
+              await p.run(() async {
+                await p.configure('', apiKey.text, secret.text);
+                await p.preferences.setString(
+                  'lastfm.profile_user',
+                  lastfmUser.text.trim(),
+                );
+              });
+              if (p.error == null) await p.profileIndex.refresh();
+            },
+    ),
+    const Divider(height: 40),
+    UiText(
+      'Importação',
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    ),
+    Wrap(
+      spacing: 8,
+      children: [
+        OutlinedButton(
+          onPressed: !p.lastfmPro || p.busy
+              ? null
+              : () => importLastfmProfile(true),
+          child: const UiText('Importar favoritos'),
+        ),
+        OutlinedButton(
+          onPressed: !p.lastfmPro || p.busy
+              ? null
+              : () => importLastfmProfile(false),
+          child: const UiText('Importar últimas tocadas'),
+        ),
+      ],
+    ),
+  ];
+
+  List<Widget> lastfmSending(ProviderConnections p) => [
+    const Divider(height: 40),
+    UiText(
+      'Scrobbling',
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const UiText('Enviar música atual'),
+      value: p.preferences.getBool('lastfm.now_playing') ?? false,
+      onChanged: p.busy
+          ? null
+          : (value) => p.run(() async {
+              await p.preferences.setBool('lastfm.now_playing', value);
+            }),
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const UiText('Ativar scrobbling'),
+      subtitle: const UiText(
+        'Registra as reproduções elegíveis e processa a fila offline.',
+      ),
+      value: p.preferences.getBool('lastfm.scrobbling') ?? false,
+      onChanged: p.busy
+          ? null
+          : (value) => p.run(() async {
+              await p.preferences.setBool('lastfm.scrobbling', value);
+            }),
+    ),
+    const Divider(height: 40),
+    UiText(
+      'Pendências',
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    ),
+    Wrap(
+      spacing: 8,
+      children: [
+        TextButton(
+          onPressed: showOutbox,
+          child: const UiText('Consultar fila de envios'),
+        ),
+        TextButton(
+          onPressed: p.busy ? null : p.flushScrobbles,
+          child: const UiText('Processar pendentes'),
+        ),
+      ],
+    ),
+  ];
+
+  List<Widget> lastfmAdvanced(ProviderConnections p) => [
+    const Divider(height: 40),
+    ExpansionTile(
+      title: const UiText('Avançado'),
+      childrenPadding: const EdgeInsets.all(16),
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const UiText('Minha conta Last.fm é Pro'),
+          subtitle: const UiText(
+            'Ative somente se sua conta tiver a assinatura Pro. O app não consegue verificar o tipo da conta.',
+          ),
+          value: p.lastfmPro,
+          onChanged: p.busy
+              ? null
+              : (value) => p.run(() => p.setLastfmPro(value)),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              icon: const MtIcon(Icons.open_in_new),
+              label: const UiText('Obter chave da API Last.fm'),
+              onPressed: p.busy
+                  ? null
+                  : () => p.run(() async {
+                      if (!await openSystemBrowser(
+                        Uri.parse('https://www.last.fm/api/account/create'),
+                      )) {
+                        throw StateError('Navegador indisponível');
+                      }
+                    }),
+            ),
+            TextButton(
+              onPressed: p.busy
+                  ? null
+                  : () => p.run(() async {
+                      if (!await openSystemBrowser(
+                        Uri.parse('https://www.last.fm/api/account'),
+                      )) {
+                        throw StateError('Navegador indisponível');
+                      }
+                    }),
+              child: const UiText('Consultar minhas chaves'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: apiKey,
+          obscureText: true,
+          decoration: InputDecoration(
+            labelText: ui(context, 'API key Last.fm'),
+            helperText: ui(
+              context,
+              'Deixe vazio para manter a chave salva',
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: secret,
+          obscureText: true,
+          decoration: InputDecoration(
+            labelText: ui(context, 'API secret Last.fm'),
+            helperText: ui(context, 'Salvo no cofre do sistema'),
+          ),
+        ),
+      ],
+    ),
+  ];
 
   List<Widget> lastfmCards() => [SettingsCard(child: lastfmContent())];
 

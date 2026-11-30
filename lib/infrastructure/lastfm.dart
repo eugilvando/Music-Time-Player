@@ -15,6 +15,16 @@ class LastFmException implements Exception {
   String toString() => 'Last.fm: erro $code';
 }
 
+/// Thrown before any request: since December 2026 free Last.fm API keys only
+/// authorize, scrobble and send "now playing".
+class LastFmProRequired implements Exception {
+  const LastFmProRequired();
+  static const message =
+      'Este recurso do Last.fm exige uma conta Pro. Os dados salvos foram preservados.';
+  @override
+  String toString() => message;
+}
+
 class LastFmIgnoredException implements Exception {
   const LastFmIgnoredException();
 }
@@ -33,18 +43,38 @@ class LastFmClient implements ScrobbleSink {
     this.sessionKey,
     this.allowReads,
     this.additionalGenres,
+    this.proEnabled = true,
   });
   final http.Client client;
+  final bool proEnabled;
   final bool Function()? allowReads;
   final Future<List<String>> Function(String)? additionalGenres;
   final String apiKey, apiSecret;
   String? sessionKey;
   static final endpoint = Uri.parse('https://ws.audioscrobbler.com/2.0/');
 
+  void _requirePro() {
+    if (!proEnabled) throw const LastFmProRequired();
+  }
+
+  /// The error code in the body, when Last.fm sent one with any HTTP status.
+  static LastFmException? _serviceError(http.Response response) {
+    Object? body;
+    try {
+      body = jsonDecode(response.body);
+    } on FormatException {
+      return null;
+    }
+    if (body is! Map || body['error'] == null) return null;
+    final code = int.tryParse('${body['error']}');
+    return code == null ? null : LastFmException(code);
+  }
+
   Future<Map<String, dynamic>> readProfile(
     String method,
     Map<String, String> fields,
   ) async {
+    _requirePro();
     if (allowReads != null && !allowReads!()) throw const LastFmException(10);
     const methods = {
       'artist.getSimilar',
@@ -68,14 +98,12 @@ class LastFmClient implements ScrobbleSink {
           ),
         )
         .timeout(const Duration(seconds: 20));
+    final failure = _serviceError(response);
+    if (failure != null) throw failure;
     if (response.statusCode == 429) throw const LastFmException(29);
     if (response.statusCode >= 500) throw const LastFmException(16);
     if (response.statusCode != 200) throw StateError('Last.fm indisponível');
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    if (body['error'] != null) {
-      throw LastFmException(int.parse('${body['error']}'));
-    }
-    return body;
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   Future<List<LastFmTrack>> topTracks(String user, String period) async {
@@ -113,6 +141,7 @@ class LastFmClient implements ScrobbleSink {
     String user, {
     required bool loved,
   }) async {
+    _requirePro();
     if (apiKey.trim().isEmpty || user.trim().isEmpty) {
       throw StateError('Informe a chave da API e o usuário Last.fm');
     }
@@ -212,14 +241,12 @@ class LastFmClient implements ScrobbleSink {
     final response = await client
         .post(endpoint, body: params)
         .timeout(const Duration(seconds: 30));
+    final failure = _serviceError(response);
+    if (failure != null) throw failure;
     if (response.statusCode != 200) {
       throw StateError('Last.fm HTTP ${response.statusCode}');
     }
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    if (json['error'] != null) {
-      throw LastFmException(int.parse('${json['error']}'));
-    }
-    return json;
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   Future<String> requestToken() async =>
@@ -254,6 +281,7 @@ class LastFmClient implements ScrobbleSink {
 
   /// Additive export: local unfavorites never remove existing Last.fm loves.
   Future<void> love(Track track) async {
+    _requirePro();
     final fields = _trackFields(track)..remove('album');
     await _call('track.love', fields);
   }

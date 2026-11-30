@@ -47,6 +47,7 @@ void main() {
     () async {
       SharedPreferences.setMockInitialValues({
         'lastfm.profile_user': 'fixture',
+        'lastfm.pro': true,
       });
       final prefs = await SharedPreferences.getInstance();
       final store = await LibraryStore.open(':memory:');
@@ -82,6 +83,7 @@ void main() {
     () async {
       SharedPreferences.setMockInitialValues({
         'lastfm.profile_user': 'fixture',
+        'lastfm.pro': true,
       });
       final prefs = await SharedPreferences.getInstance();
       final store = await LibraryStore.open(':memory:');
@@ -112,6 +114,7 @@ void main() {
     () async {
       SharedPreferences.setMockInitialValues({
         'lastfm.profile_user': 'fixture',
+        'lastfm.pro': true,
         'lastfm.index_auto': false,
       });
       final prefs = await SharedPreferences.getInstance();

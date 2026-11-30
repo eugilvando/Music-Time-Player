@@ -21,7 +21,7 @@ Future<bool> confirmDataChange(
       title: UiText(reset ? 'Resetar todo o Music Time?' : 'Restaurar backup?'),
       content: UiText(
         reset
-            ? 'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Exporte um backup antes se quiser guardar seu catálogo. O app será reiniciado.'
+            ? 'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Exporte um backup antes se quiser guardar seu catálogo. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.'
             : uiFormat(
                 context,
                 '$summary\n\nSubstitui o catálogo e as preferências atuais. Não restaura credenciais nem arquivos musicais. O app será reiniciado, sem reprodução automática.',
@@ -211,6 +211,10 @@ class _DataSettingsState extends State<DataSettings> {
             ),
             const UiText(
               'Clears Music Time data and disconnects accounts. Original music files are preserved. Three confirmations are required.',
+            ),
+            const SizedBox(height: 8),
+            const UiText(
+              'Também apaga a chave da API e os dados salvos do Last.fm. Criar outra chave exige conta Pro.',
             ),
             const SizedBox(height: 16),
             Align(
