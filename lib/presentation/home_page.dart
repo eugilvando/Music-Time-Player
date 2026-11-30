@@ -5,7 +5,6 @@ import 'design_icon.dart';
 import 'mix_artist_picker.dart';
 import 'media_card_size.dart';
 import 'item_action_region.dart';
-import '../infrastructure/lastfm.dart';
 import '../persistence/library_store.dart';
 import 'artist_portrait.dart';
 import 'home_favorite_playlists.dart';
@@ -1012,9 +1011,9 @@ class _HomePageState extends State<HomePage> {
     if (accepted != true || !mounted) return;
     try {
       List<Track> pool;
-      if (name.startsWith('Last.fm')) {
+      if (isTopMix(name)) {
         pool = await widget.lastfmMix!(
-          name.contains('mês') ? '1month' : 'overall',
+          name == monthTopMix ? '1month' : 'overall',
         );
         final ids = values.map((t) => t.id).toSet();
         pool = pool.where((t) => ids.contains(t.id)).toList();
@@ -1067,9 +1066,9 @@ class _HomePageState extends State<HomePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: UiText(
-              error is LastFmProRequired
-                  ? 'Não há dados salvos do Last.fm para este mix. Atualizá-los exige conta Pro.'
-                  : 'Não foi possível criar o mix. Confira os filtros e a configuração Last.fm.',
+              isTopMix(name)
+                  ? 'Não há dados para este mix. Ouça músicas ou confira as integrações.'
+                  : 'Não foi possível criar o mix. Confira os filtros.',
             ),
           ),
         );
@@ -2060,7 +2059,7 @@ class _HomePageState extends State<HomePage> {
                                     .where(
                                       (e) =>
                                           e.value.isNotEmpty ||
-                                          e.key.startsWith('Last.fm') ||
+                                          isTopMix(e.key) ||
                                           homeMixType(e.key) == 'artist_radio',
                                     )
                                     .take(
@@ -2152,9 +2151,7 @@ class _HomePageState extends State<HomePage> {
                                               homeMixReference(mix.key)
                                                       .isNotEmpty
                                                   ? homeMixReference(mix.key)
-                                                  : mix.key.startsWith(
-                                                      'Last.fm',
-                                                    )
+                                                  : isTopMix(mix.key)
                                                   ? ui(
                                                       context,
                                                       'Consultar seu perfil',
@@ -2318,8 +2315,8 @@ class _HomePageState extends State<HomePage> {
 }
 
 Color homeMixColor(String name) {
-  if (name.startsWith('Last.fm')) {
-    return name.contains('mês')
+  if (isTopMix(name)) {
+    return name == monthTopMix
         ? const Color(0xffff3dbb)
         : const Color(0xffed3838);
   }

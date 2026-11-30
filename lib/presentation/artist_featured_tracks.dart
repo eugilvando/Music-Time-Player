@@ -11,6 +11,15 @@ import 'media_card_size.dart';
 import 'now_playing_artwork.dart';
 import 'ui_language.dart';
 
+/// Names the services behind a ranking.
+String rankingNote(BuildContext context, String source) => source.isEmpty
+    ? ui(context, 'Ranking online, complementado pelas reproduções locais.')
+    : uiFormat(
+        context,
+        'Ranking do $source, complementado pelas reproduções locais.',
+        '$source ranking, completed with local play counts.',
+      );
+
 class ArtistFeaturedTracks extends StatefulWidget {
   const ArtistFeaturedTracks({
     super.key,
@@ -43,6 +52,7 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
   List<Track> tracks = [];
   int generation = 0, remoteMatches = 0;
   bool loading = true, expanded = false;
+  String source = '';
   @override
   void initState() {
     super.initState();
@@ -69,6 +79,7 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
       stats: widget.stats,
     ).tracks;
     remoteMatches = 0;
+    source = '';
     loading = true;
     try {
       final result = await widget.load(widget.artist, widget.tracks, 20, false);
@@ -76,6 +87,7 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
       setState(() {
         tracks = result.tracks.take(20).toList();
         remoteMatches = result.remoteMatches;
+        source = result.source;
         loading = false;
       });
     } catch (_) {
@@ -114,13 +126,14 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
               ),
             ],
           ),
-          UiText(
-            loading
-                ? 'Consultando ranking do Last.fm…'
-                : remoteMatches > 0
-                ? 'Ranking do Last.fm, complementado pelas reproduções locais.'
-                : 'Ordenadas pelas reproduções na sua biblioteca.',
-          ),
+          if (!loading && remoteMatches > 0)
+            Text(rankingNote(context, source))
+          else
+            UiText(
+              loading
+                  ? 'Consultando rankings…'
+                  : 'Ordenadas pelas reproduções na sua biblioteca.',
+            ),
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {

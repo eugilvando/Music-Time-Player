@@ -19,6 +19,9 @@ import '../domain/track.dart';
 import '../infrastructure/onedrive.dart';
 import '../infrastructure/lastfm.dart';
 import '../infrastructure/brainz.dart';
+import '../library/community_data.dart';
+import '../library/listenbrainz_catalog.dart';
+import '../library/listenbrainz_favorites.dart';
 import '../library/listenbrainz_sync.dart';
 import '../library/musicbrainz_metadata.dart';
 import '../persistence/library_store.dart';
@@ -47,6 +50,7 @@ class ProviderConnections extends ChangeNotifier
             unawaited(flushScrobbles());
             unawaited(listenBrainz.flush());
             unawaited(favoriteSync.flush());
+            unawaited(listenBrainzFavorites.flush());
           })
         : null;
     if (accountRoot == null) {
@@ -98,11 +102,50 @@ class ProviderConnections extends ChangeNotifier
       'musicbrainz.org',
       allowed: () =>
           integrationReadsAllowed &&
-          (preferences.getBool('musicbrainz.enabled') ?? false),
+          ((preferences.getBool('musicbrainz.enabled') ?? false) ||
+              listenBrainzRecommendations),
     ),
     () =>
         integrationReadsAllowed &&
         (preferences.getBool('musicbrainz.enabled') ?? false),
+    idsEnabled: () => integrationReadsAllowed && listenBrainzRecommendations,
+  );
+
+  /// Off until the user turns it on: it sends artist names to the services.
+  bool get listenBrainzRecommendations =>
+      preferences.getBool('listenbrainz.recommendations') ?? false;
+  late final listenBrainzCatalog = ListenBrainzCatalog(
+    store,
+    listenBrainz.transport,
+    account: () => listenBrainz.user,
+    token: listenBrainz.readToken,
+    artistId: musicBrainz.artistMbid,
+    isEnabled: () =>
+        listenBrainzRecommendations && listenBrainz.user.isNotEmpty,
+    online: () => integrationReadsAllowed,
+  );
+  DataSource get dataPriority =>
+      dataSourcePriority(preferences.getString(dataSourcePriorityKey));
+  late final community = CommunityData(
+    priority: () => dataPriority,
+    artistTop: [listenBrainzCatalog],
+    related: [listenBrainzCatalog],
+    tags: [listenBrainzCatalog],
+  );
+  late final listenBrainzFavorites = ListenBrainzFavorites(
+    store,
+    listenBrainz.transport,
+    account: () => listenBrainz.user,
+    token: listenBrainz.readToken,
+    enabled: () =>
+        !_disposed &&
+        !suspended &&
+        (preferences.getBool('listenbrainz.sync_favorites') ?? false),
+    online: () =>
+        !_disposed &&
+        !suspended &&
+        !(preferences.getBool('visual.offline_only') ?? false),
+    changed: _notify,
   );
   final SharedPreferences preferences;
   AdditionalSources? _additional;
@@ -1472,8 +1515,15 @@ class ProviderConnections extends ChangeNotifier
   );
 
   Future<void> exportFavorites(Iterable<Track> tracks) async {
-    await favoriteSync.enqueue(tracks);
-    unawaited(favoriteSync.flush());
+    final values = tracks.toList();
+    // A failure in one service must not keep the other from queueing.
+    try {
+      await favoriteSync.enqueue(values);
+      unawaited(favoriteSync.flush());
+    } finally {
+      await listenBrainzFavorites.enqueue(values);
+      unawaited(listenBrainzFavorites.flush());
+    }
   }
 
   /// Chosen by the user: the API does not report the account type.

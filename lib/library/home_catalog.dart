@@ -19,6 +19,11 @@ const homeSectionLabels = {
   'history': 'Last Played',
 };
 
+/// Mixes of the user's own listening, filled when opened.
+const overallTopMix = 'Suas mais ouvidas';
+const monthTopMix = 'Suas mais ouvidas · Último mês';
+bool isTopMix(String name) => name == overallTopMix || name == monthTopMix;
+
 typedef HomeWork = ({
   CatalogIndex index,
   List<Track> tracks,
@@ -162,8 +167,8 @@ HomeData prepareHome(
   final mixes = !needsMixes
       ? <String, List<Track>>{}
       : <String, List<Track>>{
-          if (work.lastfm) 'Last.fm · Mais ouvidas': [],
-          if (work.lastfm) 'Last.fm · Último mês': [],
+          if (work.lastfm) overallTopMix: [],
+          if (work.lastfm) monthTopMix: [],
           'Mix de favoritos': mix(values.where(index.isFavorite).toList()),
           'Descobertas da biblioteca': mix(
             values.where((t) => index.plays(t) == 0).toList(),

@@ -62,6 +62,12 @@ class ListenBrainzSync {
     if (!_disposed) changed();
   }
 
+  /// For reads made on behalf of the connected account.
+  Future<String?> readToken() async {
+    await initialize();
+    return _token;
+  }
+
   Future<void> connect(String input) async {
     final token = normalizeListenBrainzToken(input);
     await initialize();

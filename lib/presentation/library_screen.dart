@@ -1729,6 +1729,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final artistRankings = InsightArtistTemplates(
     widget.store,
     providers.lastfm,
+    community: providers.community,
   );
   Future<ArtistRankedTracks> rankedArtist(
     String artist,
@@ -1745,6 +1746,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final artistSimilarity = ArtistSimilarity(
     widget.store,
     providers.lastfm,
+    community: providers.community,
   );
   Future<void> openArtistSelection(
     String artist,

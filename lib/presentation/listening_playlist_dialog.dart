@@ -86,6 +86,8 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
   bool automaticName = true;
   String? error;
   PlaylistImportReport? selection;
+  /// Services behind an artist ranking; empty when local plays ordered it.
+  String? rankingSource;
   late final byId = {for (final track in widget.catalog) track.id: track};
   String t(String en, String pt) => insightText(context, en, pt);
   List<Track> get eligible => widget.catalog
@@ -116,6 +118,7 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
       preparing = true;
       error = null;
       selection = null;
+      rankingSource = null;
       if (automaticName && tagBased) name.text = '${widget.sourceLabel} · $tag';
       if (automaticName && criterion.startsWith('artist_')) {
         name.text =
@@ -123,7 +126,7 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                 ? t('Artist radio', 'Rádio do artista')
                 : criterion == 'artist_period'
                 ? t('Most played in period', 'Mais ouvidas no período')
-                : t('Last.fm most popular', 'Mais populares no Last.fm')}';
+                : t('Most popular', 'Mais populares')}';
       }
     });
     try {
@@ -143,6 +146,9 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
               catalog: eligible,
               limit: limit,
               offline: widget.offlineOnly,
+              onSource: (source) {
+                if (generation == request) rankingSource = source;
+              },
             )
           : await compute(prepareListeningPlaylist, (
               report: widget.report,
@@ -254,30 +260,15 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                     DropdownMenuItem(
                       value: 'genre',
                       child: Text(
-                        widget.sourceLabel == 'Last.fm'
-                            ? t(
-                                'Genre · Last.fm tags',
-                                'Gênero · tags do Last.fm',
-                              )
-                            : t(
-                                'Genre · library tags',
-                                'Gênero · tags da biblioteca',
-                              ),
+                        t(
+                          'Genre · online and library tags',
+                          'Gênero · tags online e da biblioteca',
+                        ),
                       ),
                     ),
                     DropdownMenuItem(
                       value: 'mood',
-                      child: Text(
-                        widget.sourceLabel == 'Last.fm'
-                            ? t(
-                                'Mood · Last.fm tags',
-                                'Humor · tags do Last.fm',
-                              )
-                            : t(
-                                'Mood · library tags',
-                                'Humor · tags da biblioteca',
-                              ),
-                      ),
+                      child: Text(t('Mood · online tags', 'Humor · tags online')),
                     ),
                     DropdownMenuItem(
                       value: 'artist_radio',
@@ -297,16 +288,15 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                         ),
                       ),
                     ),
-                    if (widget.sourceLabel == 'Last.fm')
-                      DropdownMenuItem(
-                        value: 'artist_top',
-                        child: Text(
-                          t(
-                            'Artist most popular · Last.fm global',
-                            'Mais populares do artista · Last.fm global',
-                          ),
+                    DropdownMenuItem(
+                      value: 'artist_top',
+                      child: Text(
+                        t(
+                          'Artist most popular · global',
+                          'Mais populares do artista · global',
                         ),
                       ),
+                    ),
                   ],
                   DropdownMenuItem(
                     value: 'top',
@@ -502,6 +492,18 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               if (report != null) ...[
+                if (criterion == 'artist_top' && rankingSource != null)
+                  Text(
+                    rankingSource!.isEmpty
+                        ? t(
+                            'No online ranking: ordered by your plays.',
+                            'Sem ranking online: ordenadas pelas suas reproduções.',
+                          )
+                        : t(
+                            'Ranking: $rankingSource',
+                            'Ranking: $rankingSource',
+                          ),
+                  ),
                 Row(
                   children: [
                     Expanded(

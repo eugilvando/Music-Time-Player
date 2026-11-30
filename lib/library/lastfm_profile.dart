@@ -7,7 +7,7 @@ PlaylistImportReport matchLastFmProfile(
   (List<LastFmTrack>, List<Track>) input,
 ) {
   String key(String artist, String title) =>
-      '${searchKey(artist.trim())}\u0000${searchKey(title.trim())}';
+      '${matchKey(artist)}\u0000${matchKey(title)}';
   final index = <String, List<Track>>{};
   for (final track in input.$2) {
     for (final artist in {...track.artistNames, track.artist}) {
@@ -23,7 +23,7 @@ PlaylistImportReport matchLastFmProfile(
           final album = matches
               .where(
                 (t) =>
-                    searchKey(t.album.trim()) == searchKey(remote.album.trim()),
+                    matchKey(t.album) == matchKey(remote.album),
               )
               .toList();
           if (album.isNotEmpty) matches = album;

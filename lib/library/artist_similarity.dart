@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../infrastructure/lastfm.dart';
 import '../persistence/library_store.dart';
 import 'catalog.dart';
+import 'community_data.dart';
 import 'local_similarity.dart';
 
 enum SimilarityIssue {
@@ -31,7 +32,9 @@ class ArtistSimilarity {
     this.store,
     this.api, {
     this.requestTimeout = const Duration(seconds: 12),
+    this.community,
   });
+  final CommunityData? community;
   final LibraryStore store;
   final Future<LastFmClient> Function() api;
   final Duration requestTimeout;
@@ -78,6 +81,70 @@ class ArtistSimilarity {
         /* Optional enrichment cannot prevent offline playback. */
       }
     }
+    final external = [
+      for (final s in community?.related ?? const <RelatedArtistsSource>[])
+        if (s.enabled) s,
+    ];
+    if (external.isEmpty) return _lastfm(artist, offline, refresh);
+    var failed = false;
+    Future<SourceList<String>> ask(RelatedArtistsSource s) async {
+      try {
+        final names = await s
+            .relatedArtists(artist, offline: offline, refresh: refresh)
+            .timeout(requestTimeout * 2);
+        return (source: s.source, values: names);
+      } catch (_) {
+        failed = true;
+        return (source: s.source, values: <String>[]);
+      }
+    }
+
+    final others = Future.wait([for (final s in external) ask(s)]);
+    final saved = await _lastfm(artist, offline, refresh);
+    final answers = await others;
+    final lists = bySourcePriority([
+      (source: DataSource.lastfm, values: saved.names),
+      ...answers,
+    ], community!.priority());
+    final names = await _librarySpelling(mergeSources(lists, matchKey));
+    return SimilarityResult(
+      names,
+      cached: saved.cached && lists.every((l) => l.source == DataSource.lastfm),
+      issue: offline
+          ? SimilarityIssue.offline
+          : names.isNotEmpty
+          ? SimilarityIssue.none
+          : failed
+          ? SimilarityIssue.network
+          : SimilarityIssue.noResults,
+    );
+  }
+
+  /// Online names may differ in punctuation or accents from the file tags.
+  Future<List<String>> _librarySpelling(List<String> names) async {
+    if (names.isEmpty) return names;
+    final rows = await store.database.rawQuery(
+      'SELECT DISTINCT a.value AS name FROM catalog_search c, json_each(c.artists) a',
+    );
+    final library = <String, String>{
+      for (final row in rows)
+        matchKey('${row['name']}'): '${row['name']}',
+    };
+    return [
+      for (final name in names)
+        if (library[matchKey(name)] case final String mine
+            when mine != artistNameKey(name))
+          mine
+        else
+          name,
+    ];
+  }
+
+  Future<SimilarityResult> _lastfm(
+    String artist,
+    bool offline,
+    bool refresh,
+  ) async {
     final db = store.database;
     await db.execute(
       'CREATE TABLE IF NOT EXISTS artist_similarity_cache(artist TEXT PRIMARY KEY,names TEXT NOT NULL,updated_at TEXT NOT NULL)',

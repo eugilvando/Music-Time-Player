@@ -11,6 +11,7 @@ import '../persistence/library_store.dart';
 import 'artist_selection.dart';
 import 'artist_similarity.dart';
 import 'catalog.dart';
+import 'community_data.dart';
 import 'lastfm_profile.dart';
 import 'listening_insights.dart';
 import 'm3u8.dart';
@@ -27,11 +28,49 @@ PlaylistImportReport artistPeriodPlaylist(
 ));
 
 class InsightArtistTemplates {
-  InsightArtistTemplates(this.store, this.api, {this.localOnly = false});
-  final bool localOnly;
+  InsightArtistTemplates(this.store, this.api, {this.community});
   final LibraryStore store;
   final Future<LastFmClient> Function() api;
-  late final similarity = ArtistSimilarity(store, api);
+  final CommunityData? community;
+  late final similarity = ArtistSimilarity(store, api, community: community);
+  DataSource get _priority => community?.priority() ?? DataSource.lastfm;
+
+  /// Artist rankings of every available source, prioritised service first.
+  /// A source without data or with an error is left out.
+  Future<List<SourceList<LastFmTrack>>> artistRankings(
+    String artist, {
+    bool offline = false,
+    bool refresh = false,
+  }) async {
+    Future<SourceList<LastFmTrack>> safe(
+      DataSource source,
+      Future<List<LastFmTrack>> Function() load,
+    ) async {
+      try {
+        return (source: source, values: await load());
+      } catch (_) {
+        // Missing key, no saved copy or network failure: others still apply.
+        return (source: source, values: <LastFmTrack>[]);
+      }
+    }
+
+    final lists = await Future.wait([
+      safe(
+        DataSource.lastfm,
+        () => topTracks(artist, offline: offline, refresh: refresh),
+      ),
+      for (final s in community?.artistTop ?? const <ArtistTopSource>[])
+        if (s.enabled)
+          safe(
+            s.source,
+            () => s.artistTop(artist, offline: offline, refresh: refresh),
+          ),
+    ]);
+    return bySourcePriority(lists, _priority);
+  }
+
+  static String _trackKey(LastFmTrack t) =>
+      '${matchKey(t.artist)}\u0000${matchKey(t.title)}';
 
   Future<ArtistRankedTracks> rankedArtist(
     String artist,
@@ -41,18 +80,34 @@ class InsightArtistTemplates {
     bool refresh = false,
   }) async {
     final stats = await store.listeningStats();
-    List<LastFmTrack> ranking = [];
-    try {
-      ranking = await topTracks(artist, offline: offline, refresh: refresh);
-    } catch (_) {
-      // Missing key, no cached result or network failure uses actual local plays.
-    }
-    return rankArtistTracks(
+    final lists = await artistRankings(
+      artist,
+      offline: offline,
+      refresh: refresh,
+    );
+    // With no ranking at all, actual local plays order the selection.
+    final result = rankArtistTracks(
       artist: artist,
       eligible: eligible,
       stats: stats,
-      ranking: ranking,
+      ranking: mergeSources(lists, _trackKey),
       limit: limit,
+    );
+    // Name only the services that placed one of the matched tracks.
+    final used = <DataSource>[];
+    for (final track in result.tracks.take(result.remoteMatches)) {
+      final title = matchKey(track.title);
+      for (final list in lists) {
+        if (list.values.any((r) => matchKey(r.title) == title)) {
+          used.add(list.source);
+          break;
+        }
+      }
+    }
+    return (
+      tracks: result.tracks,
+      remoteMatches: result.remoteMatches,
+      source: sourceNames(used),
     );
   }
 
@@ -63,6 +118,7 @@ class InsightArtistTemplates {
     required List<Track> catalog,
     required int limit,
     bool offline = false,
+    void Function(String source)? onSource,
   }) async {
     if (artist.trim().isEmpty ||
         limit < 1 ||
@@ -70,8 +126,7 @@ class InsightArtistTemplates {
         !{'artist_period', 'artist_radio', 'artist_top'}.contains(criterion)) {
       throw ArgumentError('Invalid artist selection');
     }
-    if (criterion == 'artist_period' ||
-        localOnly && criterion == 'artist_top') {
+    if (criterion == 'artist_period') {
       return compute(artistPeriodPlaylist, (report, catalog, artist, limit));
     }
     if (criterion == 'artist_radio') {
@@ -84,7 +139,33 @@ class InsightArtistTemplates {
         similar: similar,
       ));
       if (tracks.isEmpty) throw StateError('No known similar artists');
-      return PlaylistImportReport([
+      return _report(tracks);
+    }
+    final lists = await artistRankings(artist, offline: offline);
+    final top = mergeSources(lists, _trackKey);
+    final matched = await compute(matchLastFmProfile, (top, catalog));
+    final found = matched.entries
+        .where((e) => e.candidates.isNotEmpty)
+        .take(limit)
+        .toList();
+    if (found.isNotEmpty) {
+      onSource?.call(sourceNames(lists.map((l) => l.source)));
+      return PlaylistImportReport(found);
+    }
+    // No usable ranking: this artist's tracks by local plays.
+    onSource?.call('');
+    final local = rankArtistTracks(
+      artist: artist,
+      eligible: catalog,
+      stats: await store.listeningStats(),
+      limit: limit,
+    ).tracks;
+    if (local.isEmpty) throw StateError('No tracks for this artist');
+    return _report(local);
+  }
+
+  static PlaylistImportReport _report(List<Track> tracks) =>
+      PlaylistImportReport([
         for (var i = 0; i < tracks.length; i++)
           PlaylistImportEntry(
             i + 1,
@@ -95,16 +176,6 @@ class InsightArtistTemplates {
             artist: tracks[i].artist,
           ),
       ]);
-    }
-    final top = await topTracks(artist, offline: offline);
-    final matched = await compute(matchLastFmProfile, (top, catalog));
-    return PlaylistImportReport(
-      matched.entries
-          .where((e) => e.candidates.isNotEmpty)
-          .take(limit)
-          .toList(),
-    );
-  }
 
   Future<PlaylistImportReport> tagPlaylist(
     String tag,
@@ -113,22 +184,42 @@ class InsightArtistTemplates {
     required bool genre,
     required bool offline,
   }) async {
-    final local = genre || localOnly
+    final local = genre
         ? catalog
               .where(
                 (t) => t.genreNames.any((g) => searchKey(g) == searchKey(tag)),
               )
               .toList()
         : <Track>[];
-    List<LastFmTrack> ranking;
-    try {
-      ranking = localOnly
-          ? []
-          : await _loadTopTracks(tag, offline: offline, tag: true);
-    } catch (_) {
-      if (local.isEmpty) rethrow;
-      ranking = [];
+    Object? failure;
+    var answered = false;
+    Future<SourceList<LastFmTrack>> safe(
+      DataSource source,
+      Future<List<LastFmTrack>> Function() load,
+    ) async {
+      try {
+        final values = await load();
+        answered = true;
+        return (source: source, values: values);
+      } catch (error) {
+        failure ??= error;
+        return (source: source, values: <LastFmTrack>[]);
+      }
     }
+
+    final lists = await Future.wait([
+      safe(
+        DataSource.lastfm,
+        () => _loadTopTracks(tag, offline: offline, tag: true),
+      ),
+      for (final s in community?.tags ?? const <TagTopSource>[])
+        if (s.enabled) safe(s.source, () => s.tagTop(tag, offline: offline)),
+    ]);
+    if (!answered && local.isEmpty) throw failure!;
+    final ranking = mergeSources(
+      bySourcePriority(lists, _priority),
+      _trackKey,
+    );
     final matched = await compute(matchLastFmProfile, (ranking, catalog));
     final ids = <String>{};
     final entries = <PlaylistImportEntry>[

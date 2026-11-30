@@ -16,8 +16,9 @@ import 'compact_media_card.dart';
 import 'media_details_table.dart';
 import 'view_style_selector.dart';
 import '../sources/provider_connections.dart';
-import '../library/lastfm_profile.dart';
 import 'lastfm_insights.dart';
+import '../library/community_data.dart';
+import '../library/personal_mix.dart';
 import 'metadata_editor.dart';
 import 'ui_language.dart';
 import 'source_visibility_settings.dart';
@@ -2586,6 +2587,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 return InsightArtistTemplates(
                   widget.store,
                   remote.lastfm,
+                  community: remote.community,
                 ).rankedArtist(
                   artist,
                   tracks,
@@ -3165,6 +3167,40 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     );
   }
 
+  /// Mixes of the user's own most played tracks, offered once a statistics
+  /// service is set up.
+  Future<List<Track>> Function(String)? topMixLoader() {
+    final p = widget.downloads.remote;
+    if (p is! ProviderConnections) return null;
+    final lastfm = p.profileIndex.user.isNotEmpty;
+    final listenBrainz = p.listenBrainzCatalog.enabled;
+    if (!lastfm && !listenBrainz) return null;
+    return (period) {
+      final month = period == '1month';
+      return personalTopMix(
+        store: widget.store,
+        tracks: widget.tracks,
+        month: month,
+        priority: p.dataPriority,
+        sources: [
+          if (lastfm)
+            (
+              source: DataSource.lastfm,
+              load: () => p.profileIndex.tracks(period),
+            ),
+          if (listenBrainz)
+            (
+              source: DataSource.listenbrainz,
+              load: () => p.listenBrainzCatalog.userTopTracks(
+                month ? 'month' : 'all_time',
+                offline: !p.integrationReadsAllowed,
+              ),
+            ),
+        ],
+      );
+    };
+  }
+
   Widget filtersBar() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: Row(
@@ -3572,33 +3608,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       settings: widget.settings,
                       compactMixes: true,
                       firstRun: widget.tracks.isEmpty,
-                      lastfmMix:
-                          widget.downloads.remote is ProviderConnections &&
-                              (widget.downloads.remote as ProviderConnections)
-                                  .profileIndex
-                                  .user
-                                  .isNotEmpty
-                          ? (period) async {
-                              final p =
-                                  widget.downloads.remote
-                                      as ProviderConnections;
-                              final result = await p.profileIndex.tracks(
-                                period,
-                              );
-                              final report = await compute(matchLastFmProfile, (
-                                result,
-                                widget.tracks,
-                              ));
-                              final byId = {
-                                for (final t in widget.tracks) t.id: t,
-                              };
-                              final used = <String>{};
-                              return report.ids
-                                  .where(used.add)
-                                  .map((id) => byId[id]!)
-                                  .toList();
-                            }
-                          : null,
+                      lastfmMix: topMixLoader(),
                       onFilters: editFilters,
                       activeFilters: filters.active ? filtersBar() : null,
                       onAction: batch,

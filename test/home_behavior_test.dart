@@ -235,8 +235,8 @@ void main() {
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(plays.length, 1);
-      await tester.ensureVisible(find.text('Last.fm · Mais ouvidas'));
-      await tester.tap(find.text('Last.fm · Mais ouvidas'));
+      await tester.ensureVisible(find.text('Suas mais ouvidas'));
+      await tester.tap(find.text('Suas mais ouvidas'));
       await tester.pumpAndSettle();
       expect(plays.last.map((t) => t.id), ['b', 'a']);
       expect(find.byType(AlertDialog), findsNothing);

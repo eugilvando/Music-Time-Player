@@ -716,6 +716,19 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
             },
             child: const UiText('Entendi'),
           ),
+          if (p.listenBrainz.user.isNotEmpty && !p.listenBrainzRecommendations)
+            FilledButton(
+              key: const ValueKey('lastfm.use_listenbrainz'),
+              onPressed: p.busy
+                  ? null
+                  : () => p.run(() async {
+                      await p.preferences.setBool(
+                        'listenbrainz.recommendations',
+                        true,
+                      );
+                    }),
+              child: const UiText('Usar recomendações do ListenBrainz'),
+            ),
         ],
       ),
     ),
@@ -1242,7 +1255,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               ] else ...[
                 BrainzSettings(providers: widget.providers, policyOnly: true),
                 ...lastfmCards(),
-                BrainzSettings(providers: widget.providers),
+                BrainzSettings(
+                  providers: widget.providers,
+                  onImported: widget.onImported,
+                ),
               ],
             ],
           ),

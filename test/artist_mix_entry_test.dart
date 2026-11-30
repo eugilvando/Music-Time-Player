@@ -45,7 +45,7 @@ void main() {
                       rankingCalls++;
                       expect(artist, 'Band');
                       expect(eligible, [a, b, other]);
-                      return (tracks: [b, a], remoteMatches: 2);
+                      return (tracks: [b, a], remoteMatches: 2, source: '');
                     },
                     onPlay: (tracks, index, name) async {
                       played = tracks;

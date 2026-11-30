@@ -9,6 +9,7 @@ import '../library/artist_selection.dart';
 import '../library/artist_similarity.dart';
 import '../settings/app_settings.dart';
 import 'ui_language.dart';
+import 'artist_featured_tracks.dart' show rankingNote;
 
 Future<void> showArtistSelection(
   BuildContext context, {
@@ -79,6 +80,7 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
   bool fallbackMix = false;
   SimilarityResult? similarityResult;
   int similarCount = 0, matchedCount = 0, generation = 0;
+  String rankingSource = '';
   String get selectionType => !radio
       ? (localRadio ? 'Local artist mix' : 'Artist mix')
       : widget.seeds.isNotEmpty
@@ -146,6 +148,7 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
           count,
           refresh,
         );
+        rankingSource = ranked.source;
         result = (
           tracks: ranked.tracks,
           similar: 0,
@@ -231,11 +234,12 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                         'Uses all visible library sources; page search and filters do not limit this selection. Offline mode is respected.',
                       ),
                       if (!loading && !radio)
-                        UiText(
-                          localRadio
-                              ? 'Ordenadas pelas reproduções na sua biblioteca.'
-                              : 'Ranking do Last.fm, complementado pelas reproduções locais.',
-                        ),
+                        if (localRadio)
+                          const UiText(
+                            'Ordenadas pelas reproduções na sua biblioteca.',
+                          )
+                        else
+                          Text(rankingNote(context, rankingSource)),
                       if (!loading && radio) ...[
                         Text(
                           '$similarCount ${ui(context, localRadio ? 'related artists' : 'similar artists')} · $matchedCount ${ui(context, 'in your library')}',
@@ -254,9 +258,9 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                             similarityResult!.issue != SimilarityIssue.none)
                           UiText(switch (similarityResult!.issue) {
                             SimilarityIssue.missingKey => 'Last.fm key is missing or invalid. Local matching is used when possible.',
-                            SimilarityIssue.network => 'Last.fm is unavailable. Saved data or local recommendations are used when possible.',
+                            SimilarityIssue.network => 'The recommendation service is unavailable. Saved data or local recommendations are used when possible.',
                             SimilarityIssue.offline => 'Offline mode: only saved similar artists and local recommendations are available.',
-                            SimilarityIssue.noResults => 'Last.fm returned no recommendations. Local matching was attempted automatically.',
+                            SimilarityIssue.noResults => 'No recommendations were returned. Local matching was attempted automatically.',
                             SimilarityIssue.requiresPro => 'New Last.fm recommendations require a Pro account. Local matching was attempted automatically.',
                             SimilarityIssue.none => '',
                           }),
@@ -271,7 +275,7 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                               : radio && localRadio
                               ? 'No related artists with eligible tracks were found locally. Use Artist mix.'
                               : radio
-                              ? 'No similar artists with eligible library tracks. Check Last.fm or use Artist mix.'
+                              ? 'No similar artists with eligible library tracks. Check Integrations or use Artist mix.'
                               : 'No eligible tracks for this artist.',
                         ),
                       ],
@@ -303,7 +307,7 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                 widget.settings.visualBool('offline_only', fallback: false)
             ? null
             : () => generate(refresh: true),
-        child: const UiText('Refresh Last.fm'),
+        child: const UiText('Refresh recommendations'),
       ),
       if (!radio || selection.isNotEmpty)
         TextButton(

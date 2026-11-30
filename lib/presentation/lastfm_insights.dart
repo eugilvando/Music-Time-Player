@@ -6,6 +6,7 @@ import '../sources/provider_connections.dart';
 import '../domain/track.dart';
 import '../library/catalog.dart';
 import '../library/artist_similarity.dart';
+import '../library/community_data.dart';
 import 'artist_portrait.dart';
 import 'ui_language.dart';
 
@@ -29,10 +30,14 @@ class LastFmInsights extends StatefulWidget {
 
 class _LastFmInsightsState extends State<LastFmInsights> {
   Future<Map<String, dynamic>>? data;
+  /// Loaded in advance so that an unknown album shows no card.
+  bool get listenBrainzAlbum =>
+      widget.album != null && widget.providers.listenBrainzCatalog.enabled;
+
   @override
   void initState() {
     super.initState();
-    if (widget.album == null) data = load();
+    if (widget.album == null || listenBrainzAlbum) data = load();
   }
 
   Future<Map<String, dynamic>> load() async {
@@ -41,6 +46,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
           await ArtistSimilarity(
             widget.providers.store,
             widget.providers.lastfm,
+            community: widget.providers.community,
           ).lookup(
             widget.artist,
             offline: !widget.providers.integrationReadsAllowed,
@@ -59,6 +65,33 @@ class _LastFmInsightsState extends State<LastFmInsights> {
         },
       };
     }
+    return albumData();
+  }
+
+  /// Album numbers from the prioritised service, or from the other one.
+  Future<Map<String, dynamic>> albumData() async {
+    final first = widget.providers.dataPriority;
+    Object? failure;
+    for (final source in [
+      first,
+      ...DataSource.values.where((s) => s != first),
+    ]) {
+      try {
+        final found = source == DataSource.lastfm
+            ? await lastfmAlbum()
+            : await listenBrainzData();
+        if (found != null) return {...found, 'source': source.label};
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+    if (failure != null) throw failure;
+    return {};
+  }
+
+  Future<Map<String, dynamic>?> lastfmAlbum() async {
+    // Album popularity needs a Pro key.
+    if (!widget.providers.lastfmPro) return null;
     final api = await widget.providers.lastfm();
     final album = await api.readProfile('album.getInfo', {
       'artist': widget.artist,
@@ -73,26 +106,65 @@ class _LastFmInsightsState extends State<LastFmInsights> {
     return {...album, ...top};
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Album popularity needs a Pro key; related artists keep their local data.
-    if (widget.album != null && !widget.providers.lastfmPro) {
-      return const SizedBox.shrink();
+  Future<Map<String, dynamic>?> listenBrainzData() async {
+    final catalog = widget.providers.listenBrainzCatalog;
+    if (!catalog.enabled) return null;
+    final offline = !widget.providers.integrationReadsAllowed;
+    final numbers = await catalog.albumPopularity(
+      widget.artist,
+      widget.album!,
+      offline: offline,
+    );
+    if (numbers == null) return null;
+    var tracks = <({String title, int plays})>[];
+    try {
+      tracks = await catalog.artistTopCounts(widget.artist, offline: offline);
+    } catch (_) {
+      // The album numbers are still useful without the track list.
     }
-    return card(context);
+    return {
+      'album': {'playcount': numbers.plays, 'listeners': numbers.listeners},
+      'toptracks': {
+        'track': [
+          for (final t in tracks) {'name': t.title, 'playcount': t.plays},
+        ],
+      },
+    };
   }
 
-  Widget card(BuildContext context) => Card(
+  @override
+  Widget build(BuildContext context) {
+    if (widget.album == null) return card(context);
+    final pro = widget.providers.lastfmPro;
+    if (!listenBrainzAlbum) {
+      return pro ? card(context) : const SizedBox.shrink();
+    }
+    return FutureBuilder<Map<String, dynamic>>(
+      future: data,
+      builder: (context, snapshot) {
+        // With Pro, a failure keeps the card so it can be retried.
+        if (snapshot.hasError && pro) return card(context);
+        final found = snapshot.data;
+        if (found == null || found.isEmpty) return const SizedBox.shrink();
+        return card(context, source: found['source'] as String?);
+      },
+    );
+  }
+
+  Widget card(BuildContext context, {String? source}) => Card(
     margin: EdgeInsets.zero,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     child: ExpansionTile(
       tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       initiallyExpanded: widget.album == null,
-      title: UiText(
+      title: Text(
         widget.album == null
-            ? 'Artistas relacionados'
-            : 'Popularidade do álbum · Last.fm',
+            ? ui(context, 'Artistas relacionados')
+            : [
+                ui(context, 'Popularidade do álbum'),
+                if (source != null) source,
+              ].join(' · '),
         style: Theme.of(context).textTheme.headlineSmall
             ?.copyWith(fontSize: 22, fontWeight: FontWeight.bold),
       ),
@@ -123,14 +195,14 @@ class _LastFmInsightsState extends State<LastFmInsights> {
                 final rows = raw is List ? raw : [];
                 final names = widget.catalog
                     .expand((t) => [...t.artistNames, ...t.albumArtistNames])
-                    .map(searchKey)
+                    .map(matchKey)
                     .toSet();
                 final known = rows
                     .where(
                       (row) =>
                           row is Map &&
                           row['name'] is String &&
-                          names.contains(searchKey(row['name'] as String)),
+                          names.contains(matchKey(row['name'] as String)),
                     )
                     .take(12)
                     .toList();
@@ -188,12 +260,12 @@ class _LastFmInsightsState extends State<LastFmInsights> {
               final raw = body['toptracks']?['track'];
               final rows = raw is List ? raw : [];
               final titles = widget.catalog
-                  .map((t) => searchKey(t.title))
+                  .map((t) => matchKey(t.title))
                   .toSet();
               final known = rows
                   .where(
                     (r) =>
-                        r is Map && titles.contains(searchKey('${r['name']}')),
+                        r is Map && titles.contains(matchKey('${r['name']}')),
                   )
                   .take(5)
                   .toList();

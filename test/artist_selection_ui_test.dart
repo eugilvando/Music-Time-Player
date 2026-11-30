@@ -141,7 +141,7 @@ void main() {
               eligible: const [song],
               settings: settings,
               ranking: (_, items, count, refresh) async =>
-                  (tracks: items.take(count).toList(), remoteMatches: 0),
+                  (tracks: items.take(count).toList(), remoteMatches: 0, source: ''),
               similarity: ArtistSimilarity(
                 store,
                 () async => throw StateError('unused'),
@@ -188,7 +188,7 @@ void main() {
                   eligible: const [song],
                   settings: settings,
                   ranking: (_, items, count, refresh) async =>
-                      (tracks: items.take(count).toList(), remoteMatches: 0),
+                      (tracks: items.take(count).toList(), remoteMatches: 0, source: ''),
                   similarity: ArtistSimilarity(
                     store,
                     () async => throw StateError('unused'),
@@ -253,7 +253,7 @@ void main() {
                 eligible: const [song],
                 settings: settings,
                 ranking: (_, items, count, refresh) async =>
-                    (tracks: items.take(count).toList(), remoteMatches: 0),
+                    (tracks: items.take(count).toList(), remoteMatches: 0, source: ''),
                 similarity: ArtistSimilarity(
                   store,
                   () async => throw StateError('offline'),

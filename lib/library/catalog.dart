@@ -16,6 +16,19 @@ String searchKey(String value) {
   );
 }
 
+/// Online catalogs use typographic punctuation ("Don’t", "Esqueça‐me") where
+/// file tags usually have the keyboard characters.
+String plainPunctuation(String value) => value
+    .replaceAll(RegExp('[\u2018\u2019\u201a\u201b\u2032\u02bc\u00b4`]'), "'")
+    .replaceAll(RegExp('[\u201c\u201d\u201e\u201f\u2033]'), '"')
+    .replaceAll(RegExp('[\u2010-\u2015\u2212]'), '-')
+    .replaceAll('\u2026', '...');
+
+/// Compares an online name or title with a library one.
+String matchKey(String value) => searchKey(
+  plainPunctuation(value).trim().replaceAll(RegExp(r'\s+'), ' '),
+);
+
 typedef CatalogWork = ({
   CatalogIndex index,
   CatalogFilters filters,

@@ -1,6 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../library/community_data.dart';
+import '../library/lastfm_profile.dart';
 import '../sources/provider_connections.dart';
+import 'playlist_import_review.dart';
 import '../sources/microsoft_auth.dart' show openSystemBrowser;
 import 'settings_card.dart';
 import 'ui_language.dart';
@@ -10,9 +14,11 @@ class BrainzSettings extends StatefulWidget {
     super.key,
     required this.providers,
     this.policyOnly = false,
+    this.onImported,
   });
   final ProviderConnections providers;
   final bool policyOnly;
+  final VoidCallback? onImported;
   @override
   State<BrainzSettings> createState() => _BrainzSettingsState();
 }
@@ -48,6 +54,107 @@ class _BrainzSettingsState extends State<BrainzSettings> {
     );
   }
 
+  /// Which service answers first. Shown only when there is a choice to make.
+  List<Widget> priority() {
+    final p = widget.providers;
+    if (p.listenBrainz.user.isEmpty ||
+        !p.lastfmConnected && p.profileIndex.user.isEmpty) {
+      return [];
+    }
+    final saved = p.profileIndex.updatedAt?.toLocal().toIso8601String();
+    final date = saved == null ? '' : ' · ${saved.substring(0, 10)}';
+    return [
+      DropdownButtonFormField<DataSource>(
+        key: const ValueKey('integrations.priority'),
+        isExpanded: true,
+        initialValue: p.dataPriority,
+        decoration: InputDecoration(
+          labelText: ui(context, 'Priorizar dados de'),
+        ),
+        items: [
+          const DropdownMenuItem(
+            value: DataSource.listenbrainz,
+            child: Text('ListenBrainz'),
+          ),
+          DropdownMenuItem(
+            value: DataSource.lastfm,
+            child: Text(
+              p.lastfmPro
+                  ? 'Last.fm'
+                  : 'Last.fm · ${ui(context, 'só dados salvos')}$date',
+            ),
+          ),
+        ],
+        onChanged: p.busy
+            ? null
+            : (value) => p.run(() async {
+                await p.preferences.setString(
+                  dataSourcePriorityKey,
+                  value!.name,
+                );
+              }),
+      ),
+      const SizedBox(height: 8),
+      const UiText(
+        'Vale para rankings, mixes, semelhantes, card do álbum e a fonte inicial das Estatísticas. Se faltar um dado, o outro serviço é usado. Os envios não mudam.',
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  /// Adds the loved tracks found in the library to the local favorites, after
+  /// the user reviews uncertain matches and confirms.
+  Future<void> importFavorites() async {
+    final p = widget.providers;
+    await p.run(() async {
+      final remote = await p.listenBrainzFavorites.loved();
+      final tracks = await p.store.loadTracks(
+        includeCovers: false,
+        includeHidden: true,
+      );
+      final report = await compute(matchLastFmProfile, (remote, tracks));
+      if (!mounted) return;
+      if (report.entries.isEmpty) {
+        throw StateError('Nenhum favorito retornado pelo ListenBrainz');
+      }
+      if (report.unresolved > 0) {
+        final accepted = await showDialog<List<String>>(
+          context: context,
+          builder: (_) => PlaylistImportReview(report: report, tracks: tracks),
+        );
+        if (accepted == null || !mounted) return;
+      }
+      if (report.ids.isEmpty) return;
+      final count = report.ids.toSet().length;
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const UiText('Importar favoritos do ListenBrainz?'),
+          content: Text(
+            uiFormat(
+              context,
+              '$count faixas serão adicionadas aos favoritos locais. Seus favoritos existentes serão preservados.',
+              '$count tracks will be added to your local favorites. Existing favorites are preserved.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const UiText('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const UiText('Importar'),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true) return;
+      await p.store.setFavorites(report.ids, true);
+      widget.onImported?.call();
+    });
+  }
+
   Widget card(String title, List<Widget> children) => SettingsCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,6 +176,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             'As integrações são opcionais. A biblioteca, favoritos, histórico e seleção local de faixas continuam funcionando sem contas externas.',
           ),
           const SizedBox(height: 16),
+          ...priority(),
           toggle(
             'integrations.local_only',
             'Usar apenas dados locais',
@@ -79,6 +187,11 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             'Consultar dados do Last.fm',
             'Permite consultas de similaridades, rankings e perfil. Não altera a chave existente nem as opções de envio.',
             fallback: true,
+          ),
+          toggle(
+            'listenbrainz.recommendations',
+            'Consultar recomendações do ListenBrainz',
+            'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.',
           ),
           const UiText(
             'A seleção local usa gêneros e afinidade nas playlists; época e favoritos ajudam a ordenar. Sem informação suficiente, os modos de reprodução usam suas alternativas locais. Não há análise do áudio.',
@@ -119,6 +232,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                       : () => p.run(() async {
                           await lb.connect(token.text);
                           token.clear();
+                          await p.listenBrainzFavorites.reconnected();
                         }),
                   child: const UiText('Validar e conectar'),
                 ),
@@ -147,6 +261,24 @@ class _BrainzSettingsState extends State<BrainzSettings> {
               'Enviar reproduções ao ListenBrainz',
               'Registra faixas após metade da duração ou quatro minutos ouvidos. Pendências ficam vinculadas à conta que as criou; pausar o envio preserva a fila.',
             ),
+            toggle(
+              'listenbrainz.sync_favorites',
+              'Enviar novos favoritos ao ListenBrainz',
+              'Ao favoritar uma faixa no app, marcar também no ListenBrainz. Desfavoritar no app não remove o favorito no serviço.',
+            ),
+            if (p.listenBrainzFavorites.status.isNotEmpty) ...[
+              UiText(p.listenBrainzFavorites.status),
+              const SizedBox(height: 12),
+            ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                key: const ValueKey('listenbrainz.import_favorites'),
+                onPressed: p.busy || lb.user.isEmpty ? null : importFavorites,
+                child: const UiText('Importar favoritos do ListenBrainz'),
+              ),
+            ),
+            const SizedBox(height: 16),
             Wrap(
               spacing: 12,
               runSpacing: 12,

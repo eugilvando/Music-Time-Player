@@ -194,6 +194,9 @@ class SettingsPage extends StatefulWidget {
         'offline disk storage space occupied espaço ocupação armazenamento',
     'Provedores de letras': 'lyrics lrclib online fallback letras',
     'Last.fm': 'scrobble keys account import queue pro export índices chaves conta fila importar exportar',
+    'Dados e recomendações':
+        'listenbrainz last.fm priority prioridade priorizar recommendations recomendações local offline',
+    'ListenBrainz': 'token scrobble favorites favoritos import importar',
     'Backup e manutenção': 'export restore reset restart diagnostic exportar restaurar redefinir diagnóstico',
   };
 

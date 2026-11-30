@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import '../library/home_catalog.dart';
 import '../settings/app_settings.dart';
 import 'ui_language.dart';
 
 const homeMixTypes = <String, String>{
   'artists': 'Artist mix',
   'artist_radio': 'Artist radio',
-  'lastfm_overall': 'Last.fm · Mais ouvidas',
-  'lastfm_month': 'Last.fm · Último mês',
+  'lastfm_overall': overallTopMix,
+  'lastfm_month': monthTopMix,
   'favorites': 'Mix de favoritos',
   'discover': 'Descobertas da biblioteca',
   'rediscover': 'Redescobertas',

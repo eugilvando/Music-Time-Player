@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 
 import '../domain/track.dart';
@@ -14,9 +15,16 @@ class BrainzFailure implements Exception {
 
 /// A single lane per service, including cooldowns from server rate limits.
 class BrainzTransport {
-  BrainzTransport(this.client, this.host, {this.allowed});
+  BrainzTransport(
+    this.client,
+    this.host, {
+    this.allowed,
+    this.spacing = const Duration(seconds: 1),
+  });
   final http.Client client;
   final String host;
+  /// Minimum pause between two requests to the same service.
+  final Duration spacing;
   final bool Function()? allowed;
   Future<void> _tail = Future.value();
   DateTime _next = DateTime.fromMillisecondsSinceEpoch(0);
@@ -26,6 +34,29 @@ class BrainzTransport {
     Map<String, String>? query,
     Map<String, dynamic>? body,
     bool Function()? guard,
+  }) async {
+    final value = await requestAny(
+      path,
+      token: token,
+      query: query,
+      body: body,
+      guard: guard,
+    );
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('Unexpected service response');
+    }
+    return value;
+  }
+
+  /// Any JSON value, since some endpoints answer with a list. HTTP 204 (the
+  /// data is not computed yet) is returned as null.
+  Future<Object?> requestAny(
+    String path, {
+    String? token,
+    Map<String, String>? query,
+    Map<String, dynamic>? body,
+    bool Function()? guard,
+    Duration timeout = const Duration(seconds: 12),
   }) {
     final job = _tail.then((_) async {
       final wait = _next.difference(DateTime.now());
@@ -51,7 +82,7 @@ class BrainzTransport {
                         headers: headers,
                         body: jsonEncode(body),
                       ))
-                .timeout(const Duration(seconds: 12));
+                .timeout(timeout);
         final seconds =
             int.tryParse(
               response.headers['x-ratelimit-reset-in'] ??
@@ -60,21 +91,22 @@ class BrainzTransport {
             ) ??
             60;
         _next = DateTime.now().add(
-          Duration(
-            seconds:
-                response.statusCode == 429 ||
-                    response.headers['x-ratelimit-remaining'] == '0'
-                ? seconds.clamp(1, 3600)
-                : 1,
-          ),
+          response.statusCode == 429 ||
+                  response.headers['x-ratelimit-remaining'] == '0'
+              ? Duration(seconds: seconds.clamp(1, 3600))
+              : spacing,
         );
+        if (response.statusCode == 204) return null;
         if (response.statusCode != 200) {
           throw BrainzFailure(response.statusCode);
         }
-        return jsonDecode(response.body) as Map<String, dynamic>;
+        // Popular artists return several megabytes; parse those off the UI.
+        return response.bodyBytes.length > 256 * 1024
+            ? await compute(_decodeJson, response.body)
+            : jsonDecode(response.body);
       } finally {
         if (_next.isBefore(DateTime.now())) {
-          _next = DateTime.now().add(const Duration(seconds: 1));
+          _next = DateTime.now().add(spacing);
         }
       }
     });
@@ -82,6 +114,8 @@ class BrainzTransport {
     return job;
   }
 }
+
+Object? _decodeJson(String body) => jsonDecode(body);
 
 class ListenBrainzConnectionFailure implements Exception {
   const ListenBrainzConnectionFailure(this.message);

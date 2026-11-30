@@ -9,6 +9,7 @@ import '../library/listening_insights.dart';
 import '../library/catalog.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
+import '../library/insight_artist_templates.dart';
 import 'listening_insights_page.dart';
 import 'ui_language.dart';
 
@@ -81,12 +82,9 @@ class InsightsSourcesPage extends StatefulWidget {
 }
 
 class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
+  /// A choice in the menu lasts for this view; the priority setting decides
+  /// where the page starts.
   String? selected;
-  @override
-  void initState() {
-    super.initState();
-    selected = widget.settings.preferences.getString('visual.insights_source');
-  }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -101,8 +99,11 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
             (p.preferences.getBool('lastfm.recommendations') ?? true),
         listenbrainz: p.listenBrainz.user.isNotEmpty,
       );
+      final preferred = p.dataPriority.name;
       final source = available.containsKey(selected)
           ? selected!
+          : available.containsKey(preferred)
+          ? preferred
           : available.keys.first;
       final user = source == 'local'
           ? 'Music Time'
@@ -132,15 +133,7 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
                           child: Text(item.value),
                         ),
                     ],
-                    onChanged: (value) {
-                      setState(() => selected = value);
-                      if (value != null) {
-                        widget.settings.preferences.setString(
-                          'visual.insights_source',
-                          value,
-                        );
-                      }
-                    },
+                    onChanged: (value) => setState(() => selected = value),
                   )
                 else
                   UiText(
@@ -159,6 +152,11 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
             child: ListeningInsightsPage(
               key: ValueKey('$source:$user'),
               repository: repository,
+              artistTemplates: InsightArtistTemplates(
+                widget.store,
+                p.lastfm,
+                community: p.community,
+              ),
               profileUser: user,
               sourceLabel: available[source]!,
               settings: widget.settings,

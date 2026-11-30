@@ -182,6 +182,7 @@ void main() {
                       load: (_, items, limit, refresh) async => (
                         tracks: items.reversed.take(limit).toList(),
                         remoteMatches: 20,
+                        source: '',
                       ),
                       actions: (_) => const SizedBox(),
                       onPlay: (items, _) async {
@@ -239,7 +240,7 @@ void main() {
           actions: (_) => const SizedBox(),
           load: (name, items, limit, refresh) => name == 'Band'
               ? pending.future
-              : Future.value((tracks: items, remoteMatches: 1)),
+              : Future.value((tracks: items, remoteMatches: 1, source: '')),
           onPlay: (_, __) async {},
           onShuffle: (_) async {},
         ),
@@ -248,7 +249,7 @@ void main() {
     await tester.pumpWidget(view('Band', [a, b]));
     await tester.pumpWidget(view('Other', [other]));
     await tester.pumpAndSettle();
-    pending.complete((tracks: [b], remoteMatches: 1));
+    pending.complete((tracks: [b], remoteMatches: 1, source: ''));
     await tester.pumpAndSettle();
     expect(find.text('Beta'), findsNothing);
     expect(find.text('Other'), findsOneWidget);

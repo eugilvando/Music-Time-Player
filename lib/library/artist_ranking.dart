@@ -3,7 +3,12 @@ import '../infrastructure/lastfm.dart';
 import 'artist_selection.dart';
 import 'catalog.dart';
 
-typedef ArtistRankedTracks = ({List<Track> tracks, int remoteMatches});
+/// [source] names the services whose ranking matched, empty for local order.
+typedef ArtistRankedTracks = ({
+  List<Track> tracks,
+  int remoteMatches,
+  String source,
+});
 typedef ArtistRankingLoader = Future<ArtistRankedTracks> Function(
   String artist,
   List<Track> eligible,
@@ -35,13 +40,13 @@ ArtistRankedTracks rankArtistTracks({
     });
   final titles = <String, List<Track>>{};
   for (final t in local) {
-    (titles[searchKey(t.title.trim())] ??= []).add(t);
+    (titles[matchKey(t.title)] ??= []).add(t);
   }
   final used = <String>{};
   final result = <Track>[];
   for (final remote in ranking) {
     if (artistNameKey(remote.artist) != artistNameKey(artist)) continue;
-    final matches = titles[searchKey(remote.title.trim())];
+    final matches = titles[matchKey(remote.title)];
     if (matches == null || matches.isEmpty) continue;
     // For duplicate editions choose the most played locally, deterministically.
     final t = matches.first;
@@ -56,6 +61,7 @@ ArtistRankedTracks rankArtistTracks({
   return (
     tracks: limit <= 0 ? [] : result.take(limit).toList(),
     remoteMatches: matched,
+    source: '',
   );
 }
 

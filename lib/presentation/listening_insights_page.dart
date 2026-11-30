@@ -63,7 +63,12 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.onSaved,
     required this.onConfigure,
     required this.onOpen,
+    this.artistTemplates,
   });
+
+  /// Rankings used by playlists; they follow the enabled services, not the
+  /// source of the report.
+  final InsightArtistTemplates? artistTemplates;
   final ListeningInsightsRepository repository;
   final String? profileUser;
   final String sourceLabel;
@@ -351,11 +356,9 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           store: widget.store,
           offlineIds: offlineIds,
           offlineOnly: offline,
-          artistTemplates: InsightArtistTemplates(
-            widget.store,
-            widget.repository.api,
-            localOnly: widget.repository.source != 'lastfm',
-          ),
+          artistTemplates:
+              widget.artistTemplates ??
+              InsightArtistTemplates(widget.store, widget.repository.api),
           onPlay: widget.onPlay,
           onSaved: widget.onSaved,
         ),
