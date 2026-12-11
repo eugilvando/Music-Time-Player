@@ -141,6 +141,18 @@ class _LibraryHealthPanelState extends State<LibraryHealthPanel> {
             (i) => row(result.noArtwork[i]),
           ),
           list(
+            'Tags não lidas na sincronização',
+            'Tags not read during synchronization',
+            result.unread.length,
+            (i) => row(result.unread[i]),
+          ),
+          list(
+            'Sem duração',
+            'Missing duration',
+            result.noDuration.length,
+            (i) => row(result.noDuration[i]),
+          ),
+          list(
             'Possíveis duplicadas',
             'Possible duplicates',
             result.duplicates.length,

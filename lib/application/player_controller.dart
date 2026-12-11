@@ -156,6 +156,10 @@ class PlayerController extends ChangeNotifier {
     PlaybackDiagnostics.shared.record('native_${entry.level}_$source');
   }
 
+  /// Larger buffers and reconnection, chosen in Settings. Read when a player
+  /// is configured, so a change applies the next time the app opens.
+  static bool stabilityProfile = false;
+
   static Player _createPlayer() => Player(
     configuration: const PlayerConfiguration(logLevel: MPVLogLevel.warn),
   );
@@ -166,9 +170,10 @@ class PlayerController extends ChangeNotifier {
     await native.setProperty('vid', 'no');
     // MediaCache owns persistent downloads; native read-ahead stays in RAM.
     await native.setProperty('cache-on-disk', 'no');
-    if (Platform.environment['MUSIC_TIME_AUDIO_TUNING'] == '1') {
-      // Comparison profile for diagnosing dropouts. Not enabled by default
-      // until measurements on real devices show an improvement.
+    if (stabilityProfile ||
+        Platform.environment['MUSIC_TIME_AUDIO_TUNING'] == '1') {
+      // Profile against dropouts. Off by default until longer measurements on
+      // real devices confirm the improvement.
       await native.setProperty('audio-buffer', '0.8');
       await native.setProperty('demuxer-readahead-secs', '20');
       await native.setProperty('network-timeout', '20');

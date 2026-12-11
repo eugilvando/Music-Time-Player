@@ -10,6 +10,12 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+namespace {
+// Identifiers of the global shortcuts, away from those plugins may use.
+constexpr int kHotkeyBase = 0x4D00;
+constexpr int kHotkeyCount = 16;
+}  // namespace
+
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
@@ -55,6 +61,13 @@ bool FlutterWindow::OnCreate() {
     if (call.method_name() == "getDefaultOutput") result->Success(DefaultAudioOutput());
     else result->NotImplemented();
   });
+  hotkey_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "music_time/global_hotkeys",
+      &flutter::StandardMethodCodec::GetInstance());
+  hotkey_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "set") result->Success(SetHotkeys(call.arguments()));
+    else result->NotImplemented();
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -74,6 +87,8 @@ void FlutterWindow::OnDestroy() {
     try { ui_settings_.ColorValuesChanged(accent_changed_); } catch (...) {}
     ui_settings_ = nullptr;
   }
+  ClearHotkeys();
+  hotkey_channel_.reset();
   audio_output_channel_.reset();
   appearance_channel_.reset();
   if (appearance_apartment_initialized_) {
@@ -98,6 +113,15 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
     return 0;
   }
+  if (message == WM_HOTKEY) {
+    const int id = static_cast<int>(wparam) - kHotkeyBase;
+    // Plugins may register their own shortcuts: only ours are consumed.
+    if (hotkey_channel_ && id >= 0 && id < kHotkeyCount) {
+      hotkey_channel_->InvokeMethod("pressed",
+          std::make_unique<flutter::EncodableValue>(id));
+      return 0;
+    }
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
@@ -115,6 +139,36 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+}
+
+void FlutterWindow::ClearHotkeys() noexcept {
+  for (const int id : hotkeys_) ::UnregisterHotKey(GetHandle(), id);
+  hotkeys_.clear();
+}
+
+// Takes [[action, modifiers, virtual key], ...] and returns the refused actions.
+flutter::EncodableValue FlutterWindow::SetHotkeys(
+    const flutter::EncodableValue* arguments) {
+  ClearHotkeys();
+  flutter::EncodableList refused;
+  const auto* list = arguments ? std::get_if<flutter::EncodableList>(arguments) : nullptr;
+  if (!list) return flutter::EncodableValue(refused);
+  for (const auto& entry : *list) {
+    const auto* values = std::get_if<flutter::EncodableList>(&entry);
+    if (!values || values->size() != 3) continue;
+    const auto* action = std::get_if<int32_t>(&(*values)[0]);
+    const auto* modifiers = std::get_if<int32_t>(&(*values)[1]);
+    const auto* key = std::get_if<int32_t>(&(*values)[2]);
+    if (!action || !modifiers || !key || *action < 0 || *action >= kHotkeyCount) continue;
+    const int id = kHotkeyBase + *action;
+    if (::RegisterHotKey(GetHandle(), id, static_cast<UINT>(*modifiers),
+                         static_cast<UINT>(*key))) {
+      hotkeys_.push_back(id);
+    } else {
+      refused.push_back(flutter::EncodableValue(*action));
+    }
+  }
+  return flutter::EncodableValue(refused);
 }
 
 flutter::EncodableValue FlutterWindow::SystemAccent() noexcept {

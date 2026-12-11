@@ -893,7 +893,12 @@ class ProviderConnections extends ChangeNotifier
             sameOneDrive(saved['drive'] as String?, driveId) &&
             saved['folder'] == folder &&
             saved['link'] is String &&
-            _catalogMatches(existing.values, folder, summary)) {
+            _catalogMatches(existing.values, folder, summary) &&
+            !existing.values.any(
+              (track) =>
+                  track.available &&
+                  cloudDurationMissing(track.fileName, track.duration),
+            )) {
           Uri? next;
           try {
             next = await graph.unchangedSince(
@@ -1067,6 +1072,7 @@ class ProviderConnections extends ChangeNotifier
             if (processed.length % 25 == 0) _notify();
             CloudTags? embedded;
             if ((previous != null &&
+                    !cloudDurationMissing(name, previous.duration) &&
                     (previous.cloudTagsVersion >= cloudMetadataVersion ||
                         previous.cloudTagsVersion >= 1 &&
                             previous.duration > Duration.zero &&

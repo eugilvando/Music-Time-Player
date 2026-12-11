@@ -80,6 +80,7 @@ import '../sources/provider_connections.dart';
 import '../offline/download_manager.dart';
 import 'downloads_dialog.dart';
 import 'history_page.dart';
+import '../platform/global_hotkeys.dart';
 import '../platform/windows_integration.dart';
 import '../offline/prefetch_scheduler.dart';
 import '../application/playback_diagnostics.dart';
@@ -124,6 +125,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final ProviderConnections providers;
   late final DownloadManager downloads;
   WindowsIntegration? windows;
+  GlobalHotkeys? hotkeys;
   final historyClaims = <String>{};
   final tracks = <Track>[];
   String query = '';
@@ -307,6 +309,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     configurePlayback();
     unawaited(mediaCache.cleanup().catchError((Object _) {}));
     if (widget.nativeIntegration) {
+      if (Platform.isWindows) {
+        hotkeys = GlobalHotkeys(
+          controller,
+          widget.settings,
+          onShow: () async => windows?.show(),
+        )..start();
+      }
       windows = WindowsIntegration(
         controller,
         widget.settings,
@@ -375,9 +384,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       widget.settings.intelligentQueueMode,
       widget.settings.smartFlowEnabled,
       widget.settings.smartFlowMode,
+      widget.settings.visualBool('audio_stability', fallback: false),
     ].join('|');
     if (configuration == playbackConfiguration) return;
     playbackConfiguration = configuration;
+    PlayerController.stabilityProfile = widget.settings.visualBool(
+      'audio_stability',
+      fallback: false,
+    );
     final offline = widget.settings.visualBool('offline_only', fallback: false);
     downloads.offlineOnly = offline;
     mediaCache.configure(
@@ -394,7 +408,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ? (current, recent) async {
             final automatic = controller.automaticIndices;
             final mode = widget.settings.intelligentQueueMode;
-            final available = await availableOffline();
+            final available = await availableOffline(onlyUnavailable: !offline);
             final similar = mode == 'era'
                 ? await queueSimilarArtists(
                     recent,
@@ -428,7 +442,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         widget.settings.smartFlowEnabled
             ? (queue, anchors) async {
                 final mode = widget.settings.smartFlowMode;
-                final available = await availableOffline();
+                PlaybackDiagnostics.shared.record('smart_flow_prepare');
+                final available = await availableOffline(
+                  onlyUnavailable: !offline,
+                );
                 final similar = {'artist', 'era'}.contains(mode)
                     ? await queueSimilarArtists([
                         for (final i in anchors) queue[i],
@@ -491,10 +508,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return result;
   }
 
-  Future<Set<String>> availableOffline() async {
+  /// [onlyUnavailable] skips the disk check of local files already known to be
+  /// present, which matters only for offline-only playback.
+  Future<Set<String>> availableOffline({bool onlyUnavailable = false}) async {
     final candidates = <Map<String, Object?>>[
       for (final t in tracks)
-        if (t.localPath != null) {'id': t.id, 'path': t.localPath},
+        if (t.localPath != null && (!onlyUnavailable || !t.available))
+          {'id': t.id, 'path': t.localPath},
     ];
     for (final row in await widget.store.downloadTasks(includeCovers: false)) {
       if (row['status'] == 'complete' && row['download_path'] is String) {
@@ -1582,6 +1602,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     mediaCache.removeListener(scheduleAvailability);
     prefetch.dispose();
     mediaCache.dispose();
+    hotkeys?.dispose();
     windows?.dispose();
     outputEqualizer?.dispose();
     controller.dispose();
@@ -1605,6 +1626,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ..addAll(values);
       });
       await controller.refreshMetadata(values);
+    }
+  }
+
+  /// Runs a change of track identities with playback paused and saves held,
+  /// then reloads the catalog, favorites and the stored queue.
+  Future<void> relinkConverted(Future<void> Function() change) async {
+    if (controller.playing ||
+        controller.opening ||
+        providers.busy ||
+        downloads.running ||
+        importingBackup) {
+      throw StateError('Aguarde as operações em andamento.');
+    }
+    await playbackSaves.flush();
+    importingBackup = true;
+    try {
+      await change();
+      favorites = await widget.store.favoriteIds();
+      await reloadCatalog();
+      await load(registerSources: false);
+    } finally {
+      importingBackup = false;
     }
   }
 
@@ -2129,7 +2172,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       child: CatalogCoverScope(
         cache: coverCache,
         revision: catalogRevision,
-        child: PlaybackShortcuts(controller: controller, child: playbackSurface(
+        child: PlaybackShortcuts(controller: controller, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
           Column(
             children: [
               Expanded(
@@ -2561,6 +2604,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           providers: providers,
                                                           onImported:
                                                               reloadCatalog,
+                                                          onRelink:
+                                                              relinkConverted,
                                                           previewTrack:
                                                               controller
                                                                   .current,

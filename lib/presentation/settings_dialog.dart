@@ -10,6 +10,7 @@ import 'artwork_storage_settings.dart';
 import 'source_visibility_settings.dart';
 import 'ui_language.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'settings_card.dart';
@@ -28,8 +29,10 @@ import 'equalizer_panel.dart';
 import 'data_settings.dart';
 import 'player_bar_organizer.dart';
 import 'playback_shortcuts.dart';
+import 'global_hotkey_settings.dart';
 import 'collection_summary.dart';
 import 'library_health_panel.dart';
+import 'converted_files_panel.dart';
 import 'sleep_timer_control.dart';
 
 enum SettingsCategory {
@@ -58,6 +61,7 @@ class SettingsPage extends StatefulWidget {
     this.onAddFolder,
     this.providers,
     this.onImported,
+    this.onRelink,
     this.previewTrack,
     this.downloads,
     this.localSources,
@@ -80,6 +84,7 @@ class SettingsPage extends StatefulWidget {
   final AppSettings settings;
   final VoidCallback onAddFiles;
   final VoidCallback? onAddFolder, onImported;
+  final Future<void> Function(Future<void> Function())? onRelink;
   final ProviderConnections? providers;
   final Track? previewTrack;
   final DownloadManager? downloads;
@@ -109,6 +114,7 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.playback: [
       'Mixes and radios',
+      'Estabilidade do áudio',
       'Crossfade',
       'Play contínuo',
       'Timer para dormir',
@@ -117,6 +123,7 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.library: [
       'Sua coleção',
       'Saúde da biblioteca',
+      'Arquivos convertidos',
       'Sincronização automática',
       'Agrupamento visual',
       'Mostrar bibliotecas por fonte',
@@ -155,7 +162,7 @@ class SettingsPage extends StatefulWidget {
     'Movimento e acessibilidade':
         'animation accessibility reduce motion animações',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
-    'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space',
+    'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys',
     'Página inicial': 'home início cartões cards seções sections',
     'Sidebar': 'menu lateral sidebar navigation navegação',
     'Now Playing':
@@ -170,6 +177,8 @@ class SettingsPage extends StatefulWidget {
     'Letras — apresentação':
         'lyrics font scroll spacing letras rolagem espaçamento',
     'Mixes and radios': 'mix radio rádio artist artista seleção selection',
+    'Estabilidade do áudio':
+        'stutter engasgo cortes dropout buffer travando falhas áudio audio',
     'Crossfade':
         'crossfade transition transição fade mix duração duration smart',
     'Play contínuo':
@@ -179,6 +188,8 @@ class SettingsPage extends StatefulWidget {
     'Sua coleção': 'summary collection tracks genres biography photos resumo músicas gêneros biografias fotos',
     'Sincronização automática':
         'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
+    'Arquivos convertidos':
+        'converted convert opus mp3 flac relink vincular conversão formato format plays reproduções',
     'Saúde da biblioteca':
         'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
     'Agrupamento visual':
@@ -916,6 +927,8 @@ class _SettingsPageState extends State<SettingsPage> {
           ]),
           subsection('Atalhos de teclado', [
             const KeyboardShortcutList(),
+            if (defaultTargetPlatform == TargetPlatform.windows)
+              GlobalHotkeySettings(settings: widget.settings),
           ], collapsible: true),
           Align(
             alignment: Alignment.centerLeft,
@@ -964,6 +977,14 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.playback:
         return pageList([
+          subsection('Estabilidade do áudio', [
+            visualSwitch(
+              'audio_stability',
+              'Reduzir cortes no áudio',
+              fallback: false,
+              subtitle: 'Usa buffers maiores e reconecta quando a rede falha. Vale na próxima abertura do app.',
+            ),
+          ]),
           controls()[1],
           controls()[2],
           Align(
@@ -996,6 +1017,14 @@ class _SettingsPageState extends State<SettingsPage> {
           if (widget.downloads != null)
             subsection('Saúde da biblioteca', [
               LibraryHealthPanel(store: widget.downloads!.store),
+            ], collapsible: true),
+          if (widget.downloads != null)
+            subsection('Arquivos convertidos', [
+              ConvertedFilesPanel(
+                store: widget.downloads!.store,
+                preferences: widget.settings.preferences,
+                onApply: widget.onRelink,
+              ),
             ], collapsible: true),
           if (widget.providers != null)
             subsection('Sincronização automática', [

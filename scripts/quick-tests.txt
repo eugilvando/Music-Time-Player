@@ -67,3 +67,5 @@ test/listening_insights_widget_test.dart
 test/app_data_test.dart
 test/backup_archive_test.dart
 test/listenbrainz_sources_test.dart
+test/converted_files_3_4_test.dart
+test/global_hotkeys_3_4_test.dart

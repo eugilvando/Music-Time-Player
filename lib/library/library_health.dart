@@ -1,5 +1,6 @@
 import '../domain/track.dart';
 import 'catalog.dart';
+import 'cloud_metadata.dart';
 
 class LibraryHealth {
   const LibraryHealth({
@@ -7,6 +8,8 @@ class LibraryHealth {
     required this.untagged,
     required this.noArtwork,
     required this.duplicates,
+    required this.unread,
+    required this.noDuration,
   });
   final int total;
 
@@ -17,12 +20,18 @@ class LibraryHealth {
   /// Groups with the same title and artist and nearly the same duration. They
   /// may be different recordings, so they are only listed for review.
   final List<List<Track>> duplicates;
+
+  /// OneDrive files whose tags could not be read in the last synchronization.
+  final List<Track> unread;
+  final List<Track> noDuration;
 }
 
 const _durationTolerance = Duration(seconds: 3);
 
 LibraryHealth libraryHealth(List<Track> catalog) {
-  final tracks = catalog.where((t) => !t.libraryHidden).toList();
+  final tracks = catalog
+      .where((t) => !t.libraryHidden && t.available)
+      .toList();
   final named = <String, List<Track>>{};
   for (final track in tracks.where((t) => t.hasScrobbleMetadata)) {
     final key =
@@ -53,6 +62,15 @@ LibraryHealth libraryHealth(List<Track> catalog) {
         .toList(),
     noArtwork: tracks.where((t) => !t.hasArtwork).toList(),
     duplicates: duplicates,
+    unread: tracks
+        .where(
+          (t) =>
+              t.provider == 'onedrive' &&
+              t.cloudTagsVersion == 0 &&
+              cloudTagsReadable(t.fileName),
+        )
+        .toList(),
+    noDuration: tracks.where((t) => t.duration == Duration.zero).toList(),
   );
 }
 

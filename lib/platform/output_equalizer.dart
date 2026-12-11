@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../application/playback_diagnostics.dart';
 import '../application/player_controller.dart';
 import '../settings/app_settings.dart';
 import '../settings/equalizer_presets.dart';
@@ -58,6 +59,7 @@ class OutputEqualizer extends ChangeNotifier {
   AudioOutput? current;
   String? error;
   Timer? _timer;
+  int _readFailures = 0;
   bool _reading = false, _disposed = false, _started = false;
   bool _suspended = false;
   bool get suspended => _suspended;
@@ -106,6 +108,7 @@ class OutputEqualizer extends ChangeNotifier {
     try {
       final output = await readOutput();
       if (_disposed) return;
+      _readFailures = 0;
       if (current?.id != output?.id || current?.name != output?.name) {
         current = output;
         notifyListeners();
@@ -113,6 +116,8 @@ class OutputEqualizer extends ChangeNotifier {
       _schedule();
       await _jobs;
     } catch (_) {
+      // One failed query keeps the filter as it is: reapplying it is audible.
+      if (current != null && ++_readFailures < 3) return;
       if (!_disposed) {
         current = null;
         _schedule();
@@ -151,6 +156,7 @@ class OutputEqualizer extends ChangeNotifier {
     }
     _jobs = _jobs.catchError((Object _) {}).then((_) async {
       if (_disposed || suspended || generation != _generation) return;
+      PlaybackDiagnostics.shared.record('equalizer_apply');
       try {
         if (id == 'manual' && manualGains != null) {
           await controller.setEqualizer(enabled, manualGains);

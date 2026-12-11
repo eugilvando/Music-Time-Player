@@ -435,6 +435,10 @@ class MediaCache extends ChangeNotifier {
       where: r"json_extract(metadata,'$.driveId') IS NULL",
     )).map((r) => path.normalize(r['path'] as String)).toSet();
     var bytes = values.fold<int>(0, (sum, row) => sum + (row['bytes'] as int));
+    // Freeing some room at once avoids a full scan after every new download.
+    final target = reserve > 0 && maxBytes >= 1000000000
+        ? maxBytes - maxBytes ~/ 10
+        : maxBytes;
     final cutoff = now().toUtc().subtract(const Duration(days: 30));
     for (final row in values.reversed) {
       final id = row['track_id'] as String;
@@ -443,7 +447,7 @@ class MediaCache extends ChangeNotifier {
             row['last_played'] as String? ?? row['cached_at'] as String,
           )?.isBefore(cutoff) ??
           true);
-      if (id == pinned || (!all && !expired && bytes + reserve <= maxBytes)) {
+      if (id == pinned || (!all && !expired && bytes + reserve <= target)) {
         continue;
       }
       final value = row['path'] as String;

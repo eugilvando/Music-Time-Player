@@ -7,7 +7,15 @@ import 'package:flutter/services.dart';
 import '../application/player_controller.dart';
 import 'ui_language.dart';
 
-enum PlaybackShortcut { toggle, next, previous, volumeUp, volumeDown, help }
+enum PlaybackShortcut {
+  toggle,
+  next,
+  previous,
+  volumeUp,
+  volumeDown,
+  help,
+  settings,
+}
 
 /// The playback action bound to [key]. [command] is Ctrl, or ⌘ on macOS.
 PlaybackShortcut? playbackShortcut(
@@ -20,6 +28,9 @@ PlaybackShortcut? playbackShortcut(
   if (key == LogicalKeyboardKey.f1) return PlaybackShortcut.help;
   if (command && key == LogicalKeyboardKey.slash) return PlaybackShortcut.help;
   if (shift) return null;
+  if (command && key == LogicalKeyboardKey.period) {
+    return PlaybackShortcut.settings;
+  }
   if (!command) {
     return key == LogicalKeyboardKey.space ? PlaybackShortcut.toggle : null;
   }
@@ -37,7 +48,9 @@ class PlaybackShortcuts extends StatefulWidget {
     super.key,
     required this.controller,
     required this.child,
+    this.onSettings,
   });
+  final VoidCallback? onSettings;
   final PlayerController controller;
   final Widget child;
   @override
@@ -72,9 +85,14 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
       shift: keyboard.isShiftPressed,
       alt: keyboard.isAltPressed,
     );
-    if (action == null) return false;
+    if (action == null ||
+        action == PlaybackShortcut.settings && widget.onSettings == null) {
+      return false;
+    }
     final target = FocusManager.instance.primaryFocus?.context;
-    if (action != PlaybackShortcut.help && target != null) {
+    if (action != PlaybackShortcut.help &&
+        action != PlaybackShortcut.settings &&
+        target != null) {
       if (target.findAncestorStateOfType<EditableTextState>() != null) {
         return false;
       }
@@ -101,6 +119,8 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
         unawaited(controller.setVolume(controller.volume - 5));
       case PlaybackShortcut.help:
         unawaited(showKeyboardShortcuts(context));
+      case PlaybackShortcut.settings:
+        widget.onSettings?.call();
     }
     return true;
   }
@@ -146,6 +166,7 @@ class KeyboardShortcutList extends StatelessWidget {
           ('Aumentar o volume', '$command + ↑'),
           ('Diminuir o volume', '$command + ↓'),
           ('Buscar', '$command + F'),
+          ('Abrir as configurações', '$command + .'),
           ('Limpar a busca ou sair da tela cheia', 'Esc'),
           ('Mostrar esta lista', 'F1'),
         ])

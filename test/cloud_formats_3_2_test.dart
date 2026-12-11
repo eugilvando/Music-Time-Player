@@ -74,6 +74,21 @@ List<int> oggPages(List<List<int>> packets, {int limit = 100}) {
 }
 
 void main() {
+  test('Opus duration comes from the last page, without the pre-skip', () {
+    final head = Uint8List(19)..setAll(0, ascii.encode('OpusHead'));
+    ByteData.sublistView(head).setUint16(10, 312, Endian.little);
+    final page = Uint8List(27)..setAll(0, ascii.encode('OggS'));
+    ByteData.sublistView(page)
+      ..setInt64(6, 48000 * 200 + 312, Endian.little)
+      ..setUint32(14, 7, Endian.little);
+    final tail = Uint8List.fromList([...List.filled(500, 1), ...page]);
+    expect(oggDuration(head, tail, 7), const Duration(seconds: 200));
+    expect(oggDuration(head, tail, 8), isNull);
+    expect(oggDuration(Uint8List(19), tail, 7), isNull);
+    expect(cloudDurationMissing('a.opus', Duration.zero), isTrue);
+    expect(cloudDurationMissing('a.mp3', Duration.zero), isFalse);
+  });
+
   Future<CloudTags?> read(
     Uint8List file,
     String name, {

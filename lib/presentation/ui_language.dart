@@ -211,6 +211,46 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Arquivos convertidos':
+      'Converted files',
+  'Vincular arquivos convertidos?':
+      'Link converted files?',
+  'Reproduções, favoritas, playlists, fila e ajustes passam para os novos arquivos. Antes, o app salva uma cópia do banco de dados.':
+      'Plays, favorites, playlists, queue and edits move to the new files. A copy of the database is saved first.',
+  'Vincular':
+      'Link',
+  'Não foi possível procurar arquivos convertidos.':
+      'Could not search for converted files.',
+  'Arquivos vinculados.':
+      'Files linked.',
+  'Não foi possível vincular. Pause a música, aguarde a sincronização terminar e confira o espaço livre em disco.':
+      'Could not link the files. Pause the music, wait for synchronization to finish and check the free disk space.',
+  'Depois de converter músicas (por exemplo, de MP3 para Opus) e sincronizar, passe reproduções, favoritas e playlists para os novos arquivos. Vale para arquivos na mesma pasta e com o mesmo nome.':
+      'After converting songs (for example, from MP3 to Opus) and synchronizing, move plays, favorites and playlists to the new files. It works for files in the same folder with the same name.',
+  'Procurar arquivos convertidos':
+      'Search for converted files',
+  'Estabilidade do áudio':
+      'Audio stability',
+  'Reduzir cortes no áudio':
+      'Reduce audio dropouts',
+  'Usa buffers maiores e reconecta quando a rede falha. Vale na próxima abertura do app.':
+      'Uses larger buffers and reconnects when the network fails. Applies the next time the app opens.',
+  'Abrir as configurações':
+      'Open settings',
+  'Atalhos globais':
+      'Global shortcuts',
+  'Funcionam mesmo com outro programa em primeiro plano.':
+      'They work even while another program is in front.',
+  'Em uso por outro programa.':
+      'Used by another program.',
+  'Definir':
+      'Set',
+  'Mostrar o Music Time':
+      'Show Music Time',
+  'Pressione a nova combinação com Ctrl ou Alt. Esc cancela.':
+      'Press the new combination with Ctrl or Alt. Esc cancels.',
+  'Remover atalho':
+      'Remove shortcut',
   'Mini player': 'Mini player',
   'Voltar à janela completa': 'Back to the full window',
   'Nada tocando': 'Nothing playing',

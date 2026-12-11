@@ -427,6 +427,7 @@ class CloudMetadataReader {
     var packets = 0;
     int? serial;
     final packet = BytesBuilder(copy: false);
+    final identification = BytesBuilder(copy: false);
     for (var pages = 0; pages < 512; pages++) {
       final header = await _bytes(uri, offset, 27, ahead: cloudPrefetchBytes);
       if (ascii.decode(header.sublist(0, 4), allowInvalid: true) != 'OggS') {
@@ -448,7 +449,12 @@ class CloudMetadataReader {
       serial ??= stream;
       if (stream != serial) continue;
       for (final segment in table) {
-        // The first packet identifies the codec and is not needed.
+        // The first packet identifies the codec and its time base.
+        if (packets == 0 && identification.length < 64 && segment > 0) {
+          identification.add(
+            await _bytes(uri, position, segment, ahead: cloudPrefetchBytes),
+          );
+        }
         if (packets == 1 && segment > 0) {
           if (packet.length + segment > maxCloudMetadataBytes) return null;
           packet.add(
@@ -459,7 +465,15 @@ class CloudMetadataReader {
         if (segment < 255) {
           if (packets == 1) {
             final tags = await compute(parseOggComments, packet.takeBytes());
-            return tags == null ? null : _fromEmbedded(tags);
+            if (tags == null) return null;
+            return _fromEmbedded(
+              tags,
+              duration: await _oggDuration(
+                uri,
+                identification.takeBytes(),
+                serial,
+              ),
+            );
           }
           packets++;
         }
@@ -467,9 +481,69 @@ class CloudMetadataReader {
     }
     return null;
   }
+
+  /// The last page of the stream tells how many samples it holds.
+  Future<Duration?> _oggDuration(Uri uri, Uint8List head, int? serial) async {
+    final size = _size;
+    if (size == null || serial == null || _oggTimeBase(head) == null) {
+      return null;
+    }
+    try {
+      // A page is at most 65307 bytes, so the last one starts inside this tail.
+      final length = min(size, 65536);
+      final tail = await _bytes(uri, size - length, length);
+      return oggDuration(head, tail, serial);
+    } on MetadataThrottled {
+      rethrow;
+    } catch (_) {
+      return null; // The tags are still useful without a duration.
+    }
+  }
 }
 
-CloudTags _fromEmbedded(EmbeddedTags tags) => CloudTags(
+bool _startsWith(Uint8List data, int offset, String magic) {
+  if (offset + magic.length > data.length) return false;
+  for (var i = 0; i < magic.length; i++) {
+    if (data[offset + i] != magic.codeUnitAt(i)) return false;
+  }
+  return true;
+}
+
+/// Samples per second and samples to discard, from the identification packet.
+({int rate, int skip})? _oggTimeBase(Uint8List head) {
+  final info = ByteData.sublistView(head);
+  if (head.length >= 12 && _startsWith(head, 0, 'OpusHead')) {
+    // Opus positions always count 48 kHz samples.
+    return (rate: 48000, skip: info.getUint16(10, Endian.little));
+  }
+  if (head.length >= 16 && _startsWith(head, 1, 'vorbis')) {
+    final rate = info.getUint32(12, Endian.little);
+    return rate > 0 ? (rate: rate, skip: 0) : null;
+  }
+  return null;
+}
+
+/// Playing time from the identification packet and the last bytes of an Ogg
+/// Opus or Vorbis file.
+Duration? oggDuration(Uint8List head, Uint8List tail, int serial) {
+  final base = _oggTimeBase(head);
+  if (base == null) return null;
+  final view = ByteData.sublistView(tail);
+  for (var i = tail.length - 27; i >= 0; i--) {
+    if (!_startsWith(tail, i, 'OggS') ||
+        tail[i + 4] != 0 ||
+        view.getUint32(i + 14, Endian.little) != serial) {
+      continue;
+    }
+    final samples = view.getInt64(i + 6, Endian.little) - base.skip;
+    // A day of audio is far beyond any real track.
+    if (samples <= 0 || samples > base.rate * 86400) continue;
+    return Duration(milliseconds: samples * 1000 ~/ base.rate);
+  }
+  return null;
+}
+
+CloudTags _fromEmbedded(EmbeddedTags tags, {Duration? duration}) => CloudTags(
   title: tags.title,
   artists: tags.artists,
   album: tags.album,
@@ -478,11 +552,16 @@ CloudTags _fromEmbedded(EmbeddedTags tags) => CloudTags(
   year: tags.year,
   trackNumber: tags.trackNumber,
   discNumber: tags.discNumber,
-  duration: tags.duration,
+  duration: duration ?? tags.duration,
   cover: tags.cover,
   albumId: tags.albumId,
   edition: tags.edition,
 );
+
+/// An Ogg file read before durations were supported is read once more.
+bool cloudDurationMissing(String name, Duration duration) =>
+    duration == Duration.zero &&
+    RegExp(r'\.(ogg|opus)$', caseSensitive: false).hasMatch(name);
 
 CloudTags _parseTagData(
   ({Uint8List data, bool mp3, bool id3v1, Duration? duration}) input,

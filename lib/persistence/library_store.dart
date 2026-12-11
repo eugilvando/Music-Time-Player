@@ -1528,6 +1528,110 @@ class LibraryStore {
     });
   }
 
+  /// Tracks left out of a conversion review: excluded from the catalog, and
+  /// the ones whose data already moved to a replacement.
+  Future<({Set<String> excluded, Set<String> linked})> conversionState() async {
+    Future<Set<String>> ids(String condition) async =>
+        (await database.rawQuery('SELECT id FROM tracks WHERE $condition'))
+            .map((row) => row['id'] as String)
+            .toSet();
+    return (
+      excluded: await ids(r"json_extract(metadata,'$.catalogExcluded')=1"),
+      linked: await ids(r"json_extract(metadata,'$.relinkedTo') IS NOT NULL"),
+    );
+  }
+
+  /// A compact copy of the whole database, taken before bulk changes.
+  Future<void> copyDatabase(String target) =>
+      database.execute('VACUUM INTO ?', [target]);
+
+  /// Moves plays, favorites, playlists, the queue and manual edits from each
+  /// key to its value, in one transaction. Audio files are not touched.
+  Future<void> relinkTracks(Map<String, String> replacements) async {
+    await database.transaction((txn) async {
+      final tables = (await txn.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      )).map((row) => row['name'] as String).toSet();
+      for (final MapEntry(key: from, value: to) in replacements.entries) {
+        final rows = await txn.query(
+          'tracks',
+          where: 'id IN (?,?)',
+          whereArgs: [from, to],
+        );
+        final old = rows.where((row) => row['id'] == from).firstOrNull;
+        final next = rows.where((row) => row['id'] == to).firstOrNull;
+        if (old == null || next == null || from == to) continue;
+
+        // Duplicated plays or memberships are dropped, never counted twice.
+        for (final table in ['history', 'offline_memberships']) {
+          final moved = await txn.rawUpdate(
+            'UPDATE OR IGNORE $table SET track_id=? WHERE track_id=?',
+            [to, from],
+          );
+          if (table == 'offline_memberships' && moved > 0) {
+            await txn.insert('downloads', {
+              'track_id': to,
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
+          }
+          await txn.delete(table, where: 'track_id=?', whereArgs: [from]);
+        }
+        for (final table in [
+          'favorites',
+          'lastfm_favorite_outbox',
+          'listenbrainz_feedback_outbox',
+        ]) {
+          if (!tables.contains(table)) continue;
+          await txn.rawUpdate(
+            'UPDATE OR REPLACE $table SET track_id=? WHERE track_id=?',
+            [to, from],
+          );
+        }
+        for (final table in ['queue', 'scrobble_outbox']) {
+          await txn.rawUpdate(
+            'UPDATE $table SET track_id=? WHERE track_id=?',
+            [to, from],
+          );
+        }
+        await txn.rawUpdate(
+          'UPDATE playlist_entries SET track_id=?, original_reference=NULL, reference_base=NULL, reference_drive=NULL, resolution_reason=NULL WHERE track_id=?',
+          [to, from],
+        );
+
+        final before =
+            jsonDecode(old['metadata'] as String) as Map<String, dynamic>;
+        final after =
+            jsonDecode(next['metadata'] as String) as Map<String, dynamic>;
+        if (after['userOverride'] == null && before['userOverride'] != null) {
+          after['userOverride'] = before['userOverride'];
+        }
+        if (before['libraryHidden'] == true) after['libraryHidden'] = true;
+        if ((after['duration'] as num? ?? 0) <= 0) {
+          after['duration'] = before['duration'] ?? 0;
+        }
+        before['relinkedTo'] = to;
+        final keepCover = next['cover'] != null || next['cover_hash'] != null;
+        final updated = <String, Object?>{
+          'metadata': jsonEncode(after),
+          'added_at': old['added_at'] ?? next['added_at'],
+          if (!keepCover) 'cover': old['cover'],
+          if (!keepCover) 'cover_hash': old['cover_hash'],
+        };
+        await txn.update('tracks', updated, where: 'id=?', whereArgs: [to]);
+        await txn.update(
+          'tracks',
+          {'metadata': jsonEncode(before)},
+          where: 'id=?',
+          whereArgs: [from],
+        );
+        await txn.insert(
+          'catalog_search',
+          catalogProjection(decodeTrackRow({...next, ...updated})),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
   Future<void> finishOneDriveFolder(
     String account,
     String folder,

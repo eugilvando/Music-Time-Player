@@ -8,6 +8,7 @@
 #include <winrt/Windows.UI.ViewManagement.h>
 
 #include <memory>
+#include <vector>
 
 #include "win32_window.h"
 
@@ -38,6 +39,11 @@ class FlutterWindow : public Win32Window {
   flutter::EncodableValue SystemAccent() noexcept;
   flutter::EncodableValue DefaultAudioOutput() noexcept;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> audio_output_channel_;
+  // Global shortcuts: identifiers registered for this window.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> hotkey_channel_;
+  std::vector<int> hotkeys_;
+  flutter::EncodableValue SetHotkeys(const flutter::EncodableValue* arguments);
+  void ClearHotkeys() noexcept;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
