@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../application/player_controller.dart';
+import '../platform/global_hotkeys.dart';
 import 'ui_language.dart';
 
 enum PlaybackShortcut {
@@ -73,6 +74,8 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
   bool handle(KeyEvent event) {
     if (!mounted ||
         event is KeyUpEvent ||
+        // A new global combination is being typed: do not act on it.
+        GlobalHotkeys.recording.value ||
         ModalRoute.of(context)?.isCurrent == false) {
       return false;
     }
