@@ -91,4 +91,22 @@ void main() {
     expect(gone.map((track) => track.id), ['b']);
     expect(gone.single.provider, 'onedrive');
   });
+
+  test('a full sync request clears the checkpoints and keeps the tracks', () async {
+    final folder = await Directory.systemTemp.createTemp('music-time-full');
+    final store = await LibraryStore.open('${folder.path}/library.db');
+    addTearDown(() async {
+      await store.close();
+      await folder.delete(recursive: true);
+    });
+    await store.addTracks([cloud('a', 'a.mp3')]);
+    await store.database.insert('sync_cursors', {
+      'source': 'one',
+      'cursor': 'https://example.test/next',
+      'updated_at': '2026-01-01T00:00:00Z',
+    });
+    expect(await store.requestFullSync(), 1);
+    expect(await store.database.query('sync_cursors'), isEmpty);
+    expect((await store.repairCounts())['tracks'], 1);
+  });
 }

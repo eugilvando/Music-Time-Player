@@ -211,6 +211,16 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Sincronização completa':
+      'Full sync',
+  'Na próxima sincronização o app confere todas as pastas das fontes de novo. Pode demorar em bibliotecas grandes. Reproduções, favoritas e playlists não mudam.':
+      'On the next sync the app checks every folder of every source again. It can take a while on large libraries. Plays, favorites and playlists are not changed.',
+  'Pronto. A próxima sincronização vai conferir tudo.':
+      'Done. The next sync will check everything.',
+  'Não foi possível preparar a sincronização completa.':
+      'Could not prepare the full sync.',
+  'Forçar sincronização completa':
+      'Force full sync',
   'Nenhuma faixa indisponível.':
       'No unavailable tracks.',
   'Faixas indisponíveis':

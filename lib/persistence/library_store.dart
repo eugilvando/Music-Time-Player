@@ -1557,6 +1557,17 @@ class LibraryStore {
     });
   }
 
+  /// Makes the next sync of every source read all of its folders again.
+  /// Plays, favorites and playlists are not touched.
+  Future<int> requestFullSync() async {
+    var removed = 0;
+    await database.transaction((txn) async {
+      removed = await txn.delete('sync_cursors');
+      await txn.delete('cloud_sync_seen');
+    });
+    return removed;
+  }
+
   Future<int> resetSyncCursor(String source) =>
       database.delete('sync_cursors', where: 'source=?', whereArgs: [source]);
 

@@ -41,6 +41,33 @@ class _RepairPanelState extends State<RepairPanel> {
     return 'Busca reconstruída.';
   }
 
+  Future<String> fullSync() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const UiText('Sincronização completa'),
+        content: const UiText(
+          'Na próxima sincronização o app confere todas as pastas das fontes de novo. Pode demorar em bibliotecas grandes. Reproduções, favoritas e playlists não mudam.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const UiText('Cancelar'),
+          ),
+          FilledButton(
+            key: const ValueKey('repair.fullsync.confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const UiText('Continuar'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return '';
+    await widget.store.requestFullSync();
+    widget.onChanged?.call();
+    return 'Pronto. A próxima sincronização vai conferir tudo.';
+  }
+
   Future<String> copyReport() async {
     final counts = await widget.store.repairCounts();
     await Clipboard.setData(
@@ -120,6 +147,17 @@ class _RepairPanelState extends State<RepairPanel> {
                   ),
             icon: const MtIcon(Icons.sync),
             label: const UiText('Reconstruir a busca'),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('repair.fullsync'),
+            onPressed: busy
+                ? null
+                : () => run(
+                    fullSync,
+                    'Não foi possível preparar a sincronização completa.',
+                  ),
+            icon: const MtIcon(Icons.restore),
+            label: const UiText('Forçar sincronização completa'),
           ),
           OutlinedButton.icon(
             key: const ValueKey('repair.unavailable'),
