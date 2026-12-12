@@ -211,6 +211,20 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Pasta dos dados':
+      'Data folder',
+  'Aqui ficam o banco de dados, as capas e os arquivos do app. Feche o Music Time antes de mexer nesses arquivos.':
+      'The database, covers and app files are kept here. Close Music Time before touching these files.',
+  'Abrir pasta':
+      'Open folder',
+  'Copiar caminho':
+      'Copy path',
+  'Caminho copiado.':
+      'Path copied.',
+  'Não foi possível localizar a pasta dos dados.':
+      'Could not find the data folder.',
+  'Não foi possível abrir a pasta. Copie o caminho e abra no gerenciador de arquivos.':
+      'Could not open the folder. Copy the path and open it in your file manager.',
   'Reparar a biblioteca':
       'Repair the library',
   'Busca reconstruída.':

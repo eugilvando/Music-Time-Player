@@ -35,6 +35,7 @@ import 'library_health_panel.dart';
 import 'converted_files_panel.dart';
 import 'stale_files_panel.dart';
 import 'repair_panel.dart';
+import 'data_folder_settings.dart';
 import 'sleep_timer_control.dart';
 
 enum SettingsCategory {
@@ -142,6 +143,7 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.system: [
       'Janela e bandeja',
       'Atalhos de teclado',
+      'Pasta dos dados',
       'Backup e restauração',
       'Manutenção e diagnóstico',
       'Sobre',
@@ -205,6 +207,8 @@ class SettingsPage extends StatefulWidget {
         'listenbrainz last.fm priority prioridade priorizar recommendations recomendações local offline',
     'ListenBrainz': 'token scrobble favorites favoritos import importar',
     'MusicBrainz': 'metadata metadados musicbrainz tags',
+    'Pasta dos dados':
+        'data folder database appdata roaming pasta banco dados abrir localizar',
     'Backup e restauração': 'export restore reset restart exportar restaurar redefinir começar novamente',
     'Manutenção e diagnóstico': 'diagnostic diagnóstico optimize artwork capas compactar banco database',
     'Sobre': 'about version versão update atualização licenças',
@@ -1105,6 +1109,7 @@ class _SettingsPageState extends State<SettingsPage> {
             if (defaultTargetPlatform == TargetPlatform.windows)
               GlobalHotkeySettings(settings: widget.settings),
           ], collapsible: true),
+          subsection('Pasta dos dados', [const DataFolderSettings()]),
           if (widget.onBackup != null &&
               widget.onRestore != null &&
               widget.onReset != null)

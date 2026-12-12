@@ -37,6 +37,10 @@ Settings → Sources and library → **Repair the library**
 - Rebuild the search, which fixes results that do not show up.
 - Copy a report with the catalog counts.
 
+## Find your data folder
+
+Settings → System → **Data folder** shows where the database and app files are kept, opens the folder and copies the path.
+
 ## Also
 
 - Ogg Opus and Vorbis files on OneDrive now show their duration.

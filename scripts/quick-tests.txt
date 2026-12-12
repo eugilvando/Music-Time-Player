@@ -70,3 +70,4 @@ test/listenbrainz_sources_test.dart
 test/converted_files_3_4_test.dart
 test/global_hotkeys_3_4_test.dart
 test/stale_files_3_5_test.dart
+test/data_folder_3_5_test.dart
