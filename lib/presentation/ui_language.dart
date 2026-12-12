@@ -211,6 +211,16 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Nenhuma faixa indisponível.':
+      'No unavailable tracks.',
+  'Faixas indisponíveis':
+      'Unavailable tracks',
+  'Copiar lista':
+      'Copy list',
+  'Ver faixas indisponíveis':
+      'View unavailable tracks',
+  'Não foi possível listar as faixas indisponíveis.':
+      'Could not list the unavailable tracks.',
   'Pasta dos dados':
       'Data folder',
   'Aqui ficam o banco de dados, as capas e os arquivos do app. Feche o Music Time antes de mexer nesses arquivos.':

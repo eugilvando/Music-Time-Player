@@ -1377,6 +1377,35 @@ class LibraryStore {
     };
   }
 
+  /// Tracks whose file is not available, with where they came from.
+  Future<List<UnavailableTrack>> unavailableTracks({int limit = 500}) async {
+    final rows = await database.rawQuery(
+      r"""
+      SELECT id, title, artist, album,
+        COALESCE(json_extract(metadata,'$.sourceProvider'),'local') AS provider,
+        COALESCE(json_extract(metadata,'$.sourcePath'),path) AS location,
+        COALESCE(json_extract(metadata,'$.catalogExcluded'),0) AS excluded
+      FROM tracks
+      WHERE json_extract(metadata,'$.available')=0
+      ORDER BY artist, album, title
+      LIMIT ?
+    """,
+      [limit],
+    );
+    return [
+      for (final row in rows)
+        UnavailableTrack(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          artist: row['artist'] as String,
+          album: row['album'] as String,
+          provider: '${row['provider']}',
+          location: '${row['location']}',
+          excluded: row['excluded'] == 1,
+        ),
+    ];
+  }
+
   /// Offline copies that belong to files that left the catalog: removed from
   /// their source or replaced by a converted file.
   Future<List<StaleOfflineFile>> staleOfflineFiles() async {
@@ -1767,4 +1796,25 @@ class StaleOfflineFile {
   final String id, title;
   final int cacheBytes, downloadBytes;
   final bool cached, downloaded;
+}
+
+class UnavailableTrack {
+  const UnavailableTrack({
+    required this.id,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.provider,
+    required this.location,
+    required this.excluded,
+  });
+  final String id;
+  final String title;
+  final String artist;
+  final String album;
+  final String provider;
+  final String location;
+
+  /// True when the sync found the file missing at the source.
+  final bool excluded;
 }
