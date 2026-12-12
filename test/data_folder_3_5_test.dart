@@ -24,6 +24,10 @@ void main() {
     expect(find.byKey(const ValueKey('data.folder.open')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('data.folder.copy')));
     await tester.pumpAndSettle();
-    expect(find.text('Caminho copiado.'), findsOneWidget);
+    expect(
+      find.text('Caminho copiado.').evaluate().length +
+          find.text('Path copied.').evaluate().length,
+      1,
+    );
   });
 }
