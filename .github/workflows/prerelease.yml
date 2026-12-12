@@ -1,9 +1,9 @@
-# Push a tag such as v3.5.0-pre.1 to build the three packages and publish them as a
+# Push a branch named prerelease/<version> to build the three packages and publish them as a
 # PRE-RELEASE for testing. It never replaces the latest stable release.
 name: Pre-release
 on:
   push:
-    tags: ['v*-pre*']
+    branches: ['prerelease/**']
 permissions:
   contents: read
 jobs:
@@ -34,5 +34,6 @@ jobs:
             -exec cp {} release-files/ \;
           cp artifacts/music-time-ubuntu-*/SHA256SUMS.txt release-files/SHA256SUMS-ubuntu.txt
           { echo "Pre-release for testing. Not the stable release; the library data is not changed in the database schema (still 18), so it can go back to 3.3.0."; echo; cat "docs/releases/release-$VERSION.md"; } > notes.md
-          gh release create "$GITHUB_REF_NAME" release-files/* --prerelease --verify-tag \
-            --title "Music Time $GITHUB_REF_NAME" --notes-file notes.md
+          TAG="v$VERSION-pre.$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" release-files/* --prerelease --target "$GITHUB_SHA" \
+            --title "Music Time $VERSION (pre-release $GITHUB_RUN_NUMBER)" --notes-file notes.md
