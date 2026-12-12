@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/presentation/data_folder_settings.dart';
 import 'package:music_time/presentation/ui_language.dart';
@@ -9,6 +10,16 @@ void main() {
   testWidgets('shows the data folder and offers to open and copy it', (
     tester,
   ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     final folder = Directory('/tmp/music-time-data');
     await tester.pumpWidget(
       MaterialApp(
