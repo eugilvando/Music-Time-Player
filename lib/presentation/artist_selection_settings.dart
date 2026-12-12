@@ -43,12 +43,12 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const UiText(
-              'Mixes and radios',
+              'Mixes e rádios',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             const UiText(
-              'Finite selections, from 1 to 500 tracks. Changes apply to new generations only. Continuous play is separate.',
+              'Seleções finitas, de 1 a 500 faixas. Alterações afetam apenas novas gerações. Play contínuo é independente.',
             ),
             for (final radio in [false, true])
               Padding(
@@ -58,7 +58,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
                   decoration: InputDecoration(
                     labelText: ui(
                       context,
-                      radio ? 'Artist radio size' : 'Artist mix size',
+                      radio ? 'Tamanho da rádio do artista' : 'Tamanho do mix de artista',
                     ),
                     helperText: '1–500',
                   ),
@@ -71,7 +71,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
                   validator: (s) =>
                       (int.tryParse(s ?? '') ?? 0) < 1 ||
                           (int.tryParse(s ?? '') ?? 501) > 500
-                      ? ui(context, 'Enter a number from 1 to 500')
+                      ? ui(context, 'Informe um número de 1 a 500')
                       : null,
                 ),
               ),
@@ -90,7 +90,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
                           radio: true,
                         );
                       },
-                child: const UiText('Save'),
+                child: const UiText('Salvar'),
               ),
             ),
             Align(
@@ -106,7 +106,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
                         }
                       },
                 icon: const MtIcon(Icons.restore),
-                label: const UiText('Restore defaults'),
+                label: const UiText('Restaurar padrões'),
               ),
             ),
           ],

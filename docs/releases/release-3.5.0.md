@@ -45,6 +45,15 @@ Settings → Storage → **Cleanup** lists every cleanup action with what it rem
 
 Settings → System → **Data folder** shows where the database and app files are kept, opens the folder and copies the path.
 
+## Easier to find things
+
+- Settings pages now use a centered column instead of the full window width.
+- Library display (grouping artists and albums, libraries per source) moved to Interface and player.
+- Artist biographies and photos moved to Integrations, under Artist data.
+- Library maintenance (health, converted files, repairs) is a screen of its own, opened from Sources.
+- Offline mode explains what it does and sits with availability in Storage.
+- Texts and section names now match between search and the page.
+
 ## Also
 
 - Ogg Opus and Vorbis files on OneDrive now show their duration.

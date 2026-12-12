@@ -211,6 +211,15 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Exibição da biblioteca': 'Library display',
+  'Modo offline e disponibilidade': 'Offline mode and availability',
+  'Dados de artistas': 'Artist data',
+  'Manutenção da biblioteca': 'Library maintenance',
+  'Voltar para Fontes': 'Back to Sources',
+  'Abrir manutenção': 'Open maintenance',
+  'Mostra e toca somente o que funciona sem internet: músicas locais acessíveis, downloads completos e cache válido. Nada é apagado.': 'Shows and plays only what works without internet: accessible local music, complete downloads and valid cache. Nothing is deleted.',
+  'Do mais seguro ao que mexe nos dados: primeiro veja a saúde da biblioteca (só leitura); depois use arquivos convertidos e os reparos, que pedem confirmação e salvam uma cópia do banco antes de mover ou remover dados.': 'From safest to the ones that change data: first check the library health (read only); then use converted files and the repairs, which ask for confirmation and save a copy of the database before moving or removing data.',
+  'Diagnóstico, correções e reparos. É de uso ocasional: abra só se algo estiver errado, como músicas que sumiram ou depois de converter arquivos.': 'Diagnostics, fixes and repairs. Occasional use: open it only if something is wrong, such as missing songs or after converting files.',
   'Limpar faixas órfãs':
       'Clean orphan tracks',
   'Arquivar fonte mantendo os dados':

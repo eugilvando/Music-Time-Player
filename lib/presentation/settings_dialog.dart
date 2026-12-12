@@ -99,12 +99,13 @@ class SettingsPage extends StatefulWidget {
       'Movimento e acessibilidade',
     ],
     SettingsCategory.interface: [
-      'Página inicial',
+      'Exibição da biblioteca',
+      'Navegação e início',
       'Menu lateral',
       'Tocando agora',
       'Capas e fundo',
       'Informações e painéis',
-      'Barra do player',
+      'Organizar barra de reprodução',
       'Informações da barra',
       'Letras',
     ],
@@ -119,18 +120,16 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.library: [
       'Fontes conectadas',
       'Sincronização automática',
+      'Manutenção da biblioteca',
       'Saúde da biblioteca',
       'Arquivos convertidos',
       'Reparar a biblioteca',
-      'Agrupamento visual',
-      'Mostrar bibliotecas por fonte',
-      'Sua coleção',
     ],
     SettingsCategory.storage: [
       'Visão geral',
       'Downloads permanentes',
-      'Cache automático',
-      'Disponibilidade',
+      'Cache e pré-carregamento',
+      'Modo offline e disponibilidade',
       'Limpeza',
     ],
     SettingsCategory.integrations: [
@@ -138,6 +137,7 @@ class SettingsPage extends StatefulWidget {
       'ListenBrainz',
       'MusicBrainz',
       'Provedores de letras',
+      'Dados de artistas',
       'Dados e recomendações',
     ],
     SettingsCategory.system: [
@@ -158,15 +158,17 @@ class SettingsPage extends StatefulWidget {
         'animation accessibility reduce motion animações',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
     'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
-    'Página inicial': 'home início cartões cards seções sections',
+    'Navegação e início': 'home início página inicial cartões cards seções sections',
+    'Exibição da biblioteca':
+        'group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
     'Menu lateral': 'menu lateral sidebar navigation navegação',
     'Tocando agora':
         'now playing model style classic vinyl minimal cover lyrics modelo capa letras',
     'Capas e fundo':
         'artwork cover background blur size capa fundo desfoque tamanho',
     'Informações e painéis': 'queue panel fila painel álbum information',
-    'Barra do player':
-        'organize order controls separator volume ordem controles separador fila queue fluxo flow',
+    'Organizar barra de reprodução':
+        'barra do player organize order controls separator volume ordem controles separador fila queue fluxo flow',
     'Informações da barra':
         'artist album year format source artista ano formato fonte',
     'Letras': 'lyrics font scroll spacing letras rolagem espaçamento apresentação',
@@ -179,7 +181,9 @@ class SettingsPage extends StatefulWidget {
         'continuous smart flow queue fluxo inteligente fila contínua autoplay',
     'Timer para dormir': 'sleep timer dormir pausar pause desligar',
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain',
-    'Sua coleção': 'summary collection tracks genres biography photos resumo músicas gêneros biografias fotos',
+    'Dados de artistas': 'biography photos theaudiodb artist biografias fotos artistas',
+    'Manutenção da biblioteca':
+        'maintenance repair health converted moved duplicates reparar saúde convertidos movidos duplicadas',
     'Sincronização automática':
         'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
     'Arquivos convertidos':
@@ -188,14 +192,12 @@ class SettingsPage extends StatefulWidget {
         'repair rebuild search index busca reconstruir relatório report sync reparar',
     'Saúde da biblioteca':
         'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
-    'Agrupamento visual':
-        'group merge artists albums agrupar artistas álbuns',
-    'Mostrar bibliotecas por fonte': 'sources visibility fontes mostrar ocultar',
     'Fontes conectadas':
         'sources onedrive google drive webdav jellyfin emby smb pasta folder nuvem cloud sincronizar sync fonte reparar',
-    'Cache automático':
-        'cache preload prefetch limit gb pré-carregamento limite fila queue automático automatic',
-    'Disponibilidade': 'offline only modo offline disponível available',
+    'Cache e pré-carregamento':
+        'cache automático preload prefetch limit gb pré-carregamento limite fila queue automático automatic',
+    'Modo offline e disponibilidade':
+        'offline only modo offline disponível available disponibilidade',
     'Downloads permanentes': 'downloads offline permanent permanentes arquivos baixados',
     'Limpeza':
         'clear cache photos incomplete downloads limpar fotos incompletos',
@@ -232,14 +234,15 @@ class SettingsPage extends StatefulWidget {
   }
 
   /// The section card that shows [page] inside [category].
-  static String sectionTitle(SettingsCategory category, String page) =>
-      switch (page) {
-        'Barra do player' => 'Organizar barra de reprodução',
-        'Página inicial' => 'Navegação e início',
-        'Mixes e rádios' => 'Mixes and radios',
-        'Cache automático' => 'Cache e pré-carregamento',
-        _ => page,
-      };
+  static String sectionTitle(SettingsCategory category, String page) => page;
+
+  /// Pages shown inside the library maintenance screen, not in the main list.
+  static const maintenancePages = {
+    'Manutenção da biblioteca',
+    'Saúde da biblioteca',
+    'Arquivos convertidos',
+    'Reparar a biblioteca',
+  };
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -248,7 +251,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late SettingsCategory category = widget.initialCategory;
   String subpage = '', search = '';
-  bool storageFiles = false;
+  bool storageFiles = false, maintenance = false;
   final searchController = TextEditingController();
   final sectionKeys = <String, GlobalKey>{};
   @override
@@ -262,6 +265,9 @@ class _SettingsPageState extends State<SettingsPage> {
       category = next;
       subpage = page;
       storageFiles = next == SettingsCategory.storage && page == 'Downloads permanentes';
+      maintenance =
+          next == SettingsCategory.library &&
+          SettingsPage.maintenancePages.contains(page);
       search = '';
       searchController.clear();
     });
@@ -282,11 +288,18 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget pageList(List<Widget> children) => SingleChildScrollView(
     key: ValueKey('settings.content.${category.name}.$activePage'),
     padding: const EdgeInsets.only(bottom: 24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: contentMaxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
     ),
   );
+  static const contentMaxWidth = 820.0;
   Widget unavailable(String message) => Center(child: UiText(message));
 
   Future<void> confirmReset(
@@ -455,8 +468,9 @@ class _SettingsPageState extends State<SettingsPage> {
     String title,
     List<Widget> children, {
     bool collapsible = false,
+    String? keyName,
   }) => SettingsCard(
-    key: sectionKeys.putIfAbsent(title, () => GlobalKey()),
+    key: sectionKeys.putIfAbsent(keyName ?? title, () => GlobalKey()),
     child: Material(
       type: MaterialType.transparency,
       child: collapsible
@@ -675,18 +689,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ]),
   ];
-  List<Widget> texts() => [
-    subsection('Textos da interface', typography()),
-    subsection('Textos e espaçamento das letras', typography(lyrics: true)),
-    subsection('Letras', [
-      visualSwitch(
-        'online_lyrics',
-        'Online lyrics fallback · LRCLIB / lyrics.ovh',
-        subtitle: 'Preloads lyrics for upcoming tracks. Uses LRCLIB, then lyrics.ovh when your own lyrics are unavailable. Sends song metadata only; disabled in offline mode.',
-      ),
-      visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
-    ]),
-  ];
   Widget cacheSettings() => subsection('Cache e pré-carregamento', [
       visualSwitch(
         'cache_enabled',
@@ -772,55 +774,55 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ]),
   ];
-  List<Widget> library() => [
-    subsection('Disponibilidade', [
-      visualSwitch(
-        'offline_only',
-        'Modo offline',
-        fallback: false,
-        subtitle: 'Exibe e reproduz somente músicas locais acessíveis, downloads completos e cache válido.',
+  Widget libraryDisplay() => subsection('Exibição da biblioteca', [
+    visualSwitch(
+      'merge_artists',
+      'Agrupar variações de nomes de artistas',
+      fallback: true,
+      subtitle: 'Normaliza somente caixa e espaços. Não divide nomes por vírgula, ponto ou &. Use mesclar para correções explícitas.',
+    ),
+    visualSwitch(
+      'merge_albums',
+      'Agrupar cópias de álbuns por tags e faixas',
+      fallback: true,
+      subtitle: 'Preserva edições/identificadores diferentes e os arquivos originais. Requer numeração e duração conhecidas.',
+    ),
+    if (widget.providers != null) ...[
+      const SizedBox(height: 12),
+      const UiText('Mostrar bibliotecas por fonte'),
+      SourceVisibilitySettings(
+        providers: widget.providers!,
+        onChanged: widget.onImported ?? () {},
       ),
-    ]),
-    subsection('Agrupamento visual', [
-      visualSwitch(
-        'merge_artists',
-        'Agrupar variações de nomes de artistas',
-        fallback: true,
-        subtitle: 'Normaliza somente caixa e espaços. Não divide nomes por vírgula, ponto ou &. Use mesclar para correções explícitas.',
-      ),
-      visualSwitch(
-        'merge_albums',
-        'Agrupar cópias de álbuns por tags e faixas',
-        fallback: true,
-        subtitle: 'Preserva edições/identificadores diferentes e os arquivos originais. Requer numeração e duração conhecidas.',
-      ),
-    ]),
-    if (widget.providers != null)
-      subsection('Mostrar bibliotecas por fonte', [
-        SourceVisibilitySettings(
-          providers: widget.providers!,
-          onChanged: widget.onImported ?? () {},
-        ),
-      ]),
-    subsection('Sua coleção', [
-      visualSwitch(
-        'artist_biographies',
-        'Artist biographies',
-        subtitle: 'Fetch a short artist biography from TheAudioDB. Cached descriptions are available offline.',
-      ),
-      visualSwitch(
-        'artist_photos',
-        'Baixar fotos de artistas automaticamente',
-        subtitle: 'Consulta o nome do artista no TheAudioDB e salva a foto neste dispositivo. Fotos já baixadas funcionam offline.',
-      ),
-      const SizedBox(height: 16),
-      Text('${widget.trackCount} ${ui(context, 'músicas na biblioteca')}'),
-      const SizedBox(height: 20),
-      const UiText(
-        'Os arquivos originais são preservados. Biblioteca e fila ficam salvas neste dispositivo.',
-      ),
-    ]),
-  ];
+    ],
+  ]);
+  Widget offlineCard() => subsection('Modo offline e disponibilidade', [
+    visualSwitch(
+      'offline_only',
+      'Modo offline',
+      fallback: false,
+      subtitle: 'Mostra e toca somente o que funciona sem internet: músicas locais acessíveis, downloads completos e cache válido. Nada é apagado.',
+    ),
+  ]);
+  Widget artistDataCard() => subsection('Dados de artistas', [
+    visualSwitch(
+      'artist_biographies',
+      'Biografias de artistas',
+      subtitle: 'Buscar uma breve biografia do artista no TheAudioDB. Descrições em cache ficam disponíveis offline.',
+    ),
+    visualSwitch(
+      'artist_photos',
+      'Baixar fotos de artistas automaticamente',
+      subtitle: 'Consulta o nome do artista no TheAudioDB e salva a foto neste dispositivo. Fotos já baixadas funcionam offline.',
+    ),
+  ]);
+  Widget lyricsProviderCard() => subsection('Provedores de letras', [
+    visualSwitch(
+      'online_lyrics',
+      'Busca online de letras · LRCLIB / lyrics.ovh',
+      subtitle: 'Prepara as letras das próximas faixas. Consulta LRCLIB e depois lyrics.ovh quando suas letras não estão disponíveis. Envia apenas os metadados da música; desativado no modo offline.',
+    ),
+  ]);
   List<Widget> windows() => [
     subsection('Janela e bandeja', [
       DropdownButtonFormField<bool>(
@@ -933,6 +935,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.interface:
         return pageList([
+          libraryDisplay(),
           appearance()[1],
           subsection('Menu lateral', [
             SidebarSettings(settings: widget.settings),
@@ -968,7 +971,7 @@ class _SettingsPageState extends State<SettingsPage> {
           controls()[1],
           controls()[2],
           KeyedSubtree(
-            key: sectionKeys.putIfAbsent('Mixes and radios', () => GlobalKey()),
+            key: sectionKeys.putIfAbsent('Mixes e rádios', () => GlobalKey()),
             child: ArtistSelectionSettings(settings: widget.settings),
           ),
           if (widget.controller != null) ...[
@@ -982,7 +985,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: TextButton.icon(
               onPressed: () => navigate(
                 SettingsCategory.storage,
-                'Cache automático',
+                'Cache e pré-carregamento',
               ),
               icon: const MtIcon(Icons.arrow_forward),
               label: const UiText('Cache e pré-carregamento'),
@@ -990,9 +993,47 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ]);
       case SettingsCategory.library:
+        if (maintenance && widget.downloads != null) {
+          return pageList([
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('settings.library.back'),
+                onPressed: () => navigate(SettingsCategory.library),
+                icon: const MtIcon(Icons.arrow_back),
+                label: const UiText('Voltar para Fontes'),
+              ),
+            ),
+            subsection('Manutenção da biblioteca', [
+              const UiText(
+                'Do mais seguro ao que mexe nos dados: primeiro veja a saúde da biblioteca (só leitura); depois use arquivos convertidos e os reparos, que pedem confirmação e salvam uma cópia do banco antes de mover ou remover dados.',
+              ),
+            ]),
+            subsection('Saúde da biblioteca', [
+              LibraryHealthPanel(store: widget.downloads!.store),
+            ], collapsible: true),
+            subsection('Arquivos convertidos', [
+              ConvertedFilesPanel(
+                store: widget.downloads!.store,
+                preferences: widget.settings.preferences,
+                onApply: widget.onRelink,
+              ),
+            ], collapsible: true),
+            subsection('Reparar a biblioteca', [
+              RepairPanel(
+                store: widget.downloads!.store,
+                onChanged: widget.onImported,
+                preferences: widget.settings.preferences,
+                onApply: widget.onRelink,
+              ),
+            ], collapsible: true),
+          ]);
+        }
         return pageList([
           if (widget.downloads != null)
             CollectionSummary(store: widget.downloads!.store),
+          const SizedBox(height: 12),
+          Text('${widget.trackCount} ${ui(context, 'músicas na biblioteca')}'),
           const SizedBox(height: 20),
           if (widget.providers != null)
             KeyedSubtree(
@@ -1023,29 +1064,24 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ]),
           if (widget.downloads != null)
-            subsection('Saúde da biblioteca', [
-              LibraryHealthPanel(store: widget.downloads!.store),
-            ], collapsible: true),
-          if (widget.downloads != null)
-            subsection('Arquivos convertidos', [
-              ConvertedFilesPanel(
-                store: widget.downloads!.store,
-                preferences: widget.settings.preferences,
-                onApply: widget.onRelink,
+            subsection('Manutenção da biblioteca', [
+              const UiText(
+                'Diagnóstico, correções e reparos. É de uso ocasional: abra só se algo estiver errado, como músicas que sumiram ou depois de converter arquivos.',
               ),
-            ], collapsible: true),
-          if (widget.downloads != null)
-            subsection('Reparar a biblioteca', [
-              RepairPanel(
-                store: widget.downloads!.store,
-                onChanged: widget.onImported,
-                preferences: widget.settings.preferences,
-                onApply: widget.onRelink,
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  key: const ValueKey('settings.library.maintenance'),
+                  onPressed: () => navigate(
+                    SettingsCategory.library,
+                    'Manutenção da biblioteca',
+                  ),
+                  icon: const MtIcon(Icons.tune),
+                  label: const UiText('Abrir manutenção'),
+                ),
               ),
-            ], collapsible: true),
-          library()[1],
-          if (widget.providers != null) library()[2],
-          library().last,
+            ], keyName: 'library.maintenance.link'),
         ]);
       case SettingsCategory.storage:
         if (widget.downloads == null) {
@@ -1073,7 +1109,7 @@ class _SettingsPageState extends State<SettingsPage> {
             overviewOnly: true,
             shrinkWrap: true,
           ),
-          library().first,
+          offlineCard(),
           cacheSettings(),
           subsection('Armazenamento e cache', [
             StorageSettings(manager: widget.downloads!, showCleanup: false),
@@ -1096,13 +1132,8 @@ class _SettingsPageState extends State<SettingsPage> {
               onImported: widget.onImported ?? () {},
               shrinkWrap: true,
             ),
-          subsection('Provedores de letras', [
-            visualSwitch(
-              'online_lyrics',
-              'Online lyrics fallback · LRCLIB / lyrics.ovh',
-              subtitle: 'Preloads lyrics for upcoming tracks. Uses LRCLIB, then lyrics.ovh when your own lyrics are unavailable. Sends song metadata only; disabled in offline mode.',
-            ),
-          ]),
+          lyricsProviderCard(),
+          artistDataCard(),
         ]);
       case SettingsCategory.system:
         return pageList([
