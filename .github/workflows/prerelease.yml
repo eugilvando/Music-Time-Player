@@ -1,0 +1,38 @@
+# Push a tag such as v3.5.0-pre.1 to build the three packages and publish them as a
+# PRE-RELEASE for testing. It never replaces the latest stable release.
+name: Pre-release
+on:
+  push:
+    tags: ['v*-pre*']
+permissions:
+  contents: read
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  ubuntu:
+    uses: ./.github/workflows/ubuntu-preview.yml
+  macos:
+    uses: ./.github/workflows/platform-previews.yml
+  prerelease:
+    needs: [windows, ubuntu, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          mkdir release-files
+          find artifacts -type f \( -name 'MusicTime-Setup-*.exe' -o -name '*.deb' \
+            -o -name 'MusicTime-*-macos-preview.zip' -o -name 'SHA256SUMS-*.txt' \) \
+            -exec cp {} release-files/ \;
+          cp artifacts/music-time-ubuntu-*/SHA256SUMS.txt release-files/SHA256SUMS-ubuntu.txt
+          { echo "Pre-release for testing. Not the stable release; the library data is not changed in the database schema (still 18), so it can go back to 3.3.0."; echo; cat "docs/releases/release-$VERSION.md"; } > notes.md
+          gh release create "$GITHUB_REF_NAME" release-files/* --prerelease --verify-tag \
+            --title "Music Time $GITHUB_REF_NAME" --notes-file notes.md
