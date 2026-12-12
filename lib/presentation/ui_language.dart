@@ -211,6 +211,10 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Algumas faixas estão em uso e foram mantidas.':
+      'Some tracks are in use and were kept.',
+  'Remove todas as cópias permanentes listadas. As faixas continuam no catálogo e nas playlists; originais e cache automático são preservados. Faixas em uso são mantidas.':
+      'Removes all the permanent copies listed. Tracks stay in the catalog and playlists; originals and automatic cache are preserved. Tracks in use are kept.',
   'Exibição da biblioteca': 'Library display',
   'Modo offline e disponibilidade': 'Offline mode and availability',
   'Dados de artistas': 'Artist data',

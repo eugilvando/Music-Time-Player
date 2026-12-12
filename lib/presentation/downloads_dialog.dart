@@ -125,6 +125,28 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
       ],
     ),
   ).then((v) => v == true);
+  Future<void> clearPermanent(List<Map<String, Object?>> rows) async {
+    if (!await confirm(
+      'Remove todas as cópias permanentes listadas. As faixas continuam no catálogo e nas playlists; originais e cache automático são preservados. Faixas em uso são mantidas.',
+    )) {
+      return;
+    }
+    var kept = 0;
+    for (final row in rows) {
+      try {
+        await manager.removePermanentTrack(row['id'] as String);
+      } catch (_) {
+        kept++;
+      }
+    }
+    await refresh();
+    if (mounted && kept > 0) {
+      setState(
+        () => error = 'Algumas faixas estão em uso e foram mantidas.',
+      );
+    }
+  }
+
   Future<void> clearCache() async {
     if (!await confirm(
       'Remove somente cache automático. Downloads explícitos, músicas originais e a faixa em reprodução são preservados.',
@@ -146,6 +168,7 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
     List<Map<String, Object?>> rows, {
     bool cached = false,
     bool expanded = true,
+    VoidCallback? onClear,
   }) => SettingsCard(
     padding: 0,
     child: ExpansionTile(
@@ -160,8 +183,22 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
       children: [
         if (rows.isEmpty)
           const ListTile(title: UiText('No files'))
-        else
+        else ...[
+          if (onClear != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: TextButton.icon(
+                  key: ValueKey('downloads.clear.$key'),
+                  onPressed: onClear,
+                  icon: const MtIcon(Icons.delete_outline, size: 18),
+                  label: Text(uiFormat(context, 'Apagar tudo', 'Delete all')),
+                ),
+              ),
+            ),
           filesTable(key, rows, cached: cached),
+        ],
       ],
     ),
   );
@@ -486,6 +523,7 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
           ui(context, 'Arquivos baixados · permanentes'),
           ui(context, 'arquivos disponíveis. Não expiram automaticamente.'),
           complete,
+          onClear: () => clearPermanent(complete),
         ),
         if (others.isNotEmpty)
           filesCard(
@@ -541,6 +579,7 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
           ui(context, 'Available offline'),
           cache.where((r) => valid.contains('cache:${r['track_id']}')).toList(),
           cached: true,
+          onClear: clearCache,
         ),
       ],
     ];

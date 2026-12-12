@@ -45,7 +45,8 @@ enum SettingsCategory {
   library('Fontes e biblioteca', Icons.library_music_outlined),
   storage('Armazenamento', Icons.storage_outlined),
   integrations('Integrações', Icons.extension_outlined),
-  system('Sistema', Icons.tune);
+  system('Sistema', Icons.tune),
+  about('Sobre', Icons.info_outline);
 
   const SettingsCategory(this.label, this.icon);
   final String label;
@@ -92,30 +93,30 @@ class SettingsPage extends StatefulWidget {
 
   static const pages = <SettingsCategory, List<String>>{
     SettingsCategory.appearance: [
+      'Idioma',
       'Tema e cores',
       'Ícones',
       'Tipografia',
-      'Idioma',
       'Movimento e acessibilidade',
     ],
     SettingsCategory.interface: [
-      'Exibição da biblioteca',
       'Navegação e início',
       'Menu lateral',
+      'Exibição da biblioteca',
       'Tocando agora',
       'Capas e fundo',
+      'Letras',
       'Informações e painéis',
       'Organizar barra de reprodução',
       'Informações da barra',
-      'Letras',
     ],
     SettingsCategory.playback: [
-      'Estabilidade do áudio',
       'Crossfade',
       'Play contínuo',
       'Mixes e rádios',
       'Timer para dormir',
       'Equalizador',
+      'Estabilidade do áudio',
     ],
     SettingsCategory.library: [
       'Fontes conectadas',
@@ -146,8 +147,8 @@ class SettingsPage extends StatefulWidget {
       'Pasta dos dados',
       'Backup e restauração',
       'Manutenção e diagnóstico',
-      'Sobre',
     ],
+    SettingsCategory.about: ['Sobre'],
   };
   static const searchTerms = <String, String>{
     'Tema e cores': 'theme colors accent destaque windows claro escuro dark light',
@@ -917,10 +918,10 @@ class _SettingsPageState extends State<SettingsPage> {
     switch (category) {
       case SettingsCategory.appearance:
         return pageList([
+          ...language(),
           appearance().first,
           subsection('Ícones', [IconSettings(settings: widget.settings)]),
           subsection('Tipografia', typography()),
-          ...language(),
           subsection('Movimento e acessibilidade', [
             visualSwitch('animations', 'Animações da reprodução'),
             visualSwitch(
@@ -938,23 +939,23 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.interface:
         return pageList([
-          libraryDisplay(),
           appearance()[1],
           subsection('Menu lateral', [
             SidebarSettings(settings: widget.settings),
           ], collapsible: true),
+          libraryDisplay(),
           appearance()[2],
           appearance()[3],
+          subsection('Letras', [
+            visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
+            ...typography(lyrics: true),
+          ]),
           subsection('Informações e painéis', [
             visualSwitch('show_queue', 'Mostrar fila lateral'),
             visualSwitch('additional_info', 'Mostrar álbum nas informações'),
           ]),
           controls().first,
           controls()[3],
-          subsection('Letras', [
-            visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
-            ...typography(lyrics: true),
-          ]),
           resetButton(
             'Restaurar interface e player',
             'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.',
@@ -963,14 +964,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.playback:
         return pageList([
-          subsection('Estabilidade do áudio', [
-            visualSwitch(
-              'audio_stability',
-              'Reduzir cortes no áudio',
-              fallback: false,
-              subtitle: 'Usa buffers maiores e reconecta quando a rede falha. Vale na próxima abertura do app.',
-            ),
-          ]),
           controls()[1],
           controls()[2],
           KeyedSubtree(
@@ -983,6 +976,14 @@ class _SettingsPageState extends State<SettingsPage> {
             ]),
             controls().last,
           ],
+          subsection('Estabilidade do áudio', [
+            visualSwitch(
+              'audio_stability',
+              'Reduzir cortes no áudio',
+              fallback: false,
+              subtitle: 'Usa buffers maiores e reconecta quando a rede falha. Vale na próxima abertura do app.',
+            ),
+          ]),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -1170,8 +1171,9 @@ class _SettingsPageState extends State<SettingsPage> {
                               widget.downloads!.store.artwork.running),
                     ),
             ),
-          const MusicTimeAbout(),
         ]);
+      case SettingsCategory.about:
+        return pageList([const MusicTimeAbout()]);
     }
   }
 
@@ -1262,9 +1264,22 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               SizedBox(width: compact ? 12 : 20),
               Expanded(
-                child: Column(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final side = category == SettingsCategory.storage
+                        ? 0.0
+                        : ((box.maxWidth - contentMaxWidth) / 2).clamp(
+                            0.0,
+                            double.infinity,
+                          );
+                    return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: side),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                     Row(
                       children: [
                         Expanded(
@@ -1313,10 +1328,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (widget.settings.saving) const LinearProgressIndicator(),
                     if (widget.settings.error != null)
                       UiText(widget.settings.error!),
+                        ],
+                      ),
+                    ),
                     Expanded(
                       child: search.isEmpty ? content() : searchResults(),
                     ),
                   ],
+                );
+                  },
                 ),
               ),
             ],

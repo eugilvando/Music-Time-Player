@@ -84,7 +84,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(SettingsCategory.values.length, 7);
+      expect(SettingsCategory.values.length, 8);
       for (final category in SettingsCategory.values) {
         final target = find.byKey(ValueKey('settings.${category.name}'));
         await tester.ensureVisible(target);

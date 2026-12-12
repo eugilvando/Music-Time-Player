@@ -53,6 +53,8 @@ Settings → System → **Data folder** shows where the database and app files a
 - Library maintenance (health, converted files, repairs) is a screen of its own, opened from Sources.
 - Offline mode explains what it does and sits with availability in Storage.
 - Texts and section names now match between search and the page.
+- About is its own item again; settings titles line up with the content column; items inside each group follow a clearer order (audio stability now closes Playback and audio).
+- Permanent downloads and the automatic cache lists have Delete all, besides removing one track at a time.
 - Storage uses the full window width; download lists are collapsible and shown as a compact table with album, format, status and size.
 - The collection summary no longer counts files that were replaced after converting formats.
 
