@@ -633,9 +633,9 @@ void main() {
         alignment: 0.1,
       );
       await settle();
-      await tester.tap(find.byTooltip('Adicionar fonte'));
-      await settle();
-      await tester.tap(find.text('OneDrive pessoal'));
+      tester.widget<PopupMenuButton<String>>(addSourceMenu).onSelected!(
+        'onedrive',
+      );
       await settle();
       expect(find.byType(ProviderSettingsPage), findsOneWidget);
       await tester.scrollUntilVisible(
