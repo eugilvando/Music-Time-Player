@@ -1,5 +1,5 @@
-# Push a branch named prerelease/<version> to build the three packages and publish them as a
-# PRE-RELEASE for testing. It never replaces the latest stable release.
+# Push a branch named prerelease/<version> to build the Windows package and publish it as a
+# PRE-RELEASE for testing (Ubuntu and macOS are built only for the final release). It never replaces the latest stable release.
 name: Pre-release
 on:
   push:
@@ -9,12 +9,8 @@ permissions:
 jobs:
   windows:
     uses: ./.github/workflows/windows.yml
-  ubuntu:
-    uses: ./.github/workflows/ubuntu-preview.yml
-  macos:
-    uses: ./.github/workflows/platform-previews.yml
   prerelease:
-    needs: [windows, ubuntu, macos]
+    needs: [windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -29,11 +25,9 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
           mkdir release-files
-          find artifacts -type f \( -name 'MusicTime-Setup-*.exe' -o -name '*.deb' \
-            -o -name 'MusicTime-*-macos-preview.zip' -o -name 'SHA256SUMS-*.txt' \) \
+          find artifacts -type f \( -name 'MusicTime-Setup-*.exe' -o -name 'SHA256SUMS-*.txt' \) \
             -exec cp {} release-files/ \;
-          cp artifacts/music-time-ubuntu-*/SHA256SUMS.txt release-files/SHA256SUMS-ubuntu.txt
-          { echo "Pre-release for testing. Not the stable release; the library data is not changed in the database schema (still 18), so it can go back to 3.3.0."; echo; cat "docs/releases/release-$VERSION.md"; } > notes.md
+          { echo "Pre-release for testing, Windows only. Not the stable release; the library data is not changed in the database schema (still 18), so it can go back to 3.3.0."; echo; cat "docs/releases/release-$VERSION.md"; } > notes.md
           TAG="v$VERSION-pre.$GITHUB_RUN_NUMBER"
           gh release create "$TAG" release-files/* --prerelease --target "$GITHUB_SHA" \
             --title "Music Time $VERSION (pre-release $GITHUB_RUN_NUMBER)" --notes-file notes.md
