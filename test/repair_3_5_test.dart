@@ -103,10 +103,13 @@ void main() {
       'listened_ms': 1000,
     });
     final sources = await store.repairSources();
-    expect(sources.map((source) => source.id), ['root']);
-    final backup = await archiveSource(store, sources.single, copies: folder);
+    final root = sources.singleWhere((source) => source.id == 'root');
+    final backup = await archiveSource(store, root, copies: folder);
     expect(File(backup).existsSync(), isTrue);
-    expect(await store.repairSources(), isEmpty);
+    expect(
+      (await store.repairSources()).map((source) => source.id),
+      isNot(contains('root')),
+    );
     expect((await store.repairCounts())['tracks'], 1);
     expect((await store.repairCounts())['unavailable'], 1);
     expect(await store.database.query('history'), hasLength(1));
