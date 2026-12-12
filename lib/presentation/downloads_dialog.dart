@@ -145,127 +145,234 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
     String subtitle,
     List<Map<String, Object?>> rows, {
     bool cached = false,
+    bool expanded = true,
   }) => SettingsCard(
     padding: 0,
     child: ExpansionTile(
       key: PageStorageKey('downloads.files.$key'),
-      initiallyExpanded: true,
+      initiallyExpanded: expanded,
       title: Text(
         '$title (${rows.length})',
         style: Theme.of(context).textTheme.titleMedium,
       ),
       subtitle: Text(subtitle),
+      childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
       children: [
         if (rows.isEmpty)
           const ListTile(title: UiText('No files'))
         else
-          SizedBox(
-            height: (rows.length * 76.0).clamp(76.0, 456.0),
-            child: ListView.builder(
-              key: PageStorageKey('downloads.scroll.$key'),
-              primary: false,
-              itemExtent: 76,
-              itemCount: rows.length,
-              itemBuilder: (_, i) =>
-                  cached ? cachedTask(rows[i]) : task(rows[i]),
-            ),
-          ),
+          filesTable(key, rows, cached: cached),
       ],
     ),
   );
-  Widget task(Map<String, Object?> row) => ListTile(
-    dense: true,
-    visualDensity: VisualDensity.compact,
-    minVerticalPadding: 8,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-    title: Text(
-      row['title'] as String,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    ),
-    subtitle: Text(
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      '${row['artist']} • ${ui(context, switch (row['status']) {
-        'complete' => 'Concluído',
-        'failed' => 'Falhou',
-        'paused' => 'Pausado',
-        'pending' => 'Pendente',
-        _ => 'Baixando',
-      })} • ${storageSize(row['received'] as int)}',
-    ),
-    trailing: row['status'] == 'downloading'
-        ? IconButton(
-            tooltip: ui(context, 'Pausar download'),
-            icon: const MtIcon(Icons.pause),
-            onPressed: () => manager.pause(row['id'] as String),
-          )
-        : {'failed', 'paused'}.contains(row['status'])
-        ? IconButton(
-            tooltip: ui(context, 'Tentar novamente'),
-            icon: const MtIcon(Icons.refresh),
-            onPressed: () => manager.retry(row['id'] as String),
-          )
-        : row['status'] == 'complete'
-        ? IconButton(
-            key: ValueKey('download.remove.${row['id']}'),
-            tooltip: ui(context, 'Remover download desta faixa'),
-            icon: const MtIcon(Icons.delete_outline),
-            onPressed: manager.cache?.pinned == row['id']
-                ? null
-                : () async {
-                    if (!await confirm(
-                      'Remove esta cópia permanente de todas as seleções offline. A faixa continua no catálogo e nas playlists; originais e cache automático são preservados.',
-                    )) {
-                      return;
-                    }
-                    try {
-                      await manager.removePermanentTrack(row['id'] as String);
-                      await refresh();
-                    } catch (_) {
-                      if (mounted) {
-                        setState(
-                          () => error = 'Não foi possível remover o download. A faixa pode estar em uso.',
-                        );
-                      }
-                    }
-                  },
-          )
-        : null,
+
+  static const rowHeight = 36.0;
+  String statusLabel(Object? status) => ui(context, switch (status) {
+    'complete' => 'Concluído',
+    'failed' => 'Falhou',
+    'paused' => 'Pausado',
+    'pending' => 'Pendente',
+    _ => 'Baixando',
+  });
+  String formatOf(Map<String, Object?> row) {
+    final path = '${row['path'] ?? ''}';
+    final dot = path.lastIndexOf('.');
+    final extension = dot < 0 ? '' : path.substring(dot + 1);
+    return RegExp(r'^[A-Za-z0-9]{2,5}$').hasMatch(extension)
+        ? extension.toUpperCase()
+        : '—';
+  }
+
+  String whenOf(Map<String, Object?> row) {
+    final value = DateTime.tryParse(
+      '${row['last_played'] ?? row['cached_at'] ?? ''}',
+    )?.toLocal();
+    if (value == null) return '—';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(value.day)}/${two(value.month)}/${value.year} ${two(value.hour)}:${two(value.minute)}';
+  }
+
+  /// Compact table: one 36 px line per file, with the details in columns.
+  Widget filesTable(
+    String key,
+    List<Map<String, Object?>> rows, {
+    required bool cached,
+  }) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth >= 760;
+      final muted = Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      );
+      final text = Theme.of(context).textTheme.bodyMedium;
+      Widget cell(String value, int flex, TextStyle? style) => Expanded(
+        flex: flex,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+      );
+      List<Widget> line(List<String> values, TextStyle? style) {
+        final flexes = cached
+            ? const [5, 3, 2, 3]
+            : wide
+            ? const [5, 3, 3, 1, 2, 2]
+            : const [5, 3, 2, 2];
+        return [
+          for (var n = 0; n < values.length; n++)
+            cell(values[n], flexes[n], style),
+        ];
+      }
+
+      final head = cached
+          ? [
+              uiFormat(context, 'Faixa', 'Track'),
+              uiFormat(context, 'Artista', 'Artist'),
+              uiFormat(context, 'Tamanho', 'Size'),
+              uiFormat(context, 'Último uso', 'Last used'),
+            ]
+          : [
+              uiFormat(context, 'Faixa', 'Track'),
+              uiFormat(context, 'Artista', 'Artist'),
+              if (wide) uiFormat(context, 'Álbum', 'Album'),
+              if (wide) uiFormat(context, 'Formato', 'Format'),
+              uiFormat(context, 'Estado', 'Status'),
+              uiFormat(context, 'Tamanho', 'Size'),
+            ];
+      List<String> values(Map<String, Object?> row) => cached
+          ? [
+              '${row['title']}',
+              '${row['artist']}',
+              storageSize((row['bytes'] as num).toInt()),
+              whenOf(row),
+            ]
+          : [
+              '${row['title']}',
+              '${row['artist']}',
+              if (wide) '${row['album'] ?? ''}',
+              if (wide) formatOf(row),
+              statusLabel(row['status']),
+              storageSize((row['received'] as num).toInt()),
+            ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [...line(head, muted), const SizedBox(width: 40)],
+            ),
+          ),
+          const Divider(height: 8),
+          SizedBox(
+            height: (rows.length * rowHeight).clamp(rowHeight, 504.0),
+            child: ListView.builder(
+              key: PageStorageKey('downloads.scroll.$key'),
+              primary: false,
+              itemExtent: rowHeight,
+              itemCount: rows.length,
+              itemBuilder: (_, i) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    ...line(values(rows[i]), text),
+                    SizedBox(
+                      width: 40,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: cached
+                            ? cachedAction(rows[i])
+                            : taskAction(rows[i]),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
   );
-  Widget cachedTask(Map<String, Object?> row) => ListTile(
-    dense: true,
+
+  Widget rowButton(
+    String tooltip,
+    IconData icon,
+    VoidCallback? onPressed, {
+    Key? key,
+  }) => IconButton(
+    key: key,
+    tooltip: ui(context, tooltip),
+    icon: MtIcon(icon, size: 18),
     visualDensity: VisualDensity.compact,
-    minVerticalPadding: 8,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-    title: Text(row['title'] as String),
-    subtitle: Text(
-      '${row['artist']} • ${storageSize(row['bytes'] as int)} • ${row['last_played'] == null ? 'pré-carregada em' : 'último uso'} ${DateTime.tryParse(row['last_played'] as String? ?? row['cached_at'] as String)?.toLocal()}',
-    ),
-    trailing: IconButton(
-      tooltip: ui(context, 'Remover do cache'),
-      icon: const MtIcon(Icons.delete_outline),
-      onPressed: manager.cache?.pinned == row['track_id']
-          ? null
-          : () async {
-              if (await confirm(
-                'Remove somente esta cópia automática; original e downloads explícitos são preservados.',
-              )) {
-                try {
-                  await manager.cache?.remove(row['track_id'] as String);
-                  await refresh();
-                } catch (_) {
-                  if (mounted) {
-                    setState(
-                      () =>
-                          error = 'Não foi possível remover a cópia em cache.',
-                    );
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 36, height: 32),
+    onPressed: onPressed,
+  );
+
+  Widget? taskAction(Map<String, Object?> row) {
+    final id = row['id'] as String;
+    switch (row['status']) {
+      case 'downloading':
+        return rowButton('Pausar download', Icons.pause, () => manager.pause(id));
+      case 'failed' || 'paused':
+        return rowButton('Tentar novamente', Icons.refresh, () => manager.retry(id));
+      case 'complete':
+        return rowButton(
+          'Remover download desta faixa',
+          Icons.delete_outline,
+          manager.cache?.pinned == id
+              ? null
+              : () async {
+                  if (!await confirm(
+                    'Remove esta cópia permanente de todas as seleções offline. A faixa continua no catálogo e nas playlists; originais e cache automático são preservados.',
+                  )) {
+                    return;
                   }
+                  try {
+                    await manager.removePermanentTrack(id);
+                    await refresh();
+                  } catch (_) {
+                    if (mounted) {
+                      setState(
+                        () => error = 'Não foi possível remover o download. A faixa pode estar em uso.',
+                      );
+                    }
+                  }
+                },
+          key: ValueKey('download.remove.$id'),
+        );
+    }
+    return null;
+  }
+
+  Widget cachedAction(Map<String, Object?> row) => rowButton(
+    'Remover do cache',
+    Icons.delete_outline,
+    manager.cache?.pinned == row['track_id']
+        ? null
+        : () async {
+            if (await confirm(
+              'Remove somente esta cópia automática; original e downloads explícitos são preservados.',
+            )) {
+              try {
+                await manager.cache?.remove(row['track_id'] as String);
+                await refresh();
+              } catch (_) {
+                if (mounted) {
+                  setState(
+                    () => error = 'Não foi possível remover a cópia em cache.',
+                  );
                 }
               }
-            },
-    ),
+            }
+          },
   );
+
   Widget body() {
     if (loading) return const Center(child: CircularProgressIndicator());
     final active = downloads
@@ -281,7 +388,7 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
     final others = downloads
         .where((r) => {'failed', 'paused'}.contains(r['status']))
         .toList();
-    final items = <Object>[
+    final items = <Widget>[
       if (!widget.overviewOnly && widget.fixedCacheTab == null)
         DefaultTabController(
           length: 2,
@@ -352,11 +459,18 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
       const SizedBox(height: 20),
       if (error != null) UiText(error!),
       if (active.isNotEmpty || manager.cache?.current != null) ...[
-        const ListTile(
-          title: UiText('Downloads ativos'),
-          leading: MtIcon(Icons.downloading),
-        ),
-        ...active,
+        if (active.isNotEmpty)
+          filesCard(
+            'active',
+            ui(context, 'Downloads ativos'),
+            uiFormat(
+              context,
+              'Aguardando ou em andamento',
+              'Waiting or in progress',
+            ),
+            active,
+            expanded: false,
+          ),
         if (manager.cache?.current != null)
           ListTile(
             title: const UiText('Pré-carregamento automático'),
@@ -373,10 +487,17 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
           ui(context, 'arquivos disponíveis. Não expiram automaticamente.'),
           complete,
         ),
-        if (others.isNotEmpty) ...[
-          const ListTile(title: UiText('Pausados ou com falha')),
-          ...others,
-        ],
+        if (others.isNotEmpty)
+          filesCard(
+            'failed',
+            ui(context, 'Pausados ou com falha'),
+            uiFormat(
+              context,
+              'Tente novamente pelo botão da linha',
+              'Retry with the button on the row',
+            ),
+            others,
+          ),
         ExpansionTile(
           title: const UiText('Seleções de downloads explícitos'),
           children: [
@@ -430,21 +551,14 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
       itemCount: items.length,
       itemBuilder: (context, i) {
         final item = items[i];
-        if (item is Widget) {
-          if (item is SettingsCard ||
-              item is InformationCards ||
-              item is SizedBox ||
-              item is DefaultTabController ||
-              item is UiText) {
-            return item;
-          }
-          return SettingsCard(padding: 8, child: item);
+        if (item is SettingsCard ||
+            item is InformationCards ||
+            item is SizedBox ||
+            item is DefaultTabController ||
+            item is UiText) {
+          return item;
         }
-        final row = item as Map<String, Object?>;
-        return SettingsCard(
-          padding: 8,
-          child: row.containsKey('last_played') ? cachedTask(row) : task(row),
-        );
+        return SettingsCard(padding: 8, child: item);
       },
     );
   }

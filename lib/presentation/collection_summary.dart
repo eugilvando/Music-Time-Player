@@ -3,6 +3,7 @@ import 'ui_language.dart';
 
 import 'package:flutter/material.dart';
 
+import '../library/catalog_query.dart' show catalogVisibility;
 import '../persistence/library_store.dart';
 import 'information_cards.dart';
 
@@ -17,14 +18,16 @@ class _CollectionSummaryState extends State<CollectionSummary> {
   late Future<Map<String, String>> data = load();
   Future<Map<String, String>> load() async {
     final db = widget.store.database;
+    // Same rule as the library list: replaced or excluded files are not counted.
+    final visible = catalogVisibility('t');
     final base = (await db.rawQuery(
-      'SELECT COUNT(*) AS tracks, COUNT(DISTINCT album_identity) AS albums, COALESCE(SUM(duration_ms),0) AS duration, SUM(CASE WHEN duration_ms<=0 THEN 1 ELSE 0 END) AS unknown_duration FROM catalog_search',
+      'SELECT COUNT(*) AS tracks, COUNT(DISTINCT c.album_identity) AS albums, COALESCE(SUM(c.duration_ms),0) AS duration, SUM(CASE WHEN c.duration_ms<=0 THEN 1 ELSE 0 END) AS unknown_duration FROM catalog_search c JOIN tracks t ON t.id=c.track_id WHERE $visible',
     )).single;
     final artists = (await db.rawQuery(
-      'SELECT COUNT(DISTINCT lower(j.value)) AS count FROM catalog_search c,json_each(c.artists) j',
+      'SELECT COUNT(DISTINCT lower(j.value)) AS count FROM catalog_search c JOIN tracks t ON t.id=c.track_id,json_each(c.artists) j WHERE $visible',
     )).single['count'];
     final genres = (await db.rawQuery(
-      'SELECT COUNT(DISTINCT lower(j.value)) AS count FROM catalog_search c,json_each(c.genres) j',
+      'SELECT COUNT(DISTINCT lower(j.value)) AS count FROM catalog_search c JOIN tracks t ON t.id=c.track_id,json_each(c.genres) j WHERE $visible',
     )).single['count'];
     final lists = (await db.rawQuery('SELECT COUNT(*) AS count FROM playlists'))
         .single['count'];

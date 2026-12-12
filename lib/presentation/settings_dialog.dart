@@ -285,13 +285,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String get activePage =>
       SettingsPage.pages[category]!.contains(subpage) ? subpage : SettingsPage.pages[category]!.first;
-  Widget pageList(List<Widget> children) => SingleChildScrollView(
+  Widget pageList(List<Widget> children, {bool boxed = true}) =>
+      SingleChildScrollView(
     key: ValueKey('settings.content.${category.name}.$activePage'),
     padding: const EdgeInsets.only(bottom: 24),
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: contentMaxWidth),
+        constraints: BoxConstraints(
+          maxWidth: boxed ? contentMaxWidth : double.infinity,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: children,
@@ -1101,7 +1104,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           );
         }
-        return pageList([
+        return pageList(boxed: false, [
           storageSwitch(),
           DownloadsDialog(
             manager: widget.downloads!,

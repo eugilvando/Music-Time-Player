@@ -53,6 +53,8 @@ Settings → System → **Data folder** shows where the database and app files a
 - Library maintenance (health, converted files, repairs) is a screen of its own, opened from Sources.
 - Offline mode explains what it does and sits with availability in Storage.
 - Texts and section names now match between search and the page.
+- Storage uses the full window width; download lists are collapsible and shown as a compact table with album, format, status and size.
+- The collection summary no longer counts files that were replaced after converting formats.
 
 ## Also
 
