@@ -66,6 +66,8 @@ void main() {
     final restored = AppSettings(settings.preferences);
     expect(restored.language, 'en');
     restored.dispose();
+    await tester.tap(find.byKey(const ValueKey('settings.system')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Window and tray'));
     await tester.pumpAndSettle();
     expect(find.text('Window and tray'), findsWidgets);

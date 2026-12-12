@@ -546,11 +546,10 @@ void main() {
       expect(find.text('Settings'), findsWidgets);
       await capture('settings-english');
       for (final section in [
-        'data',
-        'lastfm',
-        'onedrive',
-        'downloads',
-        'about',
+        'system',
+        'integrations',
+        'library',
+        'storage',
       ]) {
         final item = find.byKey(ValueKey('settings.$section'));
         await tester.ensureVisible(item);
