@@ -130,7 +130,7 @@ void main() {
                 settings: settings,
                 onAddFiles: () {},
                 trackCount: 0,
-                initialCategory: SettingsCategory.about,
+                initialCategory: SettingsCategory.system,
               ),
             ),
           ),

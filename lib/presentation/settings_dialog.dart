@@ -36,16 +36,13 @@ import 'converted_files_panel.dart';
 import 'sleep_timer_control.dart';
 
 enum SettingsCategory {
-  general('Geral e aparência', Icons.settings_outlined),
-  customization('Interface e player', Icons.dashboard_customize_outlined),
+  appearance('Aparência', Icons.palette_outlined),
+  interface('Interface e player', Icons.dashboard_customize_outlined),
   playback('Reprodução e áudio', Icons.graphic_eq),
-  library('Biblioteca e metadados', Icons.library_music_outlined),
-  onedrive('Fontes de música', Icons.cloud_outlined),
-  cache('Cache e offline', Icons.storage_outlined),
-  downloads('Downloads', Icons.download),
-  lastfm('Integrações', Icons.extension_outlined),
-  data('Backup e avançado', Icons.backup_outlined),
-  about('Sobre', Icons.info_outline);
+  library('Fontes e biblioteca', Icons.library_music_outlined),
+  storage('Armazenamento', Icons.storage_outlined),
+  integrations('Integrações', Icons.extension_outlined),
+  system('Sistema', Icons.tune);
 
   const SettingsCategory(this.label, this.icon);
   final String label;
@@ -72,7 +69,7 @@ class SettingsPage extends StatefulWidget {
     this.onRestore,
     this.onReset,
     this.canOptimizeArtwork,
-    this.initialCategory = SettingsCategory.general,
+    this.initialCategory = SettingsCategory.appearance,
   });
   final SettingsCategory initialCategory;
   final PlayerController? controller;
@@ -91,82 +88,75 @@ class SettingsPage extends StatefulWidget {
   final int trackCount;
 
   static const pages = <SettingsCategory, List<String>>{
-    SettingsCategory.general: [
+    SettingsCategory.appearance: [
       'Tema e cores',
       'Ícones',
-      'Idioma',
-      'Janela e bandeja',
-      'Movimento e acessibilidade',
-      'Atalhos de teclado',
-    ],
-    SettingsCategory.customization: [
       'Tipografia',
-      'Fonte primária',
-      'Fonte secundária',
+      'Idioma',
+      'Movimento e acessibilidade',
+    ],
+    SettingsCategory.interface: [
       'Página inicial',
-      'Sidebar',
-      'Now Playing',
+      'Menu lateral',
+      'Tocando agora',
       'Capas e fundo',
       'Informações e painéis',
       'Barra do player',
       'Informações da barra',
-      'Letras — apresentação',
+      'Letras',
     ],
     SettingsCategory.playback: [
-      'Mixes and radios',
       'Estabilidade do áudio',
       'Crossfade',
       'Play contínuo',
+      'Mixes e rádios',
       'Timer para dormir',
       'Equalizador',
     ],
     SettingsCategory.library: [
-      'Sua coleção',
+      'Fontes conectadas',
+      'Sincronização automática',
       'Saúde da biblioteca',
       'Arquivos convertidos',
-      'Sincronização automática',
       'Agrupamento visual',
       'Mostrar bibliotecas por fonte',
+      'Sua coleção',
     ],
-    SettingsCategory.onedrive: ['Fontes conectadas'],
-    SettingsCategory.cache: [
-      'Visão geral',
-      'Disponibilidade',
-      'Cache e pré-carregamento',
-      'Armazenamento e cache',
-      'Limpeza',
-    ],
-    SettingsCategory.downloads: [
+    SettingsCategory.storage: [
       'Visão geral',
       'Downloads permanentes',
       'Cache automático',
+      'Disponibilidade',
       'Limpeza',
     ],
-    SettingsCategory.lastfm: [
-      'Dados e recomendações',
+    SettingsCategory.integrations: [
       'Last.fm',
       'ListenBrainz',
       'MusicBrainz',
       'Provedores de letras',
+      'Dados e recomendações',
     ],
-    SettingsCategory.data: ['Backup e manutenção'],
-    SettingsCategory.about: ['Sobre o Music Time'],
+    SettingsCategory.system: [
+      'Janela e bandeja',
+      'Atalhos de teclado',
+      'Backup e restauração',
+      'Manutenção e diagnóstico',
+      'Sobre',
+    ],
   };
   static const searchTerms = <String, String>{
     'Tema e cores': 'theme colors accent destaque windows claro escuro dark light',
     'Ícones': 'icons solar phosphor material filled outlined contorno preenchido pacote',
     'Idioma': 'language idioma português english inglês',
-    'Tipografia': 'font text texto fontes tamanho size',
-    'Fonte primária': 'font fonte títulos titles',
-    'Fonte secundária': 'font fonte textos body',
+    'Tipografia': 'font text texto fontes tamanho size primária secundária títulos titles',
     'Movimento e acessibilidade':
         'animation accessibility reduce motion animações',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
-    'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys',
+    'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
     'Página inicial': 'home início cartões cards seções sections',
-    'Sidebar': 'menu lateral sidebar navigation navegação',
-    'Now Playing':
-        'model style classic vinyl minimal cover lyrics modelo capa letras',
+    'Menu lateral': 'menu lateral sidebar navigation navegação',
+    'Tocando agora':
+        'now playing model style classic vinyl minimal cover lyrics modelo capa letras',
     'Capas e fundo':
         'artwork cover background blur size capa fundo desfoque tamanho',
     'Informações e painéis': 'queue panel fila painel álbum information',
@@ -174,9 +164,8 @@ class SettingsPage extends StatefulWidget {
         'organize order controls separator volume ordem controles separador fila queue fluxo flow',
     'Informações da barra':
         'artist album year format source artista ano formato fonte',
-    'Letras — apresentação':
-        'lyrics font scroll spacing letras rolagem espaçamento',
-    'Mixes and radios': 'mix radio rádio artist artista seleção selection',
+    'Letras': 'lyrics font scroll spacing letras rolagem espaçamento apresentação',
+    'Mixes e rádios': 'mix radio rádio artist artista seleção selection',
     'Estabilidade do áudio':
         'stutter engasgo cortes dropout buffer travando falhas áudio audio',
     'Crossfade':
@@ -194,11 +183,13 @@ class SettingsPage extends StatefulWidget {
         'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
     'Agrupamento visual':
         'group merge artists albums agrupar artistas álbuns',
+    'Mostrar bibliotecas por fonte': 'sources visibility fontes mostrar ocultar',
     'Fontes conectadas':
-        'sources onedrive google drive webdav jellyfin emby smb pasta folder nuvem cloud sincronizar sync',
-    'Cache e pré-carregamento':
+        'sources onedrive google drive webdav jellyfin emby smb pasta folder nuvem cloud sincronizar sync fonte reparar',
+    'Cache automático':
         'cache preload prefetch limit gb pré-carregamento limite fila queue automático automatic',
-    'Cache automático': 'preload prefetch limit gb pré-carregamento limite',
+    'Disponibilidade': 'offline only modo offline disponível available',
+    'Downloads permanentes': 'downloads offline permanent permanentes arquivos baixados',
     'Limpeza':
         'clear cache photos incomplete downloads limpar fotos incompletos',
     'Visão geral':
@@ -208,7 +199,10 @@ class SettingsPage extends StatefulWidget {
     'Dados e recomendações':
         'listenbrainz last.fm priority prioridade priorizar recommendations recomendações local offline',
     'ListenBrainz': 'token scrobble favorites favoritos import importar',
-    'Backup e manutenção': 'export restore reset restart diagnostic exportar restaurar redefinir diagnóstico',
+    'MusicBrainz': 'metadata metadados musicbrainz tags',
+    'Backup e restauração': 'export restore reset restart exportar restaurar redefinir começar novamente',
+    'Manutenção e diagnóstico': 'diagnostic diagnóstico optimize artwork capas compactar banco database',
+    'Sobre': 'about version versão update atualização licenças',
   };
 
   /// Sections whose category, name or keywords contain [query].
@@ -231,11 +225,11 @@ class SettingsPage extends StatefulWidget {
   /// The section card that shows [page] inside [category].
   static String sectionTitle(SettingsCategory category, String page) =>
       switch (page) {
-        'Fonte primária' || 'Fonte secundária' => 'Tipografia',
-        'Letras — apresentação' => 'Letras',
         'Barra do player' => 'Organizar barra de reprodução',
         'Página inicial' => 'Navegação e início',
-        'Limpeza' when category == SettingsCategory.cache => 'Limpeza de cache',
+        'Mixes e rádios' => 'Mixes and radios',
+        'Cache automático' => 'Cache e pré-carregamento',
+        'Limpeza' => 'Limpeza de cache',
         _ => page,
       };
 
@@ -246,6 +240,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late SettingsCategory category = widget.initialCategory;
   String subpage = '', search = '';
+  bool storageFiles = false;
   final searchController = TextEditingController();
   final sectionKeys = <String, GlobalKey>{};
   @override
@@ -258,6 +253,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       category = next;
       subpage = page;
+      storageFiles = next == SettingsCategory.storage && page == 'Downloads permanentes';
       search = '';
       searchController.clear();
     });
@@ -548,7 +544,7 @@ class _SettingsPageState extends State<SettingsPage> {
           label: const UiText('Página inicial · personalizar seções'),
         ),
     ]),
-    subsection('Now Playing', [
+    subsection('Tocando agora', [
       Wrap(
         spacing: 12,
         runSpacing: 12,
@@ -646,38 +642,6 @@ class _SettingsPageState extends State<SettingsPage> {
             ? null
             : (value) =>
                   widget.settings.updateVisual('background_intensity', value),
-      ),
-    ]),
-    subsection('Informações e acessibilidade', [
-      visualSwitch(
-        'show_queue',
-        'Mostrar fila lateral',
-        subtitle: 'No Now Playing quando houver espaço suficiente.',
-      ),
-      visualSwitch('additional_info', 'Mostrar álbum nas informações'),
-      visualSwitch('animations', 'Animações da reprodução'),
-      visualSwitch(
-        'reduce_motion',
-        'Reduzir movimento',
-        fallback: false,
-        subtitle:
-            'A preferência de acessibilidade do sistema também é respeitada.',
-      ),
-    ]),
-
-    subsection('Restaurar aparência', [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton(
-          onPressed: widget.settings.saving
-              ? null
-              : () => confirmReset(
-                  'Restaurar padrões visuais',
-                  'Cores, fontes, menu, barra do player e demais ajustes visuais voltam ao padrão. A biblioteca e o idioma são preservados.',
-                  widget.settings.resetVisual,
-                ),
-          child: const UiText('Restaurar padrões visuais'),
-        ),
       ),
     ]),
   ];
@@ -908,14 +872,42 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ]),
   ];
+  Widget resetButton(
+    String label,
+    String message,
+    Future<void> Function() reset,
+  ) => Align(
+    alignment: Alignment.centerLeft,
+    child: OutlinedButton.icon(
+      onPressed: widget.settings.saving
+          ? null
+          : () => confirmReset(label, message, reset),
+      icon: const MtIcon(Icons.restore),
+      label: UiText(label),
+    ),
+  );
+
+  Widget storageSwitch() => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: SegmentedButton<bool>(
+      key: const ValueKey('settings.storage.view'),
+      segments: const [
+        ButtonSegment(value: false, label: UiText('Resumo e cache')),
+        ButtonSegment(value: true, label: UiText('Arquivos offline')),
+      ],
+      selected: {storageFiles},
+      onSelectionChanged: (value) => setState(() => storageFiles = value.first),
+    ),
+  );
+
   Widget content() {
     switch (category) {
-      case SettingsCategory.general:
+      case SettingsCategory.appearance:
         return pageList([
           appearance().first,
           subsection('Ícones', [IconSettings(settings: widget.settings)]),
+          subsection('Tipografia', typography()),
           ...language(),
-          ...windows(),
           subsection('Movimento e acessibilidade', [
             visualSwitch('animations', 'Animações da reprodução'),
             visualSwitch(
@@ -925,54 +917,34 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: 'A preferência de acessibilidade do sistema também é respeitada.',
             ),
           ]),
-          subsection('Atalhos de teclado', [
-            const KeyboardShortcutList(),
-            if (defaultTargetPlatform == TargetPlatform.windows)
-              GlobalHotkeySettings(settings: widget.settings),
-          ], collapsible: true),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: widget.settings.saving
-                  ? null
-                  : widget.settings.resetGeneral,
-              icon: const MtIcon(Icons.restore),
-              label: const UiText('Restaurar configurações gerais'),
-            ),
+          resetButton(
+            'Restaurar aparência',
+            'Tema, cores, ícones, fontes e animações voltam ao padrão. O idioma, a biblioteca e as playlists são preservados.',
+            widget.settings.resetAppearanceGroup,
           ),
         ]);
-      case SettingsCategory.customization:
+      case SettingsCategory.interface:
         return pageList([
           appearance()[1],
-          subsection('Sidebar', [
+          subsection('Menu lateral', [
             SidebarSettings(settings: widget.settings),
           ], collapsible: true),
-          appearance()[3],
           appearance()[2],
-          subsection('Tipografia', typography()),
-          subsection('Letras', [
-            visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
-            ...typography(lyrics: true),
-          ]),
-          controls()[3],
-          controls().first,
+          appearance()[3],
           subsection('Informações e painéis', [
             visualSwitch('show_queue', 'Mostrar fila lateral'),
             visualSwitch('additional_info', 'Mostrar álbum nas informações'),
           ]),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: widget.settings.saving
-                  ? null
-                  : () => confirmReset(
-                      'Restaurar interface e player',
-                      'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.',
-                      widget.settings.resetInterface,
-                    ),
-              icon: const MtIcon(Icons.restore),
-              label: const UiText('Restaurar interface e player'),
-            ),
+          controls().first,
+          controls()[3],
+          subsection('Letras', [
+            visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
+            ...typography(lyrics: true),
+          ]),
+          resetButton(
+            'Restaurar interface e player',
+            'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.',
+            widget.settings.resetInterface,
           ),
         ]);
       case SettingsCategory.playback:
@@ -987,17 +959,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ]),
           controls()[1],
           controls()[2],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => navigate(
-                SettingsCategory.cache,
-                'Cache e pré-carregamento',
-              ),
-              icon: const MtIcon(Icons.arrow_forward),
-              label: const UiText('Cache e pré-carregamento'),
-            ),
-          ),
           KeyedSubtree(
             key: sectionKeys.putIfAbsent('Mixes and radios', () => GlobalKey()),
             child: ArtistSelectionSettings(settings: widget.settings),
@@ -1008,24 +969,39 @@ class _SettingsPageState extends State<SettingsPage> {
             ]),
             controls().last,
           ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => navigate(
+                SettingsCategory.storage,
+                'Cache automático',
+              ),
+              icon: const MtIcon(Icons.arrow_forward),
+              label: const UiText('Cache e pré-carregamento'),
+            ),
+          ),
         ]);
       case SettingsCategory.library:
         return pageList([
           if (widget.downloads != null)
             CollectionSummary(store: widget.downloads!.store),
           const SizedBox(height: 20),
-          if (widget.downloads != null)
-            subsection('Saúde da biblioteca', [
-              LibraryHealthPanel(store: widget.downloads!.store),
-            ], collapsible: true),
-          if (widget.downloads != null)
-            subsection('Arquivos convertidos', [
-              ConvertedFilesPanel(
-                store: widget.downloads!.store,
-                preferences: widget.settings.preferences,
-                onApply: widget.onRelink,
+          if (widget.providers != null)
+            KeyedSubtree(
+              key: sectionKeys.putIfAbsent(
+                'Fontes conectadas',
+                () => GlobalKey(),
               ),
-            ], collapsible: true),
+              child: ProviderSettingsPage(
+                providers: widget.providers!,
+                onlyMicrosoft: true,
+                onAddFolder: widget.onAddFolder,
+                onAddFiles: widget.onAddFiles,
+                localSources: widget.localSources,
+                onImported: widget.onImported ?? () {},
+                shrinkWrap: true,
+              ),
+            ),
           if (widget.providers != null)
             subsection('Sincronização automática', [
               choice('auto_sync_hours', 'Intervalo', {
@@ -1038,51 +1014,58 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.',
               ),
             ]),
+          if (widget.downloads != null)
+            subsection('Saúde da biblioteca', [
+              LibraryHealthPanel(store: widget.downloads!.store),
+            ], collapsible: true),
+          if (widget.downloads != null)
+            subsection('Arquivos convertidos', [
+              ConvertedFilesPanel(
+                store: widget.downloads!.store,
+                preferences: widget.settings.preferences,
+                onApply: widget.onRelink,
+              ),
+            ], collapsible: true),
+          library()[1],
           if (widget.providers != null) library()[2],
           library().last,
-          library()[1],
         ]);
-      case SettingsCategory.onedrive:
-        return widget.providers == null
-            ? unavailable('Provedor indisponível.')
-            : ProviderSettingsPage(
-                providers: widget.providers!,
-                onlyMicrosoft: true,
-                onAddFolder: widget.onAddFolder,
-                onAddFiles: widget.onAddFiles,
-                localSources: widget.localSources,
-                onImported: widget.onImported ?? () {},
-              );
-      case SettingsCategory.cache:
-        return widget.downloads == null
-            ? unavailable('Downloads indisponíveis.')
-            : pageList([
-                DownloadsDialog(
+      case SettingsCategory.storage:
+        if (widget.downloads == null) {
+          return unavailable('Downloads indisponíveis.');
+        }
+        if (storageFiles) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              storageSwitch(),
+              Expanded(
+                child: DownloadsDialog(
                   manager: widget.downloads!,
                   embedded: true,
-                  overviewOnly: true,
-                  shrinkWrap: true,
                 ),
-                library().first,
-                cacheSettings(),
-                subsection('Armazenamento e cache', [
-                  StorageSettings(
-                    manager: widget.downloads!,
-                    showCleanup: false,
-                  ),
-                ]),
-                subsection('Limpeza de cache', [
-                  StorageSettings(
-                    manager: widget.downloads!,
-                    showOverview: false,
-                  ),
-                ]),
-              ]);
-      case SettingsCategory.downloads:
-        return widget.downloads == null
-            ? unavailable('Downloads indisponíveis.')
-            : DownloadsDialog(manager: widget.downloads!, embedded: true);
-      case SettingsCategory.lastfm:
+              ),
+            ],
+          );
+        }
+        return pageList([
+          storageSwitch(),
+          DownloadsDialog(
+            manager: widget.downloads!,
+            embedded: true,
+            overviewOnly: true,
+            shrinkWrap: true,
+          ),
+          library().first,
+          cacheSettings(),
+          subsection('Armazenamento e cache', [
+            StorageSettings(manager: widget.downloads!, showCleanup: false),
+          ]),
+          subsection('Limpeza de cache', [
+            StorageSettings(manager: widget.downloads!, showOverview: false),
+          ]),
+        ]);
+      case SettingsCategory.integrations:
         return pageList([
           if (widget.providers != null)
             ProviderSettingsPage(
@@ -1100,32 +1083,39 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ]),
         ]);
-      case SettingsCategory.about:
-        return pageList([const MusicTimeAbout()]);
-      case SettingsCategory.data:
-        return widget.onBackup == null ||
-                widget.onRestore == null ||
-                widget.onReset == null
-            ? unavailable('Gestão de dados indisponível.')
-            : DataSettings(
-                storageHasSurface: true,
-                onBackup: widget.onBackup!,
-                onRestore: widget.onRestore!,
-                onReset: widget.onReset!,
-                storage: widget.downloads == null
-                    ? null
-                    : ArtworkStorageSettings(
-                        store: widget.downloads!.store,
-                        canOptimize: () =>
-                            (widget.canOptimizeArtwork?.call() ?? true) &&
-                            !(widget.downloads!.running ||
-                                widget.downloads!.maintaining ||
-                                (widget.providers?.anyMicrosoftBusy ?? false) ||
-                                (widget.providers?.additional.busy.isNotEmpty ??
-                                    false) ||
-                                widget.downloads!.store.artwork.running),
-                      ),
-              );
+      case SettingsCategory.system:
+        return pageList([
+          ...windows(),
+          subsection('Atalhos de teclado', [
+            const KeyboardShortcutList(),
+            if (defaultTargetPlatform == TargetPlatform.windows)
+              GlobalHotkeySettings(settings: widget.settings),
+          ], collapsible: true),
+          if (widget.onBackup != null &&
+              widget.onRestore != null &&
+              widget.onReset != null)
+            DataSettings(
+              storageHasSurface: true,
+              shrinkWrap: true,
+              onBackup: widget.onBackup!,
+              onRestore: widget.onRestore!,
+              onReset: widget.onReset!,
+              storage: widget.downloads == null
+                  ? null
+                  : ArtworkStorageSettings(
+                      store: widget.downloads!.store,
+                      canOptimize: () =>
+                          (widget.canOptimizeArtwork?.call() ?? true) &&
+                          !(widget.downloads!.running ||
+                              widget.downloads!.maintaining ||
+                              (widget.providers?.anyMicrosoftBusy ?? false) ||
+                              (widget.providers?.additional.busy.isNotEmpty ??
+                                  false) ||
+                              widget.downloads!.store.artwork.running),
+                    ),
+            ),
+          const MusicTimeAbout(),
+        ]);
     }
   }
 

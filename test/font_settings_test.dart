@@ -116,7 +116,7 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.byKey(const ValueKey('settings.customization')));
+        await tester.tap(find.byKey(const ValueKey('settings.appearance')));
         await tester.pumpAndSettle();
         final primary = find.byKey(
           const ValueKey('primary_font_family:Bricolage Grotesque'),

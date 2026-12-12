@@ -549,7 +549,7 @@ void main() {
       await drainCatalog(tester);
       expect(
         (tester.state(find.byType(SettingsPage)) as dynamic).category,
-        SettingsCategory.general,
+        SettingsCategory.appearance,
       );
       await tester.tap(find.byKey(const ValueKey('navigation.artists')));
       await drainCatalog(tester);

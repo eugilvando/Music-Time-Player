@@ -12,7 +12,7 @@ void main() {
       expect(pages(query), contains('Crossfade'), reason: query);
     }
     expect(pages('fila'), contains('Play contínuo'));
-    expect(pages('fila'), contains('Cache e pré-carregamento'));
+    expect(pages('fila'), contains('Cache automático'));
   });
 
   test('every settings section can be found by its name', () {

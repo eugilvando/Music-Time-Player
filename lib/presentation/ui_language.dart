@@ -211,6 +211,20 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Armazenamento':
+      'Storage',
+  'Arquivos offline':
+      'Offline files',
+  'Backup e restauração':
+      'Backup and restore',
+  'Fontes e biblioteca':
+      'Sources and library',
+  'Manutenção e diagnóstico':
+      'Maintenance and diagnostics',
+  'Resumo e cache':
+      'Summary and cache',
+  'Tema, cores, ícones, fontes e animações voltam ao padrão. O idioma, a biblioteca e as playlists são preservados.':
+      'Theme, colors, icons, fonts and animations return to the defaults. Language, library and playlists are preserved.',
   'Arquivos convertidos':
       'Converted files',
   'Vincular arquivos convertidos?':

@@ -2526,7 +2526,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             onConfigure: () {
                                                               settingsDestination =
                                                                   SettingsCategory
-                                                                      .lastfm;
+                                                                      .integrations;
                                                               widget.onNavigate(
                                                                 AppSection
                                                                     .settings,
@@ -2553,7 +2553,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           initialCategory:
                                                               settingsDestination ??
                                                               SettingsCategory
-                                                                  .general,
+                                                                  .appearance,
                                                           key: ValueKey(
                                                             'settings.root.${widget.navigationReset}',
                                                           ),

@@ -280,6 +280,11 @@ class AppSettings extends ChangeNotifier {
     });
   }
 
+  Future<void> resetAppearanceGroup() async {
+    await resetAppearance();
+    await resetVisualKeys({'icon_pack', 'icon_style'});
+  }
+
   Future<void> resetNowPlaying() => resetVisualKeys({
     'style',
     'now_playing_content',

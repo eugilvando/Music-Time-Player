@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Inglês').last);
     await tester.pumpAndSettle();
-    expect(find.text('General and appearance'), findsWidgets);
+    expect(find.text('Appearance'), findsWidgets);
     expect(find.text('Language'), findsWidgets);
     expect(find.text('App language'), findsOneWidget);
     final restored = AppSettings(settings.preferences);

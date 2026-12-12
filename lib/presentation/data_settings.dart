@@ -131,10 +131,11 @@ class DataSettings extends StatefulWidget {
     required this.onReset,
     this.storage,
     this.storageHasSurface = false,
+    this.shrinkWrap = false,
   });
   final Future<void> Function() onBackup, onRestore, onReset;
   final Widget? storage;
-  final bool storageHasSurface;
+  final bool storageHasSurface, shrinkWrap;
   @override
   State<DataSettings> createState() => _DataSettingsState();
 }
@@ -162,6 +163,8 @@ class _DataSettingsState extends State<DataSettings> {
 
   @override
   Widget build(BuildContext context) => ListView(
+    shrinkWrap: widget.shrinkWrap,
+    physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
     padding: EdgeInsets.zero,
     children: [
       SettingsCard(

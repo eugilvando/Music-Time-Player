@@ -542,7 +542,7 @@ void main() {
       await navigate('settings');
       await tester.runAsync(() => settings.setLanguage('en'));
       await settle();
-      expect(find.text('General and appearance'), findsWidgets);
+      expect(find.text('Appearance'), findsWidgets);
       expect(find.text('Settings'), findsWidgets);
       await capture('settings-english');
       for (final section in [
@@ -605,9 +605,9 @@ void main() {
       await settle();
       await navigate('settings');
       await tester.ensureVisible(
-        find.byKey(const ValueKey('settings.onedrive')),
+        find.byKey(const ValueKey('settings.library')),
       );
-      await tester.tap(find.byKey(const ValueKey('settings.onedrive')));
+      await tester.tap(find.byKey(const ValueKey('settings.library')));
       await settle();
       final addSourceMenu = find.byWidgetPredicate(
         (widget) =>

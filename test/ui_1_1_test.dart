@@ -84,7 +84,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(SettingsCategory.values.length, 10);
+      expect(SettingsCategory.values.length, 7);
       for (final category in SettingsCategory.values) {
         final target = find.byKey(ValueKey('settings.${category.name}'));
         await tester.ensureVisible(target);
@@ -99,9 +99,9 @@ void main() {
         'lyrics',
       );
       await tester.pumpAndSettle();
-      expect(find.text('Lyrics — presentation'), findsOneWidget);
+      expect(find.text('Lyrics'), findsOneWidget);
       expect(find.text('Lyrics providers'), findsOneWidget);
-      await tester.tap(find.text('Lyrics — presentation'));
+      await tester.tap(find.text('Lyrics'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Auto-scroll lyrics'),
@@ -113,10 +113,10 @@ void main() {
         for (final key in settings.preferences.getKeys())
           key: settings.preferences.get(key),
       }, before);
-      await tester.tap(find.byKey(const ValueKey('settings.customization')));
+      await tester.tap(find.byKey(const ValueKey('settings.interface')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Now Playing').last,
+        find.text('Now playing').last,
         -300,
         scrollable: find.byType(Scrollable).last,
       );

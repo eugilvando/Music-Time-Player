@@ -42,7 +42,7 @@ void main() {
               settings: settings,
               onAddFiles: () {},
               trackCount: 0,
-              initialCategory: SettingsCategory.customization,
+              initialCategory: SettingsCategory.interface,
               onCustomizeHome: () {},
             ),
           ),

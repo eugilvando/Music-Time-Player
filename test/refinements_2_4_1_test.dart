@@ -23,13 +23,13 @@ void main() {
               settings: settings,
               onAddFiles: () {},
               trackCount: 0,
-              initialCategory: SettingsCategory.customization,
+              initialCategory: SettingsCategory.interface,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      final sidebar = find.byKey(const ValueKey('settings.organizer.Sidebar'));
+      final sidebar = find.byKey(const ValueKey('settings.organizer.Menu lateral'));
       final bar = find.byKey(
         const ValueKey('settings.organizer.Organizar barra de reprodução'),
       );
