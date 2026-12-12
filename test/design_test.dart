@@ -629,9 +629,8 @@ void main() {
         true,
       );
       await tester.tap(find.byTooltip('Adicionar fonte'));
-      await tester.pumpAndSettle();
+      await settle();
       await tester.tap(find.text('OneDrive pessoal'));
-      await tester.pumpAndSettle();
       await settle();
       expect(find.byType(ProviderSettingsPage), findsOneWidget);
       await tester.scrollUntilVisible(
