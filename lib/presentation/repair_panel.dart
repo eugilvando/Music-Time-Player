@@ -76,7 +76,7 @@ class _RepairPanelState extends State<RepairPanel> {
                     rebuild,
                     'Não foi possível reconstruir a busca. Aguarde a sincronização terminar.',
                   ),
-            icon: const MtIcon(Icons.manage_search),
+            icon: const MtIcon(Icons.sync),
             label: const UiText('Reconstruir a busca'),
           ),
           OutlinedButton.icon(
@@ -84,7 +84,7 @@ class _RepairPanelState extends State<RepairPanel> {
             onPressed: busy
                 ? null
                 : () => run(copyReport, 'Não foi possível gerar o relatório.'),
-            icon: const MtIcon(Icons.content_copy),
+            icon: const MtIcon(Icons.file_download),
             label: const UiText('Copiar relatório'),
           ),
         ],
