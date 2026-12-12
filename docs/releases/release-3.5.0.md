@@ -1,0 +1,59 @@
+# Music Time 3.5.0
+
+For libraries converted to another format, such as MP3 to Opus, and a new settings layout. This version also carries everything planned for 3.4.0, which was never published.
+
+## Settings in seven groups
+
+Appearance, Interface and player, Playback and audio, Sources and library, Storage, Integrations and System.
+
+- Each subject has one place. Typography, lyrics, interface information, animations, cleanup and overview no longer repeat.
+- Sources, library health and converted files are together in **Sources and library**.
+- Cache and downloads share **Storage**, with a switch between the summary and the offline files.
+- Window and tray, keyboard shortcuts, backup, maintenance and About are in **System**.
+- Your preferences keep their names and values, so nothing is lost.
+
+## Keep your data after converting
+
+Settings → Sources and library → **Converted files**
+
+- Pairs each missing file with the new one in the same folder with the same name.
+- Shows the pairs, the files without a replacement and the doubtful ones before changing anything.
+- Moves plays, favorites, playlists, queue, pending scrobbles, manual edits, date added and lyric offsets.
+- Saves a copy of the database first. The copy needs about as much disk space as the database.
+- Convert, synchronize, then link. The originals must be out of the synchronized folder. Do not remove the source: removing it deletes its plays and favorites.
+
+## Clean what the old files left behind
+
+Settings → Storage → Cleanup → **Files of old tracks**
+
+- Finds cache and permanent downloads of tracks that left the source or were linked to another file, such as the MP3 files after converting.
+- Shows how many files and how much space before removing anything.
+- Plays, favorites and playlists do not change.
+
+## Repair the library
+
+Settings → Sources and library → **Repair the library**
+
+- Rebuild the search, which fixes results that do not show up.
+- Copy a report with the catalog counts.
+
+## Also
+
+- Ogg Opus and Vorbis files on OneDrive now show their duration.
+- **Reduce audio dropouts** (Settings → Playback and audio), off by default.
+- Less background work: local files are not rechecked for continuous playback, the cache frees some room at once, and one failed audio output query no longer reapplies the equalizer.
+- Library health lists files whose tags were not read and files without duration.
+- **Ctrl + .** opens the settings.
+- Optional global shortcuts on Windows (Settings → System → Keyboard shortcuts).
+
+## Validation
+
+Builds and tests ran on GitHub Actions. Linking converted files, cleaning old files, global shortcuts, the audio option and the new settings layout were not tried on a real library or desktop.
+
+## Installing
+
+Windows: `MusicTime-Setup-3.5.0.exe`. Ubuntu 24.04: `music-time-preview_3.5.0-0ubuntu1_amd64.deb`. macOS 12+: universal preview zip. The packages are not code signed, so the system may ask for confirmation.
+
+## Going back to an earlier version
+
+The database schema (18) and the backup format are the same as in 3.3.0. Close Music Time completely (also from the tray) and export a backup first. Linked data stays on the new files.

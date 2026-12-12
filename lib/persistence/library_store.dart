@@ -1355,6 +1355,28 @@ class LibraryStore {
     );
   }
 
+  /// Counts that describe the state of the catalog, for the repair report.
+  Future<Map<String, int>> repairCounts() async {
+    final row = (await database.rawQuery(r"""
+      SELECT COUNT(*) AS total,
+        SUM(json_extract(metadata,'$.available')=0) AS unavailable,
+        SUM(json_extract(metadata,'$.catalogExcluded')=1) AS excluded,
+        SUM(json_extract(metadata,'$.relinkedTo') IS NOT NULL) AS linked,
+        SUM(json_extract(metadata,'$.driveId') IS NOT NULL) AS cloud
+      FROM tracks
+    """)).single;
+    int number(String key) => (row[key] as num?)?.toInt() ?? 0;
+    final stale = await staleOfflineFiles();
+    return {
+      'tracks': number('total'),
+      'cloud': number('cloud'),
+      'unavailable': number('unavailable'),
+      'excluded': number('excluded'),
+      'linked': number('linked'),
+      'staleOffline': stale.length,
+    };
+  }
+
   /// Offline copies that belong to files that left the catalog: removed from
   /// their source or replaced by a converted file.
   Future<List<StaleOfflineFile>> staleOfflineFiles() async {

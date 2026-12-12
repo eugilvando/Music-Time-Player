@@ -71,5 +71,11 @@ void main() {
     expect(stale['gone']!.cacheBytes, 1000);
     expect(stale['linked']!.downloaded, isTrue);
     expect(stale['linked']!.downloadBytes, 5000);
+    final counts = await store.repairCounts();
+    expect(counts['tracks'], 4);
+    expect(counts['unavailable'], 2);
+    expect(counts['linked'], 1);
+    expect(counts['staleOffline'], 2);
+    await store.rebuildCatalogIndex();
   });
 }

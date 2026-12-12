@@ -34,6 +34,7 @@ import 'collection_summary.dart';
 import 'library_health_panel.dart';
 import 'converted_files_panel.dart';
 import 'stale_files_panel.dart';
+import 'repair_panel.dart';
 import 'sleep_timer_control.dart';
 
 enum SettingsCategory {
@@ -119,6 +120,7 @@ class SettingsPage extends StatefulWidget {
       'Sincronização automática',
       'Saúde da biblioteca',
       'Arquivos convertidos',
+      'Reparar a biblioteca',
       'Agrupamento visual',
       'Mostrar bibliotecas por fonte',
       'Sua coleção',
@@ -180,6 +182,8 @@ class SettingsPage extends StatefulWidget {
         'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
     'Arquivos convertidos':
         'converted convert opus mp3 flac relink vincular conversão formato format plays reproduções',
+    'Reparar a biblioteca':
+        'repair rebuild search index busca reconstruir relatório report sync reparar',
     'Saúde da biblioteca':
         'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
     'Agrupamento visual':
@@ -1025,6 +1029,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 store: widget.downloads!.store,
                 preferences: widget.settings.preferences,
                 onApply: widget.onRelink,
+              ),
+            ], collapsible: true),
+          if (widget.downloads != null)
+            subsection('Reparar a biblioteca', [
+              RepairPanel(
+                store: widget.downloads!.store,
+                onChanged: widget.onImported,
               ),
             ], collapsible: true),
           library()[1],

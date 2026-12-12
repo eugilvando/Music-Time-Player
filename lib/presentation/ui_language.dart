@@ -211,6 +211,22 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Reparar a biblioteca':
+      'Repair the library',
+  'Busca reconstruída.':
+      'Search rebuilt.',
+  'Relatório copiado.':
+      'Report copied.',
+  'Não mudam reproduções, favoritas nem playlists. Reconstruir a busca resolve resultados que não aparecem.':
+      'These do not change plays, favorites or playlists. Rebuilding the search fixes results that do not show up.',
+  'Não foi possível reconstruir a busca. Aguarde a sincronização terminar.':
+      'Could not rebuild the search. Wait for synchronization to finish.',
+  'Não foi possível gerar o relatório.':
+      'Could not create the report.',
+  'Reconstruir a busca':
+      'Rebuild the search',
+  'Copiar relatório':
+      'Copy report',
   'Arquivos de faixas antigas':
       'Files of old tracks',
   'Cache e downloads de faixas que saíram da fonte ou foram vinculadas a outro arquivo, como os MP3 depois de converter para Opus.':
