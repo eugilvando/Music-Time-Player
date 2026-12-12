@@ -211,6 +211,14 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Limpar faixas órfãs':
+      'Clean orphan tracks',
+  'Arquivar fonte mantendo os dados':
+      'Archive source keeping data',
+  'Não foi possível limpar. Pause a música e aguarde a sincronização terminar.':
+      'Could not clean. Pause the music and wait for the sync to finish.',
+  'Não foi possível arquivar. Pause a música e aguarde a sincronização terminar.':
+      'Could not archive. Pause the music and wait for the sync to finish.',
   'Sincronização completa':
       'Full sync',
   'Na próxima sincronização o app confere todas as pastas das fontes de novo. Pode demorar em bibliotecas grandes. Reproduções, favoritas e playlists não mudam.':

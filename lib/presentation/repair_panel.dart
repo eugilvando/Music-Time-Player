@@ -1,15 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../library/repair_apply.dart';
 import '../persistence/library_store.dart';
+import 'converted_files_panel.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
 
 /// Repairs that never change plays, favorites or playlists.
 class RepairPanel extends StatefulWidget {
-  const RepairPanel({super.key, required this.store, this.onChanged});
+  const RepairPanel({
+    super.key,
+    required this.store,
+    this.onChanged,
+    this.preferences,
+    this.onApply,
+  });
   final LibraryStore store;
   final VoidCallback? onChanged;
+
+  /// With these, the panel also offers the repairs that move data.
+  final SharedPreferences? preferences;
+  final Future<void> Function(Future<void> Function())? onApply;
 
   @override
   State<RepairPanel> createState() => _RepairPanelState();
@@ -66,6 +80,108 @@ class _RepairPanelState extends State<RepairPanel> {
     await widget.store.requestFullSync();
     widget.onChanged?.call();
     return 'Pronto. A próxima sincronização vai conferir tudo.';
+  }
+
+  Future<bool> confirm(String title, String body, String action) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const UiText('Cancelar'),
+            ),
+            FilledButton(
+              key: const ValueKey('repair.confirm'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<String> cleanOrphans() async {
+    final ids = await widget.store.orphanTrackIds();
+    if (!mounted) return '';
+    if (ids.isEmpty) return uiFormat(context, 'Nenhuma faixa órfã.', 'No orphan tracks.');
+    final sure = await confirm(
+      uiFormat(context, 'Limpar faixas órfãs?', 'Clean orphan tracks?'),
+      uiFormat(
+        context,
+        '${ids.length} faixas saíram da fonte e não têm reproduções, favoritas, playlists, fila nem arquivos offline. Serão removidas do banco. Antes, o app salva uma cópia do banco de dados.',
+        '${ids.length} tracks left their source and have no plays, favorites, playlists, queue or offline files. They will be removed from the database. First the app saves a copy of the database.',
+      ),
+      uiFormat(context, 'Limpar', 'Clean'),
+    );
+    if (!sure) return '';
+    Future<void> change() async {
+      final done = await removeOrphans(widget.store);
+      removed = done.removed;
+      backup = done.backup;
+    }
+
+    final apply = widget.onApply;
+    await (apply == null ? change() : apply(change));
+    widget.onChanged?.call();
+    if (!mounted) return '';
+    return uiFormat(
+      context,
+      '$removed faixas removidas. Cópia salva em $backup',
+      '$removed tracks removed. Copy saved to $backup',
+    );
+  }
+
+  int removed = 0;
+  String backup = '';
+
+  Future<String> archive() async {
+    final sources = await widget.store.repairSources();
+    if (!mounted) return '';
+    if (sources.isEmpty) {
+      return uiFormat(context, 'Nenhuma fonte para arquivar.', 'No source to archive.');
+    }
+    final chosen = await showDialog<RepairSource>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(
+          uiFormat(context, 'Qual fonte arquivar?', 'Which source to archive?'),
+        ),
+        children: [
+          for (final source in sources)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(source),
+              child: Text(source.label),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null || !mounted) return '';
+    final sure = await confirm(
+      uiFormat(context, 'Arquivar "${chosen.label}"?', 'Archive "${chosen.label}"?'),
+      uiFormat(
+        context,
+        'A fonte sai do app, mas as faixas, reproduções, favoritas e playlists ficam guardadas. Os arquivos de música não são apagados. Ao adicionar a fonte de novo e sincronizar, as faixas voltam com os mesmos dados. Antes, o app salva uma cópia do banco de dados.',
+        'The source leaves the app, but its tracks, plays, favorites and playlists are kept. Music files are not deleted. Adding the source again and syncing brings the tracks back with the same data. First the app saves a copy of the database.',
+      ),
+      uiFormat(context, 'Arquivar', 'Archive'),
+    );
+    if (!sure) return '';
+    Future<void> change() async {
+      backup = await archiveSource(widget.store, chosen);
+    }
+
+    final apply = widget.onApply;
+    await (apply == null ? change() : apply(change));
+    widget.onChanged?.call();
+    if (!mounted) return '';
+    return uiFormat(
+      context,
+      'Fonte arquivada. Cópia salva em $backup',
+      'Source archived. Copy saved to $backup',
+    );
   }
 
   Future<String> copyReport() async {
@@ -127,8 +243,12 @@ class _RepairPanelState extends State<RepairPanel> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const UiText(
-        'Não mudam reproduções, favoritas nem playlists. Reconstruir a busca resolve resultados que não aparecem.',
+      Text(
+        uiFormat(
+          context,
+          'Reconstruir a busca, listar e copiar o relatório não mudam nada. Os reparos que movem ou removem dados pedem confirmação e salvam uma cópia do banco antes.',
+          'Rebuilding the search, listing and copying the report change nothing. Repairs that move or remove data ask for confirmation and save a copy of the database first.',
+        ),
       ),
       if (busy) const LinearProgressIndicator(),
       if (message != null && message!.isNotEmpty) UiText(message!),
@@ -170,6 +290,30 @@ class _RepairPanelState extends State<RepairPanel> {
             icon: const MtIcon(Icons.search),
             label: const UiText('Ver faixas indisponíveis'),
           ),
+          if (widget.preferences != null) ...[
+            OutlinedButton.icon(
+              key: const ValueKey('repair.orphans'),
+              onPressed: busy
+                  ? null
+                  : () => run(
+                      cleanOrphans,
+                      'Não foi possível limpar. Pause a música e aguarde a sincronização terminar.',
+                    ),
+              icon: const MtIcon(Icons.delete_outline),
+              label: const UiText('Limpar faixas órfãs'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('repair.archive'),
+              onPressed: busy
+                  ? null
+                  : () => run(
+                      archive,
+                      'Não foi possível arquivar. Pause a música e aguarde a sincronização terminar.',
+                    ),
+              icon: const MtIcon(Icons.restore),
+              label: const UiText('Arquivar fonte mantendo os dados'),
+            ),
+          ],
           OutlinedButton.icon(
             key: const ValueKey('repair.report'),
             onPressed: busy
@@ -180,6 +324,39 @@ class _RepairPanelState extends State<RepairPanel> {
           ),
         ],
       ),
+      if (widget.preferences != null) ...[
+        const SizedBox(height: 12),
+        ExpansionTile(
+          title: Text(
+            uiFormat(
+              context,
+              'Arquivos movidos ou renomeados',
+              'Moved or renamed files',
+            ),
+          ),
+          children: [
+            ConvertedFilesPanel(
+              mode: PairMode.moved,
+              store: widget.store,
+              preferences: widget.preferences!,
+              onApply: widget.onApply,
+            ),
+          ],
+        ),
+        ExpansionTile(
+          title: Text(
+            uiFormat(context, 'Músicas duplicadas', 'Duplicate songs'),
+          ),
+          children: [
+            ConvertedFilesPanel(
+              mode: PairMode.duplicates,
+              store: widget.store,
+              preferences: widget.preferences!,
+              onApply: widget.onApply,
+            ),
+          ],
+        ),
+      ],
     ],
   );
 }

@@ -5,11 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/track.dart';
 import '../library/converted_files.dart';
 import '../library/converted_files_apply.dart';
+import '../library/repair_pairs.dart';
 import '../persistence/library_store.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
 
 const _listed = 50;
+
+enum PairMode { converted, moved, duplicates }
 
 /// Reviews files replaced by another format and moves their data after the
 /// user confirms.
@@ -19,7 +22,9 @@ class ConvertedFilesPanel extends StatefulWidget {
     required this.store,
     required this.preferences,
     this.onApply,
+    this.mode = PairMode.converted,
   });
+  final PairMode mode;
   final LibraryStore store;
   final SharedPreferences preferences;
 
@@ -52,7 +57,11 @@ class _ConvertedFilesPanelState extends State<ConvertedFilesPanel> {
   }
 
   Future<void> search() async {
-    final result = await findConvertedFiles(widget.store);
+    final result = switch (widget.mode) {
+      PairMode.converted => await findConvertedFiles(widget.store),
+      PairMode.moved => await findMovedFiles(widget.store),
+      PairMode.duplicates => await findDuplicateFiles(widget.store),
+    };
     if (mounted) setState(() => review = result);
   }
 
@@ -87,6 +96,11 @@ class _ConvertedFilesPanelState extends State<ConvertedFilesPanel> {
     await run(() async {
       Future<void> change() async {
         backup = await applyConversion(widget.store, widget.preferences, pairs);
+        if (widget.mode == PairMode.duplicates) {
+          await widget.store.setLibraryHidden([
+            for (final pair in pairs) pair.previous.id,
+          ], true);
+        }
       }
 
       final apply = widget.onApply;
@@ -120,23 +134,57 @@ class _ConvertedFilesPanelState extends State<ConvertedFilesPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const UiText(
-          'Depois de converter músicas (por exemplo, de MP3 para Opus) e sincronizar, passe reproduções, favoritas e playlists para os novos arquivos. Vale para arquivos na mesma pasta e com o mesmo nome.',
-        ),
+        switch (widget.mode) {
+          PairMode.converted => const UiText(
+            'Depois de converter músicas (por exemplo, de MP3 para Opus) e sincronizar, passe reproduções, favoritas e playlists para os novos arquivos. Vale para arquivos na mesma pasta e com o mesmo nome.',
+          ),
+          PairMode.moved => Text(
+            uiFormat(
+              context,
+              'Para arquivos que sumiram da pasta e voltaram com outro nome ou em outra pasta. A música é reconhecida por artista, álbum, número e título, e só quando há exatamente um arquivo ausente e um presente.',
+              'For files that left their folder and came back under another name or folder. The song is matched by artist, album, number and title, and only when there is exactly one missing and one present file.',
+            ),
+          ),
+          PairMode.duplicates => Text(
+            uiFormat(
+              context,
+              'Para a mesma música em dois arquivos. Os dados passam para o arquivo mais novo e o mais antigo fica oculto da biblioteca; nenhum arquivo é apagado.',
+              'For the same song in two files. The data moves to the newer file and the older one is hidden from the library; no file is deleted.',
+            ),
+          ),
+        },
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             FilledButton.tonalIcon(
-              key: const ValueKey('converted.analyze'),
+              key: ValueKey('converted.analyze.${widget.mode.name}'),
               onPressed: busy ? null : analyze,
               icon: const MtIcon(Icons.refresh),
-              label: const UiText('Procurar arquivos convertidos'),
+              label: Text(
+                switch (widget.mode) {
+                  PairMode.converted => uiFormat(
+                    context,
+                    'Procurar arquivos convertidos',
+                    'Find converted files',
+                  ),
+                  PairMode.moved => uiFormat(
+                    context,
+                    'Procurar arquivos movidos',
+                    'Find moved files',
+                  ),
+                  PairMode.duplicates => uiFormat(
+                    context,
+                    'Procurar duplicadas',
+                    'Find duplicates',
+                  ),
+                },
+              ),
             ),
             if (result != null && result.pairs.isNotEmpty)
               FilledButton(
-                key: const ValueKey('converted.link'),
+                key: ValueKey('converted.link.${widget.mode.name}'),
                 onPressed: busy ? null : link,
                 child: const UiText('Vincular'),
               ),

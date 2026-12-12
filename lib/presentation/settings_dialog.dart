@@ -1040,6 +1040,8 @@ class _SettingsPageState extends State<SettingsPage> {
               RepairPanel(
                 store: widget.downloads!.store,
                 onChanged: widget.onImported,
+                preferences: widget.settings.preferences,
+                onApply: widget.onRelink,
               ),
             ], collapsible: true),
           library()[1],

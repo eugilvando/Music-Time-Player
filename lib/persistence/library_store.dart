@@ -1557,6 +1557,124 @@ class LibraryStore {
     });
   }
 
+  /// Tracks that left their source and hold nothing of the user's.
+  Future<List<String>> orphanTrackIds() async {
+    final tables = (await database.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table'",
+    )).map((row) => row['name'] as String).toSet();
+    final unused = [
+      for (final table in [
+        'history',
+        'favorites',
+        'playlist_entries',
+        'queue',
+        'scrobble_outbox',
+        'offline_memberships',
+        'media_cache',
+        'lastfm_favorite_outbox',
+        'listenbrainz_feedback_outbox',
+      ])
+        if (tables.contains(table))
+          'NOT EXISTS (SELECT 1 FROM $table x WHERE x.track_id=t.id)',
+      if (tables.contains('downloads'))
+        "NOT EXISTS (SELECT 1 FROM downloads d WHERE d.track_id=t.id AND d.status!='removed')",
+    ].join(' AND ');
+    final rows = await database.rawQuery("""
+      SELECT t.id AS id FROM tracks t
+      WHERE json_extract(t.metadata,'\$.available')=0
+        AND json_extract(t.metadata,'\$.catalogExcluded')=1
+        AND json_extract(t.metadata,'\$.relinkedTo') IS NULL
+        AND $unused
+    """);
+    return [for (final row in rows) row['id'] as String];
+  }
+
+  Future<int> deleteOrphanTracks(List<String> ids) async {
+    var removed = 0;
+    await database.transaction((txn) async {
+      for (var start = 0; start < ids.length; start += 500) {
+        final chunk = jsonEncode(
+          ids.sublist(start, (start + 500 > ids.length ? ids.length : start + 500)),
+        );
+        const matches = 'IN (SELECT value FROM json_each(?))';
+        for (final table in [
+          'local_source_tracks',
+          'cloud_sync_seen',
+          'downloads',
+          'catalog_search',
+        ]) {
+          try {
+            await txn.rawDelete(
+              'DELETE FROM $table WHERE track_id $matches',
+              [chunk],
+            );
+          } on DatabaseException {
+            // A table that does not exist has nothing to remove.
+          }
+        }
+        removed += await txn.rawDelete('DELETE FROM tracks WHERE id $matches', [
+          chunk,
+        ]);
+      }
+    });
+    return removed;
+  }
+
+  /// Sources that can be archived.
+  Future<List<RepairSource>> repairSources() async {
+    final cloud = await database.query('cloud_sources', orderBy: 'label');
+    final local = await database.query('local_sources', orderBy: 'label');
+    return [
+      for (final row in cloud)
+        RepairSource(
+          id: row['id'] as String,
+          label: row['label'] as String,
+          local: false,
+        ),
+      for (final row in local)
+        RepairSource(
+          id: row['id'] as String,
+          label: row['label'] as String,
+          local: true,
+        ),
+    ];
+  }
+
+  /// Removes the source but keeps its tracks as files that are no longer
+  /// available, so plays, favorites and playlists stay. Adding the source back
+  /// and syncing finds the same tracks again.
+  Future<int> archiveSource(RepairSource source) async {
+    final ids = await removableSourceTracks(source.id, local: source.local);
+    await database.transaction((txn) async {
+      for (var start = 0; start < ids.length; start += 500) {
+        await txn.rawUpdate(
+          "UPDATE tracks SET metadata=json_set(metadata,'\$.available',json('false'),'\$.catalogExcluded',json('true')) WHERE id IN (SELECT value FROM json_each(?))",
+          [jsonEncode(ids.sublist(start, (start + 500 > ids.length ? ids.length : start + 500)))],
+        );
+      }
+      if (source.local) {
+        await txn.delete(
+          'local_source_tracks',
+          where: 'source_id=?',
+          whereArgs: [source.id],
+        );
+        await txn.delete(
+          'local_sources',
+          where: 'id=?',
+          whereArgs: [source.id],
+        );
+      } else {
+        await txn.delete(
+          'cloud_sources',
+          where: 'id=?',
+          whereArgs: [source.id],
+        );
+      }
+    });
+    await rebuildCatalogIndex();
+    return ids.length;
+  }
+
   /// Makes the next sync of every source read all of its folders again.
   /// Plays, favorites and playlists are not touched.
   Future<int> requestFullSync() async {
@@ -1828,4 +1946,15 @@ class UnavailableTrack {
 
   /// True when the sync found the file missing at the source.
   final bool excluded;
+}
+
+class RepairSource {
+  const RepairSource({
+    required this.id,
+    required this.label,
+    required this.local,
+  });
+  final String id;
+  final String label;
+  final bool local;
 }
