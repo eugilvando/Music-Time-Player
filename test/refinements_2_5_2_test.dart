@@ -138,7 +138,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(MusicTimeAbout), findsOneWidget);
         expect(find.byKey(const ValueKey('about.version')), findsOneWidget);
-        expect(find.text(language == 'en' ? 'About' : 'Sobre'), findsWidgets);
+        expect(find.text(language == 'en' ? 'System' : 'Sistema'), findsWidgets);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
