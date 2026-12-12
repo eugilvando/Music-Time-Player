@@ -153,6 +153,32 @@ class DownloadManager extends ChangeNotifier
     _notify();
   }
 
+  /// Removes the cache and permanent copies of files that left the catalog.
+  /// Returns how many were removed. A file that cannot be removed is skipped.
+  Future<int> removeStaleFiles(List<String> ids) async {
+    if (running || maintaining) {
+      throw StateError('Wait for downloads before cleaning old files.');
+    }
+    var removed = 0;
+    for (var start = 0; start < ids.length; start += 100) {
+      final chunk = ids.skip(start).take(100).toList();
+      try {
+        await removeSourceTracks(chunk);
+        removed += chunk.length;
+      } on StateError {
+        for (final id in chunk) {
+          try {
+            await removeSourceTracks([id]);
+            removed++;
+          } on StateError {
+            // In use, or outside the managed folder: keep it.
+          }
+        }
+      }
+    }
+    return removed;
+  }
+
   Future<void> removeSourceTracks(List<String> ids) async {
     if (ids.isEmpty) return;
     final removing = ids.toSet();

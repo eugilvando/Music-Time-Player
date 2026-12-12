@@ -211,6 +211,24 @@ class UiText extends StatelessWidget {
 }
 
 const englishLabels = <String, String>{
+  'Arquivos de faixas antigas':
+      'Files of old tracks',
+  'Cache e downloads de faixas que saíram da fonte ou foram vinculadas a outro arquivo, como os MP3 depois de converter para Opus.':
+      'Cache and downloads of tracks that left the source or were linked to another file, such as the MP3 files after converting to Opus.',
+  'Nada para limpar.':
+      'Nothing to clean.',
+  'Procurar arquivos antigos':
+      'Search for old files',
+  'Limpar arquivos antigos?':
+      'Clean old files?',
+  'Remove o cache e os downloads de faixas que saíram da fonte ou foram vinculadas a outro arquivo. Reproduções, favoritas e playlists não mudam.':
+      'Removes the cache and downloads of tracks that left the source or were linked to another file. Plays, favorites and playlists do not change.',
+  'Não foi possível procurar arquivos antigos.':
+      'Could not search for old files.',
+  'Arquivos antigos removidos.':
+      'Old files removed.',
+  'Não foi possível limpar. Pause a música e aguarde os downloads terminarem.':
+      'Could not clean. Pause the music and wait for downloads to finish.',
   'Armazenamento':
       'Storage',
   'Arquivos offline':

@@ -1355,6 +1355,36 @@ class LibraryStore {
     );
   }
 
+  /// Offline copies that belong to files that left the catalog: removed from
+  /// their source or replaced by a converted file.
+  Future<List<StaleOfflineFile>> staleOfflineFiles() async {
+    final rows = await database.rawQuery(r"""
+      SELECT t.id AS id, t.title AS title,
+        COALESCE((SELECT c.bytes FROM media_cache c WHERE c.track_id=t.id),0) AS cache_bytes,
+        EXISTS(SELECT 1 FROM media_cache c WHERE c.track_id=t.id) AS cached,
+        COALESCE((SELECT d.received FROM downloads d WHERE d.track_id=t.id AND d.status!='removed'),0) AS download_bytes,
+        EXISTS(SELECT 1 FROM downloads d WHERE d.track_id=t.id AND d.status!='removed') AS downloaded
+      FROM tracks t
+      WHERE (json_extract(t.metadata,'$.relinkedTo') IS NOT NULL
+          OR (json_extract(t.metadata,'$.available')=0
+              AND json_extract(t.metadata,'$.catalogExcluded')=1))
+        AND (EXISTS(SELECT 1 FROM media_cache c WHERE c.track_id=t.id)
+          OR EXISTS(SELECT 1 FROM downloads d WHERE d.track_id=t.id AND d.status!='removed'))
+      ORDER BY t.title
+    """);
+    return [
+      for (final row in rows)
+        StaleOfflineFile(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          cacheBytes: (row['cache_bytes'] as num).toInt(),
+          downloadBytes: (row['download_bytes'] as num).toInt(),
+          cached: row['cached'] == 1,
+          downloaded: row['downloaded'] == 1,
+        ),
+    ];
+  }
+
   Future<Map<String, Object?>?> offlineFile(String trackId) async {
     final rows = await database.query(
       'downloads',
@@ -1701,3 +1731,18 @@ List<Track> decodeCatalogRows(List<Map<String, Object?>> rows) =>
 List<Map<String, Object?>> projectCatalogRows(
   List<Map<String, Object?>> rows,
 ) => rows.map((row) => catalogProjection(decodeTrackRow(row))).toList();
+
+/// A cache or permanent copy left behind by a file that is no longer used.
+class StaleOfflineFile {
+  const StaleOfflineFile({
+    required this.id,
+    required this.title,
+    required this.cacheBytes,
+    required this.downloadBytes,
+    required this.cached,
+    required this.downloaded,
+  });
+  final String id, title;
+  final int cacheBytes, downloadBytes;
+  final bool cached, downloaded;
+}

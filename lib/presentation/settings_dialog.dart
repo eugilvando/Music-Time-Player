@@ -33,6 +33,7 @@ import 'global_hotkey_settings.dart';
 import 'collection_summary.dart';
 import 'library_health_panel.dart';
 import 'converted_files_panel.dart';
+import 'stale_files_panel.dart';
 import 'sleep_timer_control.dart';
 
 enum SettingsCategory {
@@ -1063,6 +1064,8 @@ class _SettingsPageState extends State<SettingsPage> {
           ]),
           subsection('Limpeza de cache', [
             StorageSettings(manager: widget.downloads!, showOverview: false),
+            const SizedBox(height: 16),
+            StaleFilesPanel(manager: widget.downloads!),
           ]),
         ]);
       case SettingsCategory.integrations:
