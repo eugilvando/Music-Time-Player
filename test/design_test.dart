@@ -628,6 +628,11 @@ void main() {
         tester.widget<PopupMenuButton<String>>(addSourceMenu).enabled,
         true,
       );
+      await Scrollable.ensureVisible(
+        tester.element(find.byTooltip('Adicionar fonte')),
+        alignment: 0.1,
+      );
+      await settle();
       await tester.tap(find.byTooltip('Adicionar fonte'));
       await settle();
       await tester.tap(find.text('OneDrive pessoal'));
