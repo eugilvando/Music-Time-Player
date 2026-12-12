@@ -37,6 +37,10 @@ Settings → Sources and library → **Repair the library**
 - Rebuild the search, which fixes results that do not show up.
 - Copy a report with the catalog counts.
 
+## All cleanup in one place
+
+Settings → Storage → **Cleanup** lists every cleanup action with what it removes and, when known, how much space it holds: audio cache, incomplete downloads, artist photos, downloaded biographies and lyrics, files of old tracks, orphan tracks and database compaction. Each one asks for confirmation; the ones that change the database save a copy first.
+
 ## Find your data folder
 
 Settings → System → **Data folder** shows where the database and app files are kept, opens the folder and copies the path.

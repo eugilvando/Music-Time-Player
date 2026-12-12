@@ -33,7 +33,7 @@ import 'global_hotkey_settings.dart';
 import 'collection_summary.dart';
 import 'library_health_panel.dart';
 import 'converted_files_panel.dart';
-import 'stale_files_panel.dart';
+import 'cleanup_panel.dart';
 import 'repair_panel.dart';
 import 'data_folder_settings.dart';
 import 'sleep_timer_control.dart';
@@ -238,7 +238,6 @@ class SettingsPage extends StatefulWidget {
         'Página inicial' => 'Navegação e início',
         'Mixes e rádios' => 'Mixes and radios',
         'Cache automático' => 'Cache e pré-carregamento',
-        'Limpeza' => 'Limpeza de cache',
         _ => page,
       };
 
@@ -1079,10 +1078,12 @@ class _SettingsPageState extends State<SettingsPage> {
           subsection('Armazenamento e cache', [
             StorageSettings(manager: widget.downloads!, showCleanup: false),
           ]),
-          subsection('Limpeza de cache', [
-            StorageSettings(manager: widget.downloads!, showOverview: false),
-            const SizedBox(height: 16),
-            StaleFilesPanel(manager: widget.downloads!),
+          subsection('Limpeza', [
+            CleanupPanel(
+              manager: widget.downloads!,
+              onApply: widget.onRelink,
+              onChanged: widget.onImported,
+            ),
           ]),
         ]);
       case SettingsCategory.integrations:

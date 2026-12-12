@@ -103,38 +103,6 @@ class _RepairPanelState extends State<RepairPanel> {
       ) ??
       false;
 
-  Future<String> cleanOrphans() async {
-    final ids = await widget.store.orphanTrackIds();
-    if (!mounted) return '';
-    if (ids.isEmpty) return uiFormat(context, 'Nenhuma faixa órfã.', 'No orphan tracks.');
-    final sure = await confirm(
-      uiFormat(context, 'Limpar faixas órfãs?', 'Clean orphan tracks?'),
-      uiFormat(
-        context,
-        '${ids.length} faixas saíram da fonte e não têm reproduções, favoritas, playlists, fila nem arquivos offline. Serão removidas do banco. Antes, o app salva uma cópia do banco de dados.',
-        '${ids.length} tracks left their source and have no plays, favorites, playlists, queue or offline files. They will be removed from the database. First the app saves a copy of the database.',
-      ),
-      uiFormat(context, 'Limpar', 'Clean'),
-    );
-    if (!sure) return '';
-    Future<void> change() async {
-      final done = await removeOrphans(widget.store);
-      removed = done.removed;
-      backup = done.backup;
-    }
-
-    final apply = widget.onApply;
-    await (apply == null ? change() : apply(change));
-    widget.onChanged?.call();
-    if (!mounted) return '';
-    return uiFormat(
-      context,
-      '$removed faixas removidas. Cópia salva em $backup',
-      '$removed tracks removed. Copy saved to $backup',
-    );
-  }
-
-  int removed = 0;
   String backup = '';
 
   Future<String> archive() async {
@@ -291,17 +259,6 @@ class _RepairPanelState extends State<RepairPanel> {
             label: const UiText('Ver faixas indisponíveis'),
           ),
           if (widget.preferences != null) ...[
-            OutlinedButton.icon(
-              key: const ValueKey('repair.orphans'),
-              onPressed: busy
-                  ? null
-                  : () => run(
-                      cleanOrphans,
-                      'Não foi possível limpar. Pause a música e aguarde a sincronização terminar.',
-                    ),
-              icon: const MtIcon(Icons.delete_outline),
-              label: const UiText('Limpar faixas órfãs'),
-            ),
             OutlinedButton.icon(
               key: const ValueKey('repair.archive'),
               onPressed: busy
