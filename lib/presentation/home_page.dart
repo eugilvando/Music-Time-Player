@@ -1159,7 +1159,7 @@ class _HomePageState extends State<HomePage> {
             UiText(
               allHomeSections[key]!,
               style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
             ),
             const SizedBox(height: 24),
             const UiText('No items available for this section yet.'),
@@ -1258,7 +1258,7 @@ class _HomePageState extends State<HomePage> {
                 child: UiText(
                   allHomeSections[key]!,
                   style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
                 ),
               ),
               TextButton(
@@ -1454,7 +1454,7 @@ class _HomePageState extends State<HomePage> {
                 child: UiText(
                   allHomeSections[key]!,
                   style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
                 ),
               ),
               if (key == 'favorite_artists')
@@ -2161,7 +2161,7 @@ class _HomePageState extends State<HomePage> {
                               child: UiText(
                                 'Feito para você',
                                 style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
                               ),
                             ),
                             IconButton(
@@ -2338,7 +2338,7 @@ class _HomePageState extends State<HomePage> {
                         UiText(
                           'Explore sua biblioteca',
                           style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
                         ),
                         const SizedBox(height: 24),
                         HomeCardLayout(

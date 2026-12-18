@@ -2306,16 +2306,21 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                     (constraints.maxWidth < 650
                         ? 96.0
                         : album
-                        ? 154.0
+                        ? 240.0
                         : 256.0) *
                     (artist || album
                         ? 1.0
                         : widget.settings
                               .visualNumber('cover_scale', 1)
                               .clamp(.7, 1.8)),
-                child: groupImage(original, category),
+                child: artist
+                    ? groupImage(original, category)
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: groupImage(original, category),
+                      ),
               ),
-              const SizedBox(width: 24),
+              SizedBox(width: constraints.maxWidth < 650 ? 16 : 28),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2325,7 +2330,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(fontWeight: FontWeight.w700, fontSize: 32),
+                          ?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: constraints.maxWidth < 650 ? 32 : 56,
+                            height: constraints.maxWidth < 650 ? 1.2 : 60 / 56,
+                          ),
                     ),
                     if (album)
                       Wrap(

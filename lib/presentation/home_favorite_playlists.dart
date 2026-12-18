@@ -153,7 +153,7 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
               child: UiText(
                 'Playlists favoritas',
                 style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
               ),
             ),
             if (widget.mode.startsWith('carousel'))
