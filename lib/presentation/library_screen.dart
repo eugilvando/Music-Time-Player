@@ -2383,7 +2383,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                         .headlineSmall
                                                         ?.copyWith(
                                                           fontWeight:
-                                                              FontWeight.w700,
+                                                              FontWeight.w600,
+                                                          fontSize:
+                                                              widget.section ==
+                                                                  AppSection
+                                                                      .settings
+                                                              ? 36
+                                                              : 40,
+                                                          height: 1.3,
                                                         ),
                                                   ),
                                                 ),
