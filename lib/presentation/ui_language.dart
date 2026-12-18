@@ -1793,6 +1793,7 @@ const englishLabels = <String, String>{
   'A seguir': 'Up next',
   'Ver letra': 'View lyrics',
   'Tocando agora': 'Now playing',
+  'Playlist': 'Playlist',
   'Todos': 'All',
   'Artistas': 'Artists',
   'Álbuns': 'Albums',
