@@ -74,8 +74,11 @@ class MtSegments<T> extends StatelessWidget {
   }
 }
 
-/// Text accent of the 4.0 design (greetings, links, small highlights).
-Color mtAccentText(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xffff8a7a)
-    : const Color(0xffc8442f);
+/// Text accent of the 4.0 design (greetings, links, small highlights),
+/// derived from the chosen accent as in the prototype.
+Color mtAccentText(BuildContext context) {
+  final primary = Theme.of(context).colorScheme.primary;
+  return Theme.of(context).brightness == Brightness.dark
+      ? Color.lerp(Colors.white, primary, .80)!
+      : Color.lerp(Colors.black, primary, .74)!;
+}

@@ -527,14 +527,13 @@ class PlayerBar extends StatelessWidget {
     child: DecoratedBox(
       decoration: floating
           ? BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Theme.of(context).dividerColor),
+              color: const Color(0xff16140f),
+              borderRadius: BorderRadius.circular(40),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x26000000),
-                  blurRadius: 24,
-                  offset: Offset(0, 8),
+                  color: Color(0x6116140f),
+                  blurRadius: 48,
+                  offset: Offset(0, 18),
                 ),
               ],
             )
@@ -546,7 +545,9 @@ class PlayerBar extends StatelessWidget {
                 top: BorderSide(color: Theme.of(context).dividerColor),
               ),
             ),
-      child: IconButtonTheme(
+      child: Theme(
+        data: floating ? _dockTheme(Theme.of(context)) : Theme.of(context),
+        child: IconButtonTheme(
         data: IconButtonThemeData(
           style: IconButton.styleFrom(
             minimumSize: const Size(32, 32),
@@ -617,7 +618,22 @@ class PlayerBar extends StatelessWidget {
           ),
         ),
       ),
+      ),
     ),
     ),
+  );
+}
+
+/// The floating dock of 4.0 is dark paper in both themes.
+ThemeData _dockTheme(ThemeData base) {
+  const text = Color(0xfff4f0e8), muted = Color(0xffcfc8b8);
+  return base.copyWith(
+    colorScheme: base.colorScheme.copyWith(
+      onSurface: text,
+      onSurfaceVariant: muted,
+      outlineVariant: const Color(0xff4a453a),
+    ),
+    iconTheme: base.iconTheme.copyWith(color: const Color(0xffe9e3d6)),
+    textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
   );
 }

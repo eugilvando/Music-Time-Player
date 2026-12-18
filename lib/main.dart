@@ -322,7 +322,9 @@ ThemeData musicTimeTheme(
       ? (dark ? const Color(0xff262c2e) : const Color(0xffece6da))
       : (dark ? const Color(0xff292f30) : const Color(0xffe5e9e7));
   final tonal = paper
-      ? (dark ? const Color(0xff4a2a26) : const Color(0xffffd9d1))
+      ? (dark
+            ? Color.lerp(const Color(0xff121617), accent, .26)!
+            : Color.lerp(Colors.white, accent, .22)!)
       : primary.withValues(alpha: .14);
   final border = paper
       ? (dark ? const Color(0xff333b3c) : const Color(0xffd6cfbf))
@@ -342,7 +344,9 @@ ThemeData musicTimeTheme(
       .copyWith(
         primary: primary,
         onPrimary: paper
-            ? Color.lerp(Colors.black, accent, .30)!
+            ? (accent.computeLuminance() < .3
+                  ? Colors.white
+                  : Color.lerp(Colors.black, accent, .30)!)
             : (dark ? const Color(0xff16191a) : Colors.white),
         primaryContainer: paper ? tonal : primary.withValues(alpha: .16),
         onPrimaryContainer: paper ? onSurface : primary,
