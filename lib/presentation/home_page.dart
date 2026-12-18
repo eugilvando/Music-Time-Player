@@ -1783,7 +1783,9 @@ class _HomePageState extends State<HomePage> {
               widget.upNext.isEmpty) {
             return hero;
           }
-          return Row(
+          return SizedBox(
+            height: 340,
+            child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(flex: 155, child: hero),
@@ -1805,6 +1807,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ],
+            ),
           );
         },
       ),
