@@ -115,6 +115,17 @@ Future<Widget> initializeMusicTime(
     await log('database_open_failed:${error.runtimeType}');
     rethrow;
   }
+  // 4.0: genres separated by comma are now indexed one by one. The index is
+  // derived data, so rebuilding it once keeps the database format unchanged.
+  if (!validation && preferences.getBool('genre_split_v1') != true) {
+    try {
+      progress('Atualizando gêneros…');
+      await store.rebuildCatalogIndex();
+      await preferences.setBool('genre_split_v1', true);
+    } catch (error) {
+      await log('genre_reindex_failed:${error.runtimeType}');
+    }
+  }
   if (arguments.contains('--migrate-library-only')) {
     await log('database_migration_complete');
     await store.close();

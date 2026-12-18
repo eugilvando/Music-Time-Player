@@ -316,17 +316,26 @@ class CloudMetadataReader {
       }
       // Validate every frame before invoking the existing parser: untrusted
       // declared sizes must never cause an allocation outside the bounded tag.
+      // A damaged or unsupported frame ends the walk, but the valid frames
+      // before it are kept: one bad frame no longer discards the whole tag.
       var offset = 0, frames = 0;
       while (offset + 10 <= body.length && body[offset] != 0) {
-        if (++frames > 4096 || body[offset + 9] != 0) return null;
+        if (++frames > 4096) break;
+        // Compressed or encrypted frames cannot be read.
+        final unreadable = head[3] == 4
+            ? body[offset + 9] & 0x0c != 0
+            : body[offset + 9] & 0xc0 != 0;
+        if (unreadable) break;
         final sizes = body.sublist(offset + 4, offset + 8);
-        if (head[3] == 4 && sizes.any((b) => b > 127)) return null;
+        if (head[3] == 4 && sizes.any((b) => b > 127)) break;
         final frameSize = head[3] == 4
             ? (sizes[0] << 21) | (sizes[1] << 14) | (sizes[2] << 7) | sizes[3]
             : ByteData.sublistView(body).getUint32(offset + 4);
-        if (frameSize < 1 || offset + 10 + frameSize > body.length) return null;
+        if (frameSize < 1 || offset + 10 + frameSize > body.length) break;
         offset += 10 + frameSize;
       }
+      if (offset == 0) return null;
+      body = Uint8List.sublistView(body, 0, offset);
       // Existing parser counts its header in its frame offset. Padding keeps
       // the final frame readable without changing any original tag fields.
       final paddedSize = body.length + 10;

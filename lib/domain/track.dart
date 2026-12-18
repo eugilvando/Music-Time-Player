@@ -101,15 +101,16 @@ class Track {
         ? [albumArtist.isEmpty ? artist : albumArtist]
         : albumArtists,
   );
-  List<String> get genreNames => genres.isEmpty
-      ? (genre.isEmpty
-            ? []
-            : genre
-                  .split(';')
-                  .map((v) => v.trim())
-                  .where((v) => v.isNotEmpty)
-                  .toList())
-      : genres;
+  /// Genres separated by comma or semicolon count as separate genres.
+  List<String> get genreNames {
+    final seen = <String>{};
+    return [
+      for (final raw in genres.isEmpty ? [genre] : genres)
+        for (final part in raw.split(RegExp(r'[;,]')))
+          if (part.trim().isNotEmpty && seen.add(part.trim().toLowerCase()))
+            part.trim(),
+    ];
+  }
   String get provider => sourceProvider.isNotEmpty
       ? sourceProvider
       : localPath != null
