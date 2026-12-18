@@ -1676,8 +1676,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: size + 50,
         mainAxisExtent: size + 90 * scale,
-        crossAxisSpacing: 24,
-        mainAxisSpacing: 24,
+        crossAxisSpacing: 20,
+        mainAxisSpacing: 28,
       ),
       itemCount: values.length,
       itemBuilder: (context, i) {
@@ -1688,12 +1688,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ItemActionRegion(
             child: InkWell(
               onTap: () => openGroup(g, type: type),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: CoverStack(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: CoverStack(
                       cover: groupImage(g, type),
                       actions: [
                         (
@@ -1724,13 +1726,17 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                           ),
                       ],
                     ),
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
                     g.name,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
                     type == 'albums'
@@ -1738,6 +1744,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                         : uiCount(context, g.tracks.length, 'música', 'músicas'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -3485,7 +3495,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                          ?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 40,
+                            height: 52 / 40,
+                            letterSpacing: 0,
+                          ),
                     ),
                   ),
                   if (favoritesPage)
