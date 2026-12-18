@@ -230,6 +230,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(1600, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues({
+        'visual.classic_navigation': true,
         'visual.artist_photos': false,
         'visual.show_queue': true,
       });

@@ -443,6 +443,7 @@ void main() {
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
       );
       SharedPreferences.setMockInitialValues({
+        'visual.classic_navigation': true,
         'visual.artist_photos': false,
         'visual.artist_biographies': false,
         'visual.cache_enabled': false,
