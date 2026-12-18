@@ -101,6 +101,7 @@ class LibraryScreen extends StatefulWidget {
     this.designPreview = false,
     this.sidebar,
     this.topNav,
+    this.subNav,
     this.topTrailing,
     this.smokeAudio,
     this.navigationReset = 0,
@@ -111,6 +112,7 @@ class LibraryScreen extends StatefulWidget {
   final bool designPreview;
   final Widget? sidebar;
   final Widget? topNav;
+  final Widget? subNav;
   final Widget? topTrailing;
   final int navigationReset;
   final String? smokeAudio;
@@ -2232,6 +2234,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 widget.designPreview)
                               const WindowControls(),
                           ],
+                          bottom: widget.subNav == null
+                              ? null
+                              : PreferredSize(
+                                  preferredSize: const Size.fromHeight(45),
+                                  child: widget.subNav!,
+                                ),
                           toolbarHeight: widget.topNav != null ? 72 : MtDesign.topbar,
                           centerTitle: widget.topNav == null,
                           titleSpacing: widget.topNav == null ? null : 0,
@@ -2284,6 +2292,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                     width: search,
                                                     child: searchField(),
                                                   ),
+                                                  if ({
+                                                    AppSection.home,
+                                                    AppSection.songs,
+                                                    AppSection.years,
+                                                    AppSection.genres,
+                                                    AppSection.artists,
+                                                    AppSection.albums,
+                                                    AppSection.favorites,
+                                                  }.contains(widget.section))
+                                                    IconButton(
+                                                      key: const ValueKey(
+                                                        'navigation.filters',
+                                                      ),
+                                                      tooltip: ui(
+                                                        context,
+                                                        'Filtros da página',
+                                                      ),
+                                                      icon: const MtIcon(
+                                                        Icons.filter_alt,
+                                                      ),
+                                                      onPressed: () =>
+                                                          catalogKey
+                                                              .currentState
+                                                              ?.editFilters(),
+                                                    ),
                                                   if (widget.topTrailing !=
                                                       null)
                                                     widget.topTrailing!,

@@ -332,6 +332,16 @@ class _AppShellState extends State<AppShell> {
                                   }),
                                 )
                               : null,
+                          subNav: topNav && LibrarySubNav.applies(selected)
+                              ? LibrarySubNav(
+                                  sections: visibleSections(),
+                                  selected: selected,
+                                  onSelect: (section) => setState(() {
+                                    selected = section;
+                                    navigationReset++;
+                                  }),
+                                )
+                              : null,
                           topTrailing: topNav
                               ? IconButton(
                                   key: const ValueKey('navigation.settings'),
