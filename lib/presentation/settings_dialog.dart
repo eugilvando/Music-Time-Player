@@ -920,6 +920,19 @@ class _SettingsPageState extends State<SettingsPage> {
         return pageList([
           ...language(),
           appearance().first,
+          subsection('Visual 4.0', [
+            visualSwitch(
+              'design_v4',
+              'Cores Papel e coral',
+              subtitle: 'Desligue para voltar às cores da versão 3',
+            ),
+            visualSwitch(
+              'classic_navigation',
+              'Menu lateral clássico',
+              subtitle: 'Desligado: navegação no topo da versão 4',
+              fallback: false,
+            ),
+          ]),
           subsection('Ícones', [IconSettings(settings: widget.settings)]),
           subsection('Tipografia', typography()),
           subsection('Movimento e acessibilidade', [

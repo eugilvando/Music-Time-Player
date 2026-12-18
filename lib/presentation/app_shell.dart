@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'library_screen.dart';
 import 'navigation.dart';
+import 'top_nav.dart';
 import '../settings/sidebar_layout.dart';
 import '../settings/app_settings.dart';
 import '../persistence/library_store.dart';
@@ -269,13 +270,18 @@ class _AppShellState extends State<AppShell> {
     builder: (context, _) => LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 900;
+        final classic = widget.settings.visualBool(
+          'classic_navigation',
+          fallback: false,
+        );
+        final topNav = !classic;
         final collapsed = widget.settings.visualBool(
           'sidebar_collapsed',
           fallback: false,
         );
         return Scaffold(
           key: scaffoldKey,
-          drawer: desktop ? null : Drawer(child: sidebar(drawer: true)),
+          drawer: desktop || topNav ? null : Drawer(child: sidebar(drawer: true)),
           body: Column(
             children: [
               Expanded(
@@ -288,7 +294,9 @@ class _AppShellState extends State<AppShell> {
                           key: libraryKey,
                           section: selected,
                           navigationReset: navigationReset,
-                          onMenu: desktop
+                          onMenu: topNav
+                              ? null
+                              : desktop
                               ? () => widget.settings.updateVisual(
                                   'sidebar_collapsed',
                                   !collapsed,
@@ -306,7 +314,24 @@ class _AppShellState extends State<AppShell> {
                           nativeIntegration: widget.nativeIntegration,
                           validation: widget.validation,
                           designPreview: widget.designPreview,
-                          sidebar: desktop
+                          topNav: topNav
+                              ? TopNav(
+                                  sections: visibleSections()
+                                      .where((s) => s != AppSection.settings)
+                                      .toList(),
+                                  selected: selected,
+                                  fontSize: widget.settings.visualNumber(
+                                    'font_navigation',
+                                    14,
+                                  ),
+                                  fontFamily: widget.settings.secondaryFont,
+                                  onSelect: (section) => setState(() {
+                                    selected = section;
+                                    navigationReset++;
+                                  }),
+                                )
+                              : null,
+                          sidebar: desktop && !topNav
                               ? SizedBox(
                                   width: collapsed
                                       ? MtDesign.sidebarCollapsed

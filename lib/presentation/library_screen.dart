@@ -100,6 +100,7 @@ class LibraryScreen extends StatefulWidget {
     this.validation = false,
     this.designPreview = false,
     this.sidebar,
+    this.topNav,
     this.smokeAudio,
     this.navigationReset = 0,
   });
@@ -108,6 +109,7 @@ class LibraryScreen extends StatefulWidget {
   final bool nativeIntegration, validation;
   final bool designPreview;
   final Widget? sidebar;
+  final PreferredSizeWidget? topNav;
   final int navigationReset;
   final String? smokeAudio;
   final AppSection section;
@@ -2228,6 +2230,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 widget.designPreview)
                               const WindowControls(),
                           ],
+                          bottom: widget.topNav,
                           toolbarHeight: MtDesign.topbar,
                           centerTitle: true,
                           title: ConstrainedBox(

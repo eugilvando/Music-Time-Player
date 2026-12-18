@@ -276,6 +276,8 @@ class AppData {
       'merge_artists',
       'merge_albums',
       'sidebar_collapsed',
+      'design_v4',
+      'classic_navigation',
       'artist_photos',
       'artist_biographies',
       'online_lyrics',
