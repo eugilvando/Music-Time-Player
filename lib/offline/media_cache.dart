@@ -167,11 +167,36 @@ class MediaCache extends ChangeNotifier {
     _cancelActive();
     try {
       await _tail;
-      for (final row in (await rows()).where(
-        (r) => ids.contains(r['track_id']),
-      )) {
-        await remove(row['track_id'] as String);
+      // One pass for the whole batch: the original-file check, the file
+      // deletion and the row deletion no longer repeat per track.
+      final stored = (await rows())
+          .where((r) => ids.contains(r['track_id']))
+          .toList();
+      if (stored.isEmpty) return;
+      final originals = (await store.database.query(
+        'tracks',
+        columns: ['path'],
+        where: r"json_extract(metadata,'$.driveId') IS NULL",
+      )).map((r) => path.normalize(r['path'] as String)).toSet();
+      for (final row in stored) {
+        if (originals.contains(path.normalize(row['path'] as String))) {
+          throw StateError('Arquivo original protegido');
+        }
       }
+      for (final row in stored) {
+        final id = row['track_id'] as String;
+        final value = row['path'] as String;
+        if (await _owned(value, id)) await File(value).delete();
+      }
+      final keys = [for (final row in stored) row['track_id'] as String];
+      for (var i = 0; i < keys.length; i += 500) {
+        await store.database.delete(
+          'media_cache',
+          where: 'track_id IN (SELECT value FROM json_each(?))',
+          whereArgs: [jsonEncode(keys.skip(i).take(500).toList())],
+        );
+      }
+      _notify();
     } finally {
       _clearing = false;
       _requestAll(others);

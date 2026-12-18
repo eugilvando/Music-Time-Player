@@ -1467,6 +1467,24 @@ class LibraryStore {
     );
   }
 
+  /// Marks many downloads as removed and drops their offline memberships,
+  /// in a few statements instead of two per track.
+  Future<void> markDownloadsRemoved(List<String> ids) async {
+    for (var i = 0; i < ids.length; i += 500) {
+      final encoded = jsonEncode(ids.skip(i).take(500).toList());
+      await database.transaction((txn) async {
+        await txn.rawDelete(
+          'DELETE FROM offline_memberships WHERE track_id IN (SELECT value FROM json_each(?))',
+          [encoded],
+        );
+        await txn.rawUpdate(
+          "UPDATE downloads SET status='removed',path=NULL,received=0,total=NULL,error=NULL WHERE track_id IN (SELECT value FROM json_each(?))",
+          [encoded],
+        );
+      });
+    }
+  }
+
   Future<List<String>> removeOfflineSelection(String selection) async =>
       database.transaction((txn) async {
         final rows = await txn.query(

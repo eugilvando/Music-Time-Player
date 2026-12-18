@@ -95,12 +95,29 @@ class DownloadManager extends ChangeNotifier
     _notify();
   }
 
-  Future<void> removePermanentTrack(String id) async {
+  static String _pathKey(String value) =>
+      value.replaceAll('\\', '/').toLowerCase();
+
+  Future<Set<String>> _localPathKeys() async => (await store.database.query(
+    'tracks',
+    columns: ['path'],
+  )).map((r) => _pathKey(r['path'] as String? ?? '')).toSet();
+
+  /// With [row], [localPaths] and [updateRows] a caller removing many tracks
+  /// loads the tasks and the local paths once and updates the rows in a batch.
+  Future<void> removePermanentTrack(
+    String id, {
+    Map<String, Object?>? row,
+    Set<String>? localPaths,
+    bool updateRows = true,
+  }) async {
     if (current == id || cache?.pinned == id || maintaining) {
       throw StateError('Faixa em uso');
     }
-    final rows = await store.downloadTasks(includeCovers: false);
-    final row = rows.where((r) => r['id'] == id).firstOrNull;
+    if (row == null) {
+      final rows = await store.downloadTasks(includeCovers: false);
+      row = rows.where((r) => r['id'] == id).firstOrNull;
+    }
     if (row == null || row['status'] != 'complete') return;
     final source = row['path'] as String?;
     final downloaded = row['download_path'] as String?;
@@ -110,9 +127,11 @@ class DownloadManager extends ChangeNotifier
           path.normalize(path.absolute(source)),
           path.normalize(path.absolute(downloaded)),
         )) {
-      await store.removeOfflineTrackReferences(id);
-      await store.updateDownload(id, 'removed');
-      _notify();
+      if (updateRows) {
+        await store.removeOfflineTrackReferences(id);
+        await store.updateDownload(id, 'removed');
+        _notify();
+      }
       return;
     }
     final root = path.normalize(path.absolute((await dataDirectory()).path));
@@ -140,17 +159,21 @@ class DownloadManager extends ChangeNotifier
         path.equals(path.normalize(path.absolute(original)), expected)) {
       throw StateError('Arquivo original preservado');
     }
-    final originals = await store.database.rawQuery(
-      "SELECT id FROM tracks WHERE lower(replace(path, char(92), '/'))=? LIMIT 1",
-      [expected.replaceAll('\\', '/').toLowerCase()],
-    );
-    if (originals.isNotEmpty || current == id || cache?.pinned == id) {
+    final isOriginal = localPaths != null
+        ? localPaths.contains(_pathKey(expected))
+        : (await store.database.rawQuery(
+            "SELECT id FROM tracks WHERE lower(replace(path, char(92), '/'))=? LIMIT 1",
+            [_pathKey(expected)],
+          )).isNotEmpty;
+    if (isOriginal || current == id || cache?.pinned == id) {
       throw StateError('Arquivo original ou em uso preservado');
     }
     if (type == FileSystemEntityType.file) await File(expected).delete();
-    await store.removeOfflineTrackReferences(id);
-    await store.updateDownload(id, 'removed');
-    _notify();
+    if (updateRows) {
+      await store.removeOfflineTrackReferences(id);
+      await store.updateDownload(id, 'removed');
+      _notify();
+    }
   }
 
   /// Removes the cache and permanent copies of files that left the catalog.
@@ -190,29 +213,35 @@ class DownloadManager extends ChangeNotifier
     final wasSuspended = suspended;
     suspended = true;
     try {
-      final tasks = await store.downloadTasks(includeCovers: false);
+      final tasks = (await store.downloadTasks(
+        includeCovers: false,
+      )).where((r) => removing.contains(r['id'])).toList();
       await cache?.removeSourceTracks(removing);
-      for (final row in tasks.where((r) => removing.contains(r['id']))) {
+      final localPaths = await _localPathKeys();
+      for (final row in tasks) {
         final id = row['id'] as String;
         cancelled.add(id);
-        if (row['status'] == 'complete') await removePermanentTrack(id);
-        await store.removeOfflineTrackReferences(id);
-        await store.updateDownload(id, 'removed');
+        if (row['status'] == 'complete') {
+          await removePermanentTrack(
+            id,
+            row: row,
+            localPaths: localPaths,
+            updateRows: false,
+          );
+        }
       }
+      await store.markDownloadsRemoved([
+        for (final row in tasks) row['id'] as String,
+      ]);
       final root = path.normalize(path.absolute((await dataDirectory()).path));
       if (await FileSystemEntity.type(root, followLinks: false) ==
           FileSystemEntityType.directory) {
-        for (final id
-            in tasks.map((r) => r['id'] as String).where(removing.contains)) {
+        for (final row in tasks) {
           final part = path.join(
             root,
-            '${sha256.convert(utf8.encode(id))}.audio.part',
+            '${sha256.convert(utf8.encode(row['id'] as String))}.audio.part',
           );
-          final originals = await store.database.rawQuery(
-            "SELECT id FROM tracks WHERE lower(replace(path,char(92),'/'))=? LIMIT 1",
-            [part.replaceAll('\\', '/').toLowerCase()],
-          );
-          if (originals.isEmpty &&
+          if (!localPaths.contains(_pathKey(part)) &&
               await FileSystemEntity.type(part, followLinks: false) ==
                   FileSystemEntityType.file) {
             await File(part).delete();

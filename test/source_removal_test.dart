@@ -162,6 +162,63 @@ void main() {
     expect(await store.database.rawQuery('PRAGMA foreign_key_check'), isEmpty);
   });
 
+  test('removing a source with hundreds of cached and downloaded tracks clears everything in batch', () async {
+    final store = await LibraryStore.open(':memory:');
+    final temp = await Directory.systemTemp.createTemp('music-source-batch-');
+    addTearDown(() async {
+      await store.close();
+      await temp.delete(recursive: true);
+    });
+    final cache = MediaCache(store, _Remote(), directory: () async => temp);
+    final downloads = DownloadManager(
+      store,
+      _Remote(),
+      cache: cache,
+      directory: () async => temp,
+    );
+    addTearDown(downloads.dispose);
+    addTearDown(cache.dispose);
+    const count = 300;
+    await store.addTracks([
+      for (var i = 0; i < count; i++) cloud('t$i', '/music'),
+      cloud('kept', '/other'),
+    ]);
+    await store.saveCloudSource('source', 'drive', '/music', 'Music', true);
+    await store.saveCloudSource('other', 'drive', '/other', 'Other', true);
+    final files = <File>[];
+    for (var i = 0; i < count; i++) {
+      final file = File('${temp.path}/${cache.key('t$i')}.audio');
+      await file.writeAsBytes([1, 2, 3]);
+      files.add(file);
+      await store.database.insert(i.isEven ? 'media_cache' : 'downloads', i.isEven
+          ? {
+              'track_id': 't$i',
+              'revision': '',
+              'path': file.path,
+              'bytes': 3,
+              'cached_at': '2026-10-23T00:00:00Z',
+            }
+          : {'track_id': 't$i', 'path': file.path, 'status': 'complete'});
+    }
+    final keptFile = File('${temp.path}/${cache.key('kept')}.audio');
+    await keptFile.writeAsBytes([9]);
+    await store.database.insert('downloads', {
+      'track_id': 'kept',
+      'path': keptFile.path,
+      'status': 'complete',
+    });
+    store.beforeSourceRemoval = downloads.removeSourceTracks;
+    await store.removeCloudSource('source');
+    for (final file in files) {
+      expect(await file.exists(), false);
+    }
+    expect(await keptFile.exists(), true);
+    expect(await store.database.query('media_cache'), isEmpty);
+    expect(await store.database.query('downloads'), hasLength(1));
+    expect(await store.database.query('tracks'), hasLength(1));
+    expect(await store.database.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+  });
+
   test('disconnected additional sources can be removed and do not return after restart', () async {
     final store = await LibraryStore.open(':memory:');
     addTearDown(store.close);
