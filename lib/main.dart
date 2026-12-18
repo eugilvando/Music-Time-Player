@@ -307,7 +307,7 @@ ThemeData musicTimeTheme(
   final paper = _paperDesign;
   // Exact tokens of the 4.0 prototype (Paper and coral).
   final primary = paper
-      ? (dark ? const Color(0xffff9a8c) : const Color(0xffb3361f))
+      ? accent
       : (dark ? accent : Color.lerp(accent, Colors.black, .24)!);
   final surface = paper
       ? (dark ? const Color(0xff121617) : const Color(0xfff4f0e8))
@@ -341,7 +341,9 @@ ThemeData musicTimeTheme(
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
       .copyWith(
         primary: primary,
-        onPrimary: dark ? const Color(0xff3a120b) : Colors.white,
+        onPrimary: paper
+            ? Color.lerp(Colors.black, accent, .30)!
+            : (dark ? const Color(0xff16191a) : Colors.white),
         primaryContainer: paper ? tonal : primary.withValues(alpha: .16),
         onPrimaryContainer: paper ? onSurface : primary,
         secondaryContainer: tonal,

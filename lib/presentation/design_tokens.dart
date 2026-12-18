@@ -73,3 +73,9 @@ class MtSegments<T> extends StatelessWidget {
     );
   }
 }
+
+/// Text accent of the 4.0 design (greetings, links, small highlights).
+Color mtAccentText(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xffff8a7a)
+    : const Color(0xffc8442f);

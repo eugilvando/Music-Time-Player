@@ -1514,22 +1514,22 @@ class _HomePageState extends State<HomePage> {
 
   Widget upNextColumn(List<Track> tracks) => SizedBox(
     key: const ValueKey('home.continue.upNext'),
-    width: 260,
+    width: double.infinity,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         UiText('A seguir', style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 8),
-        for (final next in tracks.take(3))
+        for (final next in tracks.take(5))
           Padding(
-            padding: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(10),
                   child: SizedBox.square(
-                    dimension: 32,
+                    dimension: 44,
                     child: TrackCover(track: next),
                   ),
                 ),
@@ -1559,127 +1559,254 @@ class _HomePageState extends State<HomePage> {
     ),
   );
 
+  String greeting() {
+    final hour = DateTime.now().hour;
+    return hour < 12
+        ? 'Bom dia'
+        : hour < 18
+        ? 'Boa tarde'
+        : 'Boa noite';
+  }
+
   Widget keepListening(List<Track> visible) {
     final track = widget.resumeTrack;
     final available =
         widget.onResume != null &&
         (track == null || visible.any((t) => t.id == track.id));
     final colors = Theme.of(context).colorScheme;
-    return Card(
+    final ink = colors.onPrimary;
+    final playLabel = widget.resumePlaying ? 'Pausar' : 'Reproduzir';
+    final playIcon = widget.resumePlaying ? Icons.pause : Icons.play_arrow;
+    Widget tag(Widget child, Color background) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: SizedBox(
+        height: 28,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Center(child: child),
+        ),
+      ),
+    );
+    final hero = Card(
       key: const ValueKey('home.section.continue'),
-      margin: EdgeInsets.only(top: sectionSpacing),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      color: Color.alphaBlend(
-        colors.primary.withValues(alpha: .05),
-        colors.surfaceContainer,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(MtDesign.cardRadius),
-        side: BorderSide(color: colors.primary.withValues(alpha: .28)),
-      ),
+      elevation: 0,
+      color: colors.primary,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
       child: InkWell(
         onTap: widget.onNowPlaying,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: LayoutBuilder(
-            builder: (context, space) {
-              final scale = MediaQuery.textScalerOf(context).scale(1);
-              final narrow = space.maxWidth < 460;
-              final cover = ClipRRect(
-                borderRadius: BorderRadius.circular(MtDesign.coverRadius),
-                child: SizedBox.square(
-                  dimension: narrow ? 72 : (space.maxWidth < 600 ? 96 : 128),
-                  child: TrackCover(track: track),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -90,
+              top: -90,
+              child: Container(
+                width: 320,
+                height: 320,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: .30),
                 ),
-              );
-              final playLabel = widget.resumePlaying ? 'Pausar' : 'Reproduzir';
-              final playIcon = widget.resumePlaying
-                  ? Icons.pause
-                  : Icons.play_arrow;
-              final details = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  UiText(
-                    'Ouvindo agora',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: colors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    track?.title ??
-                        widget.resumeTitle ??
-                        ui(context, 'Sessão atual'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontSize: widget.settings.visualNumber('font_title', 28),
-                    ),
-                  ),
-                  if (track != null)
-                    Text(
-                      track.artist +
-                          (track.album.isEmpty ? '' : ' · ${track.album}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  if (!available)
-                    const UiText('Start a track to keep listening here.'),
-                  if (!narrow) ...[
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: LayoutBuilder(
+                builder: (context, space) {
+                  final narrow = space.maxWidth < 520;
+                  final size = narrow ? 96.0 : 236.0;
+                  final cover = Transform.rotate(
+                    angle: narrow ? 0 : -0.052,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x73000000),
+                            blurRadius: 44,
+                            offset: Offset(0, 22),
                           ),
-                          onPressed: available ? widget.onResume : null,
-                          icon: MtIcon(playIcon, size: 20),
-                          label: UiText(playLabel),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: SizedBox.square(
+                          dimension: size,
+                          child: TrackCover(track: track),
                         ),
-                        if (available && widget.onLyrics != null)
-                          OutlinedButton.icon(
-                            key: const ValueKey('home.continue.lyrics'),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 40),
+                      ),
+                    ),
+                  );
+                  final details = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          tag(
+                            UiText(
+                              'Ouvindo agora',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                            onPressed: widget.onLyrics,
-                            icon: const MtIcon(Icons.lyrics, size: 18),
-                            label: const UiText('Ver letra'),
+                            const Color(0xff16140f),
                           ),
+                          if (track != null && track.format.isNotEmpty)
+                            tag(
+                              Text(
+                                track.format.toUpperCase(),
+                                style: TextStyle(
+                                  color: ink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              ink.withValues(alpha: .12),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        track?.title ??
+                            widget.resumeTitle ??
+                            ui(context, 'Sessão atual'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: MtDesign.headingFont,
+                          fontWeight: FontWeight.w700,
+                          fontSize: narrow ? 28 : 52,
+                          height: narrow ? 1.1 : 1.04,
+                          letterSpacing: -.02 * (narrow ? 28 : 52),
+                          color: ink,
+                        ),
+                      ),
+                      if (track != null) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          track.artist +
+                              (track.album.isEmpty ? '' : ' · ${track.album}') +
+                              (track.year == null ? '' : ' · ${track.year}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 17,
+                            color: ink.withValues(alpha: .78),
+                          ),
+                        ),
                       ],
-                    ),
-                  ],
-                ],
-              );
-              return Row(
-                children: [
-                  cover,
-                  const SizedBox(width: 24),
-                  Expanded(child: details),
-                  if (narrow) ...[
-                    const SizedBox(width: 12),
-                    IconButton.filled(
-                      tooltip: ui(context, playLabel),
-                      onPressed: available ? widget.onResume : null,
-                      icon: MtIcon(playIcon),
-                    ),
-                  ] else if (space.maxWidth >= 860 * scale &&
-                      available &&
-                      widget.upNext.isNotEmpty) ...[
-                    const SizedBox(width: 24),
-                    upNextColumn(widget.upNext),
-                  ],
-                ],
-              );
-            },
-          ),
+                      if (!available)
+                        const UiText('Start a track to keep listening here.'),
+                      if (!narrow) ...[
+                        const SizedBox(height: 18),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xff16140f),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                ),
+                              ),
+                              onPressed: available ? widget.onResume : null,
+                              icon: MtIcon(playIcon, size: 20),
+                              label: UiText(playLabel),
+                            ),
+                            if (available && widget.onLyrics != null)
+                              OutlinedButton.icon(
+                                key: const ValueKey('home.continue.lyrics'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: ink,
+                                  side: BorderSide(
+                                    color: ink.withValues(alpha: .5),
+                                  ),
+                                  minimumSize: const Size(0, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                  ),
+                                ),
+                                onPressed: widget.onLyrics,
+                                icon: const MtIcon(Icons.lyrics, size: 18),
+                                label: const UiText('Ver letra'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  );
+                  return Row(
+                    children: [
+                      cover,
+                      SizedBox(width: narrow ? 16 : 32),
+                      Expanded(child: details),
+                      if (narrow) ...[
+                        const SizedBox(width: 12),
+                        IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xff16140f),
+                            foregroundColor: Colors.white,
+                          ),
+                          tooltip: ui(context, playLabel),
+                          onPressed: available ? widget.onResume : null,
+                          icon: MtIcon(playIcon),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: sectionSpacing),
+      child: LayoutBuilder(
+        builder: (context, space) {
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          if (space.maxWidth < 860 * scale ||
+              !available ||
+              widget.upNext.isEmpty) {
+            return hero;
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 155, child: hero),
+              const SizedBox(width: 20),
+              Expanded(
+                flex: 100,
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  elevation: 0,
+                  color: Theme.of(context).cardColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(32),
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: upNextColumn(widget.upNext),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1901,10 +2028,29 @@ class _HomePageState extends State<HomePage> {
           ),
         LayoutBuilder(
           builder: (context, constraints) {
-            final heading = UiText(
-              'Sua música, em todo lugar',
-              style: Theme.of(context).textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 32),
+            final heading = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                UiText(
+                  greeting(),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: mtAccentText(context),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                UiText(
+                  'Sua música, em todo lugar',
+                  style: TextStyle(
+                    fontFamily: MtDesign.headingFont,
+                    fontWeight: FontWeight.w700,
+                    fontSize: constraints.maxWidth < 700 ? 34 : 56,
+                    height: 1.07,
+                    letterSpacing: -.025 * 56,
+                  ),
+                ),
+              ],
             );
             final actions = <Widget>[
               FilterChip(
