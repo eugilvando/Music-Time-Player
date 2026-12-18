@@ -1351,20 +1351,34 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 t,
                 paged ? widget.tracks : values,
                 ItemActionRegion(
-                  child: ListTile(
-                    tileColor: i.isOdd
-                        ? Theme.of(context).colorScheme.onSurface
-                              .withValues(alpha: .035)
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ),
+                    child: ListTile(
+                    tileColor: selectedIds.contains(t.id)
+                        ? Theme.of(context).colorScheme.secondaryContainer
                         : null,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     dense: dense,
-                    selected: selectedIds.contains(t.id),
+                    selected: false,
                     leading: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         check(t),
-                        SizedBox.square(
-                          dimension: dense ? 32 : 44,
-                          child: TrackCover(track: t),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: SizedBox.square(
+                            dimension: dense ? 32 : 40,
+                            child: TrackCover(track: t),
+                          ),
                         ),
                       ],
                     ),
@@ -1372,6 +1386,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       t.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
                       '${t.artistNames.join('; ')}${t.album.isEmpty ? '' : ' · ${t.album}'}',
@@ -1380,6 +1395,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                     ),
                     trailing: widget.trackActions(t),
                     onTap: () => paged ? selectPaged(t) : select(t, values),
+                  ),
                   ),
                 ),
               );
@@ -1408,7 +1424,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                     '${paged ? pageTotal : values.length} tracks · ${selection.length} selected',
                   ),
                 ),
-                TextButton(
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    textStyle: const TextStyle(fontSize: 13),
+                  ),
                   onPressed: paged
                       ? selectAllPaged
                       : () => setState(

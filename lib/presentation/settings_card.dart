@@ -16,7 +16,12 @@ class SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, size) => Card(
       margin: const EdgeInsets.only(bottom: SettingsSpacing.sectionGap),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       child: Padding(
         padding: EdgeInsets.all(
           padding == 20 ? SettingsSpacing.inset(size.maxWidth) : padding,

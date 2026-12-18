@@ -1,3 +1,4 @@
+import 'design_tokens.dart';
 import 'design_icon.dart';
 
 import 'dart:math' as math;
@@ -82,14 +83,29 @@ class NowPlayingPage extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      UiText(
+        'Tocando agora',
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: .56,
+          color: mtAccentText(context),
+        ),
+      ),
+      const SizedBox(height: 18),
       Text(
         controller.current?.title ?? ui(context, 'Escolha uma música'),
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.headlineMedium
-            ?.copyWith(fontWeight: FontWeight.w700),
+        style: TextStyle(
+          fontFamily: MtDesign.headingFont,
+          fontWeight: FontWeight.w700,
+          fontSize: MediaQuery.sizeOf(context).width >= 1000 ? 64 : 40,
+          height: 1.02,
+          letterSpacing: -1.6,
+        ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 18),
       InkWell(
         onTap: onArtist,
         child: Text(
@@ -97,6 +113,10 @@ class NowPlayingPage extends StatelessWidget {
               ui(context, 'Sua coleção aparece na Biblioteca'),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 20,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
       if (settings.visualBool('additional_info') &&
