@@ -10,6 +10,7 @@ import '../library/catalog.dart';
 import '../persistence/library_store.dart';
 import 'now_playing_artwork.dart';
 import 'artist_portrait.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 
 typedef SearchWork = ({List<Track> tracks, String query});
@@ -93,6 +94,7 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
   int generation = 0;
   GlobalSearchData? result;
   bool failed = false;
+  String tab = 'all';
   List<Map<String, Object?>> playlists = [];
   @override
   void initState() {
@@ -163,72 +165,235 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
     }
     final data = result;
     if (data == null) return const Center(child: CircularProgressIndicator());
+    final colors = Theme.of(context).colorScheme;
+    final needle = widget.query.trim().toLowerCase();
+    Widget highlighted(String text, TextStyle style) {
+      final at = needle.isEmpty ? -1 : text.toLowerCase().indexOf(needle);
+      if (at < 0) {
+        return Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        );
+      }
+      return Text.rich(
+        TextSpan(
+          style: style,
+          children: [
+            TextSpan(text: text.substring(0, at)),
+            TextSpan(
+              text: text.substring(at, at + needle.length),
+              style: TextStyle(
+                color: mtAccentText(context),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            TextSpan(text: text.substring(at + needle.length)),
+          ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
     Widget heading(String title) => Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
-      child: UiText(
-        title,
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.bold),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+      child: Text(
+        ui(context, title).toUpperCase(),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: .8,
+          color: colors.onSurfaceVariant,
+        ),
       ),
     );
     Widget link(
       String title,
       String subtitle,
       Widget cover,
-      VoidCallback open,
-    ) => ListTile(
-      leading: SizedBox.square(dimension: 44, child: cover),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const MtIcon(Icons.arrow_forward),
+      VoidCallback open, {
+      bool round = false,
+    }) => InkWell(
       onTap: open,
+      borderRadius: BorderRadius.circular(14),
+      hoverColor: colors.secondaryContainer,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(round ? 19 : 10),
+                child: SizedBox.square(dimension: 38, child: cover),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    highlighted(
+                      title,
+                      const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              MtIcon(
+                Icons.arrow_forward,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    return ListView(
-      key: const ValueKey('search.global.results'),
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      children: [
-        heading('Resultados na biblioteca'),
-        if (data.tracks.isEmpty &&
-            data.albums.isEmpty &&
-            data.artists.isEmpty &&
-            playlists.isEmpty)
-          const UiText('Nenhum resultado.'),
-        if (data.artists.isNotEmpty) heading('Artistas'),
-        for (final artist in data.artists)
-          link(
-            artist.name,
-            ui(context, 'Abrir na biblioteca'),
-            ArtistPortrait(artist: artist.name, enabled: false),
-            () => widget.onOpen('artists', artist),
-          ),
-        if (data.albums.isNotEmpty) heading('Álbuns'),
-        for (final album in data.albums)
-          link(
-            album.name,
-            album.tracks.first.albumArtistNames.join('; '),
-            TrackCover(track: album.tracks.first, album: true),
-            () => widget.onOpen('albums', album),
-          ),
-        if (data.tracks.isNotEmpty) heading('Músicas'),
-        for (final track in data.tracks)
-          link(
-            track.title,
-            track.artistNames.join('; '),
-            TrackCover(track: track),
-            () => widget.onOpen(
-              'songs',
-              CatalogGroup('track:${track.id}', track.title, [track]),
+    final counts = {
+      'all':
+          data.artists.length +
+          data.albums.length +
+          data.tracks.length +
+          playlists.length,
+      'artists': data.artists.length,
+      'albums': data.albums.length,
+      'songs': data.tracks.length,
+      'playlists': playlists.length,
+    };
+    const labels = {
+      'all': 'Todos',
+      'artists': 'Artistas',
+      'albums': 'Álbuns',
+      'songs': 'Músicas',
+      'playlists': 'Playlists',
+    };
+    bool shows(String kind) => tab == 'all' || tab == kind;
+    final tabs = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: 8,
+          children: [
+            for (final entry in labels.entries)
+              if (entry.key == 'all' || counts[entry.key]! > 0)
+                ChoiceChip(
+                  key: ValueKey('search.global.tab.${entry.key}'),
+                  label: Text('${ui(context, entry.value)} ${counts[entry.key]}'),
+                  selected: tab == entry.key,
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  shape: const StadiumBorder(),
+                  selectedColor: colors.primary,
+                  labelStyle: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: tab == entry.key ? colors.onPrimary : colors.onSurface,
+                  ),
+                  onSelected: (_) => setState(() => tab = entry.key),
+                ),
+          ],
+        ),
+      ),
+    );
+    final empty = counts['all'] == 0;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Column(
+                children: [
+                  tabs,
+                  Expanded(
+                    child: ListView(
+                      key: const ValueKey('search.global.results'),
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      children: [
+                        heading('Resultados na biblioteca'),
+                        if (empty)
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: UiText('Nenhum resultado.'),
+                          ),
+                        if (shows('artists') && data.artists.isNotEmpty)
+                          heading('Artistas'),
+                        if (shows('artists'))
+                          for (final artist in data.artists)
+                            link(
+                              artist.name,
+                              ui(context, 'Abrir na biblioteca'),
+                              ArtistPortrait(artist: artist.name, enabled: false),
+                              () => widget.onOpen('artists', artist),
+                              round: true,
+                            ),
+                        if (shows('albums') && data.albums.isNotEmpty)
+                          heading('Álbuns'),
+                        if (shows('albums'))
+                          for (final album in data.albums)
+                            link(
+                              album.name,
+                              album.tracks.first.albumArtistNames.join('; '),
+                              TrackCover(track: album.tracks.first, album: true),
+                              () => widget.onOpen('albums', album),
+                            ),
+                        if (shows('songs') && data.tracks.isNotEmpty)
+                          heading('Músicas'),
+                        if (shows('songs'))
+                          for (final track in data.tracks)
+                            link(
+                              track.title,
+                              track.artistNames.join('; '),
+                              TrackCover(track: track),
+                              () => widget.onOpen(
+                                'songs',
+                                CatalogGroup(
+                                  'track:${track.id}',
+                                  track.title,
+                                  [track],
+                                ),
+                              ),
+                            ),
+                        if (shows('playlists') && playlists.isNotEmpty)
+                          heading('Playlists'),
+                        if (shows('playlists'))
+                          for (final playlist in playlists)
+                            link(
+                              playlist['name'] as String,
+                              ui(context, 'Abrir na biblioteca'),
+                              const MtIcon(Icons.queue_music),
+                              () => widget.onPlaylist(playlist['id'] as int),
+                            ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        if (playlists.isNotEmpty) heading('Playlists'),
-        for (final playlist in playlists)
-          link(
-            playlist['name'] as String,
-            ui(context, 'Abrir na biblioteca'),
-            const MtIcon(Icons.queue_music),
-            () => widget.onPlaylist(playlist['id'] as int),
-          ),
-      ],
+        ),
+      ),
     );
   }
 }
