@@ -163,7 +163,7 @@ void main() {
     'design preserva controlador, fila e posição em todas as páginas e produz prévias',
     (tester) async {
       MediaKit.ensureInitialized(libmpv: native);
-      SharedPreferences.setMockInitialValues({'visual.language': 'pt'});
+      SharedPreferences.setMockInitialValues({'visual.language': 'pt', 'visual.classic_navigation': true});
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),

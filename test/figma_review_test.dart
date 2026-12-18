@@ -43,7 +43,7 @@ void main() {
         buildNumber: '72',
         buildSignature: '',
       );
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({'visual.classic_navigation': true});
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),

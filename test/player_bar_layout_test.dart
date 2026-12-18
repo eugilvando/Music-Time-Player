@@ -15,7 +15,7 @@ void main() {
       MediaKit.ensureInitialized(
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
       );
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({'visual.classic_navigation': true});
       final settings = AppSettings(await SharedPreferences.getInstance());
       final controller = PlayerController();
       tester.view.physicalSize = const Size(1600, 800);

@@ -128,7 +128,7 @@ void main() {
     tester,
   ) async {
     MediaKit.ensureInitialized(libmpv: library);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'visual.classic_navigation': true});
     final resources = await tester.runAsync(
       () async => (
         await SharedPreferences.getInstance(),
