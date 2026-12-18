@@ -810,8 +810,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             icon: const MtIcon(Icons.arrow_back),
           ),
           SizedBox.square(
-            dimension: constraints.maxWidth < 650 ? 112 : 180,
-            child: Tooltip(
+            dimension: constraints.maxWidth < 650 ? 112 : 240,
+            child: ClipRRect(
+             borderRadius: BorderRadius.circular(16),
+             child: Tooltip(
               message: ui(context, 'Escolher capa da playlist'),
               child: InkWell(
                 onTap: busy ? null : chooseCover,
@@ -822,19 +824,37 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 ),
               ),
             ),
+            ),
           ),
-          const SizedBox(width: 20),
+          SizedBox(width: constraints.maxWidth < 650 ? 16 : 28),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (constraints.maxWidth >= 650)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      ui(context, 'Playlist').toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: .8,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 Text(
                   playlists
                               .where((p) => p['id'] == selected)
                               .firstOrNull?['name']
                           as String? ??
                       'Playlist',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: constraints.maxWidth < 650 ? 32 : 56,
+                    height: constraints.maxWidth < 650 ? 1.2 : 60 / 56,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1000,7 +1020,11 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                          ?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 40,
+                            height: 1.3,
+                          ),
                     ),
                   ),
                   if (compact) ...[
