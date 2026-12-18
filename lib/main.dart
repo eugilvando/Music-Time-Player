@@ -292,6 +292,10 @@ class MusicTimeApp extends StatelessWidget {
   );
 }
 
+/// Paper and coral is the only design of 4.0. The old colors remain in code
+/// until the next cleanup removes them.
+bool _paperDesign = true;
+
 ThemeData musicTimeTheme(
   Brightness brightness,
   Color accent, [
@@ -300,7 +304,7 @@ ThemeData musicTimeTheme(
   final dark = brightness == Brightness.dark;
   // "Paper and coral" palette (design 4.0). Turning it off in Settings brings
   // back the colors of 3.x without touching any data.
-  final paper = true;
+  final paper = _paperDesign;
   final primary = paper
       ? (dark
             ? Color.lerp(accent, Colors.white, .32)!
