@@ -77,6 +77,10 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 [Build from source](docs/building.md) · [Backups](docs/backup.md) · [Listening Insights](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-3.5.0.md#going-back-to-an-earlier-version)
 
+## Code signing
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](CODE_SIGNING_POLICY.md) and the [privacy notes](docs/privacy-and-data.md).
+
 ## License
 
 [MIT](LICENSE) for Music Time's own code. Dependencies keep their own licenses: see [third-party notices](THIRD_PARTY_NOTICES.md). Your music and artwork remain the property of their owners.

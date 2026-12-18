@@ -77,6 +77,10 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 [Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-3.5.0.md#going-back-to-an-earlier-version)
 
+## Assinatura de código
+
+Assinatura de código gratuita fornecida pela [SignPath.io](https://signpath.io), com certificado da [SignPath Foundation](https://signpath.org). Veja a [política de assinatura](CODE_SIGNING_POLICY.md) e as [notas de privacidade](docs/privacy-and-data.md).
+
 ## Licença
 
 [MIT](LICENSE) para o código próprio do Music Time. As dependências mantêm suas licenças: veja os [avisos de terceiros](THIRD_PARTY_NOTICES.md). Suas músicas e capas continuam sendo dos respectivos titulares.
