@@ -60,6 +60,7 @@ Settings → System → **Data folder** shows where the database and app files a
 
 ## Also
 
+- Removing a source with many cached or downloaded tracks no longer hangs: cache and downloads are removed in batches.
 - Ogg Opus and Vorbis files on OneDrive now show their duration.
 - **Reduce audio dropouts** (Settings → Playback and audio), off by default.
 - Less background work: local files are not rechecked for continuous playback, the cache frees some room at once, and one failed audio output query no longer reapplies the equalizer.
