@@ -206,7 +206,17 @@ EmbeddedTags? parseOggComments(Uint8List packet) {
       comment.substring(split + 1),
     );
   }
-  List<String> values(String key) => _unique(fields[key] ?? const []);
+  // Converters such as ffmpeg write ALBUM_ARTIST, TRACK, DISC and YEAR.
+  List<String> values(String key) => _unique([
+    ...(fields[key] ?? const []),
+    if (key == 'ALBUMARTIST') ...[
+      ...(fields['ALBUM_ARTIST'] ?? const []),
+      ...(fields['ALBUM ARTIST'] ?? const []),
+    ],
+    if (key == 'TRACKNUMBER') ...(fields['TRACK'] ?? const []),
+    if (key == 'DATE') ...(fields['YEAR'] ?? const []),
+    if (key == 'DISCNUMBER') ...(fields['DISC'] ?? const []),
+  ]);
   Uint8List? cover;
   for (final picture in fields['METADATA_BLOCK_PICTURE'] ?? const <String>[]) {
     cover = _vorbisPicture(picture);
