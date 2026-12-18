@@ -300,7 +300,7 @@ ThemeData musicTimeTheme(
   final dark = brightness == Brightness.dark;
   // "Paper and coral" palette (design 4.0). Turning it off in Settings brings
   // back the colors of 3.x without touching any data.
-  final paper = settings?.visualBool('design_v4') ?? true;
+  final paper = true;
   final primary = paper
       ? (dark
             ? Color.lerp(accent, Colors.white, .32)!

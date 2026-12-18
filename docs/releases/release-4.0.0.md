@@ -16,10 +16,6 @@ A new look: **Paper and coral**, in light and dark.
 
 ## Going back
 
-Settings → Appearance → **Design 4.0**
-
-- **Paper and coral colors**: turn off to return to the version 3 colors.
-- **Classic side menu**: turn on to return to the sidebar and the full-width player bar.
-- You can also install 3.5.0 over this version. The database (schema 18) and the backup format did not change, and the new settings are only added, so 3.5.0 reads everything.
+The new design is the only one in this version. To go back, install 3.5.0 over it: the database (schema 18) and the backup format did not change, and the new settings are only added, so 3.5.0 reads everything.
 
 The packages are not code signed, so the system may ask for confirmation.
