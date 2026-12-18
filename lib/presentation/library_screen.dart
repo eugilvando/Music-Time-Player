@@ -101,6 +101,7 @@ class LibraryScreen extends StatefulWidget {
     this.designPreview = false,
     this.sidebar,
     this.topNav,
+    this.topTrailing,
     this.smokeAudio,
     this.navigationReset = 0,
   });
@@ -109,7 +110,8 @@ class LibraryScreen extends StatefulWidget {
   final bool nativeIntegration, validation;
   final bool designPreview;
   final Widget? sidebar;
-  final PreferredSizeWidget? topNav;
+  final Widget? topNav;
+  final Widget? topTrailing;
   final int navigationReset;
   final String? smokeAudio;
   final AppSection section;
@@ -2230,10 +2232,71 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 widget.designPreview)
                               const WindowControls(),
                           ],
-                          bottom: widget.topNav,
-                          toolbarHeight: MtDesign.topbar,
-                          centerTitle: true,
-                          title: ConstrainedBox(
+                          toolbarHeight: widget.topNav != null ? 72 : MtDesign.topbar,
+                          centerTitle: widget.topNav == null,
+                          titleSpacing: widget.topNav == null ? null : 0,
+                          title: widget.topNav != null
+                              ? LayoutBuilder(
+                                  key: const ValueKey('search.global.container'),
+                                  builder: (context, box) {
+                                    final w = box.maxWidth;
+                                    final search = w >= 1100 ? 300.0 : 220.0;
+                                    final navWidth = (w - 2 * (search + 40))
+                                        .clamp(320.0, 900.0);
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                'Music Time',
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      MtDesign.headingFont,
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: navWidth,
+                                            child: Center(
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: widget.topNav,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Align(
+                                              alignment:
+                                                  Alignment.centerRight,
+                                              child: Row(
+                                                mainAxisSize:
+                                                    MainAxisSize.min,
+                                                children: [
+                                                  SizedBox(
+                                                    width: search,
+                                                    child: searchField(),
+                                                  ),
+                                                  if (widget.topTrailing !=
+                                                      null)
+                                                    widget.topTrailing!,
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                )
+                              : ConstrainedBox(
                             key: const ValueKey('search.global.container'),
                             constraints: const BoxConstraints(maxWidth: 640),
                             child: Padding(

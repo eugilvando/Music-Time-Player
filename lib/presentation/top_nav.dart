@@ -7,7 +7,7 @@ import 'ui_language.dart';
 /// Top navigation of the 4.0 design: pill tabs, with the sections that do not
 /// fit collapsed into a "More" menu. The old sidebar stays available through
 /// the `classic_navigation` setting.
-class TopNav extends StatelessWidget implements PreferredSizeWidget {
+class TopNav extends StatelessWidget {
   const TopNav({
     super.key,
     required this.sections,
@@ -15,136 +15,127 @@ class TopNav extends StatelessWidget implements PreferredSizeWidget {
     required this.onSelect,
     this.fontSize = 14,
     this.fontFamily,
+    this.maxWidth = 900,
   });
   final List<AppSection> sections;
   final AppSection selected;
   final ValueChanged<AppSection> onSelect;
   final double fontSize;
   final String? fontFamily;
-
-  static const height = 48.0;
-  @override
-  Size get preferredSize => const Size.fromHeight(height);
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final fit = ((box.maxWidth - 24) / 132).floor().clamp(2, 12);
-        var main = sections.take(fit).toList();
-        var more = sections.skip(fit).toList();
-        if (more.contains(selected) && main.isNotEmpty) {
-          main = [...main.take(main.length - 1), selected];
-          more = sections.where((s) => !main.contains(s)).toList();
-        }
-        Widget pill(AppSection s) {
-          final on = s == selected;
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-            child: Material(
-              color: on ? scheme.secondaryContainer : Colors.transparent,
-              shape: const StadiumBorder(),
-              child: InkWell(
-                key: ValueKey('navigation.${s.name}'),
-                customBorder: const StadiumBorder(),
-                onTap: () => onSelect(s),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      MtIcon(
-                        s.icon,
-                        size: 18,
-                        color: on ? scheme.onSurface : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 8),
-                      UiText(
-                        s.label,
-                        style: TextStyle(
-                          fontSize: fontSize,
-                          fontFamily: fontFamily,
-                          fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                          color: on
-                              ? scheme.onSurface
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-
-        return SizedBox(
-          key: const ValueKey('navigation.topnav'),
-          height: height,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Theme.of(context).dividerColor),
-              ),
-            ),
+    final width = maxWidth;
+    // Each tab takes about 132 px; the rest goes into "More".
+    final fit = ((width - 80) / 132).floor().clamp(2, 12);
+    var main = sections.take(fit).toList();
+    var more = sections.skip(fit).toList();
+    if (more.contains(selected) && main.isNotEmpty) {
+      main = [...main.take(main.length - 1), selected];
+      more = sections.where((s) => !main.contains(s)).toList();
+    }
+    final compact = width < 760;
+    Widget pill(AppSection s) {
+      final on = s == selected;
+      final color = on ? scheme.onPrimary : scheme.onSurfaceVariant;
+      return Material(
+        color: on ? scheme.primary : Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: ValueKey('navigation.${s.name}'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => onSelect(s),
+          child: SizedBox(
+            height: 40,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final s in main) pill(s),
-                  if (more.isNotEmpty)
-                    PopupMenuButton<AppSection>(
-                      key: const ValueKey('navigation.more'),
-                      tooltip: ui(context, 'Mais'),
-                      onSelected: onSelect,
-                      itemBuilder: (_) => [
-                        for (final s in more)
-                          PopupMenuItem(
-                            value: s,
-                            child: Row(
-                              children: [
-                                MtIcon(s.icon, size: 18),
-                                const SizedBox(width: 12),
-                                UiText(s.label),
-                              ],
-                            ),
-                          ),
-                      ],
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const MtIcon(Icons.more_horiz, size: 18),
-                            const SizedBox(width: 6),
-                            UiText(
-                              'Mais',
-                              style: TextStyle(fontSize: fontSize),
-                            ),
-                          ],
-                        ),
+                  MtIcon(s.icon, size: 18, color: color),
+                  if (!compact || on) ...[
+                    const SizedBox(width: 8),
+                    UiText(
+                      s.label,
+                      style: TextStyle(
+                        fontSize: fontSize,
+                        fontFamily: fontFamily,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                        color: color,
                       ),
                     ),
-                  const Spacer(),
-                  Tooltip(
-                    message: ui(context, 'Configurações'),
-                    child: IconButton(
-                      key: const ValueKey('navigation.settings'),
-                      isSelected: selected == AppSection.settings,
-                      icon: const MtIcon(Icons.settings),
-                      onPressed: () => onSelect(AppSection.settings),
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),
           ),
-        );
-      },
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      key: const ValueKey('navigation.topnav'),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final s in main) ...[pill(s), const SizedBox(width: 2)],
+            if (more.isNotEmpty)
+              PopupMenuButton<AppSection>(
+                key: const ValueKey('navigation.more'),
+                tooltip: ui(context, 'Mais'),
+                onSelected: onSelect,
+                itemBuilder: (_) => [
+                  for (final s in more)
+                    PopupMenuItem(
+                      value: s,
+                      child: Row(
+                        children: [
+                          MtIcon(s.icon, size: 18),
+                          const SizedBox(width: 12),
+                          UiText(s.label),
+                        ],
+                      ),
+                    ),
+                ],
+                child: SizedBox(
+                  height: 40,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        MtIcon(
+                          Icons.more_horiz,
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        if (!compact) ...[
+                          const SizedBox(width: 6),
+                          UiText(
+                            'Mais',
+                            style: TextStyle(
+                              fontSize: fontSize,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

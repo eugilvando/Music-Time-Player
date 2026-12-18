@@ -305,10 +305,9 @@ ThemeData musicTimeTheme(
   // "Paper and coral" palette (design 4.0). Turning it off in Settings brings
   // back the colors of 3.x without touching any data.
   final paper = _paperDesign;
+  // Exact tokens of the 4.0 prototype (Paper and coral).
   final primary = paper
-      ? (dark
-            ? Color.lerp(accent, Colors.white, .32)!
-            : Color.lerp(accent, Colors.black, .38)!)
+      ? (dark ? const Color(0xffff9a8c) : const Color(0xffb3361f))
       : (dark ? accent : Color.lerp(accent, Colors.black, .24)!);
   final surface = paper
       ? (dark ? const Color(0xff121617) : const Color(0xfff4f0e8))
@@ -323,9 +322,7 @@ ThemeData musicTimeTheme(
       ? (dark ? const Color(0xff262c2e) : const Color(0xffece6da))
       : (dark ? const Color(0xff292f30) : const Color(0xffe5e9e7));
   final tonal = paper
-      ? (dark
-            ? Color.lerp(const Color(0xff121617), accent, .26)!
-            : Color.lerp(Colors.white, accent, .22)!)
+      ? (dark ? const Color(0xff4a2a26) : const Color(0xffffd9d1))
       : primary.withValues(alpha: .14);
   final border = paper
       ? (dark ? const Color(0xff333b3c) : const Color(0xffd6cfbf))
@@ -344,7 +341,7 @@ ThemeData musicTimeTheme(
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
       .copyWith(
         primary: primary,
-        onPrimary: dark ? const Color(0xff16191a) : Colors.white,
+        onPrimary: dark ? const Color(0xff3a120b) : Colors.white,
         primaryContainer: paper ? tonal : primary.withValues(alpha: .16),
         onPrimaryContainer: paper ? onSurface : primary,
         secondaryContainer: tonal,

@@ -325,8 +325,21 @@ class _AppShellState extends State<AppShell> {
                                     14,
                                   ),
                                   fontFamily: widget.settings.secondaryFont,
+                                  maxWidth: (constraints.maxWidth - 680).clamp(320.0, 900.0),
                                   onSelect: (section) => setState(() {
                                     selected = section;
+                                    navigationReset++;
+                                  }),
+                                )
+                              : null,
+                          topTrailing: topNav
+                              ? IconButton(
+                                  key: const ValueKey('navigation.settings'),
+                                  tooltip: ui(context, 'Configurações'),
+                                  isSelected: selected == AppSection.settings,
+                                  icon: const MtIcon(Icons.settings),
+                                  onPressed: () => setState(() {
+                                    selected = AppSection.settings;
                                     navigationReset++;
                                   }),
                                 )
