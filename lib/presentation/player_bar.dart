@@ -515,14 +515,37 @@ class PlayerBar extends StatelessWidget {
     ),
   );
 
+  bool get floating => !settings.visualBool('classic_navigation', fallback: false);
+
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Padding(
+    padding: floating
+        ? const EdgeInsets.fromLTRB(16, 0, 16, 12)
+        : EdgeInsets.zero,
+    child: GestureDetector(
     onSecondaryTapDown: controller.current == null ? null : (_) => onDetails(),
     child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: .78),
-        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
-      ),
+      decoration: floating
+          ? BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: Theme.of(context).dividerColor),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x26000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            )
+          : BoxDecoration(
+              color: Theme.of(
+                context,
+              ).colorScheme.surface.withValues(alpha: .78),
+              border: Border(
+                top: BorderSide(color: Theme.of(context).dividerColor),
+              ),
+            ),
       child: IconButtonTheme(
         data: IconButtonThemeData(
           style: IconButton.styleFrom(
@@ -594,6 +617,7 @@ class PlayerBar extends StatelessWidget {
           ),
         ),
       ),
+    ),
     ),
   );
 }
