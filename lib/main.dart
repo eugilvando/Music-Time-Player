@@ -287,33 +287,64 @@ ThemeData musicTimeTheme(
   AppSettings? settings,
 ]) {
   final dark = brightness == Brightness.dark;
-  final primary = dark ? accent : Color.lerp(accent, Colors.black, .24)!;
-  final surface = dark ? const Color(0xff111516) : const Color(0xfff7f7f5);
-  final card = dark ? const Color(0xff16191a) : Colors.white;
-  final border = dark
-      ? const Color(0xff717878).withValues(alpha: .25)
-      : const Color(0xffd9dedd);
-  final controlBorder = dark
-      ? const Color(0xff6f7776)
-      : const Color(0xff9aa3a1);
+  // "Paper and coral" palette (design 4.0). Turning it off in Settings brings
+  // back the colors of 3.x without touching any data.
+  final paper = settings?.visualBool('design_v4') ?? true;
+  final primary = paper
+      ? (dark
+            ? Color.lerp(accent, Colors.white, .32)!
+            : Color.lerp(accent, Colors.black, .38)!)
+      : (dark ? accent : Color.lerp(accent, Colors.black, .24)!);
+  final surface = paper
+      ? (dark ? const Color(0xff121617) : const Color(0xfff4f0e8))
+      : (dark ? const Color(0xff111516) : const Color(0xfff7f7f5));
+  final card = paper
+      ? (dark ? const Color(0xff222829) : Colors.white)
+      : (dark ? const Color(0xff16191a) : Colors.white);
+  final panel = paper
+      ? (dark ? const Color(0xff1a1f20) : const Color(0xfffbf8f2))
+      : card;
+  final panelHigh = paper
+      ? (dark ? const Color(0xff262c2e) : const Color(0xffece6da))
+      : (dark ? const Color(0xff292f30) : const Color(0xffe5e9e7));
+  final tonal = paper
+      ? (dark
+            ? Color.lerp(const Color(0xff121617), accent, .26)!
+            : Color.lerp(Colors.white, accent, .22)!)
+      : primary.withValues(alpha: .14);
+  final border = paper
+      ? (dark ? const Color(0xff333b3c) : const Color(0xffd6cfbf))
+      : (dark
+            ? const Color(0xff717878).withValues(alpha: .25)
+            : const Color(0xffd9dedd));
+  final controlBorder = paper
+      ? (dark ? const Color(0xff6e7777) : const Color(0xff9c9480))
+      : (dark ? const Color(0xff6f7776) : const Color(0xff9aa3a1));
+  final onSurface = paper
+      ? (dark ? const Color(0xfff2f4f3) : const Color(0xff16140f))
+      : (dark ? const Color(0xfff2f4f3) : const Color(0xff111516));
+  final onSurfaceVariant = paper
+      ? (dark ? const Color(0xffb5bbba) : const Color(0xff5a5548))
+      : (dark ? const Color(0xffb5bbba) : const Color(0xff505857));
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
       .copyWith(
         primary: primary,
         onPrimary: dark ? const Color(0xff16191a) : Colors.white,
-        primaryContainer: primary.withValues(alpha: .16),
-        onPrimaryContainer: primary,
-        secondaryContainer: primary.withValues(alpha: .14),
-        onSecondaryContainer: primary,
+        primaryContainer: paper ? tonal : primary.withValues(alpha: .16),
+        onPrimaryContainer: paper ? onSurface : primary,
+        secondaryContainer: tonal,
+        onSecondaryContainer: paper ? onSurface : primary,
         surface: surface,
-        onSurface: dark ? const Color(0xfff2f4f3) : const Color(0xff111516),
-        onSurfaceVariant: dark
-            ? const Color(0xffb5bbba)
-            : const Color(0xff505857),
-        surfaceContainerHigh: dark ? const Color(0xff16191a) : Colors.white,
-        surfaceContainer: card,
-        surfaceContainerHighest: dark
-            ? const Color(0xff292f30)
-            : const Color(0xffe5e9e7),
+        onSurface: onSurface,
+        onSurfaceVariant: onSurfaceVariant,
+        outline: controlBorder,
+        outlineVariant: border,
+        surfaceContainerLow: panel,
+        surfaceContainerHigh: paper
+            ? panelHigh
+            : (dark ? const Color(0xff16191a) : Colors.white),
+        surfaceContainer: paper ? panel : card,
+        surfaceContainerHighest: panelHigh,
       );
   return ThemeData(
     useMaterial3: true,
@@ -400,7 +431,7 @@ ThemeData musicTimeTheme(
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: dark ? const Color(0xff1d2223) : Colors.white,
+      color: paper ? card : (dark ? const Color(0xff1d2223) : Colors.white),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
