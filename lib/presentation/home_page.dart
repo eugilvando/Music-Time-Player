@@ -1591,7 +1591,6 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     final hero = Card(
-      key: const ValueKey('home.section.continue'),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       elevation: 0,
@@ -1774,6 +1773,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     return Padding(
+      key: const ValueKey('home.section.continue'),
       padding: EdgeInsets.only(top: sectionSpacing),
       child: LayoutBuilder(
         builder: (context, space) {

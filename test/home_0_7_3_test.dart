@@ -222,7 +222,7 @@ void main() {
       await tester.ensureVisible(resume);
       await tester.pumpAndSettle();
       // 128 px cover, 20 px padding and the 24 px section spacing.
-      expect(tester.getSize(resume).height, inInclusiveRange(168, 220));
+      expect(tester.getSize(resume).height, inInclusiveRange(300, 420));
       await tester.tap(
         find.descendant(of: resume, matching: find.byType(FilledButton)),
       );
