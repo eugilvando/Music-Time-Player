@@ -2898,7 +2898,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         // Room for the floating player, so the last section is not covered.
-        SizedBox(height: 48 + MediaQuery.paddingOf(context).bottom),
+        const SizedBox(height: 120),
       ],
     );
   }

@@ -3015,24 +3015,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (widget.settings.visualBool('classic_navigation', fallback: false)) {
       return Column(children: [content, bar]);
     }
-    final height = playerBarHeight(context, widget.settings) + 12;
-    final media = MediaQuery.of(context);
+    // The page runs to the bottom of the window and scrolls under the bar.
     return Stack(
       children: [
-        Positioned.fill(
-          child: MediaQuery(
-            data: media.copyWith(
-              padding: media.padding.copyWith(
-                bottom: media.padding.bottom + height,
-              ),
-            ),
-            child: Column(
-              children: [
-                Expanded(child: content.child),
-              ],
-            ),
-          ),
-        ),
+        Positioned.fill(child: Column(children: [content])),
         Positioned(left: 0, right: 0, bottom: 0, child: bar),
       ],
     );
