@@ -476,19 +476,10 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
         onChanged: busy ? null : (v) => change('eq_enabled', v),
       ),
       const SizedBox(height: 16),
-      DropdownButtonFormField<String>(
-        borderRadius: BorderRadius.circular(16),
+      PlaybackSettingField<String>(
         key: ValueKey('equalizer:$selection'),
-        initialValue: selection,
-        isExpanded: true,
-        isDense: false,
-        decoration: InputDecoration(
-          labelText: ui(context, 'Preset do equalizador'),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
-        ),
+        label: 'Preset do equalizador',
+        value: selection,
         items: [
           const DropdownMenuItem(
             value: 'manual',

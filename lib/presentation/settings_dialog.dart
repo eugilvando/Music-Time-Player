@@ -366,31 +366,13 @@ class _SettingsPageState extends State<SettingsPage> {
     String fallback,
   ) {
     final value = widget.settings.visualChoice(key, fallback);
-    final field = DropdownButtonFormField<String>(
-      style: Theme.of(context).textTheme.bodyMedium,
-      isExpanded: true,
+    final field = MtSelect<String>(
       key: ValueKey('$key:$value'),
-      initialValue: choices.containsKey(value) ? value : fallback,
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        semanticCounterText: ui(context, label),
-      ),
-      borderRadius: BorderRadius.circular(16),
-      items: choices.entries
-          .map(
-            (entry) => DropdownMenuItem(
-              value: entry.key,
-              child: UiText(entry.value),
-            ),
-          )
-          .toList(),
+      value: choices.containsKey(value) ? value : fallback,
+      items: choices,
       onChanged: widget.settings.saving
           ? null
-          : (value) {
-              if (value != null) widget.settings.updateVisual(key, value);
-            },
+          : (value) => widget.settings.updateVisual(key, value),
     );
     return settingRow(label, field);
   }
@@ -519,26 +501,20 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ],
   ];
-  Widget fontChoice(String key, String label, String family) =>
-      DropdownButtonFormField<String>(
-        borderRadius: BorderRadius.circular(16),
-        key: ValueKey('$key:$family'),
-        initialValue: family,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: ui(context, label)),
-        items: [
-          for (final entry in AppSettings.fontFamilies.entries)
-            DropdownMenuItem(
-              value: entry.key,
-              child: Text(entry.value, style: TextStyle(fontFamily: entry.key)),
-            ),
-        ],
-        onChanged: widget.settings.saving
-            ? null
-            : (value) {
-                if (value != null) widget.settings.updateVisual(key, value);
-              },
-      );
+  Widget fontChoice(String key, String label, String family) => SettingRow(
+    label: label,
+    controlWidth: 220,
+    control: MtSelect<String>(
+      key: ValueKey('$key:$family'),
+      value: family,
+      translate: false,
+      items: AppSettings.fontFamilies,
+      itemStyle: (family) => TextStyle(fontFamily: family),
+      onChanged: widget.settings.saving
+          ? null
+          : (value) => widget.settings.updateVisual(key, value),
+    ),
+  );
 
   Widget subsection(
     String title,
@@ -910,57 +886,41 @@ class _SettingsPageState extends State<SettingsPage> {
   ]);
   List<Widget> windows() => [
     subsection('Janela e bandeja', [
-      DropdownButtonFormField<bool>(
-        borderRadius: BorderRadius.circular(16),
-        style: Theme.of(context).textTheme.bodyMedium,
-        isExpanded: true,
-        key: ValueKey('close.${widget.settings.closeToTray}'),
-        initialValue: widget.settings.closeToTray,
-        decoration: InputDecoration(
-          labelText: ui(context, 'Ao fechar a janela'),
+      SettingRow(
+        label: 'Ao fechar a janela',
+        controlWidth: 240,
+        control: MtSelect<bool>(
+          key: ValueKey('close.${widget.settings.closeToTray}'),
+          value: widget.settings.closeToTray,
+          items: const {
+            true: 'Manter na bandeja',
+            false: 'Encerrar aplicativo',
+          },
+          onChanged: widget.settings.saving
+              ? null
+              : (v) => widget.settings.setWindowBehavior(
+                  'windows.close_to_tray',
+                  v,
+                ),
         ),
-        items: [
-          DropdownMenuItem(value: true, child: UiText('Manter na bandeja')),
-          DropdownMenuItem(value: false, child: UiText('Encerrar aplicativo')),
-        ],
-        onChanged: widget.settings.saving
-            ? null
-            : (v) {
-                if (v != null) {
-                  widget.settings.setWindowBehavior('windows.close_to_tray', v);
-                }
-              },
       ),
-      const SizedBox(height: 24),
-      DropdownButtonFormField<bool>(
-        borderRadius: BorderRadius.circular(16),
-        style: Theme.of(context).textTheme.bodyMedium,
-        isExpanded: true,
-        key: ValueKey('minimize.${widget.settings.minimizeToTray}'),
-        initialValue: widget.settings.minimizeToTray,
-        decoration: InputDecoration(
-          labelText: ui(context, 'Ao minimizar a janela'),
+      SettingRow(
+        label: 'Ao minimizar a janela',
+        controlWidth: 240,
+        control: MtSelect<bool>(
+          key: ValueKey('minimize.${widget.settings.minimizeToTray}'),
+          value: widget.settings.minimizeToTray,
+          items: const {
+            false: 'Manter na barra de tarefas',
+            true: 'Minimizar para a bandeja',
+          },
+          onChanged: widget.settings.saving
+              ? null
+              : (v) => widget.settings.setWindowBehavior(
+                  'windows.minimize_to_tray',
+                  v,
+                ),
         ),
-        items: [
-          DropdownMenuItem(
-            value: false,
-            child: UiText('Manter na barra de tarefas'),
-          ),
-          DropdownMenuItem(
-            value: true,
-            child: UiText('Minimizar para a bandeja'),
-          ),
-        ],
-        onChanged: widget.settings.saving
-            ? null
-            : (v) {
-                if (v != null) {
-                  widget.settings.setWindowBehavior(
-                    'windows.minimize_to_tray',
-                    v,
-                  );
-                }
-              },
       ),
       const SizedBox(height: 16),
       const UiText('Use Sair no menu da bandeja para encerrar o aplicativo.'),

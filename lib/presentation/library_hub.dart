@@ -477,17 +477,6 @@ class LibraryHub extends StatelessWidget {
           if (store != null)
             Padding(
               padding: const EdgeInsets.only(top: 32),
-              child: LibraryNumbers(
-                store: store!,
-                tracks: tracks,
-                favorites: favorites,
-                onStats: () => onNavigate(AppSection.insights),
-                onPlaylist: onPlaylist,
-              ),
-            ),
-          if (store != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 32),
               child: AutoPlaylistShelf(
                 store: store!,
                 settings: settings,
@@ -588,6 +577,17 @@ class LibraryHub extends StatelessWidget {
                   ],
                 );
               },
+            ),
+          if (store != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: LibraryNumbers(
+                store: store!,
+                tracks: tracks,
+                favorites: favorites,
+                onStats: () => onNavigate(AppSection.insights),
+                onPlaylist: onPlaylist,
+              ),
             ),
         ],
       );

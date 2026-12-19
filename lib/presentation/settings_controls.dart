@@ -91,11 +91,15 @@ class MtSelect<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.translate = true,
+    this.itemStyle,
   });
   final T value;
   final Map<T, String> items;
   final ValueChanged<T>? onChanged;
   final bool translate;
+
+  /// Optional per-item style, such as a font preview.
+  final TextStyle? Function(T)? itemStyle;
 
   @override
   Widget build(BuildContext context) => RoundedSelect(
@@ -109,8 +113,17 @@ class MtSelect<T> extends StatelessWidget {
           DropdownMenuItem(
             value: entry.key,
             child: translate
-                ? UiText(entry.value, maxLines: 1)
-                : Text(entry.value, maxLines: 1),
+                ? UiText(
+                    entry.value,
+                    maxLines: 1,
+                    style: itemStyle?.call(entry.key),
+                  )
+                : Text(
+                    entry.value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: itemStyle?.call(entry.key),
+                  ),
           ),
       ],
       onChanged: onChanged == null

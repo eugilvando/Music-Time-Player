@@ -2277,7 +2277,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           ),
                         ),
                         appBar: AppBar(
-                          backgroundColor: sharedBackdrop
+                          // The top bar stays solid; a cover-tinted
+                          // background only shows under the page.
+                          backgroundColor: widget.topNav != null
+                              ? Theme.of(context).scaffoldBackgroundColor
+                              : sharedBackdrop
                               ? Colors.transparent
                               : null,
                           surfaceTintColor: sharedBackdrop

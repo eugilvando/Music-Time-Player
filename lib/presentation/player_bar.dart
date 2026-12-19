@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'playback_transition_settings.dart';
 import '../domain/track.dart';
 import 'design_icon.dart';
@@ -559,18 +560,13 @@ class PlayerBar extends StatelessWidget {
         : EdgeInsets.zero,
     child: GestureDetector(
     onSecondaryTapDown: controller.current == null ? null : (_) => onDetails(),
-    child: DecoratedBox(
+    child: _frosted(
+      floating,
+      DecoratedBox(
       decoration: floating
           ? BoxDecoration(
-              color: const Color(0xb816140f),
+              color: const Color(0x9916140f),
               borderRadius: BorderRadius.circular(40),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x3316140f),
-                  blurRadius: 36,
-                  offset: Offset(0, 10),
-                ),
-              ],
             )
           : BoxDecoration(
               color: Theme.of(
@@ -665,6 +661,7 @@ class PlayerBar extends StatelessWidget {
       ),
     ),
     ),
+    ),
   );
 }
 
@@ -676,3 +673,27 @@ ThemeData _dockTheme(ThemeData base, AppSettings settings) => musicTimeTheme(
   Color(settings.effectiveAccent),
   settings,
 );
+
+
+/// The floating dock blurs what scrolls under it, like frosted glass.
+Widget _frosted(bool floating, Widget child) => floating
+    ? Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(40),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2616140f),
+              blurRadius: 36,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(40),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: child,
+          ),
+        ),
+      )
+    : child;

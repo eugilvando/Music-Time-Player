@@ -7,6 +7,7 @@ import '../sources/provider_connections.dart';
 import 'playlist_import_review.dart';
 import '../sources/microsoft_auth.dart' show openSystemBrowser;
 import 'settings_card.dart';
+import 'settings_controls.dart';
 import 'ui_language.dart';
 
 class BrainzSettings extends StatefulWidget {
@@ -64,36 +65,28 @@ class _BrainzSettingsState extends State<BrainzSettings> {
     final saved = p.profileIndex.updatedAt?.toLocal().toIso8601String();
     final date = saved == null ? '' : ' · ${saved.substring(0, 10)}';
     return [
-      DropdownButtonFormField<DataSource>(
-        borderRadius: BorderRadius.circular(16),
-        key: const ValueKey('integrations.priority'),
-        isExpanded: true,
-        initialValue: p.dataPriority,
-        decoration: InputDecoration(
-          labelText: ui(context, 'Priorizar dados de'),
+      SettingRow(
+        label: 'Priorizar dados de',
+        controlWidth: 260,
+        control: MtSelect<DataSource>(
+          key: const ValueKey('integrations.priority'),
+          value: p.dataPriority,
+          translate: false,
+          items: {
+            DataSource.listenbrainz: 'ListenBrainz',
+            DataSource.lastfm: p.lastfmPro
+                ? 'Last.fm'
+                : 'Last.fm · ${ui(context, 'só dados salvos')}$date',
+          },
+          onChanged: p.busy
+              ? null
+              : (value) => p.run(() async {
+                  await p.preferences.setString(
+                    dataSourcePriorityKey,
+                    value.name,
+                  );
+                }),
         ),
-        items: [
-          const DropdownMenuItem(
-            value: DataSource.listenbrainz,
-            child: Text('ListenBrainz'),
-          ),
-          DropdownMenuItem(
-            value: DataSource.lastfm,
-            child: Text(
-              p.lastfmPro
-                  ? 'Last.fm'
-                  : 'Last.fm · ${ui(context, 'só dados salvos')}$date',
-            ),
-          ),
-        ],
-        onChanged: p.busy
-            ? null
-            : (value) => p.run(() async {
-                await p.preferences.setString(
-                  dataSourcePriorityKey,
-                  value!.name,
-                );
-              }),
       ),
       const SizedBox(height: 8),
       const UiText(
