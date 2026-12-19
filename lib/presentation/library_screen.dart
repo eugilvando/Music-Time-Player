@@ -80,6 +80,7 @@ import 'package:window_manager/window_manager.dart';
 import '../sources/provider_connections.dart';
 import '../offline/download_manager.dart';
 import 'downloads_dialog.dart';
+import 'search_launcher.dart';
 import 'history_page.dart';
 import '../platform/global_hotkeys.dart';
 import '../platform/windows_integration.dart';
@@ -1677,9 +1678,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AppSection.history,
     AppSection.insights,
   }.contains(widget.section);
+  bool searchOpen = false;
   Widget searchField() => CatalogSearchField(
     value: query,
     onChanged: (value) => setState(() => query = value),
+    onFocus: () {
+      if (globalSearch && !searchOpen) setState(() => searchOpen = true);
+    },
   );
 
   final sectionQueries = <AppSection, String>{};
@@ -1703,6 +1708,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.didUpdateWidget(old);
     if (widget.section != AppSection.settings) settingsDestination = null;
     if (old.navigationReset != widget.navigationReset) {
+      searchOpen = false;
       settingsDestination = null;
       sectionQueries[old.section] = query;
       query = old.section == widget.section
@@ -2449,6 +2455,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                               Expanded(
                                                 child:
                                                     globalSearch &&
+                                                        searchOpen &&
+                                                        query.trim().isEmpty
+                                                    ? SearchLauncher(
+                                                        onClose: () => setState(
+                                                          () =>
+                                                              searchOpen = false,
+                                                        ),
+                                                        onNavigate:
+                                                            widget.onNavigate,
+                                                      )
+                                                    : globalSearch &&
                                                         query.trim().isNotEmpty
                                                     ? GlobalLibrarySearch(
                                                         tracks:

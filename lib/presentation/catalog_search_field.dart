@@ -11,9 +11,11 @@ class CatalogSearchField extends StatefulWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.onFocus,
   });
   final String value;
   final ValueChanged<String> onChanged;
+  final VoidCallback? onFocus;
   @override
   State<CatalogSearchField> createState() => _CatalogSearchFieldState();
 }
@@ -26,6 +28,9 @@ class _CatalogSearchFieldState extends State<CatalogSearchField> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(shortcut);
+    focus.addListener(() {
+      if (focus.hasFocus) widget.onFocus?.call();
+    });
   }
 
   /// Ctrl+F (Command+F on macOS) focuses the search while its screen is on top.
