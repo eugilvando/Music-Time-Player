@@ -1832,6 +1832,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       upNext: upNext,
       onLyrics: controller.current == null ? null : openLyrics,
       onNowPlaying: () => widget.onNavigate(AppSection.nowPlaying),
+      onStats: () => widget.onNavigate(AppSection.insights),
       onPlaylist: (id) {
         selectedPlaylist = id;
         widget.onNavigate(AppSection.playlists);

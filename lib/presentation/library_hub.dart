@@ -318,13 +318,13 @@ class LibraryHub extends StatelessWidget {
                                 colors: [
                                   Color.alphaBlend(
                                     colors[entry.key]!.withValues(
-                                      alpha: dark ? .30 : .18,
+                                      alpha: dark ? .34 : .30,
                                     ),
                                     theme.colorScheme.surface,
                                   ),
                                   Color.alphaBlend(
                                     colors[entry.key]!.withValues(
-                                      alpha: dark ? .12 : .07,
+                                      alpha: dark ? .16 : .14,
                                     ),
                                     theme.colorScheme.surface,
                                   ),
@@ -377,15 +377,26 @@ class LibraryHub extends StatelessWidget {
           ),
           if (recent != null) ...[
             const SizedBox(height: 32),
-            UiText(
-              'Sua escuta recente',
-              style: TextStyle(
-                fontFamily: MtDesign.headingFont,
-                fontWeight: FontWeight.w700,
-                fontSize: 26,
-                letterSpacing: -.26,
-                color: theme.colorScheme.onSurface,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: UiText(
+                    'Sua escuta recente',
+                    style: TextStyle(
+                      fontFamily: MtDesign.headingFont,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 26,
+                      letterSpacing: -.26,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('library.recent.history'),
+                  onPressed: () => onNavigate(AppSection.history),
+                  child: const UiText('Ver histórico'),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             FutureBuilder<List<Track>>(
@@ -395,7 +406,7 @@ class LibraryHub extends StatelessWidget {
                 final items = [
                   for (final t in snapshot.data ?? const <Track>[])
                     if (seen.add(t.id)) t,
-                ].take(3).toList();
+                ].take(8).toList();
                 return Wrap(
                   key: const ValueKey('library.recent'),
                   spacing: 16,

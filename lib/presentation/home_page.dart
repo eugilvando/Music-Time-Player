@@ -2090,7 +2090,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     return Padding(
-      key: const ValueKey('home.section.continue'),
+      key: const ValueKey('home.continue.card'),
       padding: EdgeInsets.only(top: sectionSpacing),
       child: LayoutBuilder(
         builder: (context, space) {
@@ -2450,6 +2450,7 @@ class _HomePageState extends State<HomePage> {
             key,
             key == 'continue'
                 ? Column(
+                    key: const ValueKey('home.section.continue'),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       keepListening(values),

@@ -162,6 +162,7 @@ class CatalogBrowser extends StatefulWidget {
     this.revision = 0,
     this.onResume,
     this.onNowPlaying,
+    this.onStats,
     this.resumeTitle,
     this.resumeTrack,
     this.resumePlaying = false,
@@ -179,6 +180,7 @@ class CatalogBrowser extends StatefulWidget {
   final int revision;
   final VoidCallback? onResume;
   final VoidCallback? onNowPlaying;
+  final VoidCallback? onStats;
   final String? resumeTitle;
   final Track? resumeTrack;
   final bool resumePlaying;
@@ -3804,6 +3806,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       upNext: widget.upNext,
                       onLyrics: widget.onLyrics,
                       onNowPlaying: widget.onNowPlaying,
+                      onStats: widget.onStats,
                       store: widget.store,
                       playlists: playlists,
                       onPlaylist: widget.onPlaylist,
