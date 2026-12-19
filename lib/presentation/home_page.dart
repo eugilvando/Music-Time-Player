@@ -2105,10 +2105,10 @@ class _HomePageState extends State<HomePage> {
             child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: 155, child: hero),
+              Expanded(flex: 70, child: hero),
               const SizedBox(width: 20),
               Expanded(
-                flex: 100,
+                flex: 30,
                 child: Card(
                   margin: EdgeInsets.zero,
                   elevation: 0,
