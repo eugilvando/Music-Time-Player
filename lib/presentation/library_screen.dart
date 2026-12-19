@@ -2557,6 +2557,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                     ),
                                                             ],
                                                             onPlay: play,
+                                                            store: widget.store,
+                                                            onPlaylist: (id) {
+                                                              setState(
+                                                                () =>
+                                                                    selectedPlaylist =
+                                                                        id,
+                                                              );
+                                                              widget.onNavigate(
+                                                                AppSection
+                                                                    .playlists,
+                                                              );
+                                                            },
                                                             settings:
                                                                 widget.settings,
                                                             tracks: tracks,

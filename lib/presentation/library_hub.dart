@@ -6,6 +6,8 @@ import '../domain/track.dart';
 import '../settings/app_settings.dart';
 import 'design_tokens.dart';
 import 'navigation.dart';
+import 'playlists_dialog.dart';
+import '../persistence/library_store.dart';
 import 'now_playing_artwork.dart';
 import 'design_icon.dart';
 import 'media_card_size.dart';
@@ -20,7 +22,11 @@ class LibraryHub extends StatelessWidget {
     required this.settings,
     this.recent,
     this.onPlay,
+    this.store,
+    this.onPlaylist,
   });
+  final LibraryStore? store;
+  final void Function(int)? onPlaylist;
   final Future<List<Track>> Function()? recent;
   final void Function(List<Track>, int)? onPlay;
   final List<Track> tracks;
@@ -455,6 +461,100 @@ class LibraryHub extends StatelessWidget {
               },
             ),
           ],
+          if (store != null)
+            FutureBuilder<List<Map<String, Object?>>>(
+              future: store!.playlists(),
+              builder: (context, snapshot) {
+                final lists = (snapshot.data ?? const <Map<String, Object?>>[])
+                    .where((p) => ((p['track_count'] as num?) ?? 0) > 0)
+                    .take(4)
+                    .toList();
+                if (lists.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  key: const ValueKey('library.selections'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 32),
+                    UiText(
+                      'Suas seleções e descobertas',
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 26,
+                        letterSpacing: -.26,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final columns = box.maxWidth >= 800
+                            ? 4
+                            : box.maxWidth >= 420
+                            ? 2
+                            : 1;
+                        final w = ((box.maxWidth - 24 * (columns - 1)) /
+                                columns)
+                            .floorToDouble();
+                        return Wrap(
+                          spacing: 24,
+                          runSpacing: 24,
+                          children: [
+                            for (final p in lists)
+                              SizedBox(
+                                width: w,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () =>
+                                      onPlaylist?.call(p['id'] as int),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      AspectRatio(
+                                        aspectRatio: 1,
+                                        child: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          child: PlaylistArtwork(
+                                            store: store!,
+                                            id: p['id'] as int,
+                                            hasCover: p['has_cover'] == 1,
+                                            revision: 0,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        p['name'] as String,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        uiCount(
+                                          context,
+                                          p['track_count'],
+                                          'faixa',
+                                          'faixas',
+                                        ),
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
         ],
       );
     },

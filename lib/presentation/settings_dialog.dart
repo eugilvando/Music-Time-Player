@@ -303,7 +303,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ),
   );
-  static const contentMaxWidth = 820.0;
+  static const contentMaxWidth = 840.0;
   Widget unavailable(String message) => Center(child: UiText(message));
 
   Future<void> confirmReset(
@@ -338,9 +338,21 @@ class _SettingsPageState extends State<SettingsPage> {
     String? subtitle,
     bool fallback = true,
   }) => SwitchListTile(
-    contentPadding: const EdgeInsets.symmetric(vertical: 4),
-    title: UiText(title),
-    subtitle: subtitle == null ? null : UiText(subtitle),
+    contentPadding: const EdgeInsets.symmetric(vertical: 2),
+    minVerticalPadding: 6,
+    title: UiText(
+      title,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+    ),
+    subtitle: subtitle == null
+        ? null
+        : UiText(
+            subtitle,
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
     value: widget.settings.visualBool(key, fallback: fallback),
     onChanged: widget.settings.saving
         ? null
@@ -353,30 +365,88 @@ class _SettingsPageState extends State<SettingsPage> {
     String fallback,
   ) {
     final value = widget.settings.visualChoice(key, fallback);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: DropdownButtonFormField<String>(
-        style: Theme.of(context).textTheme.bodyMedium,
-        isExpanded: true,
-        key: ValueKey('$key:$value'),
-        initialValue: choices.containsKey(value) ? value : fallback,
-        decoration: InputDecoration(labelText: ui(context, label)),
-        items: choices.entries
-            .map(
-              (entry) => DropdownMenuItem(
-                value: entry.key,
-                child: UiText(entry.value),
-              ),
-            )
-            .toList(),
-        onChanged: widget.settings.saving
-            ? null
-            : (value) {
-                if (value != null) widget.settings.updateVisual(key, value);
-              },
+    final field = DropdownButtonFormField<String>(
+      style: Theme.of(context).textTheme.bodyMedium,
+      isExpanded: true,
+      key: ValueKey('$key:$value'),
+      initialValue: choices.containsKey(value) ? value : fallback,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        semanticCounterText: ui(context, label),
       ),
+      borderRadius: BorderRadius.circular(16),
+      items: choices.entries
+          .map(
+            (entry) => DropdownMenuItem(
+              value: entry.key,
+              child: UiText(entry.value),
+            ),
+          )
+          .toList(),
+      onChanged: widget.settings.saving
+          ? null
+          : (value) {
+              if (value != null) widget.settings.updateVisual(key, value);
+            },
     );
+    return settingRow(label, field);
   }
+
+  /// One setting as in the 4.0 design: name on the left, control on the
+  /// right (220 px), stacked when the page is narrow.
+  Widget settingRow(String label, Widget control, {String? description}) =>
+      LayoutBuilder(
+        builder: (context, box) {
+          final text = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              UiText(
+                label,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              if (description != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: UiText(
+                    description,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          );
+          if (box.maxWidth < 480) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [text, const SizedBox(height: 8), control],
+              ),
+            );
+          }
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(child: text),
+                  const SizedBox(width: 16),
+                  SizedBox(width: 220, child: control),
+                ],
+              ),
+            ),
+          );
+        },
+      );
 
   List<Widget> typography({bool lyrics = false}) => [
     if (!lyrics) ...[
@@ -489,7 +559,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: UiText(
                 title,
                 style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                    ?.copyWith(fontWeight: FontWeight.w600, fontSize: 20),
               ),
               children: children,
             )
@@ -499,7 +569,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 UiText(
                   title,
                   style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                      ?.copyWith(fontWeight: FontWeight.w600, fontSize: 20),
                 ),
                 const SizedBox(height: SettingsSpacing.controlGap),
                 ...children,

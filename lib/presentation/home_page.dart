@@ -27,6 +27,7 @@ import '../library/home_catalog.dart';
 import '../library/artist_selection.dart';
 
 import '../domain/track.dart';
+import '../library/local_metadata.dart';
 import '../library/catalog.dart';
 import '../settings/app_settings.dart';
 import 'catalog_browser.dart';
@@ -1600,6 +1601,142 @@ class _HomePageState extends State<HomePage> {
     ),
   );
 
+  /// "Quick picks": albums from recent listening, one card each with a
+  /// round play button.
+  Widget quickPicks(List<Track> history, List<Track> values) {
+    final seen = <String>{};
+    final picks = <Track>[];
+    for (final t in history) {
+      if (t.album.isEmpty) continue;
+      if (seen.add('${t.albumArtist}|${t.album}')) picks.add(t);
+      if (picks.length == 8) break;
+    }
+    if (picks.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    List<Track> albumOf(Track t) {
+      final album = values
+          .where((v) => v.album == t.album && v.albumArtist == t.albumArtist)
+          .toList()
+        ..sort(compareAlbumTracks);
+      return album.isEmpty ? [t] : album;
+    }
+
+    return Padding(
+      key: const ValueKey('home.section.quickPicks'),
+      padding: EdgeInsets.only(top: sectionSpacing),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          UiText(
+            'Escolhas rápidas',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontSize: 26,
+              letterSpacing: -.26,
+            ),
+          ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, box) {
+              final columns = box.maxWidth >= 1000
+                  ? 4
+                  : box.maxWidth >= 720
+                  ? 3
+                  : box.maxWidth >= 460
+                  ? 2
+                  : 1;
+              final width =
+                  ((box.maxWidth - 16 * (columns - 1)) / columns)
+                      .floorToDouble();
+              return Wrap(
+                spacing: 16,
+                runSpacing: 12,
+                children: [
+                  for (final t in picks)
+                    SizedBox(
+                      width: width,
+                      child: Material(
+                        color: theme.cardColor,
+                        clipBehavior: Clip.antiAlias,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: InkWell(
+                          onTap: () => widget.onPlay(albumOf(t), 0),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: SizedBox.square(
+                                    dimension: 52,
+                                    child: TrackCover(album: true, track: t),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t.album,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        t.albumArtist.isEmpty
+                                            ? t.artist
+                                            : t.albumArtist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                DecoratedBox(
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xff16140f),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: SizedBox.square(
+                                    dimension: 34,
+                                    child: Center(
+                                      child: MtIcon(
+                                        Icons.play_arrow,
+                                        size: 18,
+                                        color: Colors.white,
+                                        semanticLabel: ui(context, 'Reproduzir'),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   String greeting() {
     final hour = DateTime.now().hour;
     return hour < 12
@@ -2188,7 +2325,17 @@ class _HomePageState extends State<HomePage> {
             widget.settings,
             key,
             key == 'continue'
-                ? keepListening(values)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      keepListening(values),
+                      if (widget.settings.visualBool(
+                        'home_quick_picks',
+                        fallback: true,
+                      ))
+                        quickPicks(history, values),
+                    ],
+                  )
                 : (key == 'mixes')
                 ? Padding(
                     key: ValueKey('home.section.$key'),
