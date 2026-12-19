@@ -588,8 +588,19 @@ class LibraryStore {
     await _ensureColumn(db, 'local_sources', 'sync_summary', 'TEXT');
   }
 
-  Future<void> registerLocalSource(String id, String label, List<String> ids) =>
-      database.transaction((txn) async {
+  /// Local sources removed in this session. A synchronization that was
+  /// already reading one of them must not bring it back.
+  final removedLocalSources = <String>{};
+
+  Future<void> registerLocalSource(
+    String id,
+    String label,
+    List<String> ids, {
+    bool fromSync = false,
+  }) async {
+    if (fromSync && removedLocalSources.contains(id)) return;
+    removedLocalSources.remove(id);
+    await database.transaction((txn) async {
         await txn.insert('local_sources', {
           'id': id,
           'label': label,
@@ -612,7 +623,9 @@ class LibraryStore {
           }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
       });
+  }
   Future<void> removeLocalSource(String id) async {
+    removedLocalSources.add(id);
     final ids = await removableSourceTracks(id, local: true);
     await beforeSourceRemoval?.call(ids);
     await database.transaction((txn) async {

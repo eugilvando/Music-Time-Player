@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../settings/app_settings.dart';
 import '../library/intelligent_queue.dart';
+import 'design_icon.dart';
+import 'design_tokens.dart';
+import 'rounded_select.dart';
+import 'settings_controls.dart';
 import 'ui_language.dart';
 
 class PlaybackSettingField<T> extends StatelessWidget {
@@ -11,33 +15,29 @@ class PlaybackSettingField<T> extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.description,
   });
   final String label;
+  final String? description;
   final T value;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?>? onChanged;
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      UiText(label, style: Theme.of(context).textTheme.labelLarge),
-      const SizedBox(height: 8),
-      DropdownButtonFormField<T>(
+  Widget build(BuildContext context) => SettingRow(
+    label: label,
+    description: description,
+    controlWidth: 220,
+    control: RoundedSelect(
+      child: DropdownButton<T>(
         key: ValueKey('$label:$value'),
-        initialValue: value,
+        value: value,
         isExpanded: true,
-        isDense: false,
-        decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 8,
-          ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
+        borderRadius: BorderRadius.circular(16),
+        icon: const MtIcon(Icons.expand_more, size: 20),
         items: items,
         onChanged: onChanged,
       ),
-    ],
+    ),
   );
 }
 
@@ -50,50 +50,60 @@ class CrossfadeSettings extends StatelessWidget {
     builder: (context, _) {
       final mode = settings.crossfadeSetting;
       final effect = settings.visualChoice('crossfade_mode', 'fixed');
+      final seconds = settings.crossfadeDuration;
+      final muted = TextStyle(
+        fontSize: 13,
+        height: 1.45,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      );
+      Future<void> setSeconds(int value) =>
+          settings.updateVisual('crossfade_seconds', value.toDouble());
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const UiText('Suavize a passagem de uma música para a próxima.'),
-          const SizedBox(height: 20),
-          PlaybackSettingField<String>(
+          UiText(
+            'Suavize a passagem de uma música para a próxima.',
+            style: muted,
+          ),
+          const SizedBox(height: 8),
+          SettingRow(
             label: 'Transição entre faixas',
-            value: mode,
-            items: const [
-              DropdownMenuItem(value: 'off', child: UiText('Desativado')),
-              DropdownMenuItem(value: 'auto', child: UiText('Automático')),
-              DropdownMenuItem(value: 'manual', child: UiText('Manual')),
-            ],
-            onChanged: settings.saving
-                ? null
-                : (value) {
-                    if (value != null) {
-                      settings.updateVisual('crossfade_setting', value);
-                    }
-                  },
+            control: MtSegments<String>(
+              keyPrefix: 'crossfade.mode',
+              value: mode,
+              items: const {
+                'off': 'Desativado',
+                'auto': 'Automático',
+                'manual': 'Manual',
+              },
+              onChanged: (value) {
+                if (!settings.saving) {
+                  settings.updateVisual('crossfade_setting', value);
+                }
+              },
+            ),
           ),
           if (mode == 'manual') ...[
-            const SizedBox(height: 24),
-            PlaybackSettingField<int>(
+            SettingRow(
               label: 'Duração da transição',
-              value: settings.crossfadeDuration,
-              items: [
-                for (var n = 1; n <= 12; n++)
-                  DropdownMenuItem(value: n, child: Text('$n s')),
-              ],
-              onChanged: settings.saving
-                  ? null
-                  : (value) {
-                      if (value != null) {
-                        settings.updateVisual(
-                          'crossfade_seconds',
-                          value.toDouble(),
-                        );
-                      }
-                    },
+              control: MtStepper(
+                keyPrefix: 'crossfade.seconds',
+                label: '$seconds s',
+                onMinus: settings.saving || seconds <= 1
+                    ? null
+                    : () => setSeconds(seconds - 1),
+                onPlus: settings.saving || seconds >= 12
+                    ? null
+                    : () => setSeconds(seconds + 1),
+              ),
             ),
-            const SizedBox(height: 24),
             PlaybackSettingField<String>(
               label: 'Estilo da transição',
+              description: effect == 'mix'
+                  ? 'Sobrepõe as músicas sem alterar o volume.'
+                  : effect == 'smart'
+                  ? 'Ajusta o ponto da transição quando possível.'
+                  : 'Suave reduz a música atual enquanto a próxima entra.',
               value: effect,
               items: const [
                 DropdownMenuItem(value: 'fixed', child: UiText('Suave')),
@@ -109,7 +119,7 @@ class CrossfadeSettings extends StatelessWidget {
                     },
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           UiText(
             mode == 'off'
                 ? 'Cada música termina antes de a próxima começar.'
@@ -120,24 +130,18 @@ class CrossfadeSettings extends StatelessWidget {
                 : effect == 'smart'
                 ? 'Ajusta o ponto da transição quando possível. Nos demais casos, usa a duração escolhida.'
                 : 'Reduz o volume da música atual enquanto a próxima entra.',
+            style: muted,
           ),
           if (mode != 'off') ...[
-            const SizedBox(height: 12),
-            const UiText(
-              'Álbuns em ordem sequencial mantêm a passagem original entre faixas.',
-            ),
             const SizedBox(height: 8),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: const UiText('Como funciona'),
-              children: const [
-                Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: UiText(
-                    'A análise de início e final está disponível para arquivos WAV locais compatíveis. O automático usa a duração das músicas quando não pode analisá-las. Mix only é ignorado quando a sobreposição não pode ser validada.',
-                  ),
-                ),
-              ],
+            UiText(
+              'Álbuns em ordem sequencial mantêm a passagem original entre faixas.',
+              style: muted,
+            ),
+            const SizedBox(height: 12),
+            UiText(
+              'Como funciona: a análise de início e final está disponível para arquivos WAV locais compatíveis. O automático usa a duração das músicas quando não pode analisá-las. Mix only é ignorado quando a sobreposição não pode ser validada.',
+              style: muted,
             ),
           ],
         ],

@@ -191,6 +191,7 @@ class AppData {
       'lyrics_panel_width': (280.0, 960.0),
       'home_section_spacing': (0.0, 96.0),
       'bar_icon_spacing': (0.0, 24.0),
+      'icon_scale': (.8, 1.3),
       'lyrics_spacing': (.8, 2.0),
       'cover_scale': (.7, 2.6),
       'background_intensity': (.05, .45),

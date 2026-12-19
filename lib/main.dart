@@ -266,6 +266,7 @@ class MusicTimeApp extends StatelessWidget {
         child: MtIconTheme(
           pack: settings.iconPack,
           style: settings.iconStyle,
+          scale: settings.visualNumber('icon_scale', 1).clamp(.8, 1.3).toDouble(),
           child: child!,
         ),
       ),

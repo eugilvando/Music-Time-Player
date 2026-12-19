@@ -166,7 +166,8 @@ class MediaCache extends ChangeNotifier {
     _epoch++;
     _cancelActive();
     try {
-      await _tail;
+      // A read stuck on an unavailable file must not hold the removal.
+      await _tail.timeout(const Duration(seconds: 15), onTimeout: () {});
       // One pass for the whole batch: the original-file check, the file
       // deletion and the row deletion no longer repeat per track.
       final stored = (await rows())

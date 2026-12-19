@@ -8,6 +8,7 @@ import 'artist_selection_settings.dart';
 import 'storage_settings.dart';
 import 'artwork_storage_settings.dart';
 import 'source_visibility_settings.dart';
+import 'settings_controls.dart';
 import 'ui_language.dart';
 
 import 'package:flutter/foundation.dart';
@@ -580,23 +581,23 @@ class _SettingsPageState extends State<SettingsPage> {
   );
   List<Widget> appearance() => [
     subsection('Tema e cores', [
-      DropdownButtonFormField<ThemeMode>(
-        borderRadius: BorderRadius.circular(16),
-        style: Theme.of(context).textTheme.bodyMedium,
-        isExpanded: true,
-        key: ValueKey(widget.settings.mode),
-        initialValue: widget.settings.mode,
-        decoration: InputDecoration(labelText: ui(context, 'Tema')),
-        items: const [
-          DropdownMenuItem(value: ThemeMode.dark, child: UiText('Escuro')),
-          DropdownMenuItem(value: ThemeMode.light, child: UiText('Claro')),
-          DropdownMenuItem(value: ThemeMode.system, child: UiText('Sistema')),
-        ],
-        onChanged: widget.settings.saving
-            ? null
-            : (value) => widget.settings.update(theme: value),
+      SettingRow(
+        label: 'Tema',
+        description: 'Escuro, Claro ou acompanhar o Sistema.',
+        controlWidth: 220,
+        control: MtSelect<ThemeMode>(
+          key: ValueKey(widget.settings.mode),
+          value: widget.settings.mode,
+          items: const {
+            ThemeMode.dark: 'Escuro',
+            ThemeMode.light: 'Claro',
+            ThemeMode.system: 'Sistema',
+          },
+          onChanged: widget.settings.saving
+              ? null
+              : (value) => widget.settings.update(theme: value),
+        ),
       ),
-      const SizedBox(height: 20),
       visualSwitch(
         'system_accent',
         'Usar cor de destaque do Windows',
@@ -605,35 +606,32 @@ class _SettingsPageState extends State<SettingsPage> {
             ? 'Se a cor do sistema estiver indisponível, será usada a cor manual.'
             : 'Acompanha as alterações de cor do Windows.',
       ),
-      DropdownButtonFormField<int>(
-        borderRadius: BorderRadius.circular(16),
-        style: Theme.of(context).textTheme.bodyMedium,
-        isExpanded: true,
-        key: ValueKey(widget.settings.accent),
-        initialValue: widget.settings.accent,
-        decoration: InputDecoration(labelText: ui(context, 'Cor de destaque')),
-        items: AppSettings.accents.entries
-            .map(
-              (entry) => DropdownMenuItem(
-                value: entry.key,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    MtIcon(Icons.circle, color: Color(entry.key), size: 20),
-                    const SizedBox(width: 12),
-                    UiText(entry.value),
-                  ],
-                ),
-              ),
-            )
-            .toList(),
-        onChanged:
-            widget.settings.saving ||
-                widget.settings.visualBool('system_accent', fallback: false)
-            ? null
-            : (value) => widget.settings.update(color: value),
+      SettingRow(
+        label: 'Cor de destaque',
+        control: AccentSwatches(
+          // Order of the 4.0 design: warm tones first.
+          colors: {
+            for (final value in const [
+              0xFFFF5B4A,
+              0xFFFF8A1F,
+              0xFFFF4F8B,
+              0xFF8B5CF6,
+              0xFF2F7BFF,
+              0xFF1FC46A,
+              0xFF12C2B0,
+            ])
+              if (AppSettings.accents.containsKey(value))
+                value: AppSettings.accents[value]!,
+            ...AppSettings.accents,
+          },
+          selected: widget.settings.accent,
+          onSelected:
+              widget.settings.saving ||
+                  widget.settings.visualBool('system_accent', fallback: false)
+              ? null
+              : (value) => widget.settings.update(color: value),
+        ),
       ),
-      const SizedBox(height: 24),
     ]),
     subsection('Navegação e início', [
       visualSwitch(
@@ -754,24 +752,26 @@ class _SettingsPageState extends State<SettingsPage> {
   ];
   List<Widget> language() => [
     subsection('Idioma', [
-      DropdownButtonFormField<String>(
-        borderRadius: BorderRadius.circular(16),
-        style: Theme.of(context).textTheme.bodyMedium,
-        isExpanded: true,
-        key: ValueKey(widget.settings.language),
-        initialValue: widget.settings.language,
-        decoration: InputDecoration(
-          labelText: ui(context, 'Idioma do aplicativo'),
+      SettingRow(
+        label: 'Idioma do aplicativo',
+        controlWidth: 220,
+        control: MtSelect<String>(
+          key: ValueKey(widget.settings.language),
+          value: widget.settings.language,
+          translate: false,
+          items: const {'pt': 'Português (Brasil)', 'en': 'English'},
+          onChanged: widget.settings.saving
+              ? null
+              : (value) => widget.settings.setLanguage(value),
         ),
-        items: const [
-          DropdownMenuItem(value: 'pt', child: UiText('Português (Brasil)')),
-          DropdownMenuItem(value: 'en', child: UiText('English')),
-        ],
-        onChanged: widget.settings.saving
-            ? null
-            : (value) {
-                if (value != null) widget.settings.setLanguage(value);
-              },
+      ),
+      const SizedBox(height: 8),
+      UiText(
+        'Português (Brasil) ou English. Aplica-se a toda a interface.',
+        style: TextStyle(
+          fontSize: 13,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     ]),
   ];

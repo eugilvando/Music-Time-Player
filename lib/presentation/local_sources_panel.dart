@@ -92,7 +92,20 @@ class _LocalSourcesPanelState extends State<LocalSourcesPanel> {
       ),
     );
     if (confirmed == true && mounted) {
-      await run(() => widget.store.removeLocalSource(id));
+      final stuck = ui(
+        context,
+        'A remoção não terminou. Pause a reprodução e tente novamente.',
+      );
+      await run(() async {
+        // A synchronization of this folder would register it again.
+        await widget.sync.stop();
+        await widget.store
+            .removeLocalSource(id)
+            .timeout(
+              const Duration(minutes: 2),
+              onTimeout: () => throw StateError(stuck),
+            );
+      });
     }
   }
 

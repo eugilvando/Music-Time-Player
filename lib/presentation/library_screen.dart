@@ -1015,6 +1015,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return;
     }
     setState(() => loading = true);
+    // Choosing the folder again brings back a source removed earlier.
+    widget.store.removedLocalSources.remove(folder);
     try {
       await localSync.sync(folder);
       coverCache.clear();
@@ -2295,8 +2297,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   ),
                                 ),
                               ),
-                            if (widget.nativeIntegration ||
-                                widget.designPreview)
+                            if (widget.topNav == null &&
+                                (widget.nativeIntegration ||
+                                    widget.designPreview))
                               const WindowControls(),
                           ],
                           bottom: widget.subNav == null
@@ -2403,6 +2406,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                   if (widget.topTrailing !=
                                                       null)
                                                     widget.topTrailing!,
+                                                  if (widget
+                                                          .nativeIntegration ||
+                                                      widget.designPreview) ...[
+                                                    const SizedBox(width: 16),
+                                                    const WindowControls(),
+                                                  ],
                                                 ],
                                               ),
                                             ),

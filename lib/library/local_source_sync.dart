@@ -27,7 +27,19 @@ class LocalSourceSync extends ChangeNotifier {
   }
 
   void check() {
-    if (cancelled || disposed) throw LocalSyncCancelled();
+    if (cancelled || disposed || store.removedLocalSources.contains(source)) {
+      throw LocalSyncCancelled();
+    }
+  }
+
+  /// Stops a running synchronization and waits until it has let go.
+  Future<void> stop({Duration timeout = const Duration(seconds: 30)}) async {
+    if (!running) return;
+    cancel();
+    final deadline = DateTime.now().add(timeout);
+    while (running && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   Future<void> sync(String folder) async {
@@ -90,6 +102,7 @@ class LocalSourceSync extends ChangeNotifier {
           folder,
           folder,
           tracks.map((t) => t.id).toList(),
+          fromSync: true,
         );
         processed += tracks.length;
         batch.clear();
@@ -117,7 +130,12 @@ class LocalSourceSync extends ChangeNotifier {
       check();
       // An empty existing folder is a valid snapshot. An inaccessible folder
       // throws during enumeration and never marks old memberships absent.
-      await store.registerLocalSource(folder, folder, const []);
+      await store.registerLocalSource(
+        folder,
+        folder,
+        const [],
+        fromSync: true,
+      );
       found.removeWhere((id) => !File(id).existsSync());
       final previousPresent = (await store.database.query(
         'local_source_tracks',

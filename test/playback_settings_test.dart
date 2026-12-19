@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:music_time/presentation/playback_transition_settings.dart';
+import 'package:music_time/presentation/settings_controls.dart';
 import 'package:music_time/presentation/settings_card.dart';
 
 void main() {
@@ -68,9 +69,7 @@ void main() {
       await tester.pumpWidget(page());
       await tester.pumpAndSettle();
       expect(settings.crossfadeSetting, 'off');
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Automático').last);
+      await tester.tap(find.byKey(const ValueKey('crossfade.mode.auto')));
       await tester.pumpAndSettle();
       expect(AppSettings(settings.preferences).crossfadeSetting, 'auto');
       expect(find.text('Duração da transição'), findsNothing);
@@ -84,20 +83,24 @@ void main() {
             .writeAsBytes(data!.buffer.asUint8List());
         image.dispose();
       });
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Manual').last);
+      await tester.tap(find.byKey(const ValueKey('crossfade.mode.manual')));
       await tester.pumpAndSettle();
       expect(settings.crossfadeSetting, 'manual');
       final style = find.ancestor(
         of: find.text('Estilo da transição'),
         matching: find.byType(PlaybackSettingField<String>),
       );
-      final duration = find.byType(PlaybackSettingField<int>).first;
+      final duration = find.ancestor(
+        of: find.text('Duração da transição'),
+        matching: find.byType(SettingRow),
+      ).first;
       expect(
-        tester.getTopLeft(style).dy - tester.getBottomLeft(duration).dy,
-        greaterThanOrEqualTo(23),
+        tester.getTopLeft(style).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(duration).dy),
       );
+      await tester.tap(find.byKey(const ValueKey('crossfade.seconds.plus')));
+      await tester.pumpAndSettle();
+      expect(settings.crossfadeDuration, greaterThan(1));
       await tester.binding.setSurfaceSize(const Size(430, 1200));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

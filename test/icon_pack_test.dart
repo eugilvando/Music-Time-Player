@@ -211,12 +211,13 @@ void main() {
     await tester.tap(find.text('Phosphor').last);
     await tester.pumpAndSettle();
     expect(settings.iconPack, 'phosphor');
-    await tester.tap(find.byKey(const ValueKey('icons.style.filled')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Contorno').last);
+    await tester.tap(find.byKey(const ValueKey('icons.style.outlined')));
     await tester.pumpAndSettle();
     expect(settings.iconStyle, 'outlined');
-    expect(find.byType(SvgPicture), findsNWidgets(6));
+    await tester.tap(find.byKey(const ValueKey('icons.scale.plus')));
+    await tester.pumpAndSettle();
+    expect(settings.visualNumber('icon_scale', 1), closeTo(1.1, .001));
+    expect(find.byType(SvgPicture), findsNWidgets(5));
     expect(tester.takeException(), isNull);
     settings.dispose();
   });

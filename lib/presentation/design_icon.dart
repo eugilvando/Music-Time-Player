@@ -10,13 +10,19 @@ class MtIconTheme extends InheritedWidget {
     required super.child,
     this.pack = 'current',
     this.style = 'filled',
+    this.scale = 1,
   });
   final String pack, style;
+
+  /// Size multiplier chosen in Settings > Icons.
+  final double scale;
   static MtIconTheme? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<MtIconTheme>();
   @override
   bool updateShouldNotify(MtIconTheme oldWidget) =>
-      pack != oldWidget.pack || style != oldWidget.style;
+      pack != oldWidget.pack ||
+      style != oldWidget.style ||
+      scale != oldWidget.scale;
 }
 
 /// Renders the selected family without changing action identifiers.
@@ -401,7 +407,7 @@ class MtIcon extends Icon {
     final asset = assetFor(icon, theme?.pack ?? 'current', outlined: outlined);
     if (asset != null) {
       final inherited = IconTheme.of(context);
-      final baseSize = size ?? inherited.size ?? 24;
+      final baseSize = (size ?? inherited.size ?? 24) * (theme?.scale ?? 1);
       final effectiveSize =
           (applyTextScaling ?? inherited.applyTextScaling ?? false)
           ? MediaQuery.textScalerOf(context).scale(baseSize)
@@ -423,9 +429,12 @@ class MtIcon extends Icon {
         matchTextDirection: icon?.matchTextDirection ?? false,
       );
     }
+    final scale = theme?.scale ?? 1;
     return Icon(
       symbols[icon] ?? icon,
-      size: size,
+      size: scale == 1
+          ? size
+          : (size ?? IconTheme.of(context).size ?? 24) * scale,
       color: color,
       semanticLabel: semanticLabel,
       textDirection: textDirection,
