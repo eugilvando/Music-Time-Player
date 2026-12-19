@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'category_artwork.dart';
 import 'artist_featured_tracks.dart';
 import '../library/artist_ranking.dart';
@@ -3360,50 +3361,145 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (favoriteTab == 'songs') return trackList(songs);
     if (favoriteTab == 'albums') return groups(albums, 'albums');
     if (favoriteTab == 'artists') return groups(artists, 'artists');
-    final songCount = songs.isEmpty ? 0 : songs.length + 1;
-    final artistCount = artists.isEmpty ? 0 : artists.length + 1;
-    final albumCount = albums.isEmpty ? 0 : albums.length + 1;
-    if (songCount + artistCount + albumCount == 0) return empty();
+    if (songs.isEmpty && artists.isEmpty && albums.isEmpty) return empty();
+    final theme = Theme.of(context);
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.only(top: 24, bottom: 16),
       child: UiText(
         text,
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.bold),
+        style: theme.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          fontSize: 26,
+          letterSpacing: -.26,
+        ),
       ),
     );
-    return ListView.builder(
-      itemCount: songCount + artistCount + albumCount,
-      itemBuilder: (_, i) {
-        if (i < songCount) {
-          if (i == 0) return heading('Músicas');
-          final t = songs[i - 1];
-          return ItemActionRegion(
-            child: ListTile(
-              leading: SizedBox.square(
-                dimension: 48,
-                child: TrackCover(track: t),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        double width(int columns, double gap) =>
+            ((w - gap * (columns - 1)) / columns).floorToDouble();
+        final trackWidth = width(w >= 900 ? 3 : w >= 560 ? 2 : 1, 16);
+        final groupColumns = math.max(2, ((w + 24) / (190 + 24)).floor());
+        final groupWidth = width(groupColumns, 24);
+        Widget group(CatalogGroup g, String type) => SizedBox(
+          key: ValueKey('collection.${g.id}'),
+          width: groupWidth,
+          child: dragAlbum(
+            g,
+            type,
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => openGroup(g, type: type),
+              child: Column(
+                crossAxisAlignment: type == 'albums'
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 1,
+                    child: type == 'albums'
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: groupImage(g, type),
+                          )
+                        : ClipOval(child: groupImage(g, type)),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    g.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: type == 'albums'
+                        ? TextAlign.start
+                        : TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (type == 'albums')
+                    Text(
+                      g.tracks.first.albumArtistNames.join('; '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
-              title: Text(t.title),
-              subtitle: Text(t.artist),
-              trailing: actions([t]),
-              onTap: () => widget.onPlay(songs, i - 1),
             ),
-          );
-        }
-        i -= songCount;
-        if (i < artistCount) {
-          if (i == 0) return heading('Artistas');
-          return SizedBox(
-            height: cardHeight,
-            child: compactGroup(artists[i - 1], 'artists'),
-          );
-        }
-        i -= artistCount;
-        if (i == 0) return heading('Álbuns');
-        return SizedBox(
-          height: cardHeight,
-          child: compactGroup(albums[i - 1], 'albums'),
+          ),
+        );
+        return ListView(
+          key: const ValueKey('favorites.all'),
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            if (songs.isNotEmpty) ...[
+              Row(
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => widget.onPlay(songs, 0),
+                    icon: const MtIcon(Icons.play_arrow, size: 18),
+                    label: const UiText('Reproduzir tudo'),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => batch('shuffle', songs),
+                    icon: const MtIcon(Icons.shuffle, size: 18),
+                    label: const UiText('Aleatório'),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      '•  ${uiCount(context, songs.length, 'faixa', 'faixas')}',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 16,
+                runSpacing: 12,
+                children: [
+                  for (var i = 0; i < songs.length; i++)
+                    SizedBox(
+                      width: trackWidth,
+                      height: 64,
+                      child: CompactMediaCard(
+                        artwork: TrackCover(track: songs[i]),
+                        title: songs[i].title,
+                        subtitle: songs[i].artist,
+                        actions: actions([songs[i]]),
+                        onTap: () => widget.onPlay(songs, i),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (artists.isNotEmpty) ...[
+              heading('Artistas'),
+              Wrap(
+                spacing: 24,
+                runSpacing: 24,
+                children: [for (final g in artists) group(g, 'artists')],
+              ),
+            ],
+            if (albums.isNotEmpty) ...[
+              heading('Álbuns'),
+              Wrap(
+                spacing: 24,
+                runSpacing: 24,
+                children: [for (final g in albums) group(g, 'albums')],
+              ),
+            ],
+          ],
         );
       },
     );
