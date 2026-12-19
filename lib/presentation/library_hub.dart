@@ -477,6 +477,17 @@ class LibraryHub extends StatelessWidget {
           if (store != null)
             Padding(
               padding: const EdgeInsets.only(top: 32),
+              child: LibraryNumbers(
+                store: store!,
+                tracks: tracks,
+                favorites: favorites,
+                onStats: () => onNavigate(AppSection.insights),
+                onPlaylist: onPlaylist,
+              ),
+            ),
+          if (store != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 32),
               child: AutoPlaylistShelf(
                 store: store!,
                 settings: settings,
@@ -582,4 +593,274 @@ class LibraryHub extends StatelessWidget {
       );
     },
   );
+}
+
+
+/// "Your library in numbers": counts of the collection, each with a way to
+/// turn it into a playlist where that makes sense.
+class LibraryNumbers extends StatefulWidget {
+  const LibraryNumbers({
+    super.key,
+    required this.store,
+    required this.tracks,
+    required this.favorites,
+    this.onStats,
+    this.onPlaylist,
+  });
+  final LibraryStore store;
+  final List<Track> tracks;
+  final Set<String> favorites;
+  final VoidCallback? onStats;
+  final void Function(int)? onPlaylist;
+  @override
+  State<LibraryNumbers> createState() => _LibraryNumbersState();
+}
+
+class _LibraryNumbersState extends State<LibraryNumbers> {
+  late Future<Set<String>> played = load();
+
+  Future<Set<String>> load() async {
+    try {
+      final rows = await widget.store.database.rawQuery(
+        'SELECT DISTINCT track_id FROM history',
+      );
+      return {for (final r in rows) r['track_id'] as String};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  @override
+  void didUpdateWidget(LibraryNumbers old) {
+    super.didUpdateWidget(old);
+    if (old.tracks.length != widget.tracks.length) played = load();
+  }
+
+  Future<void> create(String name, List<Track> values) async {
+    if (values.isEmpty) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final label = ui(context, name);
+    final created = ui(context, 'Playlist criada');
+    try {
+      final id = await widget.store.createPlaylist(
+        '$label · ${DateTime.now().toIso8601String().substring(0, 10)}',
+      );
+      await widget.store.appendTracksToPlaylist(id, [
+        for (final t in values.take(500)) t.id,
+      ]);
+      messenger?.showSnackBar(SnackBar(content: Text('$created: $label')));
+      widget.onPlaylist?.call(id);
+    } catch (_) {
+      messenger?.showSnackBar(
+        SnackBar(content: UiText('Não foi possível criar a playlist.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tracks = widget.tracks;
+    final artists = {for (final t in tracks) ...t.artistNames}.length;
+    final albums = {
+      for (final t in tracks)
+        if (t.album.isNotEmpty) '${t.albumArtistNames.join(';')}|${t.album}',
+    }.length;
+    final genres = {for (final t in tracks) ...t.genreNames}.length;
+    final hours = tracks.fold<int>(0, (sum, t) => sum + t.duration.inMinutes) ~/ 60;
+    final favorites = [
+      for (final t in tracks)
+        if (widget.favorites.contains(t.id)) t,
+    ];
+    final cutoff = DateTime.now().subtract(const Duration(days: 30));
+    final recent = [
+      for (final t in tracks)
+        if (t.addedAt != null && t.addedAt!.isAfter(cutoff)) t,
+    ]..sort((a, b) => b.addedAt!.compareTo(a.addedAt!));
+    return FutureBuilder<Set<String>>(
+      future: played,
+      builder: (context, snapshot) {
+        final heard = snapshot.data;
+        final never = heard == null
+            ? <Track>[]
+            : ([
+                for (final t in tracks)
+                  if (!heard.contains(t.id)) t,
+              ]..shuffle(math.Random(tracks.length)));
+        Widget tile(
+          String label,
+          String value,
+          String note,
+          Color bg,
+          Color fg, {
+          Color? border,
+          String? playlist,
+          List<Track> source = const [],
+        }) => Container(
+          height: 118,
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(20),
+            border: border == null ? null : Border.all(color: border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      ui(context, label),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: fg.withValues(alpha: .75),
+                      ),
+                    ),
+                  ),
+                  if (playlist != null)
+                    SizedBox.square(
+                      dimension: 28,
+                      child: IconButton(
+                        key: ValueKey('library.numbers.playlist.$playlist'),
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        color: fg,
+                        tooltip: ui(context, 'Criar playlist'),
+                        onPressed: source.isEmpty
+                            ? null
+                            : () => create(playlist, source),
+                        icon: const MtIcon(Icons.playlist_add),
+                      ),
+                    ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: MtDesign.headingFont,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 28,
+                  height: 1.1,
+                  color: fg,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                note,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: fg.withValues(alpha: .75)),
+              ),
+            ],
+          ),
+        );
+        final tiles = [
+          tile(
+            'Músicas',
+            '${tracks.length}',
+            '$hours h ${ui(context, 'de música')}',
+            theme.cardColor,
+            scheme.onSurface,
+            border: scheme.outlineVariant,
+          ),
+          tile(
+            'Artistas e álbuns',
+            '$artists',
+            '$albums ${ui(context, 'álbuns')} · $genres ${ui(context, 'gêneros')}',
+            const Color(0xff16140f),
+            const Color(0xfff4f0e8),
+          ),
+          tile(
+            'Favoritas',
+            '${favorites.length}',
+            ui(context, 'faixas marcadas'),
+            scheme.primary,
+            scheme.onPrimary,
+            playlist: 'Favoritas',
+            source: favorites,
+          ),
+          tile(
+            'Adicionadas no último mês',
+            '${recent.length}',
+            ui(context, 'novidades na coleção'),
+            scheme.primaryContainer,
+            scheme.onPrimaryContainer,
+            playlist: 'Adicionadas no último mês',
+            source: recent,
+          ),
+          tile(
+            'Nunca tocadas',
+            heard == null ? '…' : '${never.length}',
+            ui(context, 'esperando a primeira vez'),
+            const Color(0xffD3EBD4),
+            const Color(0xff16140f),
+            playlist: 'Nunca tocadas',
+            source: never,
+          ),
+          tile(
+            'Já ouvidas',
+            heard == null ? '…' : '${tracks.length - never.length}',
+            tracks.isEmpty || heard == null
+                ? ''
+                : '${((tracks.length - never.length) * 100 / tracks.length).round()}% ${ui(context, 'da biblioteca')}',
+            const Color(0xffFCE7A9),
+            const Color(0xff16140f),
+          ),
+        ];
+        return Column(
+          key: const ValueKey('library.numbers'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: UiText(
+                    'Sua biblioteca em números',
+                    style: TextStyle(
+                      fontFamily: MtDesign.headingFont,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 26,
+                      letterSpacing: -.26,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                if (widget.onStats != null)
+                  TextButton(
+                    onPressed: widget.onStats,
+                    child: const UiText('Abrir estatísticas'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            LayoutBuilder(
+              builder: (context, box) {
+                final columns = box.maxWidth >= 1000
+                    ? 3
+                    : box.maxWidth >= 480
+                    ? 2
+                    : 1;
+                final width = (box.maxWidth - 16 * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    for (final t in tiles) SizedBox(width: width, child: t),
+                  ],
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

@@ -17,6 +17,7 @@ const homeSectionLabels = {
   'recent_artists': 'Recently Added Artists',
   'most_played_artists': 'Most played artists',
   'history': 'Last Played',
+  'numbers': 'This week in numbers',
 };
 
 /// Mixes of the user's own listening, filled when opened.

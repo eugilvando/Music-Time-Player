@@ -61,6 +61,7 @@ const homeSections = {
   'recent_artists': 'Artistas adicionados recentemente',
   'most_played_artists': 'Artistas mais ouvidos',
   'history': 'Últimas reproduções',
+  'numbers': 'Esta semana em números',
 };
 final allHomeSections = {...legacyHomeSections, ...homeSections};
 
@@ -86,6 +87,16 @@ List<String> _savedHomeSections(AppSettings settings) {
   return listEquals(saved, _previousHomeOrder)
       ? homeSections.keys.toList()
       : saved;
+}
+
+/// Sections on Home. Lists saved before 4.0 do not name "This week in
+/// numbers"; it stays at the end until it is switched off.
+List<String> homeSectionsShown(AppSettings settings) {
+  final values = selectedHomeSections(settings);
+  return values.contains('numbers') ||
+          !settings.visualBool('home_numbers', fallback: true)
+      ? values
+      : [...values, 'numbers'];
 }
 
 List<String> selectedHomeSections(AppSettings settings) =>
@@ -494,7 +505,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                     AnimatedBuilder(
                       animation: settings,
                       builder: (context, _) {
-                        final selected = selectedHomeSections(settings);
+                        final selected = homeSectionsShown(settings);
                         final order = [
                           ...selected,
                           ...homeSections.keys.where(
@@ -695,6 +706,12 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                               } else {
                                                 next.remove(key);
                                               }
+                                              if (key == 'numbers') {
+                                                settings.updateVisual(
+                                                  'home_numbers',
+                                                  v,
+                                                );
+                                              }
                                               settings.updateVisual(
                                                 'home_sections',
                                                 order
@@ -705,7 +722,9 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                           ),
                                             ],
                                           ),
-                                          if (on && key != 'continue') ...[
+                                          if (on &&
+                                              key != 'continue' &&
+                                              key != 'numbers') ...[
                                             Padding(
                                               padding: const EdgeInsets.only(
                                                 left: 10,
@@ -2334,7 +2353,7 @@ class _HomePageState extends State<HomePage> {
         history = derivedLists['history']!,
         popular = derivedLists['popular']!;
     final visibleIds = values.map((t) => t.id).toSet();
-    final sections = selectedHomeSections(widget.settings);
+    final sections = homeSectionsShown(widget.settings);
     return ListView(
       key: const PageStorageKey('home.content'),
       children: [
@@ -2450,7 +2469,18 @@ class _HomePageState extends State<HomePage> {
           MediaCardSizeScope.homeSection(
             widget.settings,
             key,
-            key == 'continue'
+            key == 'numbers'
+                ? widget.store == null
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: EdgeInsets.only(top: sectionSpacing),
+                          child: WeekNumbers(
+                            store: widget.store!,
+                            trackCount: widget.tracks.length,
+                            onStats: widget.onStats,
+                          ),
+                        )
+                : key == 'continue'
                 ? keepListening(values)
                 : (key == 'mixes')
                 ? Padding(
@@ -2889,16 +2919,6 @@ class _HomePageState extends State<HomePage> {
               'Ouça músicas para preencher o histórico e as seções Mais ouvidos e Ouça novamente.',
             ),
           ),
-        if (widget.store != null &&
-            widget.settings.visualBool('home_numbers', fallback: true))
-          Padding(
-            padding: EdgeInsets.only(top: sectionSpacing),
-            child: WeekNumbers(
-              store: widget.store!,
-              trackCount: widget.tracks.length,
-              onStats: widget.onStats,
-            ),
-          ),
         // Room for the floating player, so the last section is not covered.
         const SizedBox(height: 120),
       ],
@@ -3062,7 +3082,20 @@ class _WeekNumbersState extends State<WeekNumbers> {
                   spacing: 16,
                   runSpacing: 16,
                   children: [
-                    for (final t in tiles) SizedBox(width: width, child: t),
+                    for (final t in tiles)
+                      SizedBox(
+                        width: width,
+                        // Every tile leads to Listening Insights.
+                        child: widget.onStats == null
+                            ? t
+                            : MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: GestureDetector(
+                                  onTap: widget.onStats,
+                                  child: t,
+                                ),
+                              ),
+                      ),
                   ],
                 );
               },
