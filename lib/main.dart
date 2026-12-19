@@ -476,6 +476,22 @@ ThemeData musicTimeTheme(
       linearMinHeight: 4,
       borderRadius: BorderRadius.circular(2),
     ),
+    // Outlined segmented control of the 4.0 design.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
+        side: WidgetStatePropertyAll(BorderSide(color: controlBorder)),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.secondaryContainer
+              : Colors.transparent,
+        ),
+        foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: card,
       elevation: 0,

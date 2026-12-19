@@ -57,22 +57,60 @@ class _HistoryPageState extends State<HistoryPage> {
         itemBuilder: (context, i) {
           final track = widget.store.trackFromRow(data[i]);
           return ItemActionRegion(
-            child: ListTile(
-              leading: SizedBox.square(
-                dimension: 32,
-                child: TrackCover(track: track),
-              ),
-              dense: true,
-              title: Text(
-                track.title,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              subtitle: Text(
-                '${track.artist} · ${historyDate(context, data[i]['started_at'])}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              trailing: widget.trackActions(track),
+            child: InkWell(
               onTap: () => widget.onPlay([track], 0),
+              child: Container(
+                height: 56,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox.square(
+                        dimension: 40,
+                        child: TrackCover(track: track, indicators: false),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            track.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${track.artist} · ${historyDate(context, data[i]['started_at'])}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    widget.trackActions(track),
+                  ],
+                ),
+              ),
             ),
           );
         },
