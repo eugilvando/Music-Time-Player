@@ -422,7 +422,17 @@ ThemeData musicTimeTheme(
       backgroundColor: card,
       surfaceTintColor: Colors.transparent,
       elevation: 12,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shadowColor: const Color(0x2e000000),
+      titleTextStyle: TextStyle(
+        fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
+        fontWeight: FontWeight.w600,
+        fontSize: 22,
+        color: scheme.onSurface,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: border),
+      ),
     ),
     expansionTileTheme: ExpansionTileThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -452,7 +462,7 @@ ThemeData musicTimeTheme(
       color: paper ? card : (dark ? const Color(0xff1d2223) : Colors.white),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: border),
       ),
     ),
