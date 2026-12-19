@@ -1521,7 +1521,13 @@ class _HomePageState extends State<HomePage> {
       children: [
         UiText('A seguir', style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 8),
-        for (final next in tracks.take(5))
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 262),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+          for (final next in tracks.take(8))
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
@@ -1564,6 +1570,10 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
+              ],
+            ),
+          ),
+        ),
       ],
     ),
   );

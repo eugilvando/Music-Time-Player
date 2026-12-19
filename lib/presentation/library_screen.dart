@@ -1738,7 +1738,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget libraryPage({String? category}) {
     final upNext = controller.current == null
         ? const <Track>[]
-        : controller.upcoming(3);
+        : controller.upcoming(8);
     final key =
         '$category|${widget.section}|$catalogRevision|$loading|$query|${identityHashCode(favorites)}|${controller.current?.id}|${controller.current?.title}|${controller.playing}|${upNext.map((t) => t.id).join(',')}';
     if (cachedLibraryPage != null && cachedLibraryPageKey == key) {
