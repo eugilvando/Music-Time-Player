@@ -384,7 +384,7 @@ ThemeData musicTimeTheme(
       ),
       titleLarge: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w600,
         fontSize: settings?.visualNumber('font_title', 20) ?? 20,
       ),
       headlineSmall: TextStyle(
