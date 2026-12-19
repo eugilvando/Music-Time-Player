@@ -332,7 +332,31 @@ class _QueuePanelState extends State<QueuePanel> {
                     ),
                   ),
                 ),
-              const Divider(height: 1),
+              Padding(
+                key: const ValueKey('queue.upNext'),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: UiText(
+                        'A seguir',
+                        style: TextStyle(
+                          fontFamily: 'Bricolage Grotesque',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${uiCount(context, math.max(0, player.queue.length - player.queueIndex - 1), 'faixa', 'faixas')} · ${player.queue.skip(player.queueIndex + 1).fold<int>(0, (sum, t) => sum + t.duration.inSeconds) ~/ 60} min',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, size) =>
@@ -389,22 +413,16 @@ class _QueuePanelState extends State<QueuePanel> {
                                 index: index,
                                 child: Container(
                                   height: rowHeight,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
                                   decoration: BoxDecoration(
                                     color: current
-                                        ? colors.primaryContainer
-                                        : index.isOdd
-                                        ? colors.onSurface.withValues(
-                                            alpha: .035,
-                                          )
+                                        ? colors.secondaryContainer
                                         : null,
-                                    border: Border(
-                                      left: BorderSide(
-                                        width: 4,
-                                        color: current
-                                            ? colors.primary
-                                            : Colors.transparent,
-                                      ),
-                                    ),
+                                    borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Material(
                                     type: MaterialType.transparency,
@@ -414,9 +432,15 @@ class _QueuePanelState extends State<QueuePanel> {
                                             horizontal: 12,
                                             vertical: 4,
                                           ),
-                                      leading: SizedBox.square(
-                                        dimension: 40,
-                                        child: TrackCover(track: track),
+                                      leading: ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: SizedBox.square(
+                                          dimension: 44,
+                                          child: TrackCover(
+                                            track: track,
+                                            indicators: false,
+                                          ),
+                                        ),
                                       ),
                                       title: Text(
                                         track.title,
@@ -426,12 +450,9 @@ class _QueuePanelState extends State<QueuePanel> {
                                             .textTheme
                                             .titleSmall
                                             ?.copyWith(
-                                              fontWeight: current
-                                                  ? FontWeight.w800
-                                                  : FontWeight.w500,
-                                              color: current
-                                                  ? colors.onPrimaryContainer
-                                                  : null,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                              color: colors.onSurface,
                                             ),
                                       ),
                                       subtitle: Text(

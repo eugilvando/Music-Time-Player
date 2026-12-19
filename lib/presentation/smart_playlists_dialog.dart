@@ -329,6 +329,7 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
     ValueChanged<T> changed, [
     String? label,
   ]) => DropdownButtonFormField<T>(
+    borderRadius: BorderRadius.circular(16),
     key: key,
     isExpanded: true,
     initialValue: value,

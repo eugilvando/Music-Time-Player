@@ -15,6 +15,7 @@ import '../domain/queue_navigation.dart';
 import '../library/intelligent_queue.dart';
 import '../settings/app_settings.dart';
 import '../settings/player_bar_layout.dart';
+import '../main.dart' show musicTimeTheme;
 import 'now_playing_artwork.dart';
 
 String playbackTime(Duration value) =>
@@ -556,7 +557,9 @@ class PlayerBar extends StatelessWidget {
               ),
             ),
       child: Theme(
-        data: floating ? _dockTheme(Theme.of(context)) : Theme.of(context),
+        data: floating
+            ? _dockTheme(Theme.of(context), settings)
+            : Theme.of(context),
         child: DefaultTextStyle.merge(
           style: floating
               ? const TextStyle(color: Color(0xfff4f0e8))
@@ -642,15 +645,10 @@ class PlayerBar extends StatelessWidget {
 }
 
 /// The floating dock of 4.0 is dark paper in both themes.
-ThemeData _dockTheme(ThemeData base) {
-  const text = Color(0xfff4f0e8), muted = Color(0xffcfc8b8);
-  return base.copyWith(
-    colorScheme: base.colorScheme.copyWith(
-      onSurface: text,
-      onSurfaceVariant: muted,
-      outlineVariant: const Color(0xff4a453a),
-    ),
-    iconTheme: base.iconTheme.copyWith(color: const Color(0xffe9e3d6)),
-    textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
-  );
-}
+/// The dock is dark in both themes, so it uses the app's dark theme with
+/// the same accent. Dialogs opened from it then stay readable too.
+ThemeData _dockTheme(ThemeData base, AppSettings settings) => musicTimeTheme(
+  Brightness.dark,
+  Color(settings.effectiveAccent),
+  settings,
+);

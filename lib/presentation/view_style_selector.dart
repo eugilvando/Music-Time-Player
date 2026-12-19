@@ -80,6 +80,7 @@ class ViewStyleButton extends StatelessWidget {
                           width: 160,
                           child: RoundedSelect(
                             child: DropdownButton<String>(
+                              borderRadius: BorderRadius.circular(16),
                               style: Theme.of(context).textTheme.bodyMedium,
                               key: ValueKey('view.style.${family.key}'),
                               isExpanded: true,
@@ -204,6 +205,7 @@ class ViewStyleSelector extends StatelessWidget {
           width: 154,
           child: RoundedSelect(
             child: DropdownButton<String>(
+              borderRadius: BorderRadius.circular(16),
               key: const ValueKey('view.style'),
               isExpanded: true,
               value: styles.containsKey(value) ? value : styles.keys.first,

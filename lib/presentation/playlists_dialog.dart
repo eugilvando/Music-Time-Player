@@ -492,6 +492,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           width: 170,
           child: RoundedSelect(
             child: DropdownButton<String>(
+              borderRadius: BorderRadius.circular(16),
               key: const ValueKey('playlists.sort'),
               isExpanded: true,
               value: {'name', 'count', 'added'}.contains(sort) ? sort : 'name',

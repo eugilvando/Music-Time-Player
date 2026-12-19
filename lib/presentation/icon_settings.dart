@@ -15,6 +15,7 @@ class IconSettings extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DropdownButtonFormField<String>(
+          borderRadius: BorderRadius.circular(16),
           key: ValueKey('icons.pack.${settings.iconPack}'),
           initialValue: settings.iconPack,
           isExpanded: true,
@@ -37,6 +38,7 @@ class IconSettings extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         DropdownButtonFormField<String>(
+          borderRadius: BorderRadius.circular(16),
           key: ValueKey('icons.style.${settings.iconStyle}'),
           initialValue: settings.iconStyle,
           isExpanded: true,

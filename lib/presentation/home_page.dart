@@ -1607,6 +1607,7 @@ class _HomePageState extends State<HomePage> {
               if (key == 'favorite_artists')
                 RoundedSelect(
                   child: DropdownButton<String>(
+                    borderRadius: BorderRadius.circular(16),
                     value: type,
                     items: const [
                       DropdownMenuItem(

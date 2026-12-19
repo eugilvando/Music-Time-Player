@@ -124,6 +124,7 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
               children: [
                 if (available.length > 1)
                   DropdownButton<String>(
+                    borderRadius: BorderRadius.circular(16),
                     key: const ValueKey('insights.source'),
                     value: source,
                     items: [

@@ -151,8 +151,9 @@ class LibraryHub extends StatelessWidget {
     builder: (context, _) {
       final choice = settings.visualChoice('library_hub_card_size', 'Medium');
       final width = widths[choice] ?? 240;
-      final compact = width <= 200;
-      final padding = compact ? 16.0 : 24.0;
+      // Card size changes the columns and the card's own scale.
+      final scale = (width / 240).clamp(.7, 1.4);
+      final padding = 22.0 * scale;
       final theme = Theme.of(context);
       final dark = theme.brightness == Brightness.dark;
       final albums = tracks
@@ -343,16 +344,16 @@ class LibraryHub extends StatelessWidget {
                                       children: [
                                         MtIcon(
                                           entry.key.icon,
-                                          size: compact ? 24 : 30,
+                                          size: 28 * scale,
                                           color: theme.colorScheme.onSurface,
                                         ),
-                                        SizedBox(height: compact ? 16 : 22),
+                                        SizedBox(height: 28 * scale),
                                         UiText(
                                           entry.key.label,
                                           style: TextStyle(
                                             fontFamily: MtDesign.headingFont,
                                             fontWeight: FontWeight.w600,
-                                            fontSize: compact ? 19 : 22,
+                                            fontSize: 21 * scale,
                                             color:
                                                 theme.colorScheme.onSurface,
                                           ),

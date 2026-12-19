@@ -65,6 +65,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
     final date = saved == null ? '' : ' · ${saved.substring(0, 10)}';
     return [
       DropdownButtonFormField<DataSource>(
+        borderRadius: BorderRadius.circular(16),
         key: const ValueKey('integrations.priority'),
         isExpanded: true,
         initialValue: p.dataPriority,

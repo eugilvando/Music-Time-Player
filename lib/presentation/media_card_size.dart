@@ -102,6 +102,7 @@ class MediaCardSizePicker extends StatelessWidget {
   final MediaCardSizeScope scope;
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    borderRadius: BorderRadius.circular(16),
     style: Theme.of(context).textTheme.bodyMedium,
     key: ValueKey('media.card.size.${scope.value}'),
     initialValue: scope.value == 'Larger'

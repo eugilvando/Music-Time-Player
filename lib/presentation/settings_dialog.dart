@@ -520,6 +520,7 @@ class _SettingsPageState extends State<SettingsPage> {
   ];
   Widget fontChoice(String key, String label, String family) =>
       DropdownButtonFormField<String>(
+        borderRadius: BorderRadius.circular(16),
         key: ValueKey('$key:$family'),
         initialValue: family,
         isExpanded: true,
@@ -580,6 +581,7 @@ class _SettingsPageState extends State<SettingsPage> {
   List<Widget> appearance() => [
     subsection('Tema e cores', [
       DropdownButtonFormField<ThemeMode>(
+        borderRadius: BorderRadius.circular(16),
         style: Theme.of(context).textTheme.bodyMedium,
         isExpanded: true,
         key: ValueKey(widget.settings.mode),
@@ -604,6 +606,7 @@ class _SettingsPageState extends State<SettingsPage> {
             : 'Acompanha as alterações de cor do Windows.',
       ),
       DropdownButtonFormField<int>(
+        borderRadius: BorderRadius.circular(16),
         style: Theme.of(context).textTheme.bodyMedium,
         isExpanded: true,
         key: ValueKey(widget.settings.accent),
@@ -751,6 +754,7 @@ class _SettingsPageState extends State<SettingsPage> {
   List<Widget> language() => [
     subsection('Idioma', [
       DropdownButtonFormField<String>(
+        borderRadius: BorderRadius.circular(16),
         style: Theme.of(context).textTheme.bodyMedium,
         isExpanded: true,
         key: ValueKey(widget.settings.language),
@@ -907,6 +911,7 @@ class _SettingsPageState extends State<SettingsPage> {
   List<Widget> windows() => [
     subsection('Janela e bandeja', [
       DropdownButtonFormField<bool>(
+        borderRadius: BorderRadius.circular(16),
         style: Theme.of(context).textTheme.bodyMedium,
         isExpanded: true,
         key: ValueKey('close.${widget.settings.closeToTray}'),
@@ -928,6 +933,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const SizedBox(height: 24),
       DropdownButtonFormField<bool>(
+        borderRadius: BorderRadius.circular(16),
         style: Theme.of(context).textTheme.bodyMedium,
         isExpanded: true,
         key: ValueKey('minimize.${widget.settings.minimizeToTray}'),

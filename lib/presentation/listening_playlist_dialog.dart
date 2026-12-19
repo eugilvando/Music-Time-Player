@@ -250,6 +250,7 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                 ),
               ),
               DropdownButtonFormField<String>(
+                borderRadius: BorderRadius.circular(16),
                 isExpanded: true,
                 initialValue: criterion,
                 decoration: InputDecoration(
@@ -331,6 +332,7 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
               const SizedBox(height: 10),
               if (tagBased)
                 DropdownButtonFormField<String>(
+                  borderRadius: BorderRadius.circular(16),
                   key: ValueKey(criterion),
                   isExpanded: true,
                   initialValue: tag,
@@ -420,6 +422,7 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<int>(
+                      borderRadius: BorderRadius.circular(16),
                       isExpanded: true,
                       initialValue: limit,
                       decoration: InputDecoration(
@@ -443,6 +446,7 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<int>(
+                        borderRadius: BorderRadius.circular(16),
                         isExpanded: true,
                         initialValue: perArtist,
                         decoration: InputDecoration(

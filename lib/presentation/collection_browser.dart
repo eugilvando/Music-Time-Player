@@ -407,6 +407,7 @@ class _CollectionBrowserState extends State<CollectionBrowser> {
                   ),
                 RoundedSelect(
                   child: DropdownButton<String>(
+                    borderRadius: BorderRadius.circular(16),
                     value:
                         {'name', 'descending', 'count', 'year'}.contains(sort)
                         ? sort

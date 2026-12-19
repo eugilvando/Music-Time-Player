@@ -2972,6 +2972,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     ) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: DropdownButtonFormField<String>(
+        borderRadius: BorderRadius.circular(16),
         isExpanded: true,
         style: Theme.of(context).textTheme.bodyMedium,
         initialValue: options.containsKey(value) ? value : '',
@@ -3174,6 +3175,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               width: 220,
               child: RoundedSelect(
                 child: DropdownButton<String>(
+                  borderRadius: BorderRadius.circular(16),
                   isExpanded: true,
                   value: category,
                   items: [
@@ -3193,6 +3195,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             width: detail ? 160 : 220,
             child: RoundedSelect(
               child: DropdownButton<String>(
+                borderRadius: BorderRadius.circular(16),
                 isExpanded: true,
                 key: const ValueKey('catalog.sort'),
                 value: sorts.containsKey(activeSort) ? activeSort : 'title',

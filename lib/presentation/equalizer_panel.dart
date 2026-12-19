@@ -477,6 +477,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
       ),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
+        borderRadius: BorderRadius.circular(16),
         key: ValueKey('equalizer:$selection'),
         initialValue: selection,
         isExpanded: true,

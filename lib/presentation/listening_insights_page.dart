@@ -472,6 +472,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           SizedBox(
             width: 190,
             child: DropdownButtonFormField<String>(
+              borderRadius: BorderRadius.circular(16),
               isExpanded: true,
               key: ValueKey('insights.period.$period.$periodSelection'),
               initialValue: period,
@@ -801,6 +802,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            borderRadius: BorderRadius.circular(16),
             isExpanded: true,
             initialValue: reportGroup,
             items: [
