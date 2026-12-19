@@ -2355,6 +2355,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                               child: FittedBox(
                                                 fit: BoxFit.scaleDown,
                                                 alignment: Alignment.centerLeft,
+                                                // The logo leads home.
+                                                child: InkWell(
+                                                key: const ValueKey(
+                                                  'navigation.logo',
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                onTap: () => widget.onNavigate(
+                                                  AppSection.home,
+                                                ),
                                                 child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
@@ -2377,6 +2387,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                     ),
                                                   ),
                                                 ],
+                                              ),
                                               ),
                                               ),
                                             ),
