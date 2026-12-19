@@ -121,6 +121,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await settings.updateVisual('home_offline_only', true);
+    await tester.pumpWidget(page([a, b], '3', offline: {'b'}));
     await tester.pump();
     expect(find.text('Cached track'), findsNothing);
     expect(find.text('New track'), findsWidgets);
