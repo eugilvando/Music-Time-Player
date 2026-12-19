@@ -360,7 +360,7 @@ class NowPlayingPage extends StatelessWidget {
                     child: Padding(
                       // Centered above the floating player.
                       padding: EdgeInsets.only(
-                        bottom: MediaQuery.paddingOf(context).bottom,
+                        bottom: DockInset.of(context),
                       ),
                       child: Row(
                       children: [

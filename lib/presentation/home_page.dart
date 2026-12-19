@@ -2354,6 +2354,7 @@ class _HomePageState extends State<HomePage> {
     final visibleIds = values.map((t) => t.id).toSet();
     final sections = homeSectionsShown(widget.settings);
     return ListView(
+      padding: dockPadding(context),
       key: const PageStorageKey('home.content'),
       children: [
         if (homeError != null)

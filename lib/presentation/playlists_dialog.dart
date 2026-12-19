@@ -8,6 +8,7 @@ import 'media_card_size.dart';
 import 'media_indicators.dart';
 import 'item_action_region.dart';
 import 'view_style_selector.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 import 'bounded_artwork.dart';
 import '../library/m3u8.dart';
@@ -220,6 +221,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                   child: UiText('Adicione músicas em Configurações primeiro.'),
                 )
               : ListView.builder(
+                  padding: dockPadding(context),
                   itemCount: widget.tracks.length,
                   itemBuilder: (context, index) => ItemActionRegion(
                     child: ListTile(
@@ -733,7 +735,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 );
               },
             ),
- SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24)),
+ SliverToBoxAdapter(child: SizedBox(height: DockInset.of(context) + 24)),
  ],
  );
           },
@@ -820,7 +822,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           ),
         ),
       ),
- SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24)),
+ SliverToBoxAdapter(child: SizedBox(height: DockInset.of(context) + 24)),
  ],
  );
     }

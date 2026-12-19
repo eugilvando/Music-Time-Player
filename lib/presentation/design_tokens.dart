@@ -100,9 +100,20 @@ Color mtAccentText(BuildContext context) {
 /// Height kept free under pages for the floating player.
 const dockClearance = 112.0;
 
-/// [base] plus the room the floating player needs at the bottom, so the
-/// end of a scrolling page is never hidden behind it.
+/// Room the floating player takes at the bottom of the page. Only the
+/// page content reads it, so the page itself still runs under the player.
+class DockInset extends InheritedWidget {
+  const DockInset({super.key, required this.value, required super.child});
+  final double value;
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DockInset>()?.value ?? 0;
+  @override
+  bool updateShouldNotify(DockInset oldWidget) => value != oldWidget.value;
+}
+
+/// [base] plus the room the floating player needs, so the end of a
+/// scrolling page is never hidden behind it.
 EdgeInsets dockPadding(
   BuildContext context, [
   EdgeInsets base = EdgeInsets.zero,
-]) => base.copyWith(bottom: base.bottom + MediaQuery.paddingOf(context).bottom);
+]) => base.copyWith(bottom: base.bottom + DockInset.of(context));

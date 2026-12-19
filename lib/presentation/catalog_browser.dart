@@ -1321,6 +1321,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (values.isEmpty) return empty();
     if (view == 'compact_card') {
       return GridView.builder(
+        padding: dockPadding(context),
         controller: rootScroll,
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: cardSizes.compactWidth,
@@ -1346,6 +1347,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     final rows = view == 'detailed'
         ? trackDetails(values, paged: paged)
         : ListView.builder(
+            padding: dockPadding(context),
             controller: rootScroll,
             itemCount: values.length,
             itemBuilder: (context, i) {
@@ -1742,6 +1744,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     }
     if (smallCards) {
       return GridView.builder(
+        padding: dockPadding(context),
         controller: rootScroll,
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: cardSizes.compactWidth,
@@ -1758,6 +1761,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     if (!grid) {
       return ListView.builder(
+        padding: dockPadding(context),
         controller: rootScroll,
         itemCount: values.length,
         itemBuilder: (context, i) {
@@ -1791,6 +1795,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       );
     }
     return GridView.builder(
+      padding: dockPadding(context),
       controller: rootScroll,
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: size + 50,
@@ -2958,7 +2963,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         ),
         ...content,
         SliverToBoxAdapter(
-          child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+          child: SizedBox(height: DockInset.of(context) + 24),
         ),
       ],
     );
@@ -2967,6 +2972,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   Widget folders(List<Track> values) {
     final providers = values.map((t) => t.provider).toSet().toList()..sort();
     return ListView(
+      padding: dockPadding(context),
       children: [
         for (final provider in providers)
           ExpansionTile(
@@ -3033,6 +3039,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             width: 420,
             height: 360,
             child: ListView(
+              padding: dockPadding(context),
               children: [
                 const UiText('Capa e título sempre visíveis.'),
                 for (final e in catalogColumns.entries)
@@ -3694,6 +3701,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             ),
           )
         : ListView(
+            padding: dockPadding(context),
             children: [
               for (final list in lists)
                 ListTile(

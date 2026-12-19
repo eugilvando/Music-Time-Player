@@ -1442,7 +1442,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
             24,
             8,
             12,
-            8 + MediaQuery.paddingOf(context).bottom,
+            8 +
+                (widget.settings.visualBool(
+                      'classic_navigation',
+                      fallback: false,
+                    )
+                    ? 0
+                    : dockClearance),
           ),
           child: Material(
           key: const ValueKey('lyrics.side-panel'),
@@ -3048,17 +3054,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return Column(children: [content, bar]);
     }
     // The page runs to the bottom of the window and scrolls under the bar;
-    // scrolling pages read the bar's room from the bottom padding.
-    final media = MediaQuery.of(context);
+    // scrolling pages leave its room as padding at their end.
     return Stack(
       children: [
         Positioned.fill(
-          child: MediaQuery(
-            data: media.copyWith(
-              padding: media.padding.copyWith(
-                bottom: media.padding.bottom + dockClearance,
-              ),
-            ),
+          child: DockInset(
+            value: dockClearance,
             child: Column(children: [content]),
           ),
         ),

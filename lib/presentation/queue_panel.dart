@@ -9,6 +9,7 @@ import '../domain/queue_navigation.dart';
 import 'design_icon.dart';
 import 'now_playing_artwork.dart';
 import 'queue_drag_row.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 
 class QueuePanel extends StatefulWidget {
@@ -120,7 +121,7 @@ class _QueuePanelState extends State<QueuePanel> {
         builder: (context, box) {
       final narrow = box.maxWidth < 340;
       // The panel ends above the floating player, which owns the bottom.
-      final bottom = MediaQuery.paddingOf(context).bottom;
+      final bottom = DockInset.of(context);
       return Padding(
         padding: EdgeInsets.fromLTRB(
           narrow ? 0 : 24, 8, narrow ? 0 : 12, 8 + bottom),
