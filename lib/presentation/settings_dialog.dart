@@ -662,7 +662,7 @@ class _SettingsPageState extends State<SettingsPage> {
         'solid': 'Sólido',
         'cover': 'Cores da capa',
         'blur': 'Capa desfocada',
-      }, 'blur'),
+      }, 'solid'),
       const UiText('Intensidade do fundo'),
       Slider(
         value: widget.settings

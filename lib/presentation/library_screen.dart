@@ -1435,9 +1435,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Widget sidePanel({bool drawer = false}) => lyricsActive
-      ? Material(
+      ? Padding(
+          padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+          child: Material(
           key: const ValueKey('lyrics.side-panel'),
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: .82),
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHigh.withValues(alpha: .94),
+          elevation: 6,
+          shadowColor: const Color(0x40000000),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
           child: Column(
             children: [
               Padding(
@@ -1474,6 +1487,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
             ],
           ),
+        ),
         )
       : queueSidebar(drawer: drawer);
 
@@ -2139,7 +2153,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget playbackSurface(Widget child) {
     if (!sharedBackdrop) return child;
     final cover = controller.current?.cover;
-    final background = widget.settings.visualChoice('background', 'blur');
+    final background = widget.settings.visualChoice('background', 'solid');
     return Stack(
       key: const ValueKey('app.global-background'),
       children: [

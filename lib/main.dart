@@ -412,6 +412,10 @@ ThemeData musicTimeTheme(
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: surface,
+    // Cards sit on the page in white (light) or #222829 (dark), as in the
+    // prototype; Material 3 would otherwise use the page colour itself.
+    cardColor: card,
+    canvasColor: surface,
     dividerColor: border,
     appBarTheme: AppBarTheme(
       backgroundColor: surface,
