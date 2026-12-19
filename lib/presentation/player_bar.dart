@@ -547,7 +547,11 @@ class PlayerBar extends StatelessWidget {
             ),
       child: Theme(
         data: floating ? _dockTheme(Theme.of(context)) : Theme.of(context),
-        child: IconButtonTheme(
+        child: DefaultTextStyle.merge(
+          style: floating
+              ? const TextStyle(color: Color(0xfff4f0e8))
+              : const TextStyle(),
+          child: IconButtonTheme(
         data: IconButtonThemeData(
           style: IconButton.styleFrom(
             minimumSize: const Size(32, 32),
@@ -618,6 +622,7 @@ class PlayerBar extends StatelessWidget {
           ),
         ),
       ),
+        ),
       ),
     ),
     ),
