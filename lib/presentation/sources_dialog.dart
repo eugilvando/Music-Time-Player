@@ -276,15 +276,77 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
 
   Widget microsoftContent() {
     final p = widget.providers;
-    return Column(
+    final colors = Theme.of(context).colorScheme;
+    final pill = OutlinedButton.styleFrom(
+      shape: const StadiumBorder(),
+      side: BorderSide(color: colors.outline),
+      foregroundColor: colors.onSurface,
+    );
+    final danger = OutlinedButton.styleFrom(
+      shape: const StadiumBorder(),
+      side: BorderSide(color: colors.error),
+      foregroundColor: colors.error,
+    );
+    Widget detail(String title, String value) => SizedBox(
+      width: 170,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          UiText(
+            title,
+            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+    final summaryData = p.syncSummary;
+    // 4.0 design: the source opens into a card with its details first.
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         UiText(
           p.microsoftConnected
               ? 'Conta OneDrive conectada'
               : 'Conecte seu OneDrive pessoal',
-          style: Theme.of(context).textTheme.titleLarge,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 16,
+          runSpacing: 14,
+          children: [
+            detail('Tipo', 'OneDrive'),
+            detail(
+              'Status',
+              ui(
+                context,
+                p.microsoftConnected
+                    ? 'Conectado'
+                    : p.microsoftLoginPending
+                    ? 'Aguardando autorização'
+                    : 'Desconectado',
+              ),
+            ),
+            detail(
+              'Última sincronização',
+              summaryData == null ? '—' : syncDate(summaryData['completedAt']),
+            ),
+            detail('Músicas', '${summaryData?['total'] ?? '—'}'),
+          ],
+        ),
+        const SizedBox(height: 16),
         const SizedBox(height: 12),
         if (!p.microsoftConnected)
           const UiText(
@@ -299,7 +361,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
           ),
         ExpansionTile(
           title: const UiText('Avançado'),
-          childrenPadding: const EdgeInsets.all(16),
+          tilePadding: EdgeInsets.zero,
+          shape: const Border(),
+          collapsedShape: const Border(),
+          childrenPadding: const EdgeInsets.only(bottom: 16),
           children: [
             TextField(
               controller: clientId,
@@ -315,8 +380,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
         ),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             FilledButton.icon(
+              style: FilledButton.styleFrom(shape: const StadiumBorder()),
               onPressed: p.busy || p.anyMicrosoftLoginPending
                   ? null
                   : () async {
@@ -329,7 +396,8 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               icon: const MtIcon(Icons.login),
               label: const UiText('Conectar pelo navegador'),
             ),
-            TextButton(
+            OutlinedButton(
+              style: danger,
               onPressed:
                   p.busy ||
                       (!p.microsoftConnected &&
@@ -357,7 +425,8 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                     },
               child: const UiText('Remover fonte'),
             ),
-            TextButton.icon(
+            OutlinedButton.icon(
+              style: pill,
               onPressed: p.busy ? null : renameSource,
               icon: const MtIcon(Icons.edit),
               label: const UiText('Renomear fonte'),
@@ -369,15 +438,16 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
             onPressed: p.cancelMicrosoftLogin,
             child: const UiText('Cancelar conexão'),
           ),
-        UiText(
-          p.microsoftConnected
-              ? 'OneDrive conectado'
-              : p.microsoftLoginPending
-              ? 'Aguardando autorização no navegador…'
-              : 'OneDrive desconectado',
-        ),
+        if (p.microsoftLoginPending)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: UiText('Aguardando autorização no navegador…'),
+          ),
         const Divider(height: 40),
-        UiText('Pasta musical', style: Theme.of(context).textTheme.titleMedium),
+        const UiText(
+          'Pasta musical',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const UiText('Mostrar esta fonte na biblioteca'),
@@ -392,18 +462,39 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                   widget.onImported();
                 }),
         ),
-        const SizedBox(height: 12),
-        SelectableText(uiSourceFolder(context, p.selectedFolderLabel)),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              MtIcon(Icons.folder, size: 18, color: colors.onSurfaceVariant),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SelectableText(
+                  uiSourceFolder(context, p.selectedFolderLabel),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
-            TextButton.icon(
+            OutlinedButton.icon(
+              style: pill,
               onPressed: p.busy || !p.microsoftConnected ? null : chooseFolder,
               icon: const MtIcon(Icons.folder),
               label: const UiText('Escolher pasta'),
             ),
             FilledButton.icon(
+              style: FilledButton.styleFrom(shape: const StadiumBorder()),
               onPressed:
                   p.busy || !p.microsoftConnected || !p.microsoftFolderSelected
                   ? null
@@ -414,14 +505,15 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               icon: const MtIcon(Icons.sync),
               label: const UiText('Sincronizar músicas'),
             ),
+            if (p.microsoftConnected)
+              OutlinedButton.icon(
+                style: pill,
+                onPressed: p.busy ? null : p.checkMicrosoftConnection,
+                icon: const MtIcon(Icons.cloud_done),
+                label: const UiText('Verificar conexão, pasta e leitura'),
+              ),
           ],
         ),
-        if (p.microsoftConnected)
-          TextButton.icon(
-            onPressed: p.busy ? null : p.checkMicrosoftConnection,
-            icon: const MtIcon(Icons.cloud_done),
-            label: const UiText('Verificar conexão, pasta e leitura'),
-          ),
         if (p.microsoftChecks.isNotEmpty) ...[
           const SizedBox(height: 8),
           for (final check in p.microsoftChecks)
@@ -435,6 +527,9 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
         ],
         const SizedBox(height: 16),
         const ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          shape: Border(),
+          collapsedShape: Border(),
           title: UiText('Como funciona esta fonte'),
           children: [
             UiText(
@@ -510,14 +605,14 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               'Última sincronização concluída',
               'Last completed synchronization',
             ),
-            style: Theme.of(context).textTheme.titleMedium,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Text('${summary['folder']} · ${syncDate(summary['completedAt'])}'),
           const SizedBox(height: 20),
           Wrap(
             spacing: 16,
-            runSpacing: 16,
+            runSpacing: 14,
             children: [
               for (final entry in <String, Object?>{
                 'Faixas no catálogo': summary['total'],
@@ -527,41 +622,14 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                     ? (summary['total'] as int) - (summary['covers'] as int)
                     : null,
               }.entries)
-                if (entry.value != null)
-                  SizedBox(
-                    width: 180,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${entry.value}',
-                              style: Theme.of(context).textTheme.headlineSmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                  ),
-                            ),
-                            const SizedBox(height: 8),
-                            UiText(entry.key),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                if (entry.value != null) detail(entry.key, '${entry.value}'),
             ],
           ),
           const SizedBox(height: 16),
           ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
             title: const UiText('Detalhes dos metadados'),
             children: [
               ListTile(
@@ -583,8 +651,8 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
             ],
           ),
         ],
-        const SizedBox(height: 24),
       ],
+    ),
     );
   }
 
