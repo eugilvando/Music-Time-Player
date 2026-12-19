@@ -2359,9 +2359,35 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                         ],
                       ),
                     const SizedBox(height: 24),
-                    Wrap(
+                    Theme(
+                      data: Theme.of(context).copyWith(
+                        filledButtonTheme: FilledButtonThemeData(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        outlinedButtonTheme: OutlinedButtonThemeData(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         FilledButton.icon(
                           onPressed: values.isEmpty
@@ -2569,6 +2595,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                           ],
                         ),
                       ],
+                    ),
                     ),
                     if (artist)
                       ArtistBiography(
