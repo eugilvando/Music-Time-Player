@@ -37,7 +37,7 @@ class MiniPlayer extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onPanStart: onDrag == null ? null : (_) => onDrag!(),
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
                     AspectRatio(
@@ -47,7 +47,7 @@ class MiniPlayer extends StatelessWidget {
                         child: TrackCover(track: track, indicators: false),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,6 +94,12 @@ class MiniPlayer extends StatelessWidget {
                               ),
                               IconButton(
                                 key: const ValueKey('mini.exit'),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(28, 28),
+                                  padding: const EdgeInsets.all(4),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
                                 tooltip: ui(
                                   context,
                                   'Voltar à janela completa',
@@ -120,7 +126,15 @@ class MiniPlayer extends StatelessWidget {
                               );
                             },
                           ),
-                          Row(
+                          IconButtonTheme(
+                            data: IconButtonThemeData(
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(34, 34),
+                                padding: const EdgeInsets.all(6),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               IconButton(
@@ -130,11 +144,11 @@ class MiniPlayer extends StatelessWidget {
                                     : controller.previous,
                                 icon: const MtIcon(Icons.skip_previous),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 2),
                               IconButton.filled(
                                 key: const ValueKey('mini.toggle'),
                                 style: IconButton.styleFrom(
-                                  minimumSize: const Size(44, 44),
+                                  minimumSize: const Size(40, 40),
                                 ),
                                 tooltip: ui(context, 'Reproduzir/Pausar'),
                                 onPressed: track == null
@@ -146,7 +160,7 @@ class MiniPlayer extends StatelessWidget {
                                       : Icons.play_arrow,
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 2),
                               IconButton(
                                 tooltip: ui(context, 'Próxima'),
                                 onPressed: track == null
@@ -155,6 +169,7 @@ class MiniPlayer extends StatelessWidget {
                                 icon: const MtIcon(Icons.skip_next),
                               ),
                             ],
+                          ),
                           ),
                         ],
                       ),
