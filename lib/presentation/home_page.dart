@@ -2090,7 +2090,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     return Padding(
-      key: const ValueKey('home.continue.card'),
+      key: const ValueKey('home.section.continue'),
       padding: EdgeInsets.only(top: sectionSpacing),
       child: LayoutBuilder(
         builder: (context, space) {
@@ -2444,23 +2444,12 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
-        for (final key in sections)
+        for (final key in sections) ...[
           MediaCardSizeScope.homeSection(
             widget.settings,
             key,
             key == 'continue'
-                ? Column(
-                    key: const ValueKey('home.section.continue'),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      keepListening(values),
-                      if (widget.settings.visualBool(
-                        'home_quick_picks',
-                        fallback: true,
-                      ))
-                        quickPicks(history, values),
-                    ],
-                  )
+                ? keepListening(values)
                 : (key == 'mixes')
                 ? Padding(
                     key: ValueKey('home.section.$key'),
@@ -2820,6 +2809,10 @@ class _HomePageState extends State<HomePage> {
                     _ => [],
                   }),
           ),
+          if (key == 'continue' &&
+              widget.settings.visualBool('home_quick_picks', fallback: true))
+            quickPicks(history, values),
+        ],
         if (history.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),

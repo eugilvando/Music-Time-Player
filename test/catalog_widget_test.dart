@@ -476,7 +476,7 @@ void main() {
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);
       expect(key.currentState!.category, 'albums');
-      await tester.tap(find.widgetWithText(TextButton, 'Artist A').first);
+      await tester.tap(find.widgetWithText(InkWell, 'Artist A').first);
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);
       expect(key.currentState!.category, 'albumArtists');
