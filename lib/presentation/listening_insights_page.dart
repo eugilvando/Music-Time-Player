@@ -566,14 +566,13 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
   );
 
   /// 4.0 card: white surface, 24 px corners and a hairline border.
-  Widget card(Widget child) => Container(
-    padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(
-      color: Theme.of(context).cardColor,
+  Widget card(Widget child) => Material(
+    color: Theme.of(context).cardColor,
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
     ),
-    child: child,
+    child: Padding(padding: const EdgeInsets.all(24), child: child),
   );
   Widget title(String text) => Text(
     text,
