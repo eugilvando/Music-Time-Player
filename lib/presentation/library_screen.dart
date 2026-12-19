@@ -2962,8 +2962,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   );
 
   /// A soft fade under the top bar, so the page slides under it.
-  Widget topFade(Widget body) {
-    if (widget.topNav == null) return body;
+  Widget topFade(Widget content) {
+    if (widget.topNav == null) return content;
+    // The page keeps 64 px from the window's sides (24 of its own + 40 here),
+    // inside the page's own background so no band shows at the edges.
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 40),
+      child: content,
+    );
     final color = Theme.of(context).scaffoldBackgroundColor;
     return Stack(
       children: [
@@ -3022,12 +3028,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
             child: Column(
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: content.child,
-                  ),
-                ),
+                Expanded(child: content.child),
               ],
             ),
           ),
