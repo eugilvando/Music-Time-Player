@@ -988,7 +988,11 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                   Text(
                     t('Listening Insights', 'Estatísticas de escuta'),
                     style: Theme.of(context).textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                        ?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 40,
+                          height: 1.3,
+                        ),
                   ),
                   Text(
                     t(

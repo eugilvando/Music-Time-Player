@@ -1231,7 +1231,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       .colorScheme
                                       .secondaryContainer
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(22),
                             child: ListTile(
                               key: ValueKey('settings.${item.name}'),
                               minTileHeight: 44,
@@ -1252,7 +1252,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ),
                               selected: item == category,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(22),
                               ),
                               onTap: () => navigate(item),
                             ),
@@ -1288,7 +1288,11 @@ class _SettingsPageState extends State<SettingsPage> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 36,
+                                  height: 46 / 36,
+                                ),
                           ),
                         ),
                         IconButton(
@@ -1312,6 +1316,9 @@ class _SettingsPageState extends State<SettingsPage> {
                           controller: searchController,
                           onChanged: (v) => setState(() => search = v),
                           decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(22),
+                            ),
                             hintText: ui(context, 'Buscar nas configurações'),
                             prefixIcon: const MtIcon(Icons.search),
                             suffixIcon: IconButton(

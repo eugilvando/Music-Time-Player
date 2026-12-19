@@ -118,7 +118,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
                       Text(
                         'Music Time',
                         style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                            ?.copyWith(fontWeight: FontWeight.w700, fontSize: 40),
                       ),
                       const SizedBox(height: 8),
                       const UiText('Sua música, do seu jeito.'),
