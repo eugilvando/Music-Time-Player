@@ -1438,7 +1438,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Widget sidePanel({bool drawer = false}) => lyricsActive
       ? Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 12, 8),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            8,
+            12,
+            8 + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Material(
           key: const ValueKey('lyrics.side-panel'),
           color: Theme.of(context).cardColor,

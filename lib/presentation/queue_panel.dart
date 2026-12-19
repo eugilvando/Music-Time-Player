@@ -119,9 +119,11 @@ class _QueuePanelState extends State<QueuePanel> {
       return LayoutBuilder(
         builder: (context, box) {
       final narrow = box.maxWidth < 340;
+      // The panel ends above the floating player, which owns the bottom.
+      final bottom = MediaQuery.paddingOf(context).bottom;
       return Padding(
         padding: EdgeInsets.fromLTRB(
-          narrow ? 0 : 24, 8, narrow ? 0 : 12, 8),
+          narrow ? 0 : 24, 8, narrow ? 0 : 12, 8 + bottom),
         child: Material(
         key: const ValueKey('queue.surface'),
         color: Theme.of(context).cardColor,
@@ -133,6 +135,7 @@ class _QueuePanelState extends State<QueuePanel> {
           side: BorderSide(color: colors.outlineVariant),
         ),
         child: SafeArea(
+          bottom: false,
           child: Column(
             children: [
               Padding(

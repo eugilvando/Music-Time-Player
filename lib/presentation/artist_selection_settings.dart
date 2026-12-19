@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../settings/app_settings.dart';
+import 'settings_controls.dart';
 import 'ui_language.dart';
 
 class ArtistSelectionSettings extends StatefulWidget {
@@ -42,25 +43,51 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const UiText(
+            UiText(
               'Mixes e rádios',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 20,
+              ),
             ),
-            const SizedBox(height: 16),
-            const UiText(
+            const SizedBox(height: 8),
+            UiText(
               'Seleções finitas, de 1 a 500 faixas. Alterações afetam apenas novas gerações. Play contínuo é independente.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
+            const SizedBox(height: 8),
             for (final radio in [false, true])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: TextFormField(
+              SettingRow(
+                label: radio
+                    ? 'Tamanho da rádio do artista'
+                    : 'Tamanho do mix de artista',
+                description: '1–500',
+                controlWidth: 140,
+                control: TextFormField(
                   controller: controllers[radio ? 1 : 0],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14),
                   decoration: InputDecoration(
-                    labelText: ui(
-                      context,
-                      radio ? 'Tamanho da rádio do artista' : 'Tamanho do mix de artista',
+                    isDense: true,
+                    filled: true,
+                    fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                    suffixText: ui(context, 'faixas'),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
                     ),
-                    helperText: '1–500',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
                   ),
                   keyboardType: TextInputType.number,
                   inputFormatters: [
@@ -75,9 +102,12 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
                       : null,
                 ),
               ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton(
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+              FilledButton(
                 onPressed: settings.saving
                     ? null
                     : () async {
@@ -92,10 +122,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
                       },
                 child: const UiText('Salvar'),
               ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
+              OutlinedButton.icon(
                 onPressed: settings.saving
                     ? null
                     : () async {
@@ -108,6 +135,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
                 icon: const MtIcon(Icons.restore),
                 label: const UiText('Restaurar padrões'),
               ),
+              ],
             ),
           ],
         ),
