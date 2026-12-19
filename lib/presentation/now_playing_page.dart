@@ -495,15 +495,13 @@ class NowPlayingPage extends StatelessWidget {
                                             1,
                                           ),
                                         );
-                                    // The design caps the cover at 600 px.
-                                    final capped = math.min(size, 600.0);
                                     return Center(
                                       child: SizedBox(
                                         key: const ValueKey(
                                           'nowPlaying.sizedCover',
                                         ),
-                                        width: capped,
-                                        height: capped,
+                                        width: size,
+                                        height: size,
                                         child: artwork,
                                       ),
                                     );
