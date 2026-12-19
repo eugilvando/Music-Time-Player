@@ -9,6 +9,7 @@ import 'storage_settings.dart';
 import 'artwork_storage_settings.dart';
 import 'source_visibility_settings.dart';
 import 'settings_controls.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 
 import 'package:flutter/foundation.dart';
@@ -290,7 +291,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget pageList(List<Widget> children, {bool boxed = true}) =>
       SingleChildScrollView(
     key: ValueKey('settings.content.${category.name}.$activePage'),
-    padding: const EdgeInsets.only(bottom: 24),
+    padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -1229,7 +1230,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget searchResults() {
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: dockPadding(context, const EdgeInsets.all(24)),
       children: [
         for (final (found, page) in SettingsPage.matches(
           search,
@@ -1268,7 +1269,7 @@ class _SettingsPageState extends State<SettingsPage> {
               SizedBox(
                 width: compact ? 48 : 240,
                 child: ListView(
-                  padding: EdgeInsets.zero,
+                  padding: dockPadding(context),
                   children: [
                     for (final item in SettingsCategory.values)
                       Tooltip(

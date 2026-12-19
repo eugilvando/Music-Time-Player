@@ -8,6 +8,7 @@ import '../offline/download_manager.dart';
 import 'collection_browser.dart';
 import 'storage_settings.dart' show storageSize;
 import 'information_cards.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 
 class DownloadsDialog extends StatefulWidget {
@@ -586,7 +587,10 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
     return ListView.builder(
       shrinkWrap: widget.shrinkWrap,
       physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      padding: widget.embedded ? EdgeInsets.zero : const EdgeInsets.all(24),
+      padding: dockPadding(
+        context,
+        widget.embedded ? EdgeInsets.zero : const EdgeInsets.all(24),
+      ),
       itemCount: items.length,
       itemBuilder: (context, i) {
         final item = items[i];

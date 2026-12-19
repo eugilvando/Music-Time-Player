@@ -1,4 +1,5 @@
 import 'item_action_region.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 
 import 'package:flutter/material.dart';
@@ -52,7 +53,10 @@ class _HistoryPageState extends State<HistoryPage> {
         );
       }
       return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: dockPadding(
+          context,
+          const EdgeInsets.symmetric(horizontal: 24),
+        ),
         itemCount: data.length,
         itemBuilder: (context, i) {
           final track = widget.store.trackFromRow(data[i]);

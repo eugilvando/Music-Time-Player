@@ -1182,7 +1182,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     final muted = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
     return SingleChildScrollView(
       key: const PageStorageKey('listening.insights.scroll'),
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+      padding: dockPadding(context, const EdgeInsets.fromLTRB(24, 24, 24, 24)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

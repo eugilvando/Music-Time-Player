@@ -95,3 +95,14 @@ Color mtAccentText(BuildContext context) {
       ? Color.lerp(Colors.white, primary, .80)!
       : Color.lerp(Colors.black, primary, .74)!;
 }
+
+
+/// Height kept free under pages for the floating player.
+const dockClearance = 112.0;
+
+/// [base] plus the room the floating player needs at the bottom, so the
+/// end of a scrolling page is never hidden behind it.
+EdgeInsets dockPadding(
+  BuildContext context, [
+  EdgeInsets base = EdgeInsets.zero,
+]) => base.copyWith(bottom: base.bottom + MediaQuery.paddingOf(context).bottom);

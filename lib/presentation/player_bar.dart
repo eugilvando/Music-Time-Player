@@ -41,18 +41,12 @@ String playbackTime(Duration value) =>
   final info = (width * .20).clamp(100.0, 300.0);
   final spacing = settings.visualNumber('bar_icon_spacing', 4).clamp(0.0, 24.0);
   var used = 0.0, rows = 1;
-  for (final id in playerBarOrder(settings).where(visible.contains)) {
-    final itemWidth = switch (id) {
-      'info' => info + 10,
-      'cover' => barCoverSize(settings) + 10,
-      'play' => 48.0,
-      'volume' => 128.0,
-      'progress' => 160.0,
-      'elapsed' || 'duration' => scale.scale(42.0),
-      'lyrics' || 'queue' => 44.0,
-      'separator1' || 'separator2' || 'separator3' => 18.0,
-      _ => 32.0,
-    };
+  final floating = !settings.visualBool('classic_navigation', fallback: false);
+  final ids = playerBarOrder(settings).where(visible.contains).toList();
+  for (final id in floating
+      ? fittedBarItems(context, settings, width, ids)
+      : ids) {
+    final itemWidth = barItemWidth(context, settings, id, info);
     if (used > 0 && used + spacing + itemWidth > width) {
       rows++;
       used = 0;
@@ -60,6 +54,72 @@ String playbackTime(Duration value) =>
     used += (used > 0 ? spacing : 0) + itemWidth;
   }
   return (infoWidth: info, rowHeight: height, rows: rows);
+}
+
+double barItemWidth(
+  BuildContext context,
+  AppSettings settings,
+  String id,
+  double info,
+) => switch (id) {
+  'info' => info + 10,
+  'cover' => barCoverSize(settings) + 10,
+  'play' => 48.0,
+  'volume' => 128.0,
+  'progress' => 160.0,
+  'elapsed' || 'duration' => MediaQuery.textScalerOf(context).scale(42.0),
+  'lyrics' || 'queue' => 44.0,
+  'separator1' || 'separator2' || 'separator3' => 18.0,
+  _ => 32.0,
+};
+
+/// Items hidden first when the floating bar runs out of room: it keeps one
+/// line and drops the less used controls instead of wrapping.
+const barDropOrder = [
+  'separator1',
+  'separator2',
+  'separator3',
+  'lastfm',
+  'offline',
+  'mini',
+  'sleep',
+  'continuous',
+  'actions',
+  'repeat',
+  'volume',
+  'shuffle',
+  'elapsed',
+  'duration',
+  'favorite',
+  'lyrics',
+  'expand',
+  'previous',
+  'queue',
+  'next',
+  'info',
+];
+
+List<String> fittedBarItems(
+  BuildContext context,
+  AppSettings settings,
+  double width,
+  List<String> ids,
+) {
+  final info = (width * .20).clamp(100.0, 300.0);
+  final spacing = settings
+      .visualNumber('bar_icon_spacing', 4)
+      .clamp(0.0, 24.0)
+      .toDouble();
+  final kept = List<String>.of(ids);
+  double total() => kept.fold<double>(
+    0,
+    (sum, id) => sum + barItemWidth(context, settings, id, info) + spacing,
+  );
+  for (final id in barDropOrder) {
+    if (total() <= width) break;
+    kept.remove(id);
+  }
+  return kept;
 }
 
 /// Cover size in the player bar: Small, Medium (default) or Large.
@@ -607,9 +667,17 @@ class PlayerBar extends StatelessWidget {
                 constraints.maxWidth,
               );
               final visible = playerBarVisible(settings);
-              final order = playerBarOrder(settings)
+              var order = playerBarOrder(settings)
                   .where(visible.contains)
                   .toList();
+              if (floating) {
+                order = fittedBarItems(
+                  context,
+                  settings,
+                  constraints.maxWidth,
+                  order,
+                );
+              }
               if (layout.rows > 1) {
                 return SizedBox(
                   height: playerBarHeight(context, settings) - 24,

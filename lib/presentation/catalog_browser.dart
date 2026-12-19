@@ -1729,7 +1729,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       final scale = MediaQuery.textScalerOf(context).scale(1);
       return GridView.builder(
         controller: rootScroll,
-        padding: const EdgeInsets.only(bottom: 120),
+        padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 200,
           mainAxisExtent: 130 + 20 * (scale - 1),
@@ -2957,6 +2957,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ),
         ),
         ...content,
+        SliverToBoxAdapter(
+          child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+        ),
       ],
     );
   }
@@ -3609,7 +3612,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         );
         return ListView(
           key: const ValueKey('favorites.all'),
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
           children: [
             if (songs.isNotEmpty) ...[
               Row(
