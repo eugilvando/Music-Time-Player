@@ -1664,7 +1664,7 @@ class _HomePageState extends State<HomePage> {
                                 const MtIcon(
                                   Icons.bar_chart,
                                   size: 14,
-                                  color: Color(0xffff7668),
+                                  color: Color(0xffff5b4a),
                                 ),
                                 const SizedBox(width: 6),
                                 UiText(

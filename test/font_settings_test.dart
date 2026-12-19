@@ -102,7 +102,7 @@ void main() {
                 debugShowCheckedModeBanner: false,
                 theme: musicTimeTheme(
                   Brightness.dark,
-                  const Color(0xffff7668),
+                  const Color(0xffff5b4a),
                   settings,
                 ),
                 home: Scaffold(

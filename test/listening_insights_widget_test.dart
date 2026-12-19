@@ -127,7 +127,7 @@ void main() {
                 ...GlobalMaterialLocalizations.delegates,
                 UiLanguageDelegate(),
               ],
-              theme: musicTimeTheme(Brightness.dark, const Color(0xffff7668)),
+              theme: musicTimeTheme(Brightness.dark, const Color(0xffff5b4a)),
               home: Scaffold(
                 body: ListeningInsightsPage(
                   repository: CachedInsights(store, fixture()),
@@ -354,7 +354,7 @@ void main() {
         child: MaterialApp(
           locale: const Locale('en'),
           localizationsDelegates: const [UiLanguageDelegate()],
-          theme: musicTimeTheme(Brightness.dark, const Color(0xffff7668)),
+          theme: musicTimeTheme(Brightness.dark, const Color(0xffff5b4a)),
           home: Scaffold(
             body: ListeningInsightsPage(
               repository: CachedInsights(store, fixture()),

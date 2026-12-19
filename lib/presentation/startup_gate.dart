@@ -100,7 +100,7 @@ class _StartupGateState extends State<StartupGate> {
                     const MtIcon(
                       Icons.album,
                       size: 56,
-                      color: Color(0xffff7668),
+                      color: Color(0xffff5b4a),
                     ),
                     const SizedBox(height: 24),
                     UiText(

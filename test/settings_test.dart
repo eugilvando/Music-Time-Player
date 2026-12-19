@@ -55,7 +55,7 @@ void main() {
     final settings = AppSettings(await SharedPreferences.getInstance());
     addTearDown(settings.dispose);
     expect(settings.mode, ThemeMode.dark);
-    expect(settings.accent, 0xFFFF7668);
+    expect(settings.accent, 0xFFFF5B4A);
   });
 
   testWidgets('Configurações reúne biblioteca e aparência em tela pequena', (

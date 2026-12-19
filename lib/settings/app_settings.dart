@@ -15,7 +15,7 @@ class AppSettings extends ChangeNotifier {
   }
 
   static const accents = <int, String>{
-    0xFFFF7668: 'Coral',
+    0xFFFF5B4A: 'Coral',
     0xFF448AFF: 'Azul',
     0xFF43A047: 'Verde',
     0xFF9575CD: 'Violeta',

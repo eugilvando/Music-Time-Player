@@ -397,7 +397,7 @@ class VinylPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       radius * .17,
-      Paint()..color = const Color(0xffff7668),
+      Paint()..color = const Color(0xffff5b4a),
     );
   }
 

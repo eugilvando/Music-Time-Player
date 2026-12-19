@@ -249,6 +249,86 @@ class _QueuePanelState extends State<QueuePanel> {
                   ],
                 ),
               ),
+              if (player.current != null)
+                Padding(
+                  key: const ValueKey('queue.nowPlayingCard'),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox.square(
+                              dimension: 56,
+                              child: TrackCover(track: player.current),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                UiText(
+                                  'Tocando agora',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.onPrimary.withValues(
+                                      alpha: .8,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  player.current!.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Bricolage Grotesque',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 18,
+                                    color: colors.onPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  player.current!.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: colors.onPrimary.withValues(
+                                      alpha: .8,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          DecoratedBox(
+                            decoration: const BoxDecoration(
+                              color: Color(0xff16140f),
+                              shape: BoxShape.circle,
+                            ),
+                            child: IconButton(
+                              tooltip: ui(context, 'Reproduzir / pausar'),
+                              onPressed: player.toggle,
+                              color: Colors.white,
+                              icon: MtIcon(
+                                player.playing ? Icons.pause : Icons.play_arrow,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               const Divider(height: 1),
               Expanded(
                 child: LayoutBuilder(

@@ -66,7 +66,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        theme: musicTimeTheme(Brightness.dark, const Color(0xffff7668)),
+        theme: musicTimeTheme(Brightness.dark, const Color(0xffff5b4a)),
         home: Scaffold(
           body: Center(
             child: ViewStyleButton(
@@ -98,7 +98,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: musicTimeTheme(Brightness.dark, const Color(0xffff7668)),
+        theme: musicTimeTheme(Brightness.dark, const Color(0xffff5b4a)),
         home: const Scaffold(
           body: Align(alignment: Alignment.topRight, child: WindowControls()),
         ),
