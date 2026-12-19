@@ -198,7 +198,15 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
           width: width,
           child: Column(
             children: [
-              SizedBox(
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+                child: SizedBox(
                 height: 44 * scale,
                 child: row([
                   for (final label in headers)
@@ -215,9 +223,15 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
                     else
                       Text(
                         label,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: .5,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                 ]),
+              ),
               ),
               Expanded(
                 child: ListView.builder(
@@ -228,12 +242,22 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
                   itemBuilder: (_, i) {
                     final cells = widget.rowBuilder(i);
                     return ItemActionRegion(
-                      child: Material(
-                        color: i.isOdd
-                            ? Theme.of(context).colorScheme.onSurface
-                                  .withValues(alpha: .035)
-                            : Colors.transparent,
-                        child: row([for (final index in indices) cells[index]]),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
+                            ),
+                          ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: row([
+                            for (final index in indices) cells[index],
+                          ]),
+                        ),
                       ),
                     );
                   },

@@ -53,9 +53,22 @@ class TrackCover extends StatelessWidget {
               : state?.currentId == track?.id),
       child: circular
           ? ClipOval(child: image)
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(rounded ? 8 : 0),
-              child: image,
+          : LayoutBuilder(
+              builder: (context, box) {
+                final side = box.biggest.shortestSide;
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    !rounded
+                        ? 0
+                        : side >= 300
+                        ? 28
+                        : side >= 150
+                        ? 16
+                        : 8,
+                  ),
+                  child: image,
+                );
+              },
             ),
     );
     return decorated;
