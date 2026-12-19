@@ -2346,6 +2346,7 @@ class _HomePageState extends State<HomePage> {
             }),
             child: UiText(homeError!),
           ),
+        const SizedBox(height: 24),
         LayoutBuilder(
           builder: (context, constraints) {
             final heading = Column(
@@ -2599,22 +2600,67 @@ class _HomePageState extends State<HomePage> {
                                     child: InkWell(
                                       onTap: () =>
                                           configureMix(mix.key, mix.value),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(16),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
+                                      child: SizedBox(
+                                        height: 200,
+                                        child: Stack(
+                                          clipBehavior: Clip.hardEdge,
                                           children: [
-                                            Row(
-                                              children: [
-                                                CircleAvatar(
-                                                  radius: 18,
-                                                  backgroundColor: const Color(
-                                                    0xff16140f,
+                                            if (mix.value.isNotEmpty)
+                                              Positioned(
+                                                top: -8,
+                                                right: -10,
+                                                child: Transform.rotate(
+                                                  angle: .2,
+                                                  child: Container(
+                                                    width: 92,
+                                                    height: 92,
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            18,
+                                                          ),
+                                                      boxShadow: const [
+                                                        BoxShadow(
+                                                          color: Color(
+                                                            0x3316140f,
+                                                          ),
+                                                          blurRadius: 18,
+                                                          offset: Offset(0, 8),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    child: ClipRRect(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            18,
+                                                          ),
+                                                      child: TrackCover(
+                                                        track: mix.value
+                                                            .firstWhere(
+                                                              (t) =>
+                                                                  t.hasArtwork,
+                                                              orElse: () =>
+                                                                  mix.value
+                                                                      .first,
+                                                            ),
+                                                        indicators: false,
+                                                      ),
+                                                    ),
                                                   ),
-                                                  child: MtIcon(
-                                                  color: Colors.white,
-                                                  mix.key.contains('favoritos')
+                                                ),
+                                              ),
+                                            Padding(
+                                              padding: const EdgeInsets.all(16),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  CircleAvatar(
+                                                    radius: 18,
+                                                    backgroundColor:
+                                                        const Color(0xff16140f),
+                                                    child: MtIcon(
+                                                      mix.key.contains('favoritos')
                                                       ? Icons.favorite
                                                       : homeMixType(mix.key) ==
                                                             'decades'
@@ -2631,31 +2677,39 @@ class _HomePageState extends State<HomePage> {
                                                         )
                                                       ? Icons.explore
                                                       : Icons.auto_awesome,
-                                                  size: 20,
-                                                ),
-                                                ),
-                                                const Spacer(),
-                                                menu(
-                                                  mix.value,
-                                                  mixName: mix.key,
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              homeMixLabel(context, mix.key),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontFamily:
-                                                    MtDesign.headingFont,
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 17,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              homeMixReference(mix.key)
+                                                      size: 18,
+                                                      color: Theme.of(
+                                                        context,
+                                                      ).colorScheme.primary,
+                                                    ),
+                                                  ),
+                                                  const Spacer(),
+                                                  Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                          right: 28,
+                                                        ),
+                                                    child: Text(
+                                                      homeMixLabel(
+                                                        context,
+                                                        mix.key,
+                                                      ),
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontFamily: MtDesign
+                                                            .headingFont,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        fontSize: 18,
+                                                        height: 1.2,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    homeMixReference(mix.key)
                                                       .isNotEmpty
                                                   ? homeMixReference(mix.key)
                                                   : isTopMix(mix.key)
@@ -2670,11 +2724,23 @@ class _HomePageState extends State<HomePage> {
                                                         'decades'
                                                   ? ui(context, 'Escolha um período')
                                                   : uiCount(context, mix.value.length, 'faixa da biblioteca', 'faixas da biblioteca'),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: Theme.of(
+                                                      context,
+                                                    ).textTheme.bodySmall,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Positioned(
+                                              right: 4,
+                                              bottom: 8,
+                                              child: menu(
+                                                mix.value,
+                                                mixName: mix.key,
+                                              ),
                                             ),
                                           ],
                                         ),
