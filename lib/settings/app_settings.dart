@@ -10,18 +10,30 @@ class AppSettings extends ChangeNotifier {
       (value) => value.name == theme,
       orElse: () => ThemeMode.dark,
     );
-    final saved = preferences.getInt('accent');
+    final saved = _migrated(preferences.getInt('accent'));
     accent = accents.containsKey(saved) ? saved! : accents.keys.first;
   }
 
   static const accents = <int, String>{
     0xFFFF5B4A: 'Coral',
-    0xFF448AFF: 'Azul',
-    0xFF43A047: 'Verde',
-    0xFF9575CD: 'Violeta',
-    0xFFEC407A: 'Rosa',
-    0xFFFFB300: 'Âmbar',
+    0xFF2F7BFF: 'Azul',
+    0xFF1FC46A: 'Verde',
+    0xFF8B5CF6: 'Violeta',
+    0xFFFF4F8B: 'Rosa',
+    0xFFFF8A1F: 'Âmbar',
+    0xFF12C2B0: 'Turquesa',
   };
+
+  /// Accents of 3.x, moved to the brighter tones of the 4.0 design.
+  static const previousAccents = <int, int>{
+    0xFFFF7668: 0xFFFF5B4A,
+    0xFF448AFF: 0xFF2F7BFF,
+    0xFF43A047: 0xFF1FC46A,
+    0xFF9575CD: 0xFF8B5CF6,
+    0xFFEC407A: 0xFFFF4F8B,
+    0xFFFFB300: 0xFFFF8A1F,
+  };
+  static int? _migrated(int? saved) => previousAccents[saved] ?? saved;
   final SharedPreferences preferences;
 
   /// Bundled families plus standard Windows families; Flutter supplies fallback
@@ -79,7 +91,7 @@ class AppSettings extends ChangeNotifier {
       (v) => v.name == preferences.getString('theme'),
       orElse: () => ThemeMode.dark,
     );
-    final saved = preferences.getInt('accent');
+    final saved = _migrated(preferences.getInt('accent'));
     accent = accents.containsKey(saved) ? saved! : accents.keys.first;
     notifyListeners();
   }

@@ -120,12 +120,12 @@ class _QueuePanelState extends State<QueuePanel> {
         padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
         child: Material(
         key: const ValueKey('queue.surface'),
-        color: colors.surfaceContainerHigh.withValues(alpha: .94),
-        elevation: 6,
-        shadowColor: const Color(0x40000000),
+        color: Theme.of(context).cardColor,
+        elevation: 8,
+        shadowColor: const Color(0x2916140f),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(28),
           side: BorderSide(color: colors.outlineVariant),
         ),
         child: SafeArea(

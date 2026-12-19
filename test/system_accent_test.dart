@@ -25,7 +25,7 @@ void main() {
 
   test('acento acompanha eventos e preserva a cor manual', () async {
     SharedPreferences.setMockInitialValues({
-      'accent': 0xFF448AFF,
+      'accent': 0xFF2F7BFF,
       'visual.system_accent': true,
     });
     final settings = AppSettings(await SharedPreferences.getInstance());
@@ -39,8 +39,8 @@ void main() {
     await colorEvent(0xffabcdef);
     expect(settings.effectiveAccent, 0xffabcdef);
     await settings.updateVisual('system_accent', false);
-    expect(settings.effectiveAccent, 0xFF448AFF);
-    expect(settings.preferences.getInt('accent'), 0xFF448AFF);
+    expect(settings.effectiveAccent, 0xFF2F7BFF);
+    expect(settings.preferences.getInt('accent'), 0xFF2F7BFF);
     expect(AppData.validPreferenceType('visual.system_accent', true), isTrue);
     expect(
       AppData.validPreferenceType('visual.system_accent', 'invalid'),

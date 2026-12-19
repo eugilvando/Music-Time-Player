@@ -42,11 +42,11 @@ void main() {
     addTearDown(settings.dispose);
     expect(settings.mode, ThemeMode.dark);
     await settings.update(theme: ThemeMode.system);
-    await settings.update(color: 0xFF448AFF);
+    await settings.update(color: 0xFF2F7BFF);
     final restored = AppSettings(prefs);
     addTearDown(restored.dispose);
     expect(restored.mode, ThemeMode.system);
-    expect(restored.accent, 0xFF448AFF);
+    expect(restored.accent, 0xFF2F7BFF);
     expect(settings.error, isNull);
   });
 

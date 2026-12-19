@@ -1845,6 +1845,7 @@ const englishLabels = <String, String>{
   'Violeta': 'Violet',
   'Rosa': 'Pink',
   'Âmbar': 'Amber',
+  'Turquesa': 'Teal',
   'Formato da capa': 'Artwork shape',
   'Arredondada': 'Rounded',
   'Quadrada': 'Square',
