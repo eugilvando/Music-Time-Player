@@ -246,9 +246,9 @@ class LibraryHub extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    titleBlock,
-                    const SizedBox(height: 16),
                     organizeButton,
+                    const SizedBox(height: 16),
+                    titleBlock,
                   ],
                 );
               }
