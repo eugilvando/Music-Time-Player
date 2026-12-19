@@ -95,6 +95,19 @@ class _AppShellState extends State<AppShell> {
     ),
   );
 
+  /// Sections for the top bar: the downloads tab is always offered with the
+  /// library group, as in the design.
+  List<AppSection> topSections() {
+    final list = visibleSections();
+    final inLibrary = list.any(libraryGroup.contains) ||
+        list.contains(AppSection.library);
+    return [
+      ...list,
+      if (inLibrary && !list.contains(AppSection.downloads))
+        AppSection.downloads,
+    ];
+  }
+
   List<AppSection> visibleSections() {
     final enabled = widget.settings.visualList('sidebar_items', sidebarItems);
     return sidebarOrder(
@@ -316,7 +329,7 @@ class _AppShellState extends State<AppShell> {
                           designPreview: widget.designPreview,
                           topNav: topNav
                               ? TopNav(
-                                  sections: visibleSections()
+                                  sections: topSections()
                                       .where((s) => s != AppSection.settings)
                                       .toList(),
                                   selected: selected,
@@ -334,7 +347,7 @@ class _AppShellState extends State<AppShell> {
                               : null,
                           subNav: topNav && LibrarySubNav.applies(selected)
                               ? LibrarySubNav(
-                                  sections: visibleSections(),
+                                  sections: topSections(),
                                   selected: selected,
                                   onSelect: (section) => setState(() {
                                     selected = section;

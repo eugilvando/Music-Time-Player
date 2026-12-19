@@ -56,6 +56,7 @@ import '../library/local_source_sync.dart';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../application/auto_sync.dart';
 import '../application/player_controller.dart';
@@ -2260,14 +2261,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           Expanded(
                                             child: Align(
                                               alignment: Alignment.centerLeft,
-                                              child: Text(
-                                                'Music Time',
-                                                style: TextStyle(
-                                                  fontFamily:
-                                                      MtDesign.headingFont,
-                                                  fontSize: 20,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  SvgPicture.asset(
+                                                    'assets/branding/icon.svg',
+                                                    height: 34,
+                                                    width: 34,
+                                                    excludeFromSemantics: true,
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Text(
+                                                    'Music Time',
+                                                    style: TextStyle(
+                                                      fontFamily:
+                                                          MtDesign.headingFont,
+                                                      fontSize: 22,
+                                                      letterSpacing: -.9,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                           ),
