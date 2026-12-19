@@ -414,10 +414,68 @@ class NowPlayingPage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: style == 'lyrics_only'
-                              ? LyricsView(
-                                  loader: loadLyrics,
-                                  controller: controller,
-                                  settings: settings,
+                              // 4.0 design: no cover; the track's name on
+                              // top and the lyrics in a centred column.
+                              ? Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 860,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (controller.current != null)
+                                          Padding(
+                                            key: const ValueKey(
+                                              'nowPlaying.lyricsHeader',
+                                            ),
+                                            padding: const EdgeInsets.only(
+                                              bottom: 16,
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  controller.current!.title,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontFamily:
+                                                        MtDesign.headingFont,
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 40,
+                                                    height: 1.1,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  controller.current!.artist,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 18,
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        Expanded(
+                                          child: LyricsView(
+                                            loader: loadLyrics,
+                                            controller: controller,
+                                            settings: settings,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 )
                               : style == 'cover_only'
                               ? LayoutBuilder(
@@ -437,13 +495,15 @@ class NowPlayingPage extends StatelessWidget {
                                             1,
                                           ),
                                         );
+                                    // The design caps the cover at 600 px.
+                                    final capped = math.min(size, 600.0);
                                     return Center(
                                       child: SizedBox(
                                         key: const ValueKey(
                                           'nowPlaying.sizedCover',
                                         ),
-                                        width: size,
-                                        height: size,
+                                        width: capped,
+                                        height: capped,
                                         child: artwork,
                                       ),
                                     );

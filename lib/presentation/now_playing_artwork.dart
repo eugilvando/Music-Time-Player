@@ -230,38 +230,63 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
         ),
       ),
     ),
+    // 4.0 design: the cover itself turns into a record — round, a dark
+    // rim, a centre hole in the page colour, a glow in the accent colour.
     'vinyl' => AspectRatio(
-      aspectRatio: 1.4,
+      aspectRatio: 1,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final size = math.min(
-            constraints.maxHeight * .94,
-            constraints.maxWidth * .69,
-          );
-          return Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(right: 0, child: disc(size: size)),
-              Positioned(
-                left: 0,
-                child: SizedBox.square(
-                  dimension: size * .86,
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(blurRadius: 24, color: Colors.black54),
-                      ],
-                    ),
-                    child: TrackCover(
-                      indicators: false,
-                      track: widget.track,
-                      circular: widget.coverShape == 'circle',
-                      rounded: widget.coverShape != 'square',
-                    ),
+          final size = math.min(constraints.maxWidth, constraints.maxHeight);
+          final rim = size * .032;
+          final hole = size * .15;
+          return Center(
+            child: Container(
+              width: size - rim * 2,
+              height: size - rim * 2,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: const Color(0xff16140f), spreadRadius: rim),
+                  BoxShadow(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: .4),
+                    blurRadius: 70,
+                    offset: const Offset(0, 30),
+                  ),
+                ],
+              ),
+              child: RepaintBoundary(
+                child: RotationTransition(
+                  turns: Tween<double>(begin: 0, end: .5).animate(rotation),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: TrackCover(
+                          track: widget.track,
+                          circular: true,
+                          indicators: false,
+                        ),
+                      ),
+                      Container(
+                        key: const ValueKey('vinyl.hole'),
+                        width: hole,
+                        height: hole,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          border: Border.all(
+                            color: const Color(0xff16140f),
+                            width: hole * .09,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           );
         },
       ),
