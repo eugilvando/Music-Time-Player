@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../settings/app_settings.dart';
+import 'design_tokens.dart';
 import 'navigation.dart';
+import 'now_playing_artwork.dart';
 import 'design_icon.dart';
 import 'media_card_size.dart';
 import 'ui_language.dart';
@@ -16,7 +18,11 @@ class LibraryHub extends StatelessWidget {
     required this.favorites,
     required this.onNavigate,
     required this.settings,
+    this.recent,
+    this.onPlay,
   });
+  final Future<List<Track>> Function()? recent;
+  final void Function(List<Track>, int)? onPlay;
   final List<Track> tracks;
   final Set<String> favorites;
   final ValueChanged<AppSection> onNavigate;
@@ -38,6 +44,7 @@ class LibraryHub extends StatelessWidget {
     AppSection.favorites: Color(0xFFE376A1),
     AppSection.playlists: Color(0xFF838DE5),
     AppSection.history: Color(0xFF54B8C4),
+    AppSection.downloads: Color(0xFF7FB77E),
   };
 
   List<String> get visibleItems => settings.visualList(
@@ -167,80 +174,79 @@ class LibraryHub extends StatelessWidget {
           'Suas seleções e descobertas',
           'Your selections and discoveries',
         ),
+        AppSection.downloads: uiFormat(
+          context,
+          'Para ouvir offline',
+          'Available offline',
+        ),
       };
       return ListView(
         key: const PageStorageKey('library.overview'),
         padding: const EdgeInsets.all(24),
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: UiText(
-                  'Biblioteca',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    UiText(
+                      'Biblioteca',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: .4,
+                        color: mtAccentText(context),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      uiFormat(
+                        context,
+                        'Sua coleção, em um só lugar',
+                        'Your collection, all together',
+                      ),
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontSize: 40,
+                        height: 1.15,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      uiFormat(
+                        context,
+                        '${tracks.length} músicas · $albums álbuns · $artists artistas · ${minutes ~/ 60} h ${minutes % 60} min',
+                        '${tracks.length} songs · $albums albums · $artists artists · ${minutes ~/ 60} h ${minutes % 60} min',
+                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 16),
-              IconButton.filledTonal(
+              OutlinedButton.icon(
                 key: const ValueKey('library.organize'),
-                tooltip: uiFormat(
-                  context,
-                  'Organizar biblioteca',
-                  'Organize library',
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  shape: const StadiumBorder(),
                 ),
                 onPressed: () => organize(context),
-                icon: const MtIcon(Icons.tune),
+                icon: const MtIcon(Icons.tune, size: 16),
+                label: Text(
+                  uiFormat(
+                    context,
+                    'Organizar biblioteca',
+                    'Organize library',
+                  ),
+                ),
               ),
             ],
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: theme.colorScheme.primary.withValues(alpha: .24),
-              ),
-              gradient: LinearGradient(
-                colors: [
-                  Color.alphaBlend(
-                    theme.colorScheme.primary.withValues(
-                      alpha: dark ? .22 : .12,
-                    ),
-                    theme.colorScheme.surface,
-                  ),
-                  Color.alphaBlend(
-                    colors[AppSection.albums]!.withValues(
-                      alpha: dark ? .14 : .08,
-                    ),
-                    theme.colorScheme.surface,
-                  ),
-                ],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  uiFormat(
-                    context,
-                    'Sua coleção, em um só lugar',
-                    'Your collection, all together',
-                  ),
-                  style: theme.textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  uiFormat(
-                    context,
-                    '${tracks.length} músicas · $albums álbuns · $artists artistas · ${minutes ~/ 60} h ${minutes % 60} min',
-                    '${tracks.length} songs · $albums albums · $artists artists · ${minutes ~/ 60} h ${minutes % 60} min',
-                  ),
-                ),
-              ],
-            ),
           ),
           const SizedBox(height: 24),
           if (!colors.keys.any(
@@ -309,58 +315,32 @@ class LibraryHub extends StatelessWidget {
                               onTap: () => onNavigate(entry.key),
                               child: Stack(
                                 children: [
-                                  Positioned(
-                                    right: -12,
-                                    top: -12,
-                                    child: ExcludeSemantics(
-                                      child: MtIcon(
-                                        entry.key.icon,
-                                        size: compact ? 88 : 112,
-                                        color: colors[entry.key]!.withValues(
-                                          alpha: dark ? .10 : .12,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
                                   Padding(
                                     padding: EdgeInsets.all(padding),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(10),
-                                          decoration: BoxDecoration(
-                                            color: colors[entry.key]!
-                                                .withValues(alpha: .16),
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                          ),
-                                          child: MtIcon(
-                                            entry.key.icon,
-                                            size: compact ? 24 : 32,
-                                            color: Color.lerp(
-                                              colors[entry.key],
-                                              dark
-                                                  ? Colors.white
-                                                  : Colors.black,
-                                              dark ? .25 : .30,
-                                            ),
-                                          ),
+                                        MtIcon(
+                                          entry.key.icon,
+                                          size: compact ? 24 : 30,
+                                          color: theme.colorScheme.onSurface,
                                         ),
                                         SizedBox(height: compact ? 16 : 22),
                                         UiText(
                                           entry.key.label,
-                                          style: theme.textTheme.titleLarge
-                                              ?.copyWith(
-                                                fontSize: compact ? 19 : 22,
-                                              ),
+                                          style: TextStyle(
+                                            fontFamily: MtDesign.headingFont,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: compact ? 19 : 22,
+                                            color:
+                                                theme.colorScheme.onSurface,
+                                          ),
                                         ),
-                                        const SizedBox(height: 8),
+                                        const SizedBox(height: 4),
                                         Text(
                                           entry.value,
-                                          style: theme.textTheme.bodyMedium,
+                                          style: theme.textTheme.bodySmall,
                                         ),
                                       ],
                                     ),
@@ -375,6 +355,92 @@ class LibraryHub extends StatelessWidget {
               );
             },
           ),
+          if (recent != null) ...[
+            const SizedBox(height: 32),
+            UiText(
+              'Sua escuta recente',
+              style: TextStyle(
+                fontFamily: MtDesign.headingFont,
+                fontWeight: FontWeight.w700,
+                fontSize: 26,
+                letterSpacing: -.26,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FutureBuilder<List<Track>>(
+              future: recent!(),
+              builder: (context, snapshot) {
+                final seen = <String>{};
+                final items = [
+                  for (final t in snapshot.data ?? const <Track>[])
+                    if (seen.add(t.id)) t,
+                ].take(3).toList();
+                return Wrap(
+                  key: const ValueKey('library.recent'),
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      SizedBox(
+                        width: 280,
+                        child: Material(
+                          color: theme.cardColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => onPlay?.call(items, i),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: SizedBox.square(
+                                      dimension: 60,
+                                      child: TrackCover(track: items[i]),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          items[i].title,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        Text(
+                                          items[i].artist,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
         ],
       );
     },

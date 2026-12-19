@@ -1552,6 +1552,15 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                 ),
+                if (next.duration > Duration.zero)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: Text(
+                      '${next.duration.inMinutes}:${(next.duration.inSeconds % 60).toString().padLeft(2, '0')}',
+                      key: const ValueKey('home.upNext.duration'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1586,7 +1595,7 @@ class _HomePageState extends State<HomePage> {
         height: 28,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Center(child: child),
+          child: Center(widthFactor: 1, child: child),
         ),
       ),
     );
@@ -1649,13 +1658,24 @@ class _HomePageState extends State<HomePage> {
                         runSpacing: 8,
                         children: [
                           tag(
-                            UiText(
-                              'Ouvindo agora',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const MtIcon(
+                                  Icons.equalizer,
+                                  size: 14,
+                                  color: Color(0xffff7668),
+                                ),
+                                const SizedBox(width: 6),
+                                UiText(
+                                  'Ouvindo agora',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                             const Color(0xff16140f),
                           ),

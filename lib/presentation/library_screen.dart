@@ -2477,6 +2477,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           libraryPage(),
                                                         AppSection.library =>
                                                           LibraryHub(
+                                                            recent: () async => [
+                                                              for (final row
+                                                                  in await widget
+                                                                      .store
+                                                                      .history())
+                                                                widget.store
+                                                                    .trackFromRow(
+                                                                      row,
+                                                                    ),
+                                                            ],
+                                                            onPlay: play,
                                                             settings:
                                                                 widget.settings,
                                                             tracks: tracks,

@@ -403,6 +403,7 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Sua escuta recente': 'Your recent listening',
   'Duração em minutos': 'Duration in minutes',
   'Não foi possível exportar o catálogo.': 'Could not export the catalog.',
   'Não foi possível analisar a biblioteca.': 'Could not analyze the library.',

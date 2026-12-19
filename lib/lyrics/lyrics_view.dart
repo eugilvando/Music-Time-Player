@@ -1,3 +1,4 @@
+import '../presentation/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../presentation/design_icon.dart';
@@ -340,7 +341,8 @@ class _LyricsViewState extends State<LyricsView> {
                                           'lyrics_spacing',
                                           1.25,
                                         ),
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
+                                        fontFamily: MtDesign.headingFont,
                                         color: textColor,
                                       ),
                                     )

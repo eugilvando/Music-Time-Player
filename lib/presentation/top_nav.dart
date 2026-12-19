@@ -106,11 +106,7 @@ class TopNav extends StatelessWidget {
             child: InkWell(
               key: const ValueKey('navigation.library'),
               borderRadius: left,
-              onTap: () => onSelect(
-                sections.contains(AppSection.songs)
-                    ? AppSection.songs
-                    : AppSection.library,
-              ),
+              onTap: () => onSelect(AppSection.library),
               child: SizedBox(
                 height: 40,
                 child: Padding(
