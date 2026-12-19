@@ -16,6 +16,8 @@ import '../library/m3u8.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
 import 'design_icon.dart';
+import 'design_tokens.dart';
+import 'rounded_select.dart';
 import 'listening_playlist_dialog.dart';
 import 'now_playing_artwork.dart';
 import 'artist_portrait.dart';
@@ -448,77 +450,92 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
 
   Widget reportToolbar() => LayoutBuilder(
     builder: (context, size) {
+      final colors = Theme.of(context).colorScheme;
       final filters = Wrap(
-        spacing: 8,
+        spacing: 12,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final entry in {
-            'overview': t('Overview', 'Visão geral'),
-            'artists': t('Artists', 'Artistas'),
-            'albums': t('Albums', 'Álbuns'),
-            'tracks': t('Tracks', 'Faixas'),
-            'reports': t('Reports', 'Relatórios'),
-          }.entries)
-            ChoiceChip(
-              label: Text(entry.value),
-              selected: tab == entry.key,
-              onSelected: (_) => setState(() {
-                tab = entry.key;
-                widget.repository.selectedTab = entry.key;
-                offset = 0;
-              }),
-            ),
+          MtSegments<String>(
+            keyPrefix: 'insights.tab',
+            value: tab,
+            items: {
+              'overview': t('Overview', 'Visão geral'),
+              'artists': t('Artists', 'Artistas'),
+              'albums': t('Albums', 'Álbuns'),
+              'tracks': t('Tracks', 'Faixas'),
+              'reports': t('Reports', 'Relatórios'),
+            },
+            onChanged: (value) => setState(() {
+              tab = value;
+              widget.repository.selectedTab = value;
+              offset = 0;
+            }),
+          ),
           SizedBox(
             width: 190,
-            child: DropdownButtonFormField<String>(
-              borderRadius: BorderRadius.circular(16),
-              isExpanded: true,
-              key: ValueKey('insights.period.$period.$periodSelection'),
-              initialValue: period,
-              items: [
-                for (final entry in {
-                  '7': t('Last 7 days', 'Últimos 7 dias'),
-                  '30': t('Last 30 days', 'Últimos 30 dias'),
-                  '90': t('Last 90 days', 'Últimos 90 dias'),
-                  '180': t('Last 180 days', 'Últimos 180 dias'),
-                  '365': t('Last 365 days', 'Últimos 365 dias'),
-                  if (widget.repository.source != 'listenbrainz')
-                    'all': t('All time', 'Todo o período'),
-                  'custom': t('Custom dates', 'Datas personalizadas'),
-                }.entries)
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-              onChanged: profile.isEmpty
-                  ? null
-                  : (v) {
-                      if (v != null) choosePeriod(v);
-                    },
+            child: RoundedSelect(
+              child: DropdownButton<String>(
+                borderRadius: BorderRadius.circular(16),
+                isExpanded: true,
+                key: ValueKey('insights.period.$period.$periodSelection'),
+                value: period,
+                icon: const MtIcon(Icons.expand_more, size: 20),
+                items: [
+                  for (final entry in {
+                    '7': t('Last 7 days', 'Últimos 7 dias'),
+                    '30': t('Last 30 days', 'Últimos 30 dias'),
+                    '90': t('Last 90 days', 'Últimos 90 dias'),
+                    '180': t('Last 180 days', 'Últimos 180 dias'),
+                    '365': t('Last 365 days', 'Últimos 365 dias'),
+                    if (widget.repository.source != 'listenbrainz')
+                      'all': t('All time', 'Todo o período'),
+                    'custom': t('Custom dates', 'Datas personalizadas'),
+                  }.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+                ],
+                onChanged: profile.isEmpty
+                    ? null
+                    : (v) {
+                        if (v != null) choosePeriod(v);
+                      },
+              ),
             ),
           ),
         ],
       );
+      final muted = TextStyle(fontSize: 12, color: colors.onSurfaceVariant);
       final status = Wrap(
         key: const ValueKey('insights.account-status'),
-        spacing: 12,
+        spacing: 10,
         runSpacing: 8,
         alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          ActionChip(
-            label: Text(
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              shape: const StadiumBorder(),
+              side: BorderSide(color: colors.outlineVariant),
+              foregroundColor: colors.onSurface,
+            ),
+            onPressed: widget.onConfigure,
+            child: Text(
               profile.isEmpty
                   ? t('Configure Last.fm', 'Configurar Last.fm')
                   : '${widget.sourceLabel} · $profile',
             ),
-            onPressed: widget.onConfigure,
           ),
           if (data != null)
             Text(
               '${t('Updated', 'Atualizado')}: ${data!.updatedAt.toLocal().toString().substring(0, 16)}',
+              style: muted,
             ),
           if (offline)
-            Text(t('Offline · saved data', 'Offline · dados salvos')),
+            Text(t('Offline · saved data', 'Offline · dados salvos'), style: muted),
           IconButton(
             key: const ValueKey('insights.refresh'),
             tooltip: t('Refresh', 'Atualizar'),
@@ -547,15 +564,144 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       );
     },
   );
-  Widget card(Widget child) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(padding: const EdgeInsets.all(20), child: child),
+
+  /// 4.0 card: white surface, 24 px corners and a hairline border.
+  Widget card(Widget child) => Container(
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: Theme.of(context).cardColor,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: child,
   );
   Widget title(String text) => Text(
     text,
-    style: Theme.of(context).textTheme.titleLarge
-        ?.copyWith(fontWeight: FontWeight.bold),
+    style: TextStyle(
+      fontFamily: MtDesign.headingFont,
+      fontSize: 20,
+      fontWeight: FontWeight.w600,
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
   );
+
+  /// Coloured number tiles, like "This week in numbers" on Home.
+  Widget numbers(ListeningReport report, bool complete) {
+    final colors = Theme.of(context).colorScheme;
+    final previous =
+        complete &&
+            report.previousFrom != report.from &&
+            report.previousScrobbles > 0
+        ? (report.scrobbles - report.previousScrobbles) *
+              100 /
+              report.previousScrobbles
+        : null;
+    final top = report.artists.firstOrNull;
+    final tiles = [
+      (
+        t(complete ? 'Scrobbles' : 'Loaded scrobbles', complete ? 'Scrobbles' : 'Scrobbles carregados'),
+        '${report.scrobbles}',
+        previous == null
+            ? t('in this period', 'neste período')
+            : '${previous >= 0 ? '+' : ''}${previous.toStringAsFixed(1)}% ${t('vs previous period', 'vs período anterior')}',
+        Theme.of(context).cardColor,
+        colors.onSurface,
+        true,
+      ),
+      (
+        t('Top artist', 'Artista mais ouvido'),
+        top?.title ?? '—',
+        top == null ? '' : '${top.count} ${t('plays', 'reproduções')}',
+        colors.primary,
+        colors.onPrimary,
+        false,
+      ),
+      (
+        t('Identified artists', 'Artistas identificados'),
+        '${report.artists.length}',
+        '${report.albums.length} ${t('albums', 'álbuns')}',
+        const Color(0xff16140f),
+        const Color(0xffF2F4F3),
+        false,
+      ),
+      (
+        t('Identified tracks', 'Faixas identificadas'),
+        '${report.tracks.length}',
+        '${report.days.length} ${t('days with listening', 'dias com escuta')}',
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+        false,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, size) {
+        final cols = size.maxWidth >= 900
+            ? 4
+            : size.maxWidth >= 430
+            ? 2
+            : 1;
+        final width = (size.maxWidth - (cols - 1) * 16) / cols;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            for (final tile in tiles)
+              Container(
+                width: width,
+                height: 104,
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                decoration: BoxDecoration(
+                  color: tile.$4,
+                  borderRadius: BorderRadius.circular(20),
+                  border: tile.$6
+                      ? Border.all(color: colors.outlineVariant)
+                      : null,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tile.$1,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: tile.$5.withValues(alpha: .8),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      tile.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontSize: 26,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: tile.$5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      tile.$3,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: tile.$5.withValues(alpha: .75),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget ranking(String kind, List<ListeningRank> values, {int? take}) {
     final rows = take == null
         ? values.skip(offset).take(50).toList()
@@ -627,12 +773,29 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: Text(
-                  kind == 'artists'
-                      ? '${row.count} scrobbles'
-                      : '${row.artist} · ${row.count} scrobbles',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      kind == 'artists'
+                          ? '${row.count} scrobbles'
+                          : '${row.artist} · ${row.count} scrobbles',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    // Share of the most played item, to compare at a glance.
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        value: values.first.count == 0
+                            ? 0
+                            : row.count / values.first.count,
+                        minHeight: 4,
+                      ),
+                    ),
+                  ],
                 ),
                 onTap: found.isEmpty
                     ? null
@@ -845,50 +1008,104 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
   Widget overview(ListeningReport report) {
     final top = report.artists.firstOrNull;
     final index = libraryIndex;
+    final colors = Theme.of(context).colorScheme;
     final artistTracks = <Track>[
       if (index != null && top != null && matches != null)
         for (final id
             in (index.artists[searchKey(top.title)] ?? <String>[]).toSet())
           if (index.byId[id] != null) index.byId[id]!,
     ];
+    Widget header(String text, {String? all, Widget? extra}) => Row(
+      children: [
+        Expanded(child: title(text)),
+        ?extra,
+        if (all != null)
+          TextButton(
+            onPressed: () => setState(() {
+              tab = all;
+              widget.repository.selectedTab = all;
+              offset = 0;
+            }),
+            child: Text(t('See all', 'Ver tudo')),
+          ),
+      ],
+    );
     final artist = card(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           title(t('Your top artist', 'Seu artista mais ouvido')),
           const SizedBox(height: 16),
-          SizedBox.square(
-            key: const ValueKey('insights.top-artist-image'),
-            dimension: 64,
-            child: ArtistPortrait(
-              artist: top?.title ?? '',
-              fallbackTrack: artistTracks.firstOrNull,
-              enabled: widget.settings.visualBool('artist_photos'),
-              cachedOnly: offline,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            top?.title ?? '—',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          Text('${top?.count ?? 0} scrobbles'),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: artistTracks.isEmpty || top == null
-                ? null
-                : () => widget.onOpen(
-                    'artists',
-                    CatalogGroup(
-                      'insights:artist:${top.title}',
-                      top.title,
-                      artistTracks,
-                    ),
+          Row(
+            children: [
+              SizedBox.square(
+                key: const ValueKey('insights.top-artist-image'),
+                dimension: 88,
+                child: ClipOval(
+                  child: ArtistPortrait(
+                    artist: top?.title ?? '',
+                    fallbackTrack: artistTracks.firstOrNull,
+                    enabled: widget.settings.visualBool('artist_photos'),
+                    cachedOnly: offline,
                   ),
-            child: Text(t('View artist', 'Ver artista')),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      top?.title ?? '—',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    Text(
+                      '${top?.count ?? 0} scrobbles',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: artistTracks.isEmpty || top == null
+                    ? null
+                    : () => widget.onPlay(artistTracks, 0, top.title),
+                icon: const MtIcon(Icons.play_arrow),
+                label: Text(t('Play', 'Reproduzir')),
+              ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: artistTracks.isEmpty || top == null
+                    ? null
+                    : () => widget.onOpen(
+                        'artists',
+                        CatalogGroup(
+                          'insights:artist:${top.title}',
+                          top.title,
+                          artistTracks,
+                        ),
+                      ),
+                child: Text(t('View artist', 'Ver artista')),
+              ),
+            ],
           ),
         ],
       ),
@@ -897,18 +1114,14 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              title(t('Top tracks', 'Faixas mais ouvidas')),
-              TextButton(
-                onPressed: matches == null ? null : playlist,
-                child: Text(t('Create playlist', 'Criar playlist')),
-              ),
-            ],
+          header(
+            t('Top tracks', 'Faixas mais ouvidas'),
+            all: 'tracks',
+            extra: IconButton(
+              tooltip: t('Create playlist', 'Criar playlist'),
+              onPressed: matches == null ? null : playlist,
+              icon: const MtIcon(Icons.playlist_add),
+            ),
           ),
           ranking('tracks', report.tracks, take: 5),
         ],
@@ -918,53 +1131,47 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          title(t('Top artists', 'Artistas mais ouvidos')),
+          header(t('Top artists', 'Artistas mais ouvidos'), all: 'artists'),
           ranking('artists', report.artists, take: 5),
         ],
       ),
     );
-    return LayoutBuilder(
-      builder: (context, size) => Column(
+    final albumRanks = card(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (size.maxWidth >= 1000)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: card(activity(report))),
-                const SizedBox(width: 16),
-                Expanded(child: artist),
-              ],
-            )
-          else ...[
-            card(activity(report)),
-            const SizedBox(height: 16),
-            artist,
-          ],
-          const SizedBox(height: 16),
-          if (report.complete &&
-              report.invalid == 0 &&
-              report.previousFrom != report.from)
-            Text(
-              '${t('Previous period of equal duration', 'Período anterior de mesma duração')}: ${report.previousScrobbles} scrobbles${report.previousScrobbles == 0 ? '' : ' · ${((report.scrobbles - report.previousScrobbles) * 100 / report.previousScrobbles).toStringAsFixed(1)}%'}',
-            ),
-          const SizedBox(height: 16),
-          if (size.maxWidth >= 900)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: trackRanks),
-                const SizedBox(width: 16),
-                Expanded(child: artistRanks),
-              ],
-            )
-          else ...[
-            trackRanks,
-            const SizedBox(height: 16),
-            artistRanks,
-          ],
+          header(t('Top albums', 'Álbuns mais ouvidos'), all: 'albums'),
+          ranking('albums', report.albums, take: 5),
         ],
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, size) {
+        Widget pair(Widget a, Widget b, {int flexA = 1, int flexB = 1}) =>
+            size.maxWidth >= 900
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: flexA, child: a),
+                  const SizedBox(width: 16),
+                  Expanded(flex: flexB, child: b),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [a, const SizedBox(height: 16), b],
+              );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            pair(card(activity(report)), artist, flexA: 3, flexB: 2),
+            const SizedBox(height: 16),
+            pair(trackRanks, artistRanks),
+            const SizedBox(height: 16),
+            albumRanks,
+          ],
+        );
+      },
     );
   }
 
@@ -972,9 +1179,11 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
   Widget build(BuildContext context) {
     final report = data;
     final complete = report != null && report.complete && report.invalid == 0;
+    final colors = Theme.of(context).colorScheme;
+    final muted = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
     return SingleChildScrollView(
       key: const PageStorageKey('listening.insights.scroll'),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -982,24 +1191,28 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             alignment: WrapAlignment.spaceBetween,
             spacing: 16,
             runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    t('Listening Insights', 'Estatísticas de escuta'),
-                    style: Theme.of(context).textTheme.headlineMedium
-                        ?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 40,
-                          height: 1.3,
-                        ),
-                  ),
-                  Text(
                     t(
                       'Your listening story · ${widget.sourceLabel}',
                       'Sua história de escuta · ${widget.sourceLabel}',
+                    ),
+                    style: muted,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    t('Listening Insights', 'Estatísticas de escuta'),
+                    style: TextStyle(
+                      fontFamily: MtDesign.headingFont,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 40,
+                      height: 1.15,
+                      letterSpacing: -.8,
+                      color: colors.onSurface,
                     ),
                   ),
                 ],
@@ -1009,11 +1222,19 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      shape: const StadiumBorder(),
+                    ),
                     onPressed: report == null || exporting ? null : export,
                     icon: const MtIcon(Icons.file_download),
                     label: Text(t('Export CSV', 'Exportar CSV')),
                   ),
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      shape: const StadiumBorder(),
+                    ),
                     onPressed:
                         report == null || openingPlaylist || matches == null
                         ? null
@@ -1025,18 +1246,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           reportToolbar(),
-          if (widget.repository.source == 'listenbrainz')
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                t(
-                  'ListenBrainz: bounded periods up to 365 days. Loads up to 1,000 listens at a time; use Load more for partial reports. Only tracks in your library can be played.',
-                  'ListenBrainz: períodos de até 365 dias. Carrega até 1.000 reproduções por vez; use Carregar mais em relatórios parciais. Apenas faixas presentes na biblioteca podem ser reproduzidas.',
-                ),
-              ),
-            ),
           if (loading) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(),
@@ -1050,6 +1261,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                             'Consultando ${widget.sourceLabel}…',
                           )
                         : '${t('Page', 'Página')} $currentPage / $totalPages',
+                    style: muted,
                   ),
                 ),
                 TextButton(
@@ -1064,11 +1276,28 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             ),
           ],
           if (error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+            Container(
+              margin: const EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: colors.errorContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  MtIcon(
+                    Icons.error_outline,
+                    size: 20,
+                    color: colors.onErrorContainer,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      error!,
+                      style: TextStyle(color: colors.onErrorContainer),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (profile.isEmpty)
@@ -1081,97 +1310,55 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                 ),
               ),
             ),
-          if (report != null && dataKey != cacheKey)
-            Text(
-              t(
-                'Showing the previously loaded period',
-                'Exibindo o período carregado anteriormente',
-              ),
-            ),
           if (report != null) ...[
             const SizedBox(height: 16),
-            Text(
-              '${report.from.millisecondsSinceEpoch == 0 ? t('All time', 'Todo o período') : report.from.toLocal().toString().substring(0, 16)} — ${report.until.toLocal().toString().substring(0, 16)} · ${t('Source: ${widget.sourceLabel}', 'Fonte: ${widget.sourceLabel}')}',
-            ),
-            if (!complete)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      '${t('Partial coverage · loaded data only', 'Cobertura parcial · somente dados carregados')} ${report.invalid > 0 ? '(${report.invalid} ${t('invalid records', 'registros inválidos')})' : ''}',
-                    ),
-                    if (!report.complete)
-                      TextButton(
-                        onPressed: loading || offline || dataKey != cacheKey
-                            ? null
-                            : () => load(more: true),
-                        child: Text(
-                          t('Load more history', 'Carregar mais histórico'),
-                        ),
-                      ),
-                  ],
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '${report.from.millisecondsSinceEpoch == 0 ? t('All time', 'Todo o período') : report.from.toLocal().toString().substring(0, 10)} — ${report.until.toLocal().toString().substring(0, 10)} · ${t('Source: ${widget.sourceLabel}', 'Fonte: ${widget.sourceLabel}')}',
+                  style: muted,
                 ),
-              ),
-            const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, size) {
-                final cols = size.maxWidth >= 800
-                    ? 4
-                    : size.maxWidth >= 430
-                    ? 2
-                    : 1;
-                final values = [
-                  (
+                if (dataKey != cacheKey)
+                  Text(
                     t(
-                      complete ? 'Scrobbles' : 'Loaded scrobbles',
-                      complete ? 'Scrobbles' : 'Scrobbles carregados',
+                      'Showing the previously loaded period',
+                      'Exibindo o período carregado anteriormente',
                     ),
-                    report.scrobbles,
+                    style: muted,
                   ),
-                  (
-                    t('Identified artists', 'Artistas identificados'),
-                    report.artists.length,
+                if (!complete)
+                  Text(
+                    '${t('Partial coverage · loaded data only', 'Cobertura parcial · somente dados carregados')}${report.invalid > 0 ? ' (${report.invalid} ${t('invalid records', 'registros inválidos')})' : ''}',
+                    style: muted,
                   ),
-                  (
-                    t('Identified albums', 'Álbuns identificados'),
-                    report.albums.length,
+                if (!report.complete)
+                  TextButton(
+                    onPressed: loading || offline || dataKey != cacheKey
+                        ? null
+                        : () => load(more: true),
+                    child: Text(
+                      t('Load more history', 'Carregar mais histórico'),
+                    ),
                   ),
-                  (
-                    t('Identified tracks', 'Faixas identificadas'),
-                    report.tracks.length,
+                if (widget.repository.source == 'listenbrainz')
+                  Tooltip(
+                    message: t(
+                      'ListenBrainz: bounded periods up to 365 days. Loads up to 1,000 listens at a time; use Load more for partial reports. Only tracks in your library can be played.',
+                      'ListenBrainz: períodos de até 365 dias. Carrega até 1.000 reproduções por vez; use Carregar mais em relatórios parciais. Apenas faixas presentes na biblioteca podem ser reproduzidas.',
+                    ),
+                    child: MtIcon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ];
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final value in values)
-                      SizedBox(
-                        width: (size.maxWidth - (cols - 1) * 12) / cols,
-                        child: card(
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(value.$1),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${value.$2}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
+              ],
             ),
+            const SizedBox(height: 16),
+            numbers(report, complete),
             const SizedBox(height: 24),
             if (tab == 'overview')
               overview(report)

@@ -34,6 +34,7 @@ void main() {
   test('player bar presets keep the personal set available', () async {
     SharedPreferences.setMockInitialValues({
       'visual.bar_items': <String>['play', 'queue'],
+      'visual.bar_items_40': true,
     });
     final settings = AppSettings(await SharedPreferences.getInstance());
     expect(matchingPlayerBarPreset(playerBarVisible(settings)), isNull);

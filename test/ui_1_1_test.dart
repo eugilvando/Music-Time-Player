@@ -233,6 +233,7 @@ void main() {
         'visual.style': 'focus',
         'visual.font_body': 28.0,
         'visual.bar_items': ['info', 'play'],
+        'visual.bar_items_40': true,
         'visual.eq_enabled': true,
         'visual.eq_60': 4.0,
         'collections.favorites': ['artist:A'],

@@ -168,10 +168,7 @@ void main() {
             ),
             findsOneWidget,
           );
-          final reports = find.widgetWithText(
-            ChoiceChip,
-            language == 'en' ? 'Reports' : 'Relatórios',
-          );
+          final reports = find.byKey(const ValueKey('insights.tab.reports'));
           await tester.ensureVisible(reports);
           await tester.tap(reports);
           await tester.pump();
