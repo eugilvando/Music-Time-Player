@@ -74,7 +74,7 @@ void main() {
     await tester.tap(find.byType(SwitchListTile).first);
     await tester.pumpAndSettle();
     expect(outputs.automatic, true);
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.tap(find.byType(DropdownButton<String>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('AutoEQ: Meu fone').last);
     await tester.pumpAndSettle();
