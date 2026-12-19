@@ -476,6 +476,8 @@ class NowPlayingPage extends StatelessWidget {
                                                 child: Column(
                                                   mainAxisSize:
                                                       MainAxisSize.min,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
                                                   children: [
                                                     FractionallySizedBox(
                                                       widthFactor:
@@ -491,7 +493,21 @@ class NowPlayingPage extends StatelessWidget {
                                                           'nowPlaying.sizedCover',
                                                         ),
                                                         aspectRatio: 1,
-                                                        child: artwork,
+                                                        // The cover itself
+                                                        // beside the lyrics.
+                                                        child:
+                                                            NowPlayingArtwork(
+                                                          style: 'classic',
+                                                          track: controller
+                                                              .current,
+                                                          coverShape: settings
+                                                              .visualChoice(
+                                                                'cover_shape',
+                                                                'rounded',
+                                                              ),
+                                                          playing: false,
+                                                          reduceMotion: true,
+                                                        ),
                                                       ),
                                                     ),
                                                     const SizedBox(height: 16),
