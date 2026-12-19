@@ -630,7 +630,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                     ? MediaCardSizeScope.horizontalHeight(context)
                     : width + 56 * MediaQuery.textScalerOf(context).scale(1),
                 crossAxisSpacing: 24,
-                mainAxisSpacing: compact ? 12 : 24,
+                mainAxisSpacing: compact ? 12 : 28,
               ),
               itemCount: values.length,
               itemBuilder: (context, index) {
@@ -656,27 +656,38 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                       children: [
                         AspectRatio(
                           aspectRatio: 1,
-                          child: Stack(
-                            children: [
-                              Positioned.fill(child: artwork(item)),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: playlistActions(item),
-                              ),
-                            ],
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Stack(
+                              children: [
+                                Positioned.fill(child: artwork(item)),
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: playlistActions(item),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 10),
                         Text(
                           item['name'] as String,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         Text(
                           uiCount(context, item['track_count'], 'música', 'músicas'),
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                         ),
                         if ((item['pending_count'] as int? ?? 0) > 0)
                           playlistPendingBadge(

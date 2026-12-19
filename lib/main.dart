@@ -466,6 +466,12 @@ ThemeData musicTimeTheme(
         side: BorderSide(color: border),
       ),
     ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: primary,
+      linearTrackColor: border,
+      linearMinHeight: 4,
+      borderRadius: BorderRadius.circular(2),
+    ),
     cardTheme: CardThemeData(
       color: card,
       elevation: 0,
