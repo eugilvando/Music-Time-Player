@@ -188,6 +188,8 @@ class AppSettings extends ChangeNotifier {
       await persist('visual.fullscreen_lyrics', false);
     }
     await persist('visual.$key', value);
+    // A bar organized in 4.0 already knows the 4.0 items.
+    if (key == 'bar_items') await persist('visual.bar_items_40', true);
   }
 
   int artistSelectionSize({bool radio = false}) => visualNumber(

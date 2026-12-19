@@ -173,13 +173,42 @@ class ListenBrainzCatalog
     ];
   }
 
+  /// Global numbers of an artist, summed over its albums.
+  Future<AlbumPopularity?> artistPopularity(
+    String artist, {
+    bool offline = false,
+  }) async {
+    final rows = (await _albumRows(artist, offline)).whereType<Map>().toList();
+    if (rows.isEmpty) return null;
+    var plays = 0, listeners = 0;
+    for (final row in rows) {
+      plays += _count(row['plays']);
+      final l = _count(row['listeners']);
+      if (l > listeners) listeners = l;
+    }
+    return (plays: plays, listeners: listeners);
+  }
+
   /// Global numbers of an album, or null when the service does not know it.
   Future<AlbumPopularity?> albumPopularity(
     String artist,
     String album, {
     bool offline = false,
   }) async {
-    final rows = await _cached(
+    final rows = await _albumRows(artist, offline);
+    for (final row in rows.whereType<Map>()) {
+      if (matchKey('${row['name']}') == matchKey(album)) {
+        return (
+          plays: _count(row['plays']),
+          listeners: _count(row['listeners']),
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<List<Object?>> _albumRows(String artist, bool offline) =>
+      _cached(
       'albums',
       artistNameKey(artist),
       offline: offline,
@@ -201,16 +230,6 @@ class ListenBrainzCatalog
         ];
       },
     );
-    for (final row in rows.whereType<Map>()) {
-      if (matchKey('${row['name']}') == matchKey(album)) {
-        return (
-          plays: _count(row['plays']),
-          listeners: _count(row['listeners']),
-        );
-      }
-    }
-    return null;
-  }
 
   /// The connected account's own most played tracks. [range] is a ListenBrainz
   /// statistics range such as `month` or `all_time`.

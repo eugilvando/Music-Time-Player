@@ -1565,6 +1565,107 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         title: group.name,
         child: child,
       );
+  /// Year and genre tiles of the 4.0 design: soft two-tone gradient, big
+  /// name in the bottom-left corner and the track count under it.
+  Widget pastelGroup(CatalogGroup group, String type, int position) {
+    const palettes = [
+      (Color(0xffFFE1E1), Color(0xffF5D5EF)),
+      (Color(0xffFCE7A9), Color(0xffF7D8C6)),
+      (Color(0xffD3EBD4), Color(0xffF6DFC0)),
+      (Color(0xffF1D5EE), Color(0xffE3DFCD)),
+      (Color(0xffF5D6CA), Color(0xffFFD8CF)),
+      (Color(0xffFFDBC0), Color(0xffFFE3DA)),
+      (Color(0xffE5E0C8), Color(0xffFBE5A5)),
+    ];
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final pair = palettes[position % palettes.length];
+    Color tone(Color c) => dark
+        ? Color.alphaBlend(c.withValues(alpha: .22), theme.colorScheme.surface)
+        : c;
+    final year = type != 'genres';
+    final ink = theme.colorScheme.onSurface;
+    return dragAlbum(
+      group,
+      type,
+      ItemActionRegion(
+        child: Material(
+          key: ValueKey('collection.${group.id}'),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [tone(pair.$1), tone(pair.$2)],
+              ),
+            ),
+            child: InkWell(
+              onTap: () => openGroup(group, type: type),
+              child: Stack(
+                children: [
+                  if (!year)
+                    Positioned(
+                      right: -12,
+                      top: -12,
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(
+                            alpha: dark ? .06 : .28,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    left: 16,
+                    right: 12,
+                    bottom: 14,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          group.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: MtDesign.headingFont,
+                            fontSize: year ? 32 : 21,
+                            height: 1.1,
+                            letterSpacing: year ? -.5 : -.2,
+                            fontWeight: year ? FontWeight.w700 : FontWeight.w600,
+                            color: ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          uiCount(context, group.tracks.length, 'faixa', 'faixas'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ink.withValues(alpha: .75),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget compactGroup(CatalogGroup group, String type) => CompactMediaCard(
     dragTracks: type == 'albums' ? group.tracks : null,
     key: ValueKey('collection.${group.id}'),
@@ -1623,6 +1724,21 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         !widget.settings.visualBool('${type}_grid') &&
         view == 'detailed') {
       return groupDetails(values, type);
+    }
+    if (!smallCards && {'years', 'decades', 'genres'}.contains(type)) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      return GridView.builder(
+        controller: rootScroll,
+        padding: const EdgeInsets.only(bottom: 120),
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 200,
+          mainAxisExtent: 130 + 20 * (scale - 1),
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 20,
+        ),
+        itemCount: values.length,
+        itemBuilder: (_, i) => pastelGroup(values[i], type, i),
+      );
     }
     if (smallCards) {
       return GridView.builder(
@@ -2407,12 +2523,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       data: Theme.of(context).copyWith(
                         filledButtonTheme: FilledButtonThemeData(
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                             shape: const StadiumBorder(),
                             textStyle: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -2430,12 +2546,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             side: BorderSide(
                               color: Theme.of(context).colorScheme.primary,
                             ),
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                             shape: const StadiumBorder(),
                             textStyle: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -2481,26 +2597,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                               aliases: collectionAliases(collection, values),
                             ),
                           ),
-                        if (artist && widget.onArtistSelection != null)
-                          for (final (radio, label, icon) in [
-                            (false, 'Ouvir mix', Icons.auto_awesome),
-                            (true, 'Ouvir rádio', Icons.explore),
-                          ])
-                            OutlinedButton.icon(
-                              key: ValueKey(
-                                radio ? 'artist.radio' : 'artist.mix',
-                              ),
-                              onPressed: values.isEmpty
-                                  ? null
-                                  : () => widget.onArtistSelection?.call(
-                                      original.name,
-                                      radio,
-                                      filtered(),
-                                      'preview',
-                                    ),
-                              icon: MtIcon(icon),
-                              label: UiText(label),
-                            ),
+                        IconButton(
+                          key: const ValueKey('collection.download'),
+                          tooltip: ui(context, 'Disponibilizar offline'),
+                          onPressed: values.isEmpty
+                              ? null
+                              : () => batch('offline', values),
+                          icon: const MtIcon(Icons.download),
+                        ),
                         PopupMenuButton<String>(
                           tooltip: ui(context, 'Ações da coleção'),
                           onSelected: (action) async {

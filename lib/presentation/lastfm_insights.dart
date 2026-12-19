@@ -1,5 +1,7 @@
 import 'design_icon.dart';
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../sources/provider_connections.dart';
@@ -34,10 +36,99 @@ class _LastFmInsightsState extends State<LastFmInsights> {
   bool get listenBrainzAlbum =>
       widget.album != null && widget.providers.listenBrainzCatalog.enabled;
 
+  Future<ArtistNumbers>? numbers;
+
   @override
   void initState() {
     super.initState();
     if (widget.album == null || listenBrainzAlbum) data = load();
+    if (widget.album == null) numbers = loadNumbers();
+  }
+
+  /// Your plays plus the community numbers of the prioritised service.
+  Future<ArtistNumbers> loadNumbers() async {
+    final key = matchKey(widget.artist);
+    final ids = [
+      for (final t in widget.catalog)
+        if ([...t.artistNames, ...t.albumArtistNames]
+            .any((n) => matchKey(n) == key))
+          t.id,
+    ];
+    var mine = 0;
+    if (ids.isNotEmpty) {
+      try {
+        final rows = await widget.providers.store.database.rawQuery(
+          'SELECT count(*) AS n FROM history WHERE track_id IN (SELECT value FROM json_each(?))',
+          [jsonEncode(ids.toSet().toList())],
+        );
+        mine = (rows.first['n'] as int?) ?? 0;
+      } catch (_) {
+        // History is optional here.
+      }
+    }
+    final offline = !widget.providers.integrationReadsAllowed;
+    final first = widget.providers.dataPriority;
+    for (final source in [
+      first,
+      ...DataSource.values.where((s) => s != first),
+    ]) {
+      try {
+        if (source == DataSource.lastfm && widget.providers.lastfmPro &&
+            !offline) {
+          final api = await widget.providers.lastfm();
+          final user = widget.providers.profileIndex.user.trim();
+          final body = await api.readProfile('artist.getInfo', {
+            'artist': widget.artist,
+            'autocorrect': '0',
+            if (user.isNotEmpty) 'username': user,
+          });
+          final artist = body['artist'];
+          if (artist is! Map) continue;
+          final stats = artist['stats'] is Map ? artist['stats'] as Map : {};
+          final rawTags = artist['tags'] is Map
+              ? (artist['tags'] as Map)['tag']
+              : null;
+          final bio = artist['bio'] is Map
+              ? '${(artist['bio'] as Map)['summary'] ?? ''}'
+              : '';
+          final own = int.tryParse('${stats['userplaycount']}');
+          return ArtistNumbers(
+            source: source.label,
+            mine: own ?? mine,
+            fromProfile: own != null,
+            listeners: int.tryParse('${stats['listeners']}'),
+            plays: int.tryParse('${stats['playcount']}'),
+            tags: [
+              for (final tag in (rawTags is List
+                  ? rawTags
+                  : rawTags is Map
+                  ? [rawTags]
+                  : const []))
+                if (tag is Map && tag['name'] is String) tag['name'] as String,
+            ].take(5).toList(),
+            summary: bio
+                .replaceAll(RegExp(r'<a [^>]*>.*?</a>', dotAll: true), '')
+                .replaceAll(RegExp(r'<[^>]+>'), '')
+                .trim(),
+          );
+        }
+        if (source == DataSource.listenbrainz &&
+            widget.providers.listenBrainzCatalog.enabled) {
+          final found = await widget.providers.listenBrainzCatalog
+              .artistPopularity(widget.artist, offline: offline);
+          if (found == null) continue;
+          return ArtistNumbers(
+            source: source.label,
+            mine: mine,
+            listeners: found.listeners,
+            plays: found.plays,
+          );
+        }
+      } catch (_) {
+        // Try the other service.
+      }
+    }
+    return ArtistNumbers(mine: mine);
   }
 
   Future<Map<String, dynamic>> load() async {
@@ -134,7 +225,12 @@ class _LastFmInsightsState extends State<LastFmInsights> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.album == null) return card(context);
+    if (widget.album == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [similarSection(context), numbersCard(context)],
+      );
+    }
     final pro = widget.providers.lastfmPro;
     if (!listenBrainzAlbum) {
       return pro ? card(context) : const SizedBox.shrink();
@@ -303,4 +399,244 @@ class _LastFmInsightsState extends State<LastFmInsights> {
       ],
     ),
   );
+
+  /// 4.0 design: a row of round portraits under "Similar artists".
+  Widget similarSection(BuildContext context) =>
+      FutureBuilder<Map<String, dynamic>>(
+        future: data,
+        builder: (context, snapshot) {
+          final raw = snapshot.data?['similarartists']?['artist'];
+          final rows = raw is List ? raw : const [];
+          final names = widget.catalog
+              .expand((t) => [...t.artistNames, ...t.albumArtistNames])
+              .map(matchKey)
+              .toSet();
+          final known = [
+            for (final row in rows)
+              if (row is Map &&
+                  row['name'] is String &&
+                  names.contains(matchKey(row['name'] as String)))
+                row['name'] as String,
+          ].take(12).toList();
+          if (known.isEmpty) return const SizedBox.shrink();
+          final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 40),
+            child: Column(
+              key: const ValueKey('artist.similar'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                UiText(
+                  'Artistas semelhantes',
+                  style: TextStyle(
+                    fontFamily: 'Bricolage Grotesque',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 20,
+                  runSpacing: 20,
+                  children: [
+                    for (final name in known)
+                      SizedBox(
+                        width: 112,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => widget.onArtist?.call(name),
+                          child: Column(
+                            children: [
+                              SizedBox.square(
+                                dimension: 112,
+                                child: ClipOval(
+                                  child: ArtistPortrait(
+                                    artist: name,
+                                    enabled:
+                                        widget.providers.preferences.getBool(
+                                          'visual.artist_photos',
+                                        ) ??
+                                        true,
+                                    cachedOnly: !widget
+                                        .providers
+                                        .integrationReadsAllowed,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              UiText(
+                                'Semelhante',
+                                style: TextStyle(fontSize: 12, color: muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      );
+
+  static String compact(int value) {
+    String trim(double v) =>
+        v >= 100 ? v.round().toString() : v.toStringAsFixed(1).replaceAll('.0', '');
+    if (value >= 1000000000) return '${trim(value / 1e9)}B';
+    if (value >= 1000000) return '${trim(value / 1e6)}M';
+    if (value >= 10000) return '${trim(value / 1e3)}K';
+    final digits = value.toString();
+    return digits.length > 3
+        ? '${digits.substring(0, digits.length - 3)},${digits.substring(digits.length - 3)}'
+        : digits;
+  }
+
+  /// Listening numbers for the artist, from your history and the community.
+  Widget numbersCard(BuildContext context) => FutureBuilder<ArtistNumbers>(
+    future: numbers,
+    builder: (context, snapshot) {
+      final n = snapshot.data;
+      if (n == null || (n.mine == 0 && n.source == null)) {
+        return const SizedBox.shrink();
+      }
+      final colors = Theme.of(context).colorScheme;
+      final muted = TextStyle(fontSize: 12, color: colors.onSurfaceVariant);
+      Widget stat(String value, String label) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Bricolage Grotesque',
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+            ),
+          ),
+          UiText(label, style: muted),
+        ],
+      );
+      return Container(
+        key: const ValueKey('artist.numbers'),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: UiText(
+                    n.source ?? 'Sua escuta',
+                    style: TextStyle(
+                      fontFamily: 'Bricolage Grotesque',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ),
+                UiText(
+                  n.fromProfile
+                      ? 'Do seu perfil'
+                      : n.source == null
+                      ? 'Do seu histórico'
+                      : 'Dados da comunidade',
+                  style: muted,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 40,
+              runSpacing: 12,
+              children: [
+                stat(compact(n.mine), 'Suas reproduções'),
+                if (n.listeners != null) stat(compact(n.listeners!), 'Ouvintes'),
+                if (n.plays != null)
+                  stat(
+                    compact(n.plays!),
+                    n.source == DataSource.lastfm.label
+                        ? 'Scrobbles'
+                        : 'Reproduções',
+                  ),
+              ],
+            ),
+            if (n.tags.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final tag in n.tags)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.secondaryContainer,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: colors.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (n.summary.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                n.summary,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class ArtistNumbers {
+  const ArtistNumbers({
+    required this.mine,
+    this.source,
+    this.fromProfile = false,
+    this.listeners,
+    this.plays,
+    this.tags = const [],
+    this.summary = '',
+  });
+  final String? source;
+  final int mine;
+  final bool fromProfile;
+  final int? listeners, plays;
+  final List<String> tags;
+  final String summary;
 }
