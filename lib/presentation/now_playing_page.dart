@@ -348,7 +348,12 @@ class NowPlayingPage extends StatelessWidget {
                     child: Row(
                       children: [
                         const Spacer(),
-                        NowPlayingCustomize(settings: settings),
+                        NowPlayingCustomize(
+                          settings: settings,
+                          compact:
+                              constraints.maxWidth <
+                              1100 * MediaQuery.textScalerOf(context).scale(1),
+                        ),
                         const SizedBox(width: 8),
                         SegmentedButton<bool>(
                           key: const ValueKey('nowPlaying.mode'),
@@ -552,8 +557,13 @@ class NowPlayingPage extends StatelessWidget {
 
 /// "Customize" popover of the 4.0 design: screen style and cover shape.
 class NowPlayingCustomize extends StatelessWidget {
-  const NowPlayingCustomize({super.key, required this.settings});
+  const NowPlayingCustomize({
+    super.key,
+    required this.settings,
+    this.compact = false,
+  });
   final AppSettings settings;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -652,7 +662,14 @@ class NowPlayingCustomize extends StatelessWidget {
           ),
         ),
       ],
-      builder: (context, menu, _) => OutlinedButton.icon(
+      builder: (context, menu, _) => compact
+          ? IconButton.outlined(
+              key: const ValueKey('nowPlaying.customize'),
+              tooltip: ui(context, 'Personalizar'),
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              icon: const MtIcon(Icons.tune, size: 18),
+            )
+          : OutlinedButton.icon(
         key: const ValueKey('nowPlaying.customize'),
         style: OutlinedButton.styleFrom(
           foregroundColor: mtAccentText(context),
