@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../settings/app_settings.dart';
+import 'auto_playlists.dart';
 import 'design_tokens.dart';
 import 'navigation.dart';
 import 'playlists_dialog.dart';
@@ -473,6 +474,16 @@ class LibraryHub extends StatelessWidget {
               },
             ),
           ],
+          if (store != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: AutoPlaylistShelf(
+                store: store!,
+                settings: settings,
+                tracks: tracks,
+                onPlay: (_, values) => onPlay?.call(values, 0),
+              ),
+            ),
           if (store != null)
             FutureBuilder<List<Map<String, Object?>>>(
               future: store!.playlists(),

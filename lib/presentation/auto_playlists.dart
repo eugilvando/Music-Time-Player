@@ -1,0 +1,293 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../domain/track.dart';
+import '../library/smart_playlist.dart';
+import '../persistence/library_store.dart';
+import '../settings/app_settings.dart';
+import 'design_tokens.dart';
+import 'ui_language.dart';
+
+/// Kept with the other collection preferences (see SmartPlaylistsDialog).
+const autoPlaylistsKey = 'collections.smart_playlists';
+
+/// Playlists the app keeps by itself until the person edits the list. They
+/// are recalculated from the library each time they are shown.
+const defaultSmartPlaylists = [
+  SmartPlaylist(
+    id: 'auto.most_played',
+    name: 'Mais tocadas',
+    rules: [SmartRule(SmartField.plays, SmartOp.greater, '0')],
+    sort: SmartSort.mostPlayed,
+    limit: 50,
+  ),
+  SmartPlaylist(
+    id: 'auto.recent',
+    name: 'Adicionadas recentemente',
+    rules: [SmartRule(SmartField.added, SmartOp.within, '30')],
+    sort: SmartSort.recent,
+    limit: 100,
+  ),
+  SmartPlaylist(
+    id: 'auto.favorites',
+    name: 'Suas favoritas',
+    rules: [SmartRule(SmartField.favorite, SmartOp.yes)],
+    sort: SmartSort.random,
+  ),
+  SmartPlaylist(
+    id: 'auto.forgotten',
+    name: 'Esquecidas',
+    rules: [
+      SmartRule(SmartField.plays, SmartOp.greater, '2'),
+      SmartRule(SmartField.played, SmartOp.notWithin, '180'),
+    ],
+    sort: SmartSort.random,
+    limit: 50,
+  ),
+  SmartPlaylist(
+    id: 'auto.never_played',
+    name: 'Nunca tocadas',
+    rules: [SmartRule(SmartField.plays, SmartOp.equals, '0')],
+    sort: SmartSort.random,
+    limit: 100,
+  ),
+];
+
+/// The saved list, or the default automatic playlists if none was saved yet.
+List<SmartPlaylist> loadSmartPlaylists(AppSettings settings) {
+  final raw = settings.preferences.getString(autoPlaylistsKey);
+  return raw == null ? defaultSmartPlaylists : SmartPlaylist.decode(raw);
+}
+
+/// Cover drawn by the app for an automatic playlist: a gradient and one of
+/// four motifs, chosen from the playlist's id so it stays the same.
+class AutoPlaylistArt extends StatelessWidget {
+  const AutoPlaylistArt({super.key, required this.seed});
+  final String seed;
+
+  static const palettes = [
+    (Color(0xff5b3fd6), Color(0xffa996f2), Color(0xffd7cdfb)),
+    (Color(0xff1f5c45), Color(0xff6cc29a), Color(0xffbfecd6)),
+    (Color(0xff7a4a12), Color(0xffe0b452), Color(0xfff6dca0)),
+    (Color(0xff15495a), Color(0xff57a9c0), Color(0xffbfe6f1)),
+    (Color(0xff7a2b26), Color(0xffff7d6e), Color(0xffffcfc8)),
+    (Color(0xff6b2350), Color(0xffd56aa6), Color(0xfff4c7e1)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final hash = seed.runes.fold<int>(0, (n, c) => (n * 31 + c) & 0x7fffffff);
+    final palette = palettes[hash % palettes.length];
+    return CustomPaint(
+      painter: _ArtPainter(palette, hash ~/ palettes.length % 4),
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
+class _ArtPainter extends CustomPainter {
+  _ArtPainter(this.palette, this.motif);
+  final (Color, Color, Color) palette;
+  final int motif;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [palette.$1, palette.$2],
+        ).createShader(rect),
+    );
+    final w = size.width, h = size.height;
+    final light = Paint()..color = palette.$3;
+    final mid = Paint()..color = palette.$2.withValues(alpha: .9);
+    switch (motif) {
+      case 0: // rings
+        final ring = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * .045;
+        for (var i = 0; i < 4; i++) {
+          ring.color = (i.isEven ? palette.$3 : palette.$2);
+          canvas.drawCircle(Offset(w / 2, h / 2), w * (.4 - i * .09), ring);
+        }
+      case 1: // bars
+        final rnd = math.Random(motif * 7 + palette.$1.toARGB32());
+        final bar = w / 11;
+        for (var i = 0; i < 8; i++) {
+          final height = h * (.25 + rnd.nextDouble() * .55);
+          canvas.drawRect(
+            Rect.fromLTWH(w * .1 + i * bar * 1.1, h - height, bar * .8, height),
+            i.isEven ? light : mid,
+          );
+        }
+      case 2: // waves
+        final wave = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = h * .06;
+        for (var i = 0; i < 5; i++) {
+          final y = h * (.15 + i * .18);
+          final path = Path()..moveTo(0, y);
+          for (var x = 0.0; x <= w; x += w / 24) {
+            path.lineTo(x, y + math.sin(x / w * math.pi * 3) * h * .05);
+          }
+          wave.color = i.isEven ? palette.$3 : palette.$2;
+          canvas.drawPath(path, wave);
+        }
+      default: // peak and sun
+        canvas.drawCircle(Offset(w * .5, h * .55), w * .26, light);
+        canvas.drawCircle(
+          Offset(w * .5, h * .55),
+          w * .11,
+          Paint()..color = palette.$1.withValues(alpha: .85),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(0, h * .72, w, h * .28),
+          Paint()..color = palette.$1.withValues(alpha: .45),
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArtPainter old) =>
+      old.palette != palette || old.motif != motif;
+}
+
+/// A row of the automatic and smart playlists with their app-made covers.
+class AutoPlaylistShelf extends StatefulWidget {
+  const AutoPlaylistShelf({
+    super.key,
+    required this.store,
+    required this.settings,
+    required this.tracks,
+    required this.onPlay,
+    this.title = 'Playlists automáticas',
+  });
+  final LibraryStore store;
+  final AppSettings settings;
+  final List<Track> tracks;
+  final void Function(String name, List<Track> tracks) onPlay;
+  final String title;
+  @override
+  State<AutoPlaylistShelf> createState() => _AutoPlaylistShelfState();
+}
+
+class _AutoPlaylistShelfState extends State<AutoPlaylistShelf> {
+  List<(SmartPlaylist, List<Track>)>? results;
+  String signature = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    calculate();
+  }
+
+  @override
+  void didUpdateWidget(covariant AutoPlaylistShelf old) {
+    super.didUpdateWidget(old);
+    if (old.tracks.length != widget.tracks.length) calculate();
+  }
+
+  Future<void> calculate() async {
+    final playlists = loadSmartPlaylists(widget.settings);
+    final next =
+        '${widget.tracks.length}|${SmartPlaylist.encode(playlists)}';
+    if (next == signature) return;
+    signature = next;
+    try {
+      final favorites = await widget.store.favoriteIds();
+      final stats = await widget.store.listeningStats();
+      final now = DateTime.now();
+      if (!mounted) return;
+      setState(
+        () => results = [
+          for (final p in playlists)
+            (
+              p,
+              p.evaluate(
+                tracks: widget.tracks,
+                favorites: favorites,
+                stats: stats,
+                now: now,
+              ),
+            ),
+        ].where((r) => r.$2.isNotEmpty).toList(),
+      );
+    } catch (_) {
+      if (mounted) setState(() => results = const []);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = results;
+    if (items == null || items.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Column(
+      key: const ValueKey('playlists.auto'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        UiText(
+          widget.title,
+          style: TextStyle(
+            fontFamily: MtDesign.headingFont,
+            fontWeight: FontWeight.w700,
+            fontSize: 26,
+            letterSpacing: -.26,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 236,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 20),
+            itemBuilder: (context, i) {
+              final (playlist, tracks) = items[i];
+              return SizedBox(
+                width: 180,
+                child: InkWell(
+                  key: ValueKey('playlists.auto.${playlist.id}'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => widget.onPlay(ui(context, playlist.name), tracks),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox.square(
+                          dimension: 180,
+                          child: AutoPlaylistArt(seed: playlist.id),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      UiText(
+                        playlist.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        uiCount(context, tracks.length, 'faixa', 'faixas'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

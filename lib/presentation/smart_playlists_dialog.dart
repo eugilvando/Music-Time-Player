@@ -4,6 +4,7 @@ import '../domain/track.dart';
 import '../library/smart_playlist.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
+import 'auto_playlists.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
 
@@ -67,9 +68,7 @@ class SmartPlaylistsDialog extends StatefulWidget {
 }
 
 class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
-  late List<SmartPlaylist> playlists = SmartPlaylist.decode(
-    widget.settings.preferences.getString(smartPlaylistsKey),
-  );
+  late List<SmartPlaylist> playlists = loadSmartPlaylists(widget.settings);
   Map<String, List<Track>>? results;
   String? message;
 

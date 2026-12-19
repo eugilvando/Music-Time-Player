@@ -1,5 +1,6 @@
 import 'alphabet_scrollbar.dart';
 import 'rounded_select.dart';
+import 'auto_playlists.dart';
 import 'design_icon.dart';
 import 'media_details_table.dart';
 import 'compact_media_card.dart';
@@ -1090,6 +1091,23 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             },
           ),
         const SizedBox(height: 12),
+        if (selected == null && widget.settings != null && widget.query.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: AutoPlaylistShelf(
+              store: widget.store,
+              settings: widget.settings!,
+              tracks: widget.tracks,
+              onPlay: (name, tracks) {
+                final named = widget.onPlayNamed;
+                if (named != null) {
+                  named(tracks, 0, name);
+                } else {
+                  widget.onPlay(tracks, 0);
+                }
+              },
+            ),
+          ),
         Expanded(child: content()),
       ],
     ),
