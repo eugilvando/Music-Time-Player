@@ -33,41 +33,54 @@ class MtSegments<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final entries = items.entries.toList();
+    // Outlined segmented control of the 4.0 design: 40 px, 1 px outline,
+    // the selected segment in the tonal accent.
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.onSurface.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.outline),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final item in items.entries)
-              Semantics(
-                selected: item.key == value,
-                child: TextButton(
-                  key: keyPrefix == null
-                      ? null
-                      : ValueKey('$keyPrefix.${item.key}'),
-                  onPressed: () => onChanged(item.key),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    backgroundColor: item.key == value
-                        ? colors.primary
-                        : Colors.transparent,
-                    foregroundColor: item.key == value
-                        ? colors.onPrimary
-                        : colors.onSurface,
-                    shape: const StadiumBorder(),
-                    textStyle: Theme.of(context).textTheme.bodySmall,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(19),
+          child: IntrinsicHeight(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < entries.length; i++) ...[
+                  if (i > 0) VerticalDivider(width: 1, color: colors.outline),
+                  Semantics(
+                    selected: entries[i].key == value,
+                    child: TextButton(
+                      key: keyPrefix == null
+                          ? null
+                          : ValueKey('$keyPrefix.${entries[i].key}'),
+                      onPressed: () => onChanged(entries[i].key),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        backgroundColor: entries[i].key == value
+                            ? colors.secondaryContainer
+                            : Colors.transparent,
+                        foregroundColor: colors.onSurface,
+                        shape: const RoundedRectangleBorder(),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: .1,
+                        ),
+                      ),
+                      child: UiText(entries[i].value),
+                    ),
                   ),
-                  child: UiText(item.value),
-                ),
-              ),
-          ],
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

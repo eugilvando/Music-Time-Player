@@ -3158,7 +3158,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       key: const ValueKey('catalog.controls'),
       scrollDirection: Axis.horizontal,
       reverse: true,
-      child: Row(
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+            minimumSize: const Size(36, 36),
+          ),
+        ),
+        child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
         children: [
@@ -3287,6 +3294,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             icon: const MtIcon(Icons.refresh),
           ),
         ],
+      ),
       ),
     );
   }
