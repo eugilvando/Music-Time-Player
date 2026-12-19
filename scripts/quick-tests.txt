@@ -72,3 +72,4 @@ test/global_hotkeys_3_4_test.dart
 test/stale_files_3_5_test.dart
 test/data_folder_3_5_test.dart
 test/repair_3_5_test.dart
+test/backup_4_0_test.dart

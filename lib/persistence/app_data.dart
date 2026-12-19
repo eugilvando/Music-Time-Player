@@ -296,6 +296,15 @@ class AppData {
       'show_progress',
       'show_times',
       'lyrics_auto_scroll',
+      'audio_stability',
+      'fullscreen_lyrics',
+      'global_hotkeys_enabled',
+      // 4.0
+      'bar_items_40',
+      'home_mix_types_40',
+      'home_numbers',
+      'home_offline_only',
+      'home_quick_picks',
     };
     if (flags.contains(name) ||
         name.endsWith('_grid') ||
