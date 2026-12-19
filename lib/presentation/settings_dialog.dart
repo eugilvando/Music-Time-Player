@@ -758,7 +758,6 @@ class _SettingsPageState extends State<SettingsPage> {
         control: MtSelect<String>(
           key: ValueKey(widget.settings.language),
           value: widget.settings.language,
-          translate: false,
           items: const {'pt': 'Português (Brasil)', 'en': 'English'},
           onChanged: widget.settings.saving
               ? null

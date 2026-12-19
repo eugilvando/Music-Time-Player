@@ -149,11 +149,52 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                     horizontal: side,
                                   ),
                                   child: lyrics
-                                      ? LyricsView(
-                                          immersive: true,
-                                          controller: player,
-                                          settings: widget.settings,
-                                          loader: widget.loadLyrics,
+                                      ? Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              track?.title ??
+                                                  ui(
+                                                    context,
+                                                    'Escolha uma música',
+                                                  ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    'Bricolage Grotesque',
+                                                fontSize: narrow ? 26 : 36,
+                                                fontWeight: FontWeight.w700,
+                                                color: ink,
+                                              ),
+                                            ),
+                                            Text(
+                                              [
+                                                if (track?.artist.isNotEmpty ??
+                                                    false)
+                                                  track!.artist,
+                                                if (track?.album.isNotEmpty ??
+                                                    false)
+                                                  track!.album,
+                                              ].join(' · '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                color: muted,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 16),
+                                            Expanded(
+                                              child: LyricsView(
+                                                immersive: true,
+                                                controller: player,
+                                                settings: widget.settings,
+                                                loader: widget.loadLyrics,
+                                              ),
+                                            ),
+                                          ],
                                         )
                                       : coverView(context, track, narrow),
                                 ),
