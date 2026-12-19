@@ -2972,15 +2972,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
           left: 0,
           right: 0,
           top: 0,
-          height: 28,
+          height: 36,
           child: IgnorePointer(
-            child: DecoratedBox(
-              key: const ValueKey('navigation.fade'),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [color, color.withValues(alpha: 0)],
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black, Colors.transparent],
+              ).createShader(rect),
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ui_effects.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: DecoratedBox(
+                    key: const ValueKey('navigation.fade'),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [color, color.withValues(alpha: .4)],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

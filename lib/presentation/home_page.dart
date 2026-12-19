@@ -669,7 +669,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                                 child: const Padding(
                                                   padding: EdgeInsets.all(8),
                                                   child: MtIcon(
-                                                    Icons.drag_indicator,
+                                                    Icons.drag_handle,
                                                     size: 20,
                                                   ),
                                                 ),
