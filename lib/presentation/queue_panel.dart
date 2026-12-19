@@ -116,7 +116,9 @@ class _QueuePanelState extends State<QueuePanel> {
       rowHeight =
           80 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
       final colors = Theme.of(context).colorScheme;
-      final narrow = MediaQuery.sizeOf(context).width < 600;
+      return LayoutBuilder(
+        builder: (context, box) {
+      final narrow = box.maxWidth < 340;
       return Padding(
         padding: EdgeInsets.fromLTRB(
           narrow ? 0 : 24, 8, narrow ? 0 : 12, 8),
@@ -485,6 +487,8 @@ class _QueuePanelState extends State<QueuePanel> {
           ),
         ),
         ),
+      );
+        },
       );
     },
   );

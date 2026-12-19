@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../persistence/library_store.dart';
 import 'catalog.dart';
@@ -7,8 +8,18 @@ import 'catalog_query.dart';
 /// Uses the persistent catalog index; never reads audio or cover blobs.
 final _indexes = Expando<_LocalSimilarityIndex>();
 
+class _ArtistProfile {
+  int tracks = 0;
+  double? year;
+  final genres = <String, int>{};
+}
+
 class _LocalSimilarityIndex {
   Future<void>? ready;
+
+  /// Genre profile of every visible artist, for one catalog generation.
+  Map<String, _ArtistProfile>? profiles;
+  int profileGeneration = -1;
   int generation = -1;
   final results = <String, List<String>>{};
   final jobs = <String, Future<List<String>>>{};
@@ -108,42 +119,7 @@ Future<List<String>> _loadSimilar(
       /* Rebuild an invalid optional cache. */
     }
   }
-  // Materialize visibility once, then join precomputed sets instead of running
-  // correlated genre/playlist subqueries for each track and artist.
-  final rows = await store.database.rawQuery(
-    """
-    WITH visible AS MATERIALIZED (
-      SELECT c.* FROM tracks t INDEXED BY tracks_catalog_read_idx
-      JOIN catalog_search c ON c.track_id=t.id WHERE ${catalogVisibility('t')}
-    ), seed AS MATERIALIZED (
-      SELECT * FROM visible WHERE EXISTS (SELECT 1 FROM json_each(artists) WHERE value=?)
-    ), seed_genres AS MATERIALIZED (
-      SELECT DISTINCT lower(trim(g.value)) AS genre FROM seed,json_each(seed.genres) g
-      UNION SELECT lower(trim(value)) FROM json_each(?)
-    ), matching_genres AS MATERIALIZED (
-      SELECT DISTINCT c.track_id FROM visible c,json_each(c.genres) g
-      JOIN seed_genres s ON lower(trim(g.value))=s.genre WHERE s.genre!=''
-    ), shared AS MATERIALIZED (
-      SELECT DISTINCT e.playlist_id FROM playlist_entries e JOIN seed ON seed.track_id=e.track_id
-    ), matching_playlists AS MATERIALIZED (
-      SELECT DISTINCT e.track_id FROM playlist_entries e JOIN shared s ON e.playlist_id=s.playlist_id
-    ), seed_year AS MATERIALIZED (SELECT avg(year) AS year FROM seed WHERE year>0)
-    SELECT a.value AS name,
-      MAX(CASE WHEN g.track_id IS NOT NULL THEN 100 ELSE 0 END) AS genre_score,
-      MAX(CASE WHEN p.track_id IS NOT NULL THEN 20 ELSE 0 END) AS affinity,
-      MAX(CASE WHEN c.year>0 AND abs(c.year-y.year)<=10 THEN 5 ELSE 0 END) AS era,
-      MAX(CASE WHEN f.track_id IS NOT NULL THEN 1 ELSE 0 END) AS favorite
-    FROM visible c,json_each(c.artists) a CROSS JOIN seed_year y
-    LEFT JOIN matching_genres g ON g.track_id=c.track_id
-    LEFT JOIN matching_playlists p ON p.track_id=c.track_id
-    LEFT JOIN favorites f ON f.track_id=c.track_id
-    WHERE a.value!=? AND a.value!=''
-    GROUP BY a.value HAVING genre_score>0 OR affinity>0
-    ORDER BY genre_score+affinity+era+favorite DESC,name LIMIT 100
-    """,
-    [key, jsonEncode(additionalGenres), key],
-  );
-  final result = rows.map((r) => r['name'] as String).toList();
+  final result = await _rankSimilar(store, index, revision, key, additionalGenres);
   await store.database.rawInsert(
     'INSERT OR REPLACE INTO local_similarity_results VALUES(?,?,?,?)',
     [
@@ -162,4 +138,133 @@ Future<List<String>> _loadSimilar(
     index.results.remove(index.results.keys.first);
   }
   return List.of(result);
+}
+
+const _visibleTracks = """
+  WITH visible AS MATERIALIZED (
+    SELECT c.* FROM tracks t INDEXED BY tracks_catalog_read_idx
+    JOIN catalog_search c ON c.track_id=t.id WHERE %s
+  )""";
+
+Future<Map<String, _ArtistProfile>> _profiles(
+  LibraryStore store,
+  _LocalSimilarityIndex index,
+  int revision,
+) async {
+  if (index.profiles != null && index.profileGeneration == revision) {
+    return index.profiles!;
+  }
+  final visible = _visibleTracks.replaceFirst('%s', catalogVisibility('t'));
+  final profiles = <String, _ArtistProfile>{};
+  for (final row in await store.database.rawQuery(
+    "$visible SELECT a.value AS artist,count(*) AS n,avg(CASE WHEN c.year>0 THEN c.year END) AS year FROM visible c,json_each(c.artists) a WHERE a.value!='' GROUP BY a.value",
+  )) {
+    profiles[row['artist'] as String] = _ArtistProfile()
+      ..tracks = row['n'] as int
+      ..year = (row['year'] as num?)?.toDouble();
+  }
+  for (final row in await store.database.rawQuery(
+    "$visible SELECT a.value AS artist,lower(trim(g.value)) AS genre,count(*) AS n FROM visible c,json_each(c.artists) a,json_each(c.genres) g WHERE a.value!='' AND trim(g.value)!='' GROUP BY 1,2",
+  )) {
+    profiles[row['artist'] as String]?.genres[row['genre'] as String] =
+        row['n'] as int;
+  }
+  index
+    ..profiles = profiles
+    ..profileGeneration = revision;
+  return profiles;
+}
+
+/// Ranks library artists by how much of the seed's genre profile they share.
+/// Rare genres weigh more than broad ones such as "rock", so a single broad
+/// genre in common is not enough; small playlists shared with the seed add
+/// a strong signal of their own.
+Future<List<String>> _rankSimilar(
+  LibraryStore store,
+  _LocalSimilarityIndex index,
+  int revision,
+  String key,
+  List<String> additionalGenres,
+) async {
+  final profiles = await _profiles(store, index, revision);
+  final seed = profiles[key];
+  final seedGenres = <String, double>{};
+  if (seed != null && seed.tracks > 0) {
+    for (final entry in seed.genres.entries) {
+      seedGenres[entry.key] = entry.value / seed.tracks;
+    }
+  }
+  for (final genre in additionalGenres) {
+    final g = genre.trim().toLowerCase();
+    if (g.isNotEmpty) seedGenres[g] = seedGenres[g] ?? .5;
+  }
+  final documents = <String, int>{};
+  for (final profile in profiles.values) {
+    for (final genre in profile.genres.keys) {
+      documents[genre] = (documents[genre] ?? 0) + 1;
+    }
+  }
+  final total = profiles.length.clamp(1, 1 << 30);
+  double weight(String genre) =>
+      math.log(1 + total / (documents[genre] ?? 1));
+  final seedMass = seedGenres.entries.fold<double>(
+    0,
+    (sum, e) => sum + e.value * weight(e.key),
+  );
+  final visible = _visibleTracks.replaceFirst('%s', catalogVisibility('t'));
+  final playlists = <String, double>{};
+  for (final row in await store.database.rawQuery(
+    """
+    $visible, seed_lists AS (
+      SELECT DISTINCT e.playlist_id FROM playlist_entries e
+      JOIN visible s ON s.track_id=e.track_id, json_each(s.artists) sa
+      WHERE sa.value=?
+    ), sizes AS (
+      SELECT playlist_id,count(*) AS size FROM playlist_entries
+      WHERE playlist_id IN (SELECT playlist_id FROM seed_lists) GROUP BY playlist_id
+    )
+    SELECT a.value AS artist,sum(1.0/max(1,s.size)) AS share,
+      max(s.size) AS largest,count(DISTINCT e.playlist_id) AS lists
+    FROM playlist_entries e JOIN sizes s ON s.playlist_id=e.playlist_id
+    JOIN visible c ON c.track_id=e.track_id, json_each(c.artists) a
+    WHERE a.value!=? GROUP BY a.value
+    """,
+    [key, key],
+  )) {
+    final lists = row['lists'] as int;
+    final largest = (row['largest'] as num).toDouble();
+    playlists[row['artist'] as String] = math.min(
+      .9,
+      lists / math.sqrt(math.max(2, largest)),
+    );
+  }
+  final scores = <String, double>{};
+  for (final entry in profiles.entries) {
+    if (entry.key == key) continue;
+    final profile = entry.value;
+    var genre = 0.0;
+    if (seedMass > 0 && profile.tracks > 0) {
+      for (final g in seedGenres.entries) {
+        final share = (profile.genres[g.key] ?? 0) / profile.tracks;
+        if (share > 0) genre += math.min(g.value, share) * weight(g.key);
+      }
+      genre /= seedMass;
+    }
+    final affinity = playlists[entry.key] ?? 0;
+    if (genre < .35 && affinity < .25) continue;
+    final era =
+        seed?.year != null &&
+            profile.year != null &&
+            (seed!.year! - profile.year!).abs() <= 10
+        ? .05
+        : 0.0;
+    scores[entry.key] = genre + affinity + era;
+  }
+  final ranked = scores.keys.toList()
+    ..sort((a, b) {
+      final byScore = scores[b]!.compareTo(scores[a]!);
+      if (byScore != 0) return byScore;
+      return profiles[b]!.tracks.compareTo(profiles[a]!.tracks);
+    });
+  return ranked.take(60).toList();
 }

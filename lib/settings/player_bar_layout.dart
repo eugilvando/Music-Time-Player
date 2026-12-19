@@ -55,15 +55,8 @@ Set<String> playerBarVisible(AppSettings settings) => settings
           .toList(),
     )
     .where(playerBarItems.containsKey)
-    .toSet()
-  // Items added in 4.0 show up once for bars organized before them.
-  ..addAll(
-    const {'sleep', 'mini'}.where(
-      (id) =>
-          settings.preferences.getStringList('visual.bar_items') != null &&
-          !settings.visualList('bar_item_order', const []).contains(id),
-    ),
-  );
+    .toSet();
+
 
 /// Ready-made sets of visible items. The order chosen by the user is kept.
 Map<String, Set<String>> get playerBarPresets => {

@@ -12,6 +12,21 @@ class AppSettings extends ChangeNotifier {
     );
     final saved = _migrated(preferences.getInt('accent'));
     accent = accents.containsKey(saved) ? saved! : accents.keys.first;
+    _addBarItems40();
+  }
+
+  /// A bar organized in 3.x gains the sleep timer and mini player once.
+  void _addBarItems40() {
+    final items = preferences.getStringList('visual.bar_items');
+    if (items == null || preferences.getBool('visual.bar_items_40') == true) {
+      return;
+    }
+    preferences.setStringList('visual.bar_items', {
+      ...items,
+      'sleep',
+      'mini',
+    }.toList());
+    preferences.setBool('visual.bar_items_40', true);
   }
 
   static const accents = <int, String>{
