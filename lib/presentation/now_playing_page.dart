@@ -79,6 +79,58 @@ class NowPlayingPage extends StatelessWidget {
     ];
   }
 
+  Widget chips(BuildContext context, Track track) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget chip(String text, Color bg, Color fg, {Color? border, Key? key}) =>
+        DecoratedBox(
+          key: key,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(16),
+            border: border == null ? null : Border.all(color: border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: .3,
+                color: fg,
+              ),
+            ),
+          ),
+        );
+    final genre = track.genreNames.firstOrNull;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (track.format.trim().isNotEmpty)
+          chip(
+            track.format.trim().toUpperCase(),
+            scheme.primary,
+            scheme.onPrimary,
+            key: const ValueKey('nowPlaying.chip.format'),
+          ),
+        if (genre != null)
+          chip(
+            genre,
+            Theme.of(context).cardColor,
+            scheme.onSurface,
+            border: scheme.outlineVariant,
+          ),
+        if (favorite)
+          chip(
+            ui(context, 'Favorita'),
+            scheme.secondaryContainer,
+            scheme.onSurface,
+          ),
+      ],
+    );
+  }
+
   Widget information(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,6 +171,10 @@ class NowPlayingPage extends StatelessWidget {
           ),
         ),
       ),
+      if (controller.current != null) ...[
+        const SizedBox(height: 16),
+        chips(context, controller.current!),
+      ],
       if (settings.visualBool('additional_info') &&
           controller.current?.album.isNotEmpty == true)
         Padding(
