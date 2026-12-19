@@ -2580,6 +2580,7 @@ class _HomePageState extends State<HomePage> {
                                 )
                               else
                                 Card(
+                                  margin: EdgeInsets.zero,
                                   clipBehavior: Clip.antiAlias,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
@@ -2793,6 +2794,7 @@ class _HomePageState extends State<HomePage> {
                                 )
                               else
                                 Card(
+                                  margin: EdgeInsets.zero,
                                   clipBehavior: Clip.antiAlias,
                                   child: InkWell(
                                     onTap: () {

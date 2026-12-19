@@ -63,7 +63,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(SwitchListTile).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.tap(find.byType(DropdownButton<String>).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Era').last);
       await tester.pumpAndSettle();

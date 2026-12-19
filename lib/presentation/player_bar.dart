@@ -4,6 +4,7 @@ import 'design_icon.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'sleep_timer_control.dart';
 import 'ui_language.dart';
 
 import 'dart:math';
@@ -93,6 +94,9 @@ class PlayerBar extends StatelessWidget {
     required this.onExpand,
     required this.onSave,
     this.onLyrics,
+    this.onMiniPlayer,
+    this.onFullscreen,
+    this.nowPlayingOpen = false,
     this.lyricsActive = false,
     this.lastfmActive = false,
     this.lastfmStatus,
@@ -107,6 +111,10 @@ class PlayerBar extends StatelessWidget {
   final VoidCallback onFavorite, onDetails, onQueue, onExpand;
   final Future<void> Function() onSave;
   final VoidCallback? onLyrics;
+
+  /// On the Now playing page the Now playing button turns into full screen.
+  final VoidCallback? onMiniPlayer, onFullscreen;
+  final bool nowPlayingOpen;
   final bool lyricsActive;
   final bool lastfmActive;
   final String? lastfmStatus;
@@ -336,11 +344,27 @@ class PlayerBar extends StatelessWidget {
         child: panelToggle(context, 'queue'),
       ),
     ),
-    'expand' => IconButton(
-      tooltip: ui(context, 'Tocando agora'),
-      onPressed: onExpand,
-      icon: const MtIcon(Icons.open_in_full),
-    ),
+    'sleep' => SleepTimerButton(controller: controller),
+    'mini' => onMiniPlayer == null
+        ? const SizedBox.shrink()
+        : IconButton(
+            key: const ValueKey('player.mini'),
+            tooltip: ui(context, 'Mini player'),
+            onPressed: onMiniPlayer,
+            icon: const MtIcon(Icons.crop_square, size: 20),
+          ),
+    'expand' => nowPlayingOpen && onFullscreen != null
+        ? IconButton(
+            key: const ValueKey('player.fullscreen'),
+            tooltip: ui(context, 'Tela cheia'),
+            onPressed: onFullscreen,
+            icon: const MtIcon(Icons.fullscreen),
+          )
+        : IconButton(
+            tooltip: ui(context, 'Tocando agora'),
+            onPressed: onExpand,
+            icon: const MtIcon(Icons.open_in_full),
+          ),
     _ => const SizedBox.shrink(),
   };
 

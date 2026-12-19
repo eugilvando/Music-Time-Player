@@ -20,7 +20,9 @@ const playerBarItems = <String, String>{
   'continuous': 'Play contínuo',
   'lyrics': 'Letras',
   'queue': 'Fila',
-  'expand': 'Tocando agora',
+  'sleep': 'Timer de sono',
+  'mini': 'Mini player',
+  'expand': 'Tocando agora / tela cheia',
   'separator1': 'Separador 1',
   'separator2': 'Separador 2',
   'separator3': 'Separador 3',
@@ -53,7 +55,15 @@ Set<String> playerBarVisible(AppSettings settings) => settings
           .toList(),
     )
     .where(playerBarItems.containsKey)
-    .toSet();
+    .toSet()
+  // Items added in 4.0 show up once for bars organized before them.
+  ..addAll(
+    const {'sleep', 'mini'}.where(
+      (id) =>
+          settings.preferences.getStringList('visual.bar_items') != null &&
+          !settings.visualList('bar_item_order', const []).contains(id),
+    ),
+  );
 
 /// Ready-made sets of visible items. The order chosen by the user is kept.
 Map<String, Set<String>> get playerBarPresets => {
@@ -73,6 +83,8 @@ Map<String, Set<String>> get playerBarPresets => {
     'continuous',
     'lyrics',
     'queue',
+    'sleep',
+    'mini',
     'expand',
   },
 };

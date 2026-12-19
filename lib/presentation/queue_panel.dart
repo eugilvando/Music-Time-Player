@@ -116,9 +116,10 @@ class _QueuePanelState extends State<QueuePanel> {
       rowHeight =
           80 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
       final colors = Theme.of(context).colorScheme;
+      final narrow = MediaQuery.sizeOf(context).width < 600;
       return Padding(
         padding: EdgeInsets.fromLTRB(
-          MediaQuery.sizeOf(context).width < 600 ? 0 : 24, 8, 12, 8),
+          narrow ? 0 : 24, 8, narrow ? 0 : 12, 8),
         child: Material(
         key: const ValueKey('queue.surface'),
         color: Theme.of(context).cardColor,
