@@ -2254,18 +2254,21 @@ class _HomePageState extends State<HomePage> {
                               else
                                 Card(
                                   clipBehavior: Clip.antiAlias,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
                                   child: Ink(
                                     decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          Theme.of(context)
-                                              .colorScheme
-                                              .surfaceContainer,
-                                          homeMixColor(mix.key)
-                                              .withValues(alpha: .32),
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
+                                      color: Color.alphaBlend(
+                                        homeMixColor(mix.key).withValues(
+                                          alpha:
+                                              Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? .30
+                                              : .34,
+                                        ),
+                                        Theme.of(context).colorScheme.surface,
                                       ),
                                     ),
                                     child: InkWell(
@@ -2279,7 +2282,13 @@ class _HomePageState extends State<HomePage> {
                                           children: [
                                             Row(
                                               children: [
-                                                MtIcon(
+                                                CircleAvatar(
+                                                  radius: 18,
+                                                  backgroundColor: const Color(
+                                                    0xff16140f,
+                                                  ),
+                                                  child: MtIcon(
+                                                  color: Colors.white,
                                                   mix.key.contains('favoritos')
                                                       ? Icons.favorite
                                                       : homeMixType(mix.key) ==
@@ -2297,7 +2306,8 @@ class _HomePageState extends State<HomePage> {
                                                         )
                                                       ? Icons.explore
                                                       : Icons.auto_awesome,
-                                                  size: 32,
+                                                  size: 20,
+                                                ),
                                                 ),
                                                 const Spacer(),
                                                 menu(
@@ -2311,9 +2321,12 @@ class _HomePageState extends State<HomePage> {
                                               homeMixLabel(context, mix.key),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleMedium,
+                                              style: const TextStyle(
+                                                fontFamily:
+                                                    MtDesign.headingFont,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 17,
+                                              ),
                                             ),
                                             const SizedBox(height: 8),
                                             Text(
