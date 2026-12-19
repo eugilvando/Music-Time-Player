@@ -1662,7 +1662,7 @@ class _HomePageState extends State<HomePage> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const MtIcon(
-                                  Icons.equalizer,
+                                  Icons.bar_chart,
                                   size: 14,
                                   color: Color(0xffff7668),
                                 ),
