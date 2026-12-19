@@ -1701,7 +1701,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   final sectionQueries = <AppSection, String>{};
 
+  void rememberSearch() {
+    final text = query.trim();
+    if (text.isEmpty) return;
+    final recent = widget.settings.visualList('recent_searches', const []);
+    widget.settings.updateVisual('recent_searches', [
+      text,
+      ...recent.where((r) => r.toLowerCase() != text.toLowerCase()),
+    ].take(5).toList());
+  }
+
   void openSearchResult(String type, CatalogGroup group) {
+    rememberSearch();
     setState(() => query = '');
     widget.onNavigate(
       type == 'albums'
@@ -2470,6 +2481,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                         searchOpen &&
                                                         query.trim().isEmpty
                                                     ? SearchLauncher(
+                                                        recent: widget.settings
+                                                            .visualList(
+                                                              'recent_searches',
+                                                              const [],
+                                                            ),
+                                                        onRecent: (text) =>
+                                                            setState(
+                                                              () =>
+                                                                  query = text,
+                                                            ),
                                                         onClose: () => setState(
                                                           () =>
                                                               searchOpen = false,

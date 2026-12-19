@@ -403,6 +403,7 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Buscas recentes': 'Recent searches',
   'Mixes': 'Mixes',
   'Rádios': 'Radios',
   'Inteligentes': 'Smart',

@@ -165,6 +165,7 @@ class AppData {
         key == 'visual.library_hub_items' ||
         key == 'visual.home_sections_before_0_7_3' ||
         key == 'visual.home_mix_types' ||
+        key == 'visual.recent_searches' ||
         key == 'visual.songs_columns' ||
         key == 'visual.bar_fields' ||
         key.endsWith('_columns')) {
