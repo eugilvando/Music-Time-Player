@@ -116,9 +116,18 @@ class _QueuePanelState extends State<QueuePanel> {
       rowHeight =
           80 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
       final colors = Theme.of(context).colorScheme;
-      return Material(
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+        child: Material(
         key: const ValueKey('queue.surface'),
         color: colors.surfaceContainerHigh.withValues(alpha: .94),
+        elevation: 6,
+        shadowColor: const Color(0x40000000),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
         child: SafeArea(
           child: Column(
             children: [
@@ -368,6 +377,7 @@ class _QueuePanelState extends State<QueuePanel> {
               ),
             ],
           ),
+        ),
         ),
       );
     },

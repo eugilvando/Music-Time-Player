@@ -145,7 +145,7 @@ class PlayerBar extends StatelessWidget {
       onTap: onExpand,
       child: SizedBox.square(
         dimension: 48,
-        child: TrackCover(track: controller.current),
+        child: ClipOval(child: TrackCover(track: controller.current)),
       ),
     ),
     'info' => SizedBox(

@@ -106,7 +106,11 @@ class TopNav extends StatelessWidget {
             child: InkWell(
               key: const ValueKey('navigation.library'),
               borderRadius: left,
-              onTap: () => onSelect(AppSection.library),
+              onTap: () => onSelect(
+                sections.contains(AppSection.songs)
+                    ? AppSection.songs
+                    : AppSection.library,
+              ),
               child: SizedBox(
                 height: 40,
                 child: Padding(
@@ -225,7 +229,7 @@ class LibrarySubNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final items = order.where(sections.contains).toList();
+    final items = sections.where(order.contains).toList();
     return DecoratedBox(
       key: const ValueKey('navigation.subnav'),
       decoration: BoxDecoration(
@@ -233,9 +237,13 @@ class LibrarySubNav extends StatelessWidget {
       ),
       child: SizedBox(
         height: 45,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: box.maxWidth),
+              child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (final s in items)
               InkWell(
@@ -283,6 +291,9 @@ class LibrarySubNav extends StatelessWidget {
                 ),
               ),
           ],
+              ),
+            ),
+          ),
         ),
       ),
     );
