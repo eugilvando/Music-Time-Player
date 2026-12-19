@@ -35,6 +35,8 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Settings](docs/images/settings.png) |
 
+![Home in the dark theme](docs/images/home-dark.png)
+
 <sub>Screenshots from version 4.0.0 (Paper and coral design) with a fictional demonstration library.</sub>
 
 ## Features
