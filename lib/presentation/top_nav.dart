@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'design_icon.dart';
+import '../settings/sidebar_layout.dart';
 import 'navigation.dart';
 import 'ui_language.dart';
 
@@ -24,6 +25,7 @@ class TopNav extends StatelessWidget {
     required this.sections,
     required this.selected,
     required this.onSelect,
+    this.groups = defaultNavGroups,
     this.fontSize = 14,
     this.fontFamily,
     this.maxWidth = 900,
@@ -31,30 +33,39 @@ class TopNav extends StatelessWidget {
   final List<AppSection> sections;
   final AppSection selected;
   final ValueChanged<AppSection> onSelect;
+  final List<NavGroup> groups;
   final double fontSize;
   final String? fontFamily;
   final double maxWidth;
+
+  /// Members of [group] as sections; the group holding the library also
+  /// offers Downloads.
+  static List<AppSection> members(NavGroup group, List<AppSection> sections) => [
+    for (final s in sections)
+      if (group.items.contains(s.name) ||
+          (s == AppSection.downloads && group.items.contains('library')))
+        s,
+  ];
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final compact = maxWidth < 760;
-    final grouped = sections.where(libraryGroup.contains).toList()
-      ..sort((a, b) => libraryGroup.indexOf(a) - libraryGroup.indexOf(b));
-    final inGroup = grouped.contains(selected) || selected == AppSection.library;
-    final singles = [
-      for (final s in sections)
-        if (s != AppSection.library && !libraryGroup.contains(s)) s,
-    ];
-    final hasLibrary = sections.contains(AppSection.library) || grouped.isNotEmpty;
-    Widget label(AppSection s, bool on, Color color) => Row(
+    final entries = navEntries(
+      [
+        for (final s in sections)
+          if (s != AppSection.downloads) s.name,
+      ],
+      groups,
+    );
+    Widget label(IconData icon, String text, bool on, Color color) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MtIcon(s.icon, size: 18, color: color),
+        MtIcon(icon, size: 18, color: color),
         if (!compact || on) ...[
           const SizedBox(width: 8),
           UiText(
-            s.label,
+            text,
             style: TextStyle(
               fontSize: fontSize,
               fontFamily: fontFamily,
@@ -79,16 +90,24 @@ class TopNav extends StatelessWidget {
             height: 40,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
-              child: label(s, on, color),
+              child: label(s.icon, s.label, on, color),
             ),
           ),
         ),
       );
     }
 
-    Widget library() {
-      final color = inGroup ? scheme.onPrimary : scheme.onSurfaceVariant;
-      final bg = inGroup ? scheme.primary : Colors.transparent;
+    Widget group(NavGroup group, List<AppSection> items) {
+      final library = items.contains(AppSection.library);
+      final main = library ? AppSection.library : items.first;
+      final menu = [
+        for (final s in items)
+          if (s != main) s,
+      ];
+      final on = items.contains(selected);
+      final color = on ? scheme.onPrimary : scheme.onSurfaceVariant;
+      final bg = on ? scheme.primary : Colors.transparent;
+      final id = library ? 'library' : 'group.${group.name}';
       const left = BorderRadius.horizontal(
         left: Radius.circular(20),
         right: Radius.circular(4),
@@ -102,78 +121,79 @@ class TopNav extends StatelessWidget {
         children: [
           Material(
             color: bg,
-            borderRadius: left,
+            borderRadius: menu.isEmpty ? BorderRadius.circular(20) : left,
             child: InkWell(
-              key: const ValueKey('navigation.library'),
-              borderRadius: left,
-              onTap: () => onSelect(AppSection.library),
+              key: ValueKey('navigation.$id'),
+              borderRadius: menu.isEmpty ? BorderRadius.circular(20) : left,
+              onTap: () => onSelect(main),
               child: SizedBox(
                 height: 40,
                 child: Padding(
                   padding: EdgeInsets.only(
                     left: compact ? 12 : 16,
-                    right: 12,
+                    right: menu.isEmpty ? (compact ? 12 : 16) : 12,
                   ),
                   child: label(
-                    AppSection.library,
-                    inGroup || selected == AppSection.library,
+                    main.icon,
+                    library ? main.label : group.name,
+                    on,
                     color,
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 1),
-          PopupMenuButton<AppSection>(
-            key: const ValueKey('navigation.library.menu'),
-            tooltip: ui(context, 'Mais'),
-            position: PopupMenuPosition.under,
-            offset: const Offset(0, 8),
-            color: scheme.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            onSelected: onSelect,
-            itemBuilder: (_) => [
-              for (final s in grouped)
-                PopupMenuItem(
-                  key: ValueKey('navigation.${s.name}'),
-                  value: s,
-                  height: 40,
-                  child: Row(
-                    children: [
-                      MtIcon(s.icon, size: 18),
-                      const SizedBox(width: 12),
-                      UiText(
-                        s.label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: s == selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+          if (menu.isNotEmpty) ...[
+            const SizedBox(width: 1),
+            PopupMenuButton<AppSection>(
+              key: ValueKey('navigation.$id.menu'),
+              tooltip: ui(context, 'Mais'),
+              position: PopupMenuPosition.under,
+              offset: const Offset(0, 8),
+              color: scheme.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              onSelected: onSelect,
+              itemBuilder: (_) => [
+                for (final s in menu)
+                  PopupMenuItem(
+                    key: ValueKey('navigation.${s.name}'),
+                    value: s,
+                    height: 40,
+                    child: Row(
+                      children: [
+                        MtIcon(s.icon, size: 18),
+                        const SizedBox(width: 12),
+                        UiText(
+                          s.label,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: s == selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+              ],
+              child: Material(
+                color: bg,
+                borderRadius: right,
+                child: SizedBox(
+                  height: 40,
+                  width: 32,
+                  child: Icon(Icons.expand_more, size: 20, color: color),
                 ),
-            ],
-            child: Material(
-              color: bg,
-              borderRadius: right,
-              child: SizedBox(
-                height: 40,
-                width: 32,
-                child: Icon(Icons.expand_more, size: 20, color: color),
               ),
             ),
-          ),
+          ],
         ],
       );
     }
 
-    final home = singles.where((s) => s.index < AppSection.library.index);
-    final rest = singles.where((s) => s.index > AppSection.library.index);
     return DecoratedBox(
       key: const ValueKey('navigation.topnav'),
       decoration: BoxDecoration(
@@ -186,9 +206,13 @@ class TopNav extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final s in home) ...[pill(s), const SizedBox(width: 2)],
-            if (hasLibrary) ...[library(), const SizedBox(width: 2)],
-            for (final s in rest) ...[pill(s), const SizedBox(width: 2)],
+            for (final entry in entries) ...[
+              if (entry.group case final g?)
+                group(g, members(g, sections))
+              else
+                pill(AppSection.values.firstWhere((s) => s.name == entry.items.single)),
+              const SizedBox(width: 2),
+            ],
           ],
         ),
       ),
@@ -204,28 +228,36 @@ class LibrarySubNav extends StatelessWidget {
     required this.sections,
     required this.selected,
     required this.onSelect,
+    this.groups = defaultNavGroups,
   });
   final List<AppSection> sections;
   final AppSection selected;
   final ValueChanged<AppSection> onSelect;
 
-  static const order = [
-    AppSection.songs,
-    AppSection.years,
-    AppSection.genres,
-    AppSection.artists,
-    AppSection.albums,
-    AppSection.favorites,
-    AppSection.history,
-    AppSection.playlists,
-    AppSection.downloads,
-  ];
-  static bool applies(AppSection s) => order.contains(s);
+  final List<NavGroup> groups;
+
+  /// The group that holds [s], if the sub navigation applies to it.
+  static NavGroup? groupOf(AppSection s, List<NavGroup> groups) =>
+      s == AppSection.library
+      ? null
+      : groups
+            .where(
+              (g) =>
+                  g.items.contains(s.name) ||
+                  (s == AppSection.downloads && g.items.contains('library')),
+            )
+            .firstOrNull;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final items = sections.where(order.contains).toList();
+    final group = groupOf(selected, groups);
+    final items = group == null
+        ? <AppSection>[]
+        : [
+            for (final s in TopNav.members(group, sections))
+              if (s != AppSection.library) s,
+          ];
     return DecoratedBox(
       key: const ValueKey('navigation.subnav'),
       decoration: BoxDecoration(

@@ -152,6 +152,7 @@ class AppData {
       return value is List &&
           value.every((v) => v is String && int.tryParse(v) != null);
     }
+    if (key == 'visual.nav_groups') return validNavGroups(value);
     if (key == 'visual.bar_item_order' || key == 'visual.bar_items') {
       return validPlayerBarItems(value);
     }

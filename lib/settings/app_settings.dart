@@ -359,6 +359,7 @@ class AppSettings extends ChangeNotifier {
     'font_navigation',
     'sidebar_order',
     'sidebar_items',
+    'nav_groups',
     'lyrics_font',
     'lyrics_spacing',
     'lyrics_auto_scroll',

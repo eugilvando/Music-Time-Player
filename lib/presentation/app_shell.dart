@@ -108,6 +108,11 @@ class _AppShellState extends State<AppShell> {
     ];
   }
 
+  List<NavGroup> menuGroups({bool sidebar = false}) => navGroups(
+    widget.settings.preferences.getStringList('visual.$navGroupsKey'),
+    sidebar: sidebar,
+  );
+
   List<AppSection> visibleSections() {
     final enabled = widget.settings.visualList('sidebar_items', sidebarItems);
     return sidebarOrder(
@@ -137,18 +142,54 @@ class _AppShellState extends State<AppShell> {
 
   Widget navigationList({required bool drawer, required bool compact}) {
     final sections = visibleSections();
-    final headings = sidebarHeadings(
-      sections.map((s) => s.name).toList(),
-      saved: widget.settings.preferences.getStringList('visual.sidebar_order'),
+    final organized = savedNavGroups(
+      widget.settings.preferences.getStringList('visual.$navGroupsKey'),
     );
+    var ordered = sections;
+    Map<String, String> headings;
+    var breaks = <String>{};
+    if (organized != null) {
+      // Organized groups: each group gathers its items under its name.
+      final entries = navEntries(
+        sections.map((s) => s.name).toList(),
+        organized,
+      );
+      ordered = [
+        for (final entry in entries)
+          for (final id in entry.items)
+            sections.firstWhere((s) => s.name == id),
+      ];
+      headings = {
+        for (final entry in entries)
+          if (entry.group != null) entry.items.first: entry.group!.name,
+      };
+      // Items outside groups that follow a group start after a separator.
+      breaks = {
+        for (var i = 1; i < entries.length; i++)
+          if (entries[i].group == null && entries[i - 1].group != null)
+            entries[i].items.first,
+      };
+    } else {
+      headings = sidebarHeadings(
+        sections.map((s) => s.name).toList(),
+        saved: widget.settings.preferences.getStringList(
+          'visual.sidebar_order',
+        ),
+      );
+    }
     return ListView(
       key: const ValueKey('navigation.sidebar'),
       padding: const EdgeInsets.only(bottom: 12),
       children: [
-        for (final section in sections) ...[
+        for (final section in ordered) ...[
           if (headings[section.name] case final heading?)
-            if (!compact || section != sections.first)
+            if (!compact || section != ordered.first)
               groupHeading(heading, compact),
+          if (breaks.contains(section.name))
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+              child: Divider(height: 1),
+            ),
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 7 : 16,
@@ -329,6 +370,7 @@ class _AppShellState extends State<AppShell> {
                           designPreview: widget.designPreview,
                           topNav: topNav
                               ? TopNav(
+                                  groups: menuGroups(),
                                   sections: topSections()
                                       .where((s) => s != AppSection.settings)
                                       .toList(),
@@ -345,8 +387,14 @@ class _AppShellState extends State<AppShell> {
                                   }),
                                 )
                               : null,
-                          subNav: topNav && LibrarySubNav.applies(selected)
+                          subNav:
+                              topNav &&
+                                  LibrarySubNav.groupOf(selected, menuGroups())
+                                          ?.items
+                                          .isNotEmpty ==
+                                      true
                               ? LibrarySubNav(
+                                  groups: menuGroups(),
                                   sections: topSections(),
                                   selected: selected,
                                   onSelect: (section) => setState(() {
