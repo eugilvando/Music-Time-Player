@@ -159,7 +159,7 @@ class SettingsPage extends StatefulWidget {
         'animation accessibility reduce motion animações',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
     'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
-    'Navegação e início': 'home início página inicial cartões cards seções sections',
+    'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic',
     'Exibição da biblioteca':
         'group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
     'Menu lateral': 'menu lateral sidebar navigation navegação',
@@ -563,6 +563,13 @@ class _SettingsPageState extends State<SettingsPage> {
       const SizedBox(height: 24),
     ]),
     subsection('Navegação e início', [
+      visualSwitch(
+        'classic_navigation',
+        'Menu lateral clássico',
+        subtitle:
+            'Usa o menu lateral e a barra de reprodução da versão 3 no lugar da barra superior. O restante do novo visual continua.',
+        fallback: false,
+      ),
       if (widget.onCustomizeHome != null)
         TextButton.icon(
           onPressed: widget.onCustomizeHome,

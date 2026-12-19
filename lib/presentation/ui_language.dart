@@ -1794,6 +1794,8 @@ const englishLabels = <String, String>{
   'Ver letra': 'View lyrics',
   'Tocando agora': 'Now playing',
   'Playlist': 'Playlist',
+  'Menu lateral clássico': 'Classic side menu',
+  'Usa o menu lateral e a barra de reprodução da versão 3 no lugar da barra superior. O restante do novo visual continua.': 'Uses the version 3 side menu and player bar instead of the top bar. The rest of the new design stays.',
   'Todos': 'All',
   'Artistas': 'Artists',
   'Álbuns': 'Albums',
