@@ -2307,6 +2307,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 (widget.nativeIntegration ||
                                     widget.designPreview))
                               const WindowControls(),
+                            // Without actions the app bar would add a button
+                            // for the queue drawer next to the window controls.
+                            const SizedBox.shrink(),
                           ],
                           bottom: widget.subNav == null
                               ? null
