@@ -692,7 +692,9 @@ class HomePage extends StatefulWidget {
     this.store,
     this.playlists = const [],
     this.onPlaylist,
+    this.onStats,
   });
+  final VoidCallback? onStats;
   final Future<void> Function(List<Track>, int, String)? onPlayNamed;
   final Future<void> Function(String, bool, List<Track>, String)?
   onArtistSelection;
@@ -2489,7 +2491,185 @@ class _HomePageState extends State<HomePage> {
               'Ouça músicas para preencher o histórico e as seções Mais ouvidos e Ouça novamente.',
             ),
           ),
+        if (widget.store != null &&
+            widget.settings.visualBool('home_numbers', fallback: true))
+          Padding(
+            padding: EdgeInsets.only(top: sectionSpacing),
+            child: WeekNumbers(
+              store: widget.store!,
+              trackCount: widget.tracks.length,
+              onStats: widget.onStats,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// "This week in numbers": four tiles from the listening history.
+class WeekNumbers extends StatefulWidget {
+  const WeekNumbers({
+    super.key,
+    required this.store,
+    required this.trackCount,
+    this.onStats,
+  });
+  final LibraryStore store;
+  final int trackCount;
+  final VoidCallback? onStats;
+  @override
+  State<WeekNumbers> createState() => _WeekNumbersState();
+}
+
+class _WeekNumbersState extends State<WeekNumbers> {
+  late final Future<Map<String, Object?>> numbers = widget.store
+      .weekNumbers()
+      .catchError((_) => <String, Object?>{});
+
+  String hours(int ms) {
+    final minutes = ms ~/ 60000;
+    return '${minutes ~/ 60}h ${(minutes % 60).toString().padLeft(2, '0')}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget tile(
+      String label,
+      String value,
+      String note,
+      Color bg,
+      Color fg, {
+      Color? border,
+    }) => Container(
+      constraints: const BoxConstraints(minWidth: 220),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+        border: border == null ? null : Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: fg.withValues(alpha: .75),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: MtDesign.headingFont,
+              fontWeight: FontWeight.w700,
+              fontSize: 30,
+              height: 1.1,
+              color: fg,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            note,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: fg.withValues(alpha: .75)),
+          ),
+        ],
+      ),
+    );
+    return FutureBuilder<Map<String, Object?>>(
+      future: numbers,
+      builder: (context, snapshot) {
+        final data = snapshot.data ?? const <String, Object?>{};
+        final week = (data['week_ms'] as num?)?.toInt() ?? 0;
+        final previous = (data['previous_ms'] as num?)?.toInt() ?? 0;
+        final diff = week - previous;
+        final top = data['top_artist'] as String?;
+        final plays = (data['top_plays'] as num?)?.toInt() ?? 0;
+        final streak = (data['streak'] as num?)?.toInt() ?? 0;
+        return Column(
+          key: const ValueKey('home.section.numbers'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: UiText(
+                    'Esta semana em números',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 26,
+                      letterSpacing: -.26,
+                    ),
+                  ),
+                ),
+                if (widget.onStats != null)
+                  TextButton(
+                    onPressed: widget.onStats,
+                    child: const UiText('Abrir estatísticas'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            LayoutBuilder(
+              builder: (context, box) {
+                final columns = box.maxWidth >= 900
+                    ? 4
+                    : box.maxWidth >= 480
+                    ? 2
+                    : 1;
+                final width = (box.maxWidth - 16 * (columns - 1)) / columns;
+                final tiles = [
+                  tile(
+                    ui(context, 'Músicas na biblioteca'),
+                    '${widget.trackCount}',
+                    ui(context, 'na sua coleção'),
+                    theme.cardColor,
+                    scheme.onSurface,
+                    border: scheme.outlineVariant,
+                  ),
+                  tile(
+                    ui(context, 'Ouvido esta semana'),
+                    hours(week),
+                    '${diff >= 0 ? '+' : '−'}${hours(diff.abs())} ${ui(context, 'vs semana passada')}',
+                    const Color(0xff16140f),
+                    const Color(0xfff4f0e8),
+                  ),
+                  tile(
+                    ui(context, 'Artista do ano'),
+                    top ?? '—',
+                    uiCount(context, plays, 'reprodução', 'reproduções'),
+                    scheme.primary,
+                    scheme.onPrimary,
+                  ),
+                  tile(
+                    ui(context, 'Sequência'),
+                    uiCount(context, streak, 'dia', 'dias'),
+                    ui(context, 'dias seguidos ouvindo'),
+                    scheme.primaryContainer,
+                    scheme.onPrimaryContainer,
+                  ),
+                ];
+                return Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    for (final t in tiles) SizedBox(width: width, child: t),
+                  ],
+                );
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 }

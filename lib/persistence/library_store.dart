@@ -1254,6 +1254,52 @@ class LibraryStore {
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
+  /// Figures for the Home's "This week in numbers": time listened in the
+  /// last 7 days and the 7 before, this year's most played artist and the
+  /// run of consecutive days with plays. Read only.
+  Future<Map<String, Object?>> weekNumbers() async {
+    final now = DateTime.now().toUtc();
+    String at(DateTime d) => d.toIso8601String();
+    final week = now.subtract(const Duration(days: 7));
+    final before = now.subtract(const Duration(days: 14));
+    int sum(List<Map<String, Object?>> rows) =>
+        (rows.first['ms'] as num?)?.toInt() ?? 0;
+    final thisWeek = sum(await database.rawQuery(
+      'SELECT SUM(listened_ms) AS ms FROM history WHERE started_at >= ?',
+      [at(week)],
+    ));
+    final lastWeek = sum(await database.rawQuery(
+      'SELECT SUM(listened_ms) AS ms FROM history WHERE started_at >= ? AND started_at < ?',
+      [at(before), at(week)],
+    ));
+    final top = await database.rawQuery(
+      'SELECT t.artist AS artist, COUNT(*) AS plays FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.started_at >= ? AND t.artist <> \'\' GROUP BY t.artist ORDER BY plays DESC LIMIT 1',
+      [at(DateTime.utc(now.year))],
+    );
+    final days = await database.rawQuery(
+      'SELECT DISTINCT substr(started_at,1,10) AS day FROM history ORDER BY day DESC LIMIT 400',
+    );
+    var streak = 0;
+    var expected = DateTime.utc(now.year, now.month, now.day);
+    for (final row in days) {
+      final day = DateTime.tryParse('${row['day']}T00:00:00Z');
+      if (day == null) break;
+      if (streak == 0 && day == expected.subtract(const Duration(days: 1))) {
+        expected = day;
+      }
+      if (day != expected) break;
+      streak++;
+      expected = expected.subtract(const Duration(days: 1));
+    }
+    return {
+      'week_ms': thisWeek,
+      'previous_ms': lastWeek,
+      'top_artist': top.isEmpty ? null : top.first['artist'],
+      'top_plays': top.isEmpty ? 0 : top.first['plays'],
+      'streak': streak,
+    };
+  }
+
   Future<List<Map<String, Object?>>> history() => database.rawQuery(
     'SELECT ${trackColumns('t', includeCovers: true)}, h.started_at, h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id ORDER BY h.started_at DESC, h.id DESC LIMIT 200',
   );

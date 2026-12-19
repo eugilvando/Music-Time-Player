@@ -2708,9 +2708,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 trackActions,
                                                           ),
                                                         AppSection.downloads =>
-                                                          DownloadsDialog(
-                                                            manager: downloads,
-                                                            embedded: true,
+                                                          Padding(
+                                                            padding:
+                                                                const EdgeInsets.fromLTRB(
+                                                                  24,
+                                                                  0,
+                                                                  24,
+                                                                  24,
+                                                                ),
+                                                            child: DownloadsDialog(
+                                                              manager: downloads,
+                                                              embedded: true,
+                                                            ),
                                                           ),
                                                         AppSection.settings => SettingsPage(
                                                           outputEqualizer:
