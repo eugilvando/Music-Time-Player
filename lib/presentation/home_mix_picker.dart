@@ -17,9 +17,18 @@ const homeMixTypes = <String, String>{
   'personal': 'Mix pessoal',
   'genres': 'Mixes por gênero',
   'decades': 'Mixes por década',
+  ...homeRadioPrefixes,
 };
 
+bool isHomeRadio(String type) =>
+    type == 'artist_radio' || homeRadioPrefixes.containsKey(type);
+
 String homeMixType(String name) {
+  for (final entry in homeRadioPrefixes.entries) {
+    if (name == entry.value || name.startsWith('${entry.value} · ')) {
+      return entry.key;
+    }
+  }
   if (name.startsWith('Artist mix · ')) return 'artists';
   if (name.startsWith('Artist radio · ')) return 'artist_radio';
   if (name == 'Mixes por artista') return 'artists';
@@ -36,21 +45,28 @@ Map<String, List<Track>> orderedHomeMixes(
   Map<String, List<Track>> mixes,
   AppSettings settings,
 ) => {
-  for (final type
-      in settings
-          .visualList('home_mix_types', homeMixTypes.keys.toList())
-          .toSet())
+  for (final type in {
+    ...settings.visualList('home_mix_types', homeMixTypes.keys.toList()),
+    // Radios arrived in 4.0: lists saved before them still show them once.
+    if (settings.preferences.getBool('visual.home_mix_types_40') != true)
+      ...homeRadioPrefixes.keys,
+  })
     for (final entry in mixes.entries)
       if (homeMixType(entry.key) == type) entry.key: entry.value,
 };
 
 String homeMixLabel(BuildContext context, String name) =>
-    name.startsWith('Artist mix ')
+    homeRadioPrefixes.containsKey(homeMixType(name))
+    ? ui(context, homeRadioPrefixes[homeMixType(name)]!)
+    : name.startsWith('Artist mix ')
     ? ui(context, 'Artist mix')
     : name.startsWith('Artist radio ')
     ? ui(context, 'Artist radio')
     : ui(context, name);
-String homeMixReference(String name) => name.startsWith('Artist mix ')
+String homeMixReference(String name) =>
+    homeRadioPrefixes.containsKey(homeMixType(name))
+    ? (name.contains(' · ') ? name.substring(name.indexOf(' · ') + 3) : '')
+    : name.startsWith('Artist mix ')
     ? name.substring(13)
     : name.startsWith('Artist radio ')
     ? name.substring(15)
@@ -131,5 +147,17 @@ Future<void> customizeHomeMixes(
       'home_mix_types',
       order.where(selected.contains).toList(),
     );
+    await settings.updateVisual('home_mix_types_40', true);
   }
+}
+
+
+/// Full title of a mix, with its reference (artist, genre, decade…).
+String homeMixTitle(BuildContext context, String name) {
+  final reference = homeMixReference(name);
+  return homeRadioPrefixes.containsKey(homeMixType(name)) && reference.isNotEmpty
+      ? '${homeMixLabel(context, name)} · $reference'
+      : homeRadioPrefixes.containsKey(homeMixType(name))
+      ? homeMixLabel(context, name)
+      : ui(context, name);
 }

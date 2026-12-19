@@ -888,11 +888,10 @@ class _HomePageState extends State<HomePage> {
   bool mixInFilter(String name) {
     final type = homeMixType(name);
     return switch (mixFilter) {
-      'radios' => type == 'artist_radio',
+      'radios' => isHomeRadio(type),
       'smart' => type == 'discover' || type == 'rediscover',
       'lastfm' => type == 'lastfm_overall' || type == 'lastfm_month',
-      'mixes' => !{
-        'artist_radio',
+      'mixes' => !isHomeRadio(type) && !{
         'discover',
         'rediscover',
         'lastfm_overall',
@@ -1214,7 +1213,7 @@ class _HomePageState extends State<HomePage> {
           (action == 'shuffle' && widget.onPlayNamed != null)) {
         if (action == 'shuffle') result.shuffle();
         final label = [
-          ui(context, name),
+          homeMixTitle(context, name),
           if (homeMixType(name) == 'artists' && artist != null) artist!,
           if (useYears) '${range.start.round()} – ${range.end.round()}',
           if (chosen.isNotEmpty) chosen.join(', '),
@@ -2695,7 +2694,13 @@ class _HomePageState extends State<HomePage> {
                                                     backgroundColor:
                                                         const Color(0xff16140f),
                                                     child: MtIcon(
-                                                      mix.key.contains('favoritos')
+                                                      isHomeRadio(
+                                                            homeMixType(
+                                                              mix.key,
+                                                            ),
+                                                          )
+                                                      ? Icons.explore
+                                                      : mix.key.contains('favoritos')
                                                       ? Icons.favorite
                                                       : homeMixType(mix.key) ==
                                                             'decades'
@@ -3119,6 +3124,12 @@ Color homeMixColor(String name) {
   return switch (homeMixType(name)) {
     'artists' => const Color(0xff2584a5),
     'artist_radio' => const Color(0xffb5a929),
+    'genre_radio' => const Color(0xff12c2b0),
+    'decade_radio' => const Color(0xffff8a1f),
+    'track_radio' => const Color(0xffff4f8b),
+    'album_radio' => const Color(0xff2f7bff),
+    'favorites_radio' => const Color(0xff8b5cf6),
+    'discovery_radio' => const Color(0xff1fc46a),
     'decades' => const Color(0xff79ff12),
     _ =>
       name.contains('favoritos')

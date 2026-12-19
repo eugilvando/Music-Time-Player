@@ -189,6 +189,7 @@ HomeData prepareHome(
               count: 40,
             ),
           if (groups['artists']!.isNotEmpty) 'Artist radio · $suggested': [],
+          ...homeRadios(index, values, history, work.limit, random),
         };
   return (
     lists: {
@@ -202,4 +203,173 @@ HomeData prepareHome(
     albums: collections['favorite_albums']!,
     collections: collections,
   );
+}
+
+
+/// Prefixes of the radios built from the library on Home.
+const homeRadioPrefixes = {
+  'genre_radio': 'Rádio de gênero',
+  'decade_radio': 'Rádio da década',
+  'track_radio': 'Rádio da faixa',
+  'album_radio': 'Rádio do álbum',
+  'favorites_radio': 'Rádio dos favoritos',
+  'discovery_radio': 'Rádio de descoberta',
+};
+
+/// Radios that need no online service: they grow from a seed (a genre, a
+/// decade, the last track or album, the favorites) into artists that share
+/// its genres, keeping the seed near the start.
+Map<String, List<Track>> homeRadios(
+  CatalogIndex index,
+  List<Track> values,
+  List<Track> history,
+  int limit,
+  Random random,
+) {
+  if (values.isEmpty) return {};
+  final count = limit.clamp(10, 100);
+  Set<String> genresOf(Iterable<Track> tracks) => {
+    for (final t in tracks)
+      for (final g in t.genreNames) g.toLowerCase(),
+  };
+  int? decade(Track t) => t.year == null || t.year! < 1900
+      ? null
+      : t.year! ~/ 10 * 10;
+  // Artists sharing a genre with the seed, weighted by how much they share.
+  List<Track> around(
+    Iterable<Track> seed, {
+    bool Function(Track)? keep,
+    int? era,
+  }) {
+    final genres = genresOf(seed);
+    final seedIds = {for (final t in seed) t.id};
+    final pool = [
+      for (final t in values)
+        if (!seedIds.contains(t.id) &&
+            (keep == null || keep(t)) &&
+            (era == null || decade(t) == null || (decade(t)! - era).abs() <= 10) &&
+            t.genreNames.any((g) => genres.contains(g.toLowerCase())))
+          t,
+    ];
+    return index.mix(pool, count, random);
+  }
+
+  List<Track> blend(List<Track> seed, List<Track> rest) {
+    final result = <Track>[];
+    final ids = <String>{};
+    var a = 0, b = 0;
+    // Two from the seed, then three around it.
+    while (result.length < count && (a < seed.length || b < rest.length)) {
+      for (var i = 0; i < 2 && a < seed.length; i++, a++) {
+        if (ids.add(seed[a].id)) result.add(seed[a]);
+      }
+      for (var i = 0; i < 3 && b < rest.length; i++, b++) {
+        if (ids.add(rest[b].id)) result.add(rest[b]);
+      }
+    }
+    return result.take(count).toList();
+  }
+
+  final radios = <String, List<Track>>{};
+  final listened = history.isNotEmpty ? history : <Track>[];
+  // Genre: the most present genre among what you listen to.
+  final genreCounts = <String, int>{};
+  for (final t in (listened.isNotEmpty ? listened : values).take(500)) {
+    for (final g in t.genreNames) {
+      genreCounts[g] = (genreCounts[g] ?? 0) + 1;
+    }
+  }
+  if (genreCounts.isNotEmpty) {
+    final genre = (genreCounts.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value)))
+        .first
+        .key;
+    final seed = index.mix(
+      [
+        for (final t in values)
+          if (t.genreNames.any((g) => g.toLowerCase() == genre.toLowerCase()))
+            t,
+      ],
+      count,
+      random,
+    );
+    radios['${homeRadioPrefixes['genre_radio']} · $genre'] = blend(
+      seed,
+      around(seed.take(20)),
+    );
+  }
+  // Decade: a decade of the library, changed on every refresh.
+  final decades = {
+    for (final t in values)
+      if (decade(t) != null) decade(t)!,
+  }.toList();
+  if (decades.isNotEmpty) {
+    final era = decades[random.nextInt(decades.length)];
+    final seed = [
+      for (final t in values)
+        if (decade(t) == era) t,
+    ];
+    radios['${homeRadioPrefixes['decade_radio']} · ${era}s'] = index.mix(
+      seed,
+      count,
+      random,
+    );
+  }
+  if (listened.isNotEmpty) {
+    // Track: the last one you played, its artist and what sounds like it.
+    final last = listened.first;
+    final artist = [
+      for (final t in values)
+        if (t.id != last.id &&
+            t.artistNames.any(last.artistNames.contains))
+          t,
+    ]..shuffle(random);
+    radios['${homeRadioPrefixes['track_radio']} · ${last.title}'] = [
+      last,
+      ...blend(artist.take(count ~/ 4).toList(), around([last], era: decade(last))),
+    ].take(count).toList();
+    // Album: the last album, in order, then albums close to it.
+    if (last.album.isNotEmpty) {
+      final album = [
+        for (final t in values)
+          if (t.album == last.album &&
+              t.albumArtistNames.join(';') == last.albumArtistNames.join(';'))
+            t,
+      ]..sort((a, b) => (a.trackNumber ?? 0).compareTo(b.trackNumber ?? 0));
+      if (album.length > 1) {
+        radios['${homeRadioPrefixes['album_radio']} · ${last.album}'] = [
+          ...album,
+          ...around(
+            album,
+            keep: (t) => t.album != last.album,
+            era: decade(last),
+          ),
+        ].take(count + album.length).toList();
+      }
+    }
+  }
+  final favorites = [
+    for (final t in values)
+      if (index.isFavorite(t)) t,
+  ];
+  if (favorites.isNotEmpty) {
+    favorites.shuffle(random);
+    radios[homeRadioPrefixes['favorites_radio']!] = blend(
+      favorites,
+      around(favorites.take(40), keep: (t) => index.plays(t) < 3),
+    );
+  }
+  final top = suggestedMixArtists(index, values).take(5).toSet();
+  final known = [
+    for (final t in values)
+      if (t.artistNames.any(top.contains)) t,
+  ];
+  final discovery = around(
+    known.take(200),
+    keep: (t) => index.plays(t) == 0 && !t.artistNames.any(top.contains),
+  );
+  if (discovery.isNotEmpty) {
+    radios[homeRadioPrefixes['discovery_radio']!] = discovery;
+  }
+  return radios;
 }
