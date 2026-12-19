@@ -2291,7 +2291,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             children: [
               IconButton(
                 tooltip: ui(context, 'Voltar'),
-                icon: const MtIcon(Icons.arrow_back),
+                style: IconButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                  minimumSize: const Size(36, 36),
+                ),
+                icon: const MtIcon(Icons.chevron_left),
                 onPressed: () => setState(() {
                   if (groupHistory.isNotEmpty) {
                     final previous = groupHistory.removeLast();
@@ -2325,7 +2329,17 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               ),
               SizedBox(width: constraints.maxWidth < 650 ? 16 : 28),
               Expanded(
-                child: Column(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxWidth < 650
+                        ? 0
+                        : album
+                        ? 240
+                        : 256,
+                  ),
+                  child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -2339,29 +2353,56 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             height: constraints.maxWidth < 650 ? 1.2 : 60 / 56,
                           ),
                     ),
-                    if (album)
+                    if (album) ...[
+                      const SizedBox(height: 8),
                       Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
+                        spacing: 12,
                         children: [
                           for (final name in artists)
-                            TextButton(
-                              onPressed: () => openArtist(name),
-                              child: Text(name),
-                            ),
-                          if (releaseYear != null)
-                            Text(
-                              releaseYear.toString(),
-                              key: const ValueKey('album.releaseYear'),
-                            ),
-                          if (genres.isNotEmpty)
-                            Text(
-                              genres.join(' • '),
-                              key: const ValueKey('album.genres'),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(6),
+                              onTap: () => openArtist(name),
+                              child: Text(
+                                name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                         ],
                       ),
-                    const SizedBox(height: 24),
+                      const SizedBox(height: 6),
+                      DefaultTextStyle.merge(
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        child: Wrap(
+                          spacing: 6,
+                          children: [
+                            Text(
+                              '${original.tracks.fold<int>(0, (sum, t) => sum + t.duration.inSeconds) ~/ 60} min',
+                            ),
+                            if (releaseYear != null) ...[
+                              const Text('•'),
+                              Text(
+                                releaseYear.toString(),
+                                key: const ValueKey('album.releaseYear'),
+                              ),
+                            ],
+                            if (genres.isNotEmpty) ...[
+                              const Text('•'),
+                              Text(
+                                genres.join(' • '),
+                                key: const ValueKey('album.genres'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: album ? 14 : 16),
                     Theme(
                       data: Theme.of(context).copyWith(
                         filledButtonTheme: FilledButtonThemeData(
@@ -2375,8 +2416,20 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             ),
                           ),
                         ),
+                        iconButtonTheme: IconButtonThemeData(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerLow,
+                            minimumSize: const Size(36, 36),
+                          ),
+                        ),
                         outlinedButtonTheme: OutlinedButtonThemeData(
                           style: OutlinedButton.styleFrom(
+                            foregroundColor: mtAccentText(context),
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                             minimumSize: const Size(0, 36),
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             shape: const StadiumBorder(),
@@ -2614,12 +2667,13 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       ),
                   ],
                 ),
+                ),
               ),
             ],
           ),
         ),
       ),
-      const SizedBox(height: 48),
+      const SizedBox(height: 32),
       detailToolbar(artist),
     ];
     final content = <Widget>[];
@@ -3381,7 +3435,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         final w = box.maxWidth;
         double width(int columns, double gap) =>
             ((w - gap * (columns - 1)) / columns).floorToDouble();
-        final trackWidth = width(w >= 900 ? 3 : w >= 560 ? 2 : 1, 16);
+        final trackWidth = width(
+          w >= 1200 ? 4 : w >= 900 ? 3 : w >= 560 ? 2 : 1,
+          16,
+        );
         final groupColumns = math.max(2, ((w + 24) / (190 + 24)).floor());
         final groupWidth = width(groupColumns, 24);
         Widget group(CatalogGroup g, String type) => SizedBox(

@@ -295,6 +295,8 @@ class NowPlayingPage extends StatelessWidget {
                     child: Row(
                       children: [
                         const Spacer(),
+                        NowPlayingCustomize(settings: settings),
+                        const SizedBox(width: 8),
                         SegmentedButton<bool>(
                           key: const ValueKey('nowPlaying.mode'),
                           showSelectedIcon: false,
@@ -492,4 +494,92 @@ class NowPlayingPage extends StatelessWidget {
       },
     ),
   );
+}
+
+
+/// "Customize" popover of the 4.0 design: screen style and cover shape.
+class NowPlayingCustomize extends StatelessWidget {
+  const NowPlayingCustomize({super.key, required this.settings});
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: UiText(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: .8,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+    return MenuAnchor(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surfaceContainerLow),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+        ),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(18)),
+      ),
+      alignmentOffset: const Offset(-260, 8),
+      menuChildren: [
+        ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => SizedBox(
+            width: 400,
+            child: Column(
+              key: const ValueKey('nowPlaying.customize.panel'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                label('ESTILO DA TELA DE REPRODUÇÃO'),
+                MtSegments<String>(
+                  keyPrefix: 'nowPlaying.customize.style',
+                  value: settings.nowPlayingStyle,
+                  items: const {
+                    'classic': 'Clássico',
+                    'vinyl': 'Vinil',
+                    'cover_only': 'Só a capa',
+                    'lyrics_only': 'Só letras',
+                  },
+                  onChanged: (value) => settings.updateVisual('style', value),
+                ),
+                const SizedBox(height: 18),
+                label('CAPA'),
+                MtSegments<String>(
+                  keyPrefix: 'nowPlaying.customize.cover',
+                  value: settings.visualChoice('cover_shape', 'rounded'),
+                  items: const {
+                    'rounded': 'Arredondada',
+                    'square': 'Quadrada',
+                    'circle': 'Circular',
+                  },
+                  onChanged: (value) =>
+                      settings.updateVisual('cover_shape', value),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+      builder: (context, menu, _) => OutlinedButton.icon(
+        key: const ValueKey('nowPlaying.customize'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: mtAccentText(context),
+          minimumSize: const Size(0, 38),
+          shape: const StadiumBorder(),
+        ),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        icon: const MtIcon(Icons.tune, size: 18),
+        label: const UiText('Personalizar'),
+      ),
+    );
+  }
 }

@@ -109,25 +109,42 @@ class ArtistBiography extends StatelessWidget {
           builder: (context, snapshot) => snapshot.data == null
               ? const SizedBox.shrink()
               : Padding(
-                  padding: const EdgeInsets.only(top: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        snapshot.data!,
-                        maxLines: 5,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      TextButton(
-                        onPressed: () => launchUrl(
-                          Uri.https('www.theaudiodb.com', '/search.php', {
-                            's': artist,
-                          }),
-                          mode: LaunchMode.externalApplication,
+                  padding: const EdgeInsets.only(top: 14),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          snapshot.data!,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 22 / 14,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                        child: const UiText('Biography · TheAudioDB'),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        InkWell(
+                          onTap: () => launchUrl(
+                            Uri.https('www.theaudiodb.com', '/search.php', {
+                              's': artist,
+                            }),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          child: UiText(
+                            'Biography · TheAudioDB',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Theme.of(context).colorScheme.outline,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
         );
