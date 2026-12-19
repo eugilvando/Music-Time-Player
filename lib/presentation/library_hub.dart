@@ -184,11 +184,9 @@ class LibraryHub extends StatelessWidget {
         key: const PageStorageKey('library.overview'),
         padding: const EdgeInsets.all(24),
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+          LayoutBuilder(
+            builder: (context, box) {
+              final titleBlock = Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     UiText(
@@ -228,9 +226,8 @@ class LibraryHub extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 16),
-              OutlinedButton.icon(
+              );
+              final organizeButton = OutlinedButton.icon(
                 key: const ValueKey('library.organize'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 36),
@@ -245,8 +242,26 @@ class LibraryHub extends StatelessWidget {
                     'Organize library',
                   ),
                 ),
-              ),
-            ],
+              );
+              if (box.maxWidth < 700) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleBlock,
+                    const SizedBox(height: 16),
+                    organizeButton,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: titleBlock),
+                  const SizedBox(width: 16),
+                  organizeButton,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
           if (!colors.keys.any(
