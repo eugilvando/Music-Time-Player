@@ -135,14 +135,32 @@ class NowPlayingPage extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      UiText(
-        'Tocando agora',
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          letterSpacing: .56,
-          color: mtAccentText(context),
-        ),
+      Row(
+        children: [
+          UiText(
+            'Tocando agora',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              letterSpacing: .56,
+              color: mtAccentText(context),
+            ),
+          ),
+          if (controller.queueTitle?.trim().isNotEmpty == true)
+            Flexible(
+              child: Text(
+                ' · ${controller.queueTitle!.trim()}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: .56,
+                  color: mtAccentText(context),
+                ),
+              ),
+            ),
+        ],
       ),
       const SizedBox(height: 18),
       Text(
@@ -158,17 +176,37 @@ class NowPlayingPage extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 18),
-      InkWell(
-        onTap: onArtist,
-        child: Text(
-          controller.current?.artist ??
-              ui(context, 'Sua coleção aparece na Biblioteca'),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 20,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+      DefaultTextStyle.merge(
+        style: TextStyle(
+          fontSize: 20,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        child: Wrap(
+          children: [
+            InkWell(
+              onTap: onArtist,
+              child: Text(
+                controller.current?.artist ??
+                    ui(context, 'Sua coleção aparece na Biblioteca'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (!settings.visualBool('additional_info') &&
+                controller.current?.album.isNotEmpty == true) ...[
+              const Text(' · '),
+              InkWell(
+                onTap: onAlbum,
+                child: Text(
+                  controller.current!.album,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+            if (controller.current?.year != null)
+              Text(' · ${controller.current!.year}'),
+          ],
         ),
       ),
       if (controller.current != null) ...[

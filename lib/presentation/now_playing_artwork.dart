@@ -355,13 +355,34 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
         ),
       ),
     ),
+    // Classic: the cover with a soft glow in the accent colour (4.0 design).
     _ => AspectRatio(
       aspectRatio: 1,
-      child: TrackCover(
-        indicators: false,
-        track: widget.track,
-        circular: widget.coverShape == 'circle',
-        rounded: widget.coverShape != 'square',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: widget.coverShape == 'circle'
+              ? BoxShape.circle
+              : BoxShape.rectangle,
+          borderRadius: widget.coverShape == 'circle'
+              ? null
+              : BorderRadius.circular(widget.coverShape == 'square' ? 0 : 28),
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: .28),
+              blurRadius: 80,
+              spreadRadius: 4,
+              offset: const Offset(0, 24),
+            ),
+          ],
+        ),
+        child: TrackCover(
+          indicators: false,
+          track: widget.track,
+          circular: widget.coverShape == 'circle',
+          rounded: widget.coverShape != 'square',
+        ),
       ),
     ),
   };
