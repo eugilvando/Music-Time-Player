@@ -529,6 +529,23 @@ ThemeData musicTimeTheme(
       selectedColor: primary,
       selectedTileColor: scheme.secondaryContainer,
     ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : controlBorder,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? primary
+            : scheme.surfaceContainerHighest,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? primary
+            : controlBorder,
+      ),
+    ),
     sliderTheme: const SliderThemeData(
       trackHeight: 6,
       thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6),
