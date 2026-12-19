@@ -423,7 +423,7 @@ void main() {
         final toolbar = tester.getRect(
           find
               .ancestor(
-                of: find.byKey(const ValueKey('nowPlaying.mode')),
+                of: find.byKey(const ValueKey('nowPlaying.customize')),
                 matching: find.byType(Padding),
               )
               .first,

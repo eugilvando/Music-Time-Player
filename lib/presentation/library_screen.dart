@@ -1436,7 +1436,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Widget sidePanel({bool drawer = false}) => lyricsActive
       ? Padding(
-          padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+          padding: const EdgeInsets.fromLTRB(24, 8, 12, 8),
           child: Material(
           key: const ValueKey('lyrics.side-panel'),
           color: Theme.of(context).cardColor,
@@ -2966,8 +2966,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (widget.topNav == null) return content;
     // The page keeps 64 px from the window's sides (24 of its own + 40 here),
     // inside the page's own background so no band shows at the edges.
+    // With the queue or lyrics open, that panel sits at the window's right
+    // edge like a sidebar; the page keeps its margin on the left.
+    final sideOpen =
+        MediaQuery.sizeOf(context).width >= 900 &&
+        (widget.settings.visualBool('show_queue') || lyricsActive);
     final body = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 40),
+      padding: EdgeInsets.only(left: 40, right: sideOpen ? 0 : 40),
       child: content,
     );
     final color = Theme.of(context).scaffoldBackgroundColor;

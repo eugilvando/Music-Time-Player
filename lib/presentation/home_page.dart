@@ -2479,7 +2479,7 @@ class _HomePageState extends State<HomePage> {
                                 'mixes': 'Mixes',
                                 'radios': 'Rádios',
                                 'smart': 'Inteligentes',
-                                'lastfm': 'Last.fm',
+                                'lastfm': 'Scrobbles',
                               },
                               onChanged: (value) =>
                                   setState(() => mixFilter = value),
@@ -2716,7 +2716,7 @@ class _HomePageState extends State<HomePage> {
                                                   : isTopMix(mix.key)
                                                   ? ui(
                                                       context,
-                                                      'Consultar seu perfil',
+                                                      'Do Last.fm ou ListenBrainz',
                                                     )
                                                   : homeMixType(mix.key) ==
                                                         'artists'

@@ -1196,7 +1196,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           );
         }
-        return pageList(boxed: false, [
+        return pageList([
           storageSwitch(),
           DownloadsDialog(
             manager: widget.downloads!,
@@ -1357,7 +1357,9 @@ class _SettingsPageState extends State<SettingsPage> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final side = category == SettingsCategory.storage
+                    // Only the offline-files table uses the full width.
+                    final side =
+                        category == SettingsCategory.storage && storageFiles
                         ? 0.0
                         : ((box.maxWidth - contentMaxWidth) / 2).clamp(
                             0.0,

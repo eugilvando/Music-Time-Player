@@ -113,11 +113,7 @@ void main() {
       await tester.pumpWidget(normal());
       await tester.pumpAndSettle();
       expect(find.byType(LyricsView), findsNothing);
-      tester
-          .widget<SegmentedButton<bool>>(
-            find.byKey(const ValueKey('nowPlaying.mode')),
-          )
-          .onSelectionChanged!({true});
+      await settings.updateVisual('now_playing_content', 'lyrics');
       await tester.pumpAndSettle();
       expect(find.byType(LyricsView), findsOneWidget);
       await tester.pumpWidget(

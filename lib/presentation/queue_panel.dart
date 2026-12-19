@@ -117,7 +117,7 @@ class _QueuePanelState extends State<QueuePanel> {
           80 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
       final colors = Theme.of(context).colorScheme;
       return Padding(
-        padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+        padding: const EdgeInsets.fromLTRB(24, 8, 12, 8),
         child: Material(
         key: const ValueKey('queue.surface'),
         color: Theme.of(context).cardColor,

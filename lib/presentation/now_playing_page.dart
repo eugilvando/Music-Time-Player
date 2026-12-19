@@ -310,6 +310,9 @@ class NowPlayingPage extends StatelessWidget {
         final content = settings.visualChoice('now_playing_content', '');
         final style = content == 'lyrics'
             ? 'lyrics_only'
+            // "Show lyrics" in Customize: the lyrics beside the cover.
+            : content == 'side'
+            ? (selectedStyle == 'lyrics_only' ? 'lyrics_only' : 'lyrics')
             : content == 'cover'
             ? (selectedStyle == 'lyrics_only' ? 'classic' : selectedStyle)
             : selectedStyle == 'lyrics_only'
@@ -358,36 +361,6 @@ class NowPlayingPage extends StatelessWidget {
                           compact:
                               constraints.maxWidth <
                               1100 * MediaQuery.textScalerOf(context).scale(1),
-                        ),
-                        const SizedBox(width: 8),
-                        SegmentedButton<bool>(
-                          key: const ValueKey('nowPlaying.mode'),
-                          showSelectedIcon: false,
-                          segments: [
-                            ButtonSegment(
-                              value: false,
-                              icon: const MtIcon(Icons.album),
-                              label: constraints.maxWidth < 700
-                                  ? null
-                                  : const UiText('Capa'),
-                              tooltip: ui(context, 'Capa'),
-                            ),
-                            ButtonSegment(
-                              value: true,
-                              icon: const MtIcon(Icons.lyrics),
-                              label: constraints.maxWidth < 700
-                                  ? null
-                                  : const UiText('Apenas letras'),
-                              tooltip: ui(context, 'Apenas letras'),
-                            ),
-                          ],
-                          selected: {
-                            style == 'lyrics_only' || style == 'lyrics',
-                          },
-                          onSelectionChanged: (value) => settings.updateVisual(
-                            'now_playing_content',
-                            value.single ? 'lyrics' : 'cover',
-                          ),
                         ),
                         const SizedBox(width: 8),
                         SleepTimerButton(controller: controller),
@@ -687,12 +660,11 @@ class NowPlayingCustomize extends StatelessWidget {
                     'Mostrar letras',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                   ),
-                  value:
-                      settings.visualChoice('now_playing_content', '') !=
-                      'cover',
+                  value: settings.visualChoice('now_playing_content', '') ==
+                      'side',
                   onChanged: (value) => settings.updateVisual(
                     'now_playing_content',
-                    value ? '' : 'cover',
+                    value ? 'side' : 'cover',
                   ),
                 ),
                 const SizedBox(height: 10),

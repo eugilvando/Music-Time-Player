@@ -403,6 +403,8 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Do Last.fm ou ListenBrainz': 'From Last.fm or ListenBrainz',
+  'Scrobbles': 'Scrobbles',
   'Arquivos neste computador': 'Files on this computer',
   'Escolha faixas soltas': 'Pick single tracks',
   'Conecte com o seu Client ID': 'Connect with your own Client ID',
