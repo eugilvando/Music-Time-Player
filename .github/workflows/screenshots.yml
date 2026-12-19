@@ -6,7 +6,7 @@ on:
   push:
     branches: ['screenshots/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   capture:
     runs-on: windows-2022
@@ -35,3 +35,14 @@ jobs:
           name: screenshots-4.0
           path: build/screenshots-4.0/
           if-no-files-found: error
+      - name: Commit screenshots to this branch
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          git fetch -q origin "$GITHUB_REF_NAME"
+          git checkout -q -B shots "origin/$GITHUB_REF_NAME"
+          mkdir -p docs/images/4.0
+          cp build/screenshots-4.0/*.png docs/images/4.0/
+          git add docs/images/4.0
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Screenshots from the 4.0 design [skip ci]"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
