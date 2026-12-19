@@ -136,7 +136,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, 'Grid'));
       await tester.pumpAndSettle();
-      expect(find.byType(GridView), findsOneWidget);
+      expect(find.byType(SliverGrid), findsOneWidget);
       expect(settings.visualChoice('playlists_view', ''), 'grid');
       expect(settings.visualChoice('playlists_sort', ''), 'count');
       await tester.tap(find.byTooltip('Ordem crescente'));

@@ -599,6 +599,29 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     );
   }
 
+  /// Automatic playlists scroll with the playlists under them.
+  Widget? shelf() {
+    if (selected != null || widget.settings == null || widget.query.isNotEmpty) {
+      return null;
+    }
+    return Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: AutoPlaylistShelf(
+              store: widget.store,
+              settings: widget.settings!,
+              tracks: widget.tracks,
+              onPlay: (name, tracks) {
+                final named = widget.onPlayNamed;
+                if (named != null) {
+                  named(tracks, 0, name);
+                } else {
+                  widget.onPlay(tracks, 0);
+                }
+              },
+            ),
+          );
+  }
+
   Widget playlistContent() {
     if (loading && (selected != null ? entries.isEmpty : playlists.isEmpty)) {
       return const Center(child: CircularProgressIndicator());
@@ -624,8 +647,12 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 .floor()
                 .clamp(1, 12);
             final width = (space.maxWidth - (columns - 1) * 24) / columns;
-            return GridView.builder(
-              controller: rootScroll,
+            return CustomScrollView(
+ controller: rootScroll,
+ slivers: [
+ if (shelf() case final header?) SliverToBoxAdapter(child: header),
+ SliverGrid.builder(
+              
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
                 mainAxisExtent: compact
@@ -701,7 +728,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                   ),
                 );
               },
-            );
+            ),
+ SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24)),
+ ],
+ );
           },
         );
       }
@@ -743,8 +773,12 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           },
         );
       }
-      return ListView.builder(
-        controller: rootScroll,
+      return CustomScrollView(
+ controller: rootScroll,
+ slivers: [
+ if (shelf() case final header?) SliverToBoxAdapter(child: header),
+ SliverList.builder(
+        
         itemCount: values.length,
         itemBuilder: (context, index) => ItemActionRegion(
           child: ListTile(
@@ -781,7 +815,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                   },
           ),
         ),
-      );
+      ),
+ SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24)),
+ ],
+ );
     }
     return PlaylistPendingItems(
       store: widget.store,
@@ -1091,23 +1128,6 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             },
           ),
         const SizedBox(height: 12),
-        if (selected == null && widget.settings != null && widget.query.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: AutoPlaylistShelf(
-              store: widget.store,
-              settings: widget.settings!,
-              tracks: widget.tracks,
-              onPlay: (name, tracks) {
-                final named = widget.onPlayNamed;
-                if (named != null) {
-                  named(tracks, 0, name);
-                } else {
-                  widget.onPlay(tracks, 0);
-                }
-              },
-            ),
-          ),
         Expanded(child: content()),
       ],
     ),
