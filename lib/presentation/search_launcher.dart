@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'design_icon.dart';
 import 'navigation.dart';
@@ -171,6 +173,191 @@ class SearchLauncher extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Search icon of the top bar. Ctrl+F (Command+F on macOS) opens it too.
+class SearchButton extends StatefulWidget {
+  const SearchButton({super.key, required this.onOpen});
+  final VoidCallback onOpen;
+  @override
+  State<SearchButton> createState() => _SearchButtonState();
+}
+
+class _SearchButtonState extends State<SearchButton> {
+  bool shortcut(KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS
+        ? keyboard.isMetaPressed
+        : keyboard.isControlPressed;
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyF ||
+        !modifier ||
+        !mounted ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+    widget.onOpen();
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(shortcut);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(shortcut);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton.outlined(
+    key: const ValueKey('navigation.search'),
+    tooltip: '${ui(context, 'Buscar')} (Ctrl F)',
+    onPressed: widget.onOpen,
+    style: IconButton.styleFrom(
+      backgroundColor: Theme.of(context).cardColor,
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      minimumSize: const Size(44, 44),
+    ),
+    icon: const MtIcon(Icons.search),
+  );
+}
+
+/// The search as a modal, as in the design: field on top, recent searches
+/// and shortcuts while it is empty, results while typing.
+class SearchDialog extends StatefulWidget {
+  const SearchDialog({
+    super.key,
+    required this.recent,
+    required this.results,
+    required this.onNavigate,
+    required this.onSubmitted,
+  });
+  final List<String> recent;
+  final Widget Function(String query) results;
+  final ValueChanged<AppSection> onNavigate;
+  final ValueChanged<String> onSubmitted;
+  @override
+  State<SearchDialog> createState() => _SearchDialogState();
+}
+
+class _SearchDialogState extends State<SearchDialog> {
+  final controller = TextEditingController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final query = controller.text;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 72, 16, 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Material(
+                color: theme.cardColor,
+                elevation: 12,
+                shadowColor: const Color(0x3316140f),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  side: BorderSide(color: theme.colorScheme.outlineVariant),
+                ),
+                child: SizedBox(
+                  height: 64,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 20),
+                      const MtIcon(Icons.search),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('search.dialog.field'),
+                          controller: controller,
+                          autofocus: true,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          decoration: InputDecoration(
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            hintText: ui(
+                              context,
+                              'Buscar músicas, artistas, álbuns e playlists',
+                            ),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                          onSubmitted: widget.onSubmitted,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 16),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            child: Text(
+                              'Esc',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Flexible(
+                child: query.trim().isEmpty
+                    ? SingleChildScrollView(
+                        child: SearchLauncher(
+                          recent: widget.recent,
+                          onRecent: (text) => setState(() {
+                            controller.text = text;
+                            controller.selection = TextSelection.collapsed(
+                              offset: text.length,
+                            );
+                          }),
+                          onClose: () => Navigator.pop(context),
+                          onNavigate: widget.onNavigate,
+                        ),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: widget.results(query),
+                      ),
+              ),
+            ],
           ),
         ),
       ),

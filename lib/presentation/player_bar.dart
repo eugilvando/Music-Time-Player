@@ -28,7 +28,7 @@ String playbackTime(Duration value) =>
   final visible = playerBarVisible(settings);
   final scale = MediaQuery.textScalerOf(context);
   final height = max(
-    48.0,
+    barCoverSize(settings),
     1.5 *
         (scale.scale(settings.visualNumber('font_secondary', 12)) +
             (visible.contains('info')
@@ -41,7 +41,7 @@ String playbackTime(Duration value) =>
   for (final id in playerBarOrder(settings).where(visible.contains)) {
     final itemWidth = switch (id) {
       'info' => info + 10,
-      'cover' => 58.0,
+      'cover' => barCoverSize(settings) + 10,
       'play' => 48.0,
       'volume' => 128.0,
       'progress' => 160.0,
@@ -58,6 +58,14 @@ String playbackTime(Duration value) =>
   }
   return (infoWidth: info, rowHeight: height, rows: rows);
 }
+
+/// Cover size in the player bar: Small, Medium (default) or Large.
+double barCoverSize(AppSettings settings) =>
+    switch (settings.visualChoice('bar_size', 'medium')) {
+      'small' => 44.0,
+      'large' => 72.0,
+      _ => 56.0,
+    };
 
 double playerBarHeight(BuildContext context, AppSettings settings) {
   final layout = barMetrics(
@@ -144,8 +152,10 @@ class PlayerBar extends StatelessWidget {
     'cover' => InkWell(
       onTap: onExpand,
       child: SizedBox.square(
-        dimension: 48,
-        child: ClipOval(child: TrackCover(track: controller.current)),
+        dimension: barCoverSize(settings),
+        child: ClipOval(
+          child: TrackCover(track: controller.current, indicators: false),
+        ),
       ),
     ),
     'info' => SizedBox(
@@ -520,7 +530,7 @@ class PlayerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: floating
-        ? const EdgeInsets.fromLTRB(16, 0, 16, 12)
+        ? const EdgeInsets.fromLTRB(64, 0, 64, 12)
         : EdgeInsets.zero,
     child: GestureDetector(
     onSecondaryTapDown: controller.current == null ? null : (_) => onDetails(),
@@ -563,7 +573,9 @@ class PlayerBar extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: floating
+              ? const EdgeInsets.fromLTRB(10, 8, 18, 8)
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final layout = barMetrics(

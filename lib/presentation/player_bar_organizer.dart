@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../settings/app_settings.dart';
 import '../settings/player_bar_layout.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 
 class PlayerBarOrganizer extends StatelessWidget {
@@ -127,6 +128,20 @@ class PlayerBarOrganizer extends StatelessWidget {
             },
           ),
           const SizedBox(height: 16),
+          const UiText('Tamanho da barra'),
+          const SizedBox(height: 8),
+          MtSegments<String>(
+            key: const ValueKey('player.barSize'),
+            keyPrefix: 'player.barSize',
+            value: settings.visualChoice('bar_size', 'medium'),
+            items: const {
+              'small': 'Pequena',
+              'medium': 'Média',
+              'large': 'Grande',
+            },
+            onChanged: (value) => settings.updateVisual('bar_size', value),
+          ),
+          const SizedBox(height: 16),
           const UiText('Espaçamento dos ícones'),
           Slider(
             key: const ValueKey('player.iconSpacing'),
@@ -151,6 +166,7 @@ class PlayerBarOrganizer extends StatelessWidget {
                     .toList(),
               );
               await settings.updateVisual('bar_icon_spacing', 4.0);
+              await settings.updateVisual('bar_size', 'medium');
             },
             icon: const MtIcon(Icons.restore),
             label: const UiText('Restaurar barra padrão'),

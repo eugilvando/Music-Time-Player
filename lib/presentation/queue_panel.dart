@@ -266,7 +266,10 @@ class _QueuePanelState extends State<QueuePanel> {
                             borderRadius: BorderRadius.circular(12),
                             child: SizedBox.square(
                               dimension: 56,
-                              child: TrackCover(track: player.current),
+                              child: TrackCover(
+                                track: player.current,
+                                indicators: false,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),

@@ -124,7 +124,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                   if (lyrics) ...[
                                     SizedBox.square(
                                       dimension: 52,
-                                      child: TrackCover(track: track),
+                                      child: TrackCover(track: track, indicators: false),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
@@ -243,7 +243,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                             child: ClipRRect(
                                               borderRadius:
                                                   BorderRadius.circular(24),
-                                              child: TrackCover(track: track),
+                                              child: TrackCover(track: track, indicators: false),
                                             ),
                                           );
                                           final info = Column(

@@ -472,11 +472,22 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
       child: Align(
         alignment: Alignment.centerRight,
         child: SizedBox(
-          width: min(420, MediaQuery.sizeOf(context).width * .8),
+          width: min(440, MediaQuery.sizeOf(context).width * .8),
           child: Navigator(
             onGenerateRoute: (_) => MaterialPageRoute<void>(
-              builder: (context) => Material(
-                elevation: 16,
+              builder: (context) => Padding(
+                padding: const EdgeInsets.all(12),
+                child: Material(
+                color: Theme.of(context).cardColor,
+                elevation: 12,
+                shadowColor: const Color(0x3316140f),
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
                 child: SafeArea(
                   child: MediaCardSizeScope.wrap(
                     settings,
@@ -500,15 +511,46 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                         }
                         return Column(
                           children: [
-                            ListTile(
-                              title: const UiText('Personalizar início'),
-                              subtitle: const UiText(
-                                'Alterações aplicadas em tempo real',
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                24,
+                                20,
+                                12,
+                                8,
                               ),
-                              trailing: IconButton(
-                                tooltip: ui(context, 'Fechar'),
-                                icon: const MtIcon(Icons.close),
-                                onPressed: close,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const UiText(
+                                          'Personalizar início',
+                                          style: TextStyle(
+                                            fontFamily: MtDesign.headingFont,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 24,
+                                          ),
+                                        ),
+                                        UiText(
+                                          'Alterações aplicadas em tempo real',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: ui(context, 'Fechar'),
+                                    icon: const MtIcon(Icons.close),
+                                    onPressed: close,
+                                  ),
+                                ],
                               ),
                             ),
                             Padding(
@@ -518,8 +560,27 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    "${ui(context, 'Espaçamento entre seções')}: ${settings.visualNumber('home_section_spacing', 24).round()} px",
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: UiText(
+                                          'Espaçamento entre seções',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${settings.visualNumber('home_section_spacing', 24).round()} px',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   Slider(
                                     key: const ValueKey('home.sectionSpacing'),
@@ -543,7 +604,13 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                             ),
                             Expanded(
                               child: ReorderableListView.builder(
-                                padding: const EdgeInsets.all(16),
+                                buildDefaultDragHandles: false,
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  16,
+                                ),
                                 itemCount: order.length,
                                 onReorderItem: (oldIndex, newIndex) {
                                   order.insert(
@@ -568,17 +635,57 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                         ),
                                       )
                                       .clamp(1, 100);
-                                  return Card(
+                                  final on = selected.contains(key);
+                                  return Padding(
                                     key: ValueKey(key),
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.surfaceContainerLow,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.outlineVariant,
+                                      ),
+                                    ),
                                     child: Padding(
-                                      padding: const EdgeInsets.all(12),
+                                      padding: const EdgeInsets.fromLTRB(
+                                        6,
+                                        6,
+                                        12,
+                                        10,
+                                      ),
                                       child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
                                         children: [
-                                          SwitchListTile(
-                                            title: UiText(
-                                              allHomeSections[key]!,
-                                            ),
-                                            value: selected.contains(key),
+                                          Row(
+                                            children: [
+                                              ReorderableDragStartListener(
+                                                index: i,
+                                                child: const Padding(
+                                                  padding: EdgeInsets.all(8),
+                                                  child: MtIcon(
+                                                    Icons.drag_indicator,
+                                                    size: 20,
+                                                  ),
+                                                ),
+                                              ),
+                                              Expanded(
+                                                child: UiText(
+                                                  allHomeSections[key]!,
+                                                  style: const TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight:
+                                                        FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              Switch(
+                                            value: on,
                                             onChanged: (v) {
                                               final next = List<String>.of(
                                                 selected,
@@ -596,9 +703,23 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                               );
                                             },
                                           ),
-                                          if (key != 'continue') ...[
-                                            UiText(
-                                              'Quantidade de itens: ${count.round()}',
+                                            ],
+                                          ),
+                                          if (on && key != 'continue') ...[
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                left: 10,
+                                                top: 4,
+                                              ),
+                                              child: UiText(
+                                                'Quantidade de itens: ${count.round()}',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.onSurfaceVariant,
+                                                ),
+                                              ),
                                             ),
                                             Slider(
                                               value: count.toDouble(),
@@ -612,7 +733,8 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                                   ),
                                             ),
                                           ],
-                                          if (key != 'continue' &&
+                                          if (on &&
+                                              key != 'continue' &&
                                               key != 'mixes')
                                             MediaCardSizeScope.homeSection(
                                               settings,
@@ -638,6 +760,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                         ],
                                       ),
                                     ),
+                                    ),
                                   );
                                 },
                               ),
@@ -648,6 +771,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                     ),
                   ),
                 ),
+              ),
               ),
             ),
           ),
@@ -1559,7 +1683,7 @@ class _HomePageState extends State<HomePage> {
                   borderRadius: BorderRadius.circular(10),
                   child: SizedBox.square(
                     dimension: 44,
-                    child: TrackCover(track: next),
+                    child: TrackCover(track: next, indicators: false),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1622,7 +1746,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     return Padding(
-      key: const ValueKey('home.section.quickPicks'),
+      key: const ValueKey('home.quickPicks'),
       padding: EdgeInsets.only(top: sectionSpacing),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1813,7 +1937,7 @@ class _HomePageState extends State<HomePage> {
                         borderRadius: BorderRadius.circular(22),
                         child: SizedBox.square(
                           dimension: size,
-                          child: TrackCover(track: track),
+                          child: TrackCover(track: track, indicators: false),
                         ),
                       ),
                     ),
@@ -2343,49 +2467,73 @@ class _HomePageState extends State<HomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: UiText(
-                                'Feito para você',
-                                style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
-                              ),
-                            ),
-                            Flexible(
-                              child: MtSegments<String>(
-                                key: const ValueKey('home.mixes.filter'),
-                                keyPrefix: 'home.mixes.filter',
-                                value: mixFilter,
-                                items: const {
-                                  'all': 'Todos',
-                                  'mixes': 'Mixes',
-                                  'radios': 'Rádios',
-                                  'smart': 'Inteligentes',
-                                  'lastfm': 'Last.fm',
-                                },
-                                onChanged: (value) =>
-                                    setState(() => mixFilter = value),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              tooltip: ui(context, 'Escolher modelos'),
-                              onPressed: () async {
-                                await customizeHomeMixes(
-                                  context,
-                                  widget.settings,
-                                );
-                                if (mounted) setState(() {});
+                        LayoutBuilder(
+                          builder: (context, box) {
+                            final title = UiText(
+                              'Feito para você',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 26,
+                                    letterSpacing: -.26,
+                                  ),
+                            );
+                            final filter = MtSegments<String>(
+                              key: const ValueKey('home.mixes.filter'),
+                              keyPrefix: 'home.mixes.filter',
+                              value: mixFilter,
+                              items: const {
+                                'all': 'Todos',
+                                'mixes': 'Mixes',
+                                'radios': 'Rádios',
+                                'smart': 'Inteligentes',
+                                'lastfm': 'Last.fm',
                               },
-                              icon: const MtIcon(Icons.dashboard_customize),
-                            ),
-                            IconButton(
-                              tooltip: ui(context, 'Regenerar mixes'),
-                              onPressed: () => setState(regenerate),
-                              icon: const MtIcon(Icons.refresh),
-                            ),
-                          ],
+                              onChanged: (value) =>
+                                  setState(() => mixFilter = value),
+                            );
+                            final buttons = [
+                              IconButton(
+                                tooltip: ui(context, 'Escolher modelos'),
+                                onPressed: () async {
+                                  await customizeHomeMixes(
+                                    context,
+                                    widget.settings,
+                                  );
+                                  if (mounted) setState(() {});
+                                },
+                                icon: const MtIcon(Icons.dashboard_customize),
+                              ),
+                              IconButton(
+                                tooltip: ui(context, 'Regenerar mixes'),
+                                onPressed: () => setState(regenerate),
+                                icon: const MtIcon(Icons.refresh),
+                              ),
+                            ];
+                            if (box.maxWidth < 820) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(child: title),
+                                      ...buttons,
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  filter,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: title),
+                                filter,
+                                const SizedBox(width: 8),
+                                ...buttons,
+                              ],
+                            );
+                          },
                         ),
                         const UiText(
                           'Seleções da sua coleção; diversidade de artistas, sem análise sonora.',
@@ -2688,6 +2836,8 @@ class _HomePageState extends State<HomePage> {
               onStats: widget.onStats,
             ),
           ),
+        // Room for the floating player, so the last section is not covered.
+        SizedBox(height: 48 + MediaQuery.paddingOf(context).bottom),
       ],
     );
   }
@@ -2783,7 +2933,7 @@ class _WeekNumbersState extends State<WeekNumbers> {
         final plays = (data['top_plays'] as num?)?.toInt() ?? 0;
         final streak = (data['streak'] as num?)?.toInt() ?? 0;
         return Column(
-          key: const ValueKey('home.section.numbers'),
+          key: const ValueKey('home.numbers'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(

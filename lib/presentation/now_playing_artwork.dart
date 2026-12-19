@@ -185,6 +185,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
           widthFactor: .78,
           heightFactor: .78,
           child: TrackCover(
+            indicators: false,
             track: widget.track,
             circular: widget.coverShape == 'circle',
           ),
@@ -204,7 +205,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
           ),
           borderRadius: BorderRadius.circular(32),
         ),
-        child: TrackCover(track: widget.track, circular: true),
+        child: TrackCover(track: widget.track, circular: true, indicators: false),
       ),
     ),
     'gallery' => AspectRatio(
@@ -223,6 +224,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
           ],
         ),
         child: TrackCover(
+          indicators: false,
           track: widget.track,
           rounded: widget.coverShape != 'square',
         ),
@@ -251,6 +253,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
                       ],
                     ),
                     child: TrackCover(
+                      indicators: false,
                       track: widget.track,
                       circular: widget.coverShape == 'circle',
                       rounded: widget.coverShape != 'square',
@@ -355,6 +358,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
     _ => AspectRatio(
       aspectRatio: 1,
       child: TrackCover(
+        indicators: false,
         track: widget.track,
         circular: widget.coverShape == 'circle',
         rounded: widget.coverShape != 'square',

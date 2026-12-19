@@ -1701,8 +1701,43 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   final sectionQueries = <AppSection, String>{};
 
-  void rememberSearch() {
-    final text = query.trim();
+  List<Track> searchTracks() => downloads.offlineOnly
+      ? tracks
+            .where(
+              (t) => !t.libraryHidden && catalogMemory.offline.contains(t.id),
+            )
+            .toList()
+      : tracks.where((t) => !t.libraryHidden).toList();
+
+  Future<void> openSearchDialog() => showDialog<void>(
+    context: context,
+    barrierColor: const Color(0x4016140f),
+    builder: (dialog) => SearchDialog(
+      recent: widget.settings.visualList('recent_searches', const []),
+      onNavigate: widget.onNavigate,
+      onSubmitted: rememberSearch,
+      results: (text) => GlobalLibrarySearch(
+        tracks: searchTracks(),
+        query: text,
+        store: widget.store,
+        revision: catalogRevision,
+        onOpen: (type, group) {
+          rememberSearch(text);
+          Navigator.pop(dialog);
+          openSearchResult(type, group);
+        },
+        onPlaylist: (id) {
+          rememberSearch(text);
+          Navigator.pop(dialog);
+          setState(() => selectedPlaylist = id);
+          widget.onNavigate(AppSection.playlists);
+        },
+      ),
+    ),
+  );
+
+  void rememberSearch([String? value]) {
+    final text = (value ?? query).trim();
     if (text.isEmpty) return;
     final recent = widget.settings.visualList('recent_searches', const []);
     widget.settings.updateVisual('recent_searches', [
@@ -2209,9 +2244,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         cache: coverCache,
         revision: catalogRevision,
         child: PlaybackShortcuts(controller: controller, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
-          Column(
-            children: [
-              Expanded(
+          dockLayout(
+            Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2336,10 +2370,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 mainAxisSize:
                                                     MainAxisSize.min,
                                                 children: [
-                                                  SizedBox(
-                                                    width: search,
-                                                    child: searchField(),
+                                                  SearchButton(
+                                                    onOpen: openSearchDialog,
                                                   ),
+                                                  const SizedBox(width: 4),
                                                   if ({
                                                     AppSection.home,
                                                     AppSection.songs,
@@ -2919,11 +2953,44 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ],
                 ),
               ),
-              reviewPlayerBar(),
-            ],
+            reviewPlayerBar(),
           ),
         )),
       ),
     ),
   );
+
+  /// In the 4.0 design the player floats over the page, which scrolls under
+  /// it; the classic layout keeps it below the content.
+  Widget dockLayout(Expanded content, Widget bar) {
+    if (widget.settings.visualBool('classic_navigation', fallback: false)) {
+      return Column(children: [content, bar]);
+    }
+    final height = playerBarHeight(context, widget.settings) + 12;
+    final media = MediaQuery.of(context);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: MediaQuery(
+            data: media.copyWith(
+              padding: media.padding.copyWith(
+                bottom: media.padding.bottom + height,
+              ),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: content.child,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned(left: 0, right: 0, bottom: 0, child: bar),
+      ],
+    );
+  }
 }
