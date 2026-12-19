@@ -334,10 +334,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               ui(
                 context,
                 p.microsoftConnected
-                    ? 'Conectado'
+                    ? 'OneDrive conectado'
                     : p.microsoftLoginPending
                     ? 'Aguardando autorização'
-                    : 'Desconectado',
+                    : 'OneDrive desconectado',
               ),
             ),
             detail(
