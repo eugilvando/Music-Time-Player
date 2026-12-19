@@ -1996,7 +1996,7 @@ class _HomePageState extends State<HomePage> {
                         track?.title ??
                             widget.resumeTitle ??
                             ui(context, 'Sessão atual'),
-                        maxLines: 2,
+                        maxLines: narrow ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: MtDesign.headingFont,

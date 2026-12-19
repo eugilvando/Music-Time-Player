@@ -135,7 +135,7 @@ class NowPlayingPage extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Row(
+      Wrap(
         children: [
           UiText(
             'Tocando agora',
@@ -147,17 +147,15 @@ class NowPlayingPage extends StatelessWidget {
             ),
           ),
           if (controller.queueTitle?.trim().isNotEmpty == true)
-            Flexible(
-              child: Text(
-                ' · ${controller.queueTitle!.trim()}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: .56,
-                  color: mtAccentText(context),
-                ),
+            Text(
+              ' · ${controller.queueTitle!.trim()}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                letterSpacing: .56,
+                color: mtAccentText(context),
               ),
             ),
         ],
