@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.5.0"><b>Download 3.5.0</b></a> ·
-  <a href="docs/releases/release-3.5.0.md">What's new</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.0.0"><b>Download 4.0.0</b></a> ·
+  <a href="docs/releases/release-4.0.0.md">What's new</a> ·
   <a href="README.pt-BR.md">Português</a>
 </p>
 
@@ -35,27 +35,28 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Settings](docs/images/settings.png) |
 
-<sub>Screenshots from version 3.2.0 with a fictional demonstration library.</sub>
+<sub>Screenshots from version 4.0.0 (Paper and coral design) with a fictional demonstration library.</sub>
 
 ## Features
 
-- **Sources:** local files, OneDrive, Google Drive, WebDAV, Jellyfin, Emby and Windows SMB shares.
+- **Design:** "Paper and coral" in light and dark, top navigation with groups you can organize (or the classic side menu), floating player bar, floating queue and lyrics panels and a redesigned full screen.
+- **Sources:** local files, OneDrive (with more than one folder per source), Google Drive, WebDAV, Jellyfin, Emby and Windows SMB shares.
 - **Library:** songs, albums, artists, genres, years and folders, with search, filters and metadata edits that never rewrite your files.
 - **Playback:** queue, intelligent queue and Smart Flow, crossfade, 5-band equalizer, AutoEQ import, one profile per output device and a sleep timer.
-- **Playlists:** manual and rule-based smart playlists, M3U8 import and export, artist mixes and radio.
+- **Playlists:** manual and rule-based smart playlists, M3U8 import and export, automatic playlists, artist mixes and radios built from your library (genre, decade, track, album, favorites and discovery).
 - **Offline:** downloads, automatic cache and an offline-only mode.
 - **Lyrics:** local, embedded and online, with synchronized scrolling.
-- **Extras:** Listening Insights, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and selective backups.
-- **Desktop:** system media controls, tray, keyboard shortcuts (`F1`) and a mini player on Windows and Linux.
-- **Appearance:** light, dark or system theme, accent color, three icon packs, English and Brazilian Portuguese.
+- **Extras:** Listening Insights, weekly and library numbers, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and selective backups.
+- **Desktop:** system media controls, tray, keyboard shortcuts (`F1`), global shortcuts on Windows and a mini player on Windows and Linux.
+- **Appearance:** light, dark or system theme, seven accent colors, three icon packs with adjustable size, English and Brazilian Portuguese.
 
 ## Install
 
 | System | Package | Notes |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-3.5.0.exe` | Main target. |
-| Ubuntu 24.04 amd64 | `music-time-preview_3.5.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel and Apple Silicon) | `MusicTime-3.5.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-4.0.0.exe` | Main target. |
+| Ubuntu 24.04 amd64 | `music-time-preview_4.0.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel and Apple Silicon) | `MusicTime-4.0.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
@@ -67,15 +68,15 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Current limits
 
-- 3.5.0 was validated on GitHub Actions only. Real audio hardware, live cloud accounts and the new screens on a real desktop are still pending.
+- 4.0.0 was validated on GitHub Actions and in Windows pre-releases. Real audio hardware, live cloud accounts and the new screens on a real desktop are still pending.
 - Free Last.fm accounts can only scrobble and send the current track; rankings and recommendations come from ListenBrainz (optional) or from previously saved data.
 - macOS has not been validated on a real device.
 - No streaming service, bundled music or Music Time backend.
-- No custom system-wide shortcuts. Tags of remote WAV, AAC and WMA files are not read.
+- Tags of remote WAV, AAC and WMA files are not read.
 
 ## Documentation
 
-[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Listening Insights](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-3.5.0.md#going-back-to-an-earlier-version)
+[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Listening Insights](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-4.0.0.md#going-back)
 
 ## License
 

@@ -19,6 +19,7 @@ A new look: **Paper and coral**, in light and dark.
 
 ## Also in this version
 
+- A OneDrive source can now include more than one folder: open the source card in Settings → Music sources and choose Add folder.
 - Removing a local source stops its synchronization first, so the source no longer comes back after removal.
 - Related artists are ranked by the genres artists share, giving more weight to specific genres than to broad ones like "Rock", and by small playlists in common.
 - Genres separated by comma or semicolon count as separate genres: a track tagged "Rock, Pop" appears in Rock and in Pop. The search index is rebuilt once on the first start.
