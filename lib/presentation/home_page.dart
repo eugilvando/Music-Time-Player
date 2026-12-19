@@ -740,6 +740,23 @@ class _HomePageState extends State<HomePage> {
   GlobalKey<HomeCarouselState> carouselKey(String section) =>
       carouselKeys.putIfAbsent(section, () => GlobalKey<HomeCarouselState>());
   bool exploring = false;
+  String mixFilter = 'all';
+  bool mixInFilter(String name) {
+    final type = homeMixType(name);
+    return switch (mixFilter) {
+      'radios' => type == 'artist_radio',
+      'smart' => type == 'discover' || type == 'rediscover',
+      'lastfm' => type == 'lastfm_overall' || type == 'lastfm_month',
+      'mixes' => !{
+        'artist_radio',
+        'discover',
+        'rediscover',
+        'lastfm_overall',
+        'lastfm_month',
+      }.contains(type),
+      _ => true,
+    };
+  }
   String get quickFilter =>
       widget.settings.visualBool('home_offline_only', fallback: false)
       ? 'offline'
@@ -2184,6 +2201,23 @@ class _HomePageState extends State<HomePage> {
                   ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
                               ),
                             ),
+                            Flexible(
+                              child: MtSegments<String>(
+                                key: const ValueKey('home.mixes.filter'),
+                                keyPrefix: 'home.mixes.filter',
+                                value: mixFilter,
+                                items: const {
+                                  'all': 'Todos',
+                                  'mixes': 'Mixes',
+                                  'radios': 'Rádios',
+                                  'smart': 'Inteligentes',
+                                  'lastfm': 'Last.fm',
+                                },
+                                onChanged: (value) =>
+                                    setState(() => mixFilter = value),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             IconButton(
                               tooltip: ui(context, 'Escolher modelos'),
                               onPressed: () async {
@@ -2227,9 +2261,11 @@ class _HomePageState extends State<HomePage> {
                                     )
                                     .where(
                                       (e) =>
-                                          e.value.isNotEmpty ||
-                                          isTopMix(e.key) ||
-                                          homeMixType(e.key) == 'artist_radio',
+                                          (e.value.isNotEmpty ||
+                                              isTopMix(e.key) ||
+                                              homeMixType(e.key) ==
+                                                  'artist_radio') &&
+                                          mixInFilter(e.key),
                                     )
                                     .take(
                                       widget.settings
