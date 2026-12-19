@@ -345,9 +345,14 @@ class NowPlayingPage extends StatelessWidget {
                       horizontal: 20,
                       vertical: 8,
                     ),
-                    child: Row(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        reverse: true,
+                        child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Spacer(),
                         NowPlayingCustomize(
                           settings: settings,
                           compact:
@@ -400,6 +405,8 @@ class NowPlayingPage extends StatelessWidget {
                             icon: const MtIcon(Icons.fullscreen),
                           ),
                       ],
+                    ),
+                      ),
                     ),
                   ),
                   Expanded(
