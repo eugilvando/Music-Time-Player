@@ -2471,8 +2471,11 @@ class _HomePageState extends State<HomePage> {
             key,
             key == 'numbers'
                 ? widget.store == null
-                      ? const SizedBox.shrink()
+                      ? const SizedBox.shrink(
+                          key: ValueKey('home.section.numbers'),
+                        )
                       : Padding(
+                          key: const ValueKey('home.section.numbers'),
                           padding: EdgeInsets.only(top: sectionSpacing),
                           child: WeekNumbers(
                             store: widget.store!,
