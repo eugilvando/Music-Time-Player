@@ -1146,24 +1146,43 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     );
     return LayoutBuilder(
       builder: (context, size) {
-        Widget pair(Widget a, Widget b, {int flexA = 1, int flexB = 1}) =>
-            size.maxWidth >= 900
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: flexA, child: a),
-                  const SizedBox(width: 16),
-                  Expanded(flex: flexB, child: b),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [a, const SizedBox(height: 16), b],
-              );
+        Widget pair(
+          Widget a,
+          Widget b, {
+          int flexA = 1,
+          int flexB = 1,
+          double? height,
+        }) {
+          if (size.maxWidth < 900) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [a, const SizedBox(height: 16), b],
+            );
+          }
+          final row = Row(
+            crossAxisAlignment: height == null
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: flexA, child: a),
+              const SizedBox(width: 16),
+              Expanded(flex: flexB, child: b),
+            ],
+          );
+          // Side by side cards share one height.
+          return height == null ? row : SizedBox(height: height, child: row);
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            pair(card(activity(report)), artist, flexA: 3, flexB: 2),
+            pair(
+              card(activity(report)),
+              artist,
+              flexA: 3,
+              flexB: 2,
+              height:
+                  300 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4),
+            ),
             const SizedBox(height: 16),
             pair(trackRanks, artistRanks),
             const SizedBox(height: 16),
