@@ -225,8 +225,7 @@ class LibraryHub extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              );
+                );
               final organizeButton = OutlinedButton.icon(
                 key: const ValueKey('library.organize'),
                 style: OutlinedButton.styleFrom(
