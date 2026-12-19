@@ -2450,7 +2450,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   onPressed: widget.onMenu,
                                 ),
                         ),
-                        body: SafeArea(
+                        body: topFade(SafeArea(
                           child: Padding(
                             padding: EdgeInsets.zero,
                             child: Column(
@@ -2948,7 +2948,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               ],
                             ),
                           ),
-                        ),
+                        )),
                       ),
                     ),
                   ],
@@ -2960,6 +2960,35 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     ),
   );
+
+  /// A soft fade under the top bar, so the page slides under it.
+  Widget topFade(Widget body) {
+    if (widget.topNav == null) return body;
+    final color = Theme.of(context).scaffoldBackgroundColor;
+    return Stack(
+      children: [
+        Positioned.fill(child: body),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 28,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              key: const ValueKey('navigation.fade'),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [color, color.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   /// In the 4.0 design the player floats over the page, which scrolls under
   /// it; the classic layout keeps it below the content.
