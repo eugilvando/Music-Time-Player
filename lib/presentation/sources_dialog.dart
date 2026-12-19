@@ -1178,27 +1178,103 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                               }
                             }
                           },
-                          itemBuilder: (_) => [
-                            for (final type in additionalSourceTypes.entries)
-                              PopupMenuItem(
-                                value: type.key,
-                                child: Text(type.value),
+                          // 4.0 design: each source with an icon and a
+                          // line saying what it connects to.
+                          itemBuilder: (context) {
+                            PopupMenuItem<String> option(
+                              String value,
+                              IconData icon,
+                              String title,
+                              String note,
+                            ) => PopupMenuItem(
+                              value: value,
+                              height: 64,
+                              child: Row(
+                                children: [
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: SizedBox.square(
+                                      dimension: 38,
+                                      child: Center(
+                                        child: MtIcon(icon, size: 18),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        UiText(
+                                          title,
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        UiText(
+                                          note,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            if (widget.onAddFolder != null)
-                              const PopupMenuItem(
-                                value: 'local',
-                                child: UiText('Pasta deste computador'),
+                            );
+                            const notes = {
+                              'google': 'Somente leitura, com subpastas',
+                              'webdav': 'Endereço da pasta de música no servidor',
+                              'jellyfin': 'Seu servidor de mídia',
+                              'emby': 'Seu servidor de mídia',
+                              'smb': 'Compartilhamento de rede do Windows',
+                            };
+                            return [
+                              if (widget.onAddFolder != null)
+                                option(
+                                  'local',
+                                  Icons.folder,
+                                  'Pasta deste computador',
+                                  'Arquivos neste computador',
+                                ),
+                              if (widget.onAddFiles != null)
+                                option(
+                                  'files',
+                                  Icons.music_note,
+                                  'Arquivos deste computador',
+                                  'Escolha faixas soltas',
+                                ),
+                              option(
+                                'onedrive',
+                                Icons.cloud,
+                                'OneDrive pessoal',
+                                'Conecte com o seu Client ID',
                               ),
-                            if (widget.onAddFiles != null)
-                              const PopupMenuItem(
-                                value: 'files',
-                                child: UiText('Arquivos deste computador'),
-                              ),
-                            const PopupMenuItem(
-                              value: 'onedrive',
-                              child: UiText('OneDrive pessoal'),
-                            ),
-                          ],
+                              for (final type in additionalSourceTypes.entries)
+                                option(
+                                  type.key,
+                                  type.key == 'jellyfin' || type.key == 'emby'
+                                      ? Icons.dns
+                                      : type.key == 'smb'
+                                      ? Icons.folder_shared
+                                      : Icons.cloud,
+                                  type.value,
+                                  notes[type.key] ?? '',
+                                ),
+                            ];
+                          },
                           child: const Padding(
                             padding: EdgeInsets.all(12),
                             child: Row(
