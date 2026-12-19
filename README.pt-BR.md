@@ -35,6 +35,8 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Configurações](docs/images/settings.png) |
 
+![Início no tema escuro](docs/images/home-dark.png)
+
 <sub>Telas da versão 4.0.0 (visual Papel e coral) com uma biblioteca fictícia de demonstração.</sub>
 
 ## Recursos
