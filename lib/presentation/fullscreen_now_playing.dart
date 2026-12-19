@@ -313,7 +313,11 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
         foregroundColor: ink,
         side: const BorderSide(color: line),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        textStyle: TextStyle(
+          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

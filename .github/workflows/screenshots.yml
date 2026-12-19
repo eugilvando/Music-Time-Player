@@ -1,0 +1,48 @@
+# README screenshots of the current design, from the fictional demonstration
+# library. Run manually or by pushing a screenshots/** branch.
+name: Screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: ['screenshots/**']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Build Windows release (audio runtime)
+        run: flutter build windows --release
+      - name: Capture screenshots
+        shell: pwsh
+        run: |
+          $env:MUSIC_TIME_LIBMPV = Join-Path $PWD 'build/windows/x64/runner/Release/libmpv-2.dll'
+          $env:PATH = (Split-Path $env:MUSIC_TIME_LIBMPV) + ';' + $env:PATH
+          $env:MUSIC_TIME_NULL_AUDIO = '1'
+          $env:MUSIC_TIME_SCREENSHOTS = '1'
+          flutter test --no-pub test/screenshots_4_0_test.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-4.0
+          path: build/screenshots-4.0/
+          if-no-files-found: error
+      - name: Commit screenshots to this branch
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          git fetch -q origin "$GITHUB_REF_NAME"
+          git checkout -q -B shots "origin/$GITHUB_REF_NAME"
+          mkdir -p docs/images/4.0
+          cp build/screenshots-4.0/*.png docs/images/4.0/
+          git add docs/images/4.0
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Screenshots from the 4.0 design [skip ci]"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"

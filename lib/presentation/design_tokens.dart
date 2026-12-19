@@ -68,7 +68,8 @@ class MtSegments<T> extends StatelessWidget {
                             : Colors.transparent,
                         foregroundColor: colors.onSurface,
                         shape: const RoundedRectangleBorder(),
-                        textStyle: const TextStyle(
+                        textStyle: TextStyle(
+                              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                           letterSpacing: .1,
