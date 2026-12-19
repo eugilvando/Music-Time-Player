@@ -199,23 +199,31 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             const UiText(
               'Registre suas reproduções em uma conta independente do Last.fm. Conectar não ativa os envios. O histórico anterior não é exportado automaticamente.',
             ),
-            const SizedBox(height: 16),
-            UiText(lb.status),
-            const SizedBox(height: 16),
-            TextField(
-              controller: token,
-              obscureText: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: ui(context, 'Token ListenBrainz'),
-                helperText: ui(
-                  context,
-                  'Salvo somente no cofre seguro do sistema',
+            const SizedBox(height: 12),
+            UiText(
+              lb.status,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SettingRow(
+              label: 'Token ListenBrainz',
+              description: 'Salvo somente no cofre seguro do sistema',
+              controlWidth: 280,
+              control: TextField(
+                controller: token,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: ui(context, 'Token ListenBrainz'),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 12,
               runSpacing: 12,

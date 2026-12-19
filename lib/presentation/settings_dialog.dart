@@ -1250,8 +1250,44 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   bool searching = false;
+  /// 4.0 settings: secondary actions are outlined pills and text fields
+  /// use the filled, rounded field of the design.
+  ThemeData settingsTheme(ThemeData base) {
+    final colors = base.colorScheme;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(20),
+      borderSide: BorderSide(color: color),
+    );
+    return base.copyWith(
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: StadiumBorder(side: BorderSide(color: colors.outline)),
+          foregroundColor: colors.onSurface,
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        filled: true,
+        fillColor: colors.surfaceContainerLow,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
+        border: border(colors.outlineVariant),
+        enabledBorder: border(colors.outlineVariant),
+        focusedBorder: border(colors.primary),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => Theme(
+    data: settingsTheme(Theme.of(context)),
+    child: buildSettings(context),
+  );
+
+  Widget buildSettings(BuildContext context) => AnimatedBuilder(
     animation: widget.settings,
     builder: (context, _) => LayoutBuilder(
       builder: (context, constraints) {

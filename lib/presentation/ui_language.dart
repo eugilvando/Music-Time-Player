@@ -403,6 +403,7 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Atraso após iniciar': 'Delay after startup',
   'Conectado': 'Connected',
   'Desconectado': 'Disconnected',
   'Aguardando autorização': 'Waiting for authorization',

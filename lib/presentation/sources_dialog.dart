@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'design_icon.dart';
 import 'settings_card.dart';
 import 'brainz_settings.dart';
+import 'settings_controls.dart';
 import 'ui_language.dart';
 import 'additional_source_settings.dart';
 import '../sources/additional_sources.dart';
@@ -921,16 +922,21 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     const Divider(height: 40),
     UiText(
       'Dados do perfil',
-      style: Theme.of(context).textTheme.titleMedium,
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
     ),
-    const UiText(
-      'Importe favoritos e até 200 reproduções recentes usando a chave da API e seu nome de usuário. Não exige conexão para scrobbling; perfis privados podem restringir a consulta.',
-    ),
-    TextField(
-      controller: lastfmUser,
-      enabled: p.lastfmPro,
-      decoration: InputDecoration(
-        labelText: ui(context, 'Usuário Last.fm'),
+    SettingRow(
+      label: 'Usuário Last.fm',
+      description:
+          'Importe favoritos e até 200 reproduções recentes usando a chave da API e seu nome de usuário. Não exige conexão para scrobbling; perfis privados podem restringir a consulta.',
+      controlWidth: 240,
+      control: TextField(
+        controller: lastfmUser,
+        enabled: p.lastfmPro,
+        decoration: InputDecoration(
+          hintText: ui(context, 'Usuário Last.fm'),
+          isDense: true,
+        ),
       ),
     ),
     const Divider(height: 40),
@@ -957,27 +963,32 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               p.profileIndex.schedule();
             },
     ),
-    Text(
-      uiFormat(
-        context,
-        'Atraso após iniciar: ${p.profileIndex.delaySeconds} s',
-        'Delay after startup: ${p.profileIndex.delaySeconds} s',
+    SettingRow(
+      label: 'Atraso após iniciar',
+      control: MtStepper(
+        keyPrefix: 'lastfm.delay',
+        label: '${p.profileIndex.delaySeconds} s',
+        onMinus: !p.lastfmPro || p.profileIndex.delaySeconds <= 10
+            ? null
+            : () async {
+                await p.preferences.setInt(
+                  'lastfm.index_delay_seconds',
+                  p.profileIndex.delaySeconds - 10,
+                );
+                p.profileIndex.schedule();
+                if (mounted) setState(() {});
+              },
+        onPlus: !p.lastfmPro || p.profileIndex.delaySeconds >= 300
+            ? null
+            : () async {
+                await p.preferences.setInt(
+                  'lastfm.index_delay_seconds',
+                  p.profileIndex.delaySeconds + 10,
+                );
+                p.profileIndex.schedule();
+                if (mounted) setState(() {});
+              },
       ),
-    ),
-    Slider(
-      value: p.profileIndex.delaySeconds.toDouble(),
-      min: 10,
-      max: 300,
-      divisions: 29,
-      onChanged: !p.lastfmPro
-          ? null
-          : (value) async {
-              await p.preferences.setInt(
-                'lastfm.index_delay_seconds',
-                value.round(),
-              );
-              p.profileIndex.schedule();
-            },
     ),
     UiText(p.profileIndex.status),
     if (p.profileIndex.updatedAt != null)
