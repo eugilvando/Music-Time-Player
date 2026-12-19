@@ -134,30 +134,20 @@ class NowPlayingPage extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Wrap(
-        children: [
-          UiText(
-            'Tocando agora',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              letterSpacing: .56,
-              color: mtAccentText(context),
-            ),
-          ),
+      Text(
+        [
+          ui(context, 'Tocando agora'),
           if (controller.queueTitle?.trim().isNotEmpty == true)
-            Text(
-              ' · ${controller.queueTitle!.trim()}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                letterSpacing: .56,
-                color: mtAccentText(context),
-              ),
-            ),
-        ],
+            controller.queueTitle!.trim(),
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: .56,
+          color: mtAccentText(context),
+        ),
       ),
       const SizedBox(height: 18),
       Text(
@@ -367,7 +357,12 @@ class NowPlayingPage extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Row(
+                    child: Padding(
+                      // Centered above the floating player.
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom,
+                      ),
+                      child: Row(
                       children: [
                         Expanded(
                           child: style == 'lyrics_only'
@@ -564,6 +559,7 @@ class NowPlayingPage extends StatelessWidget {
                                 ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ],
