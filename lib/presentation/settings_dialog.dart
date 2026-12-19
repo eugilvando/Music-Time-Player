@@ -714,6 +714,7 @@ class _SettingsPageState extends State<SettingsPage> {
       }, 'rounded'),
       choice('cover_position', 'Posição da capa', {
         'left': 'À esquerda',
+        'center': 'Centralizada',
         'right': 'À direita',
         'above': 'Acima das informações',
       }, 'left'),

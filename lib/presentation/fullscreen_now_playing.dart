@@ -106,9 +106,24 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                           ),
                         ),
                       ),
+                    // 4.0: a dark field warmed by the accent colour.
                     Positioned.fill(
-                      child: ColoredBox(
-                        color: Colors.black.withValues(alpha: .65),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(-.4, -.2),
+                            radius: 1.1,
+                            colors: [
+                              Color.alphaBlend(
+                                Theme.of(
+                                  context,
+                                ).colorScheme.primary.withValues(alpha: .22),
+                                const Color(0xe60d1011),
+                              ),
+                              const Color(0xf00d1011),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     SafeArea(

@@ -261,12 +261,29 @@ class NowPlayingPage extends StatelessWidget {
       height: vinyl ? size / 1.4 : size,
       child: artwork,
     );
+    if (horizontal && position == 'center') {
+      // "Centered" variant of the 4.0 design: cover and text as one group in
+      // the middle of the page.
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          cover,
+          SizedBox(width: width >= 1100 ? 90 : 48),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: information(context),
+            ),
+          ),
+        ],
+      );
+    }
     if (horizontal) {
       final details = Expanded(child: information(context));
       return Row(
         children: position == 'right'
-            ? [details, const SizedBox(width: 24), cover]
-            : [cover, const SizedBox(width: 24), details],
+            ? [details, const SizedBox(width: 48), cover]
+            : [cover, const SizedBox(width: 48), details],
       );
     }
     return Column(
@@ -569,7 +586,7 @@ class NowPlayingCustomize extends StatelessWidget {
         ListenableBuilder(
           listenable: settings,
           builder: (context, _) => SizedBox(
-            width: 400,
+            width: 440,
             child: Column(
               key: const ValueKey('nowPlaying.customize.panel'),
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -586,6 +603,36 @@ class NowPlayingCustomize extends StatelessWidget {
                     'lyrics_only': 'Só letras',
                   },
                   onChanged: (value) => settings.updateVisual('style', value),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  key: const ValueKey('nowPlaying.customize.lyrics'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const UiText(
+                    'Mostrar letras',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                  value:
+                      settings.visualChoice('now_playing_content', '') !=
+                      'cover',
+                  onChanged: (value) => settings.updateVisual(
+                    'now_playing_content',
+                    value ? '' : 'cover',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                label('POSIÇÃO'),
+                MtSegments<String>(
+                  keyPrefix: 'nowPlaying.customize.position',
+                  value: settings.visualChoice('cover_position', 'left'),
+                  items: const {
+                    'left': 'À esquerda',
+                    'center': 'Centralizada',
+                    'right': 'À direita',
+                    'above': 'Acima',
+                  },
+                  onChanged: (value) =>
+                      settings.updateVisual('cover_position', value),
                 ),
                 const SizedBox(height: 18),
                 label('CAPA'),
