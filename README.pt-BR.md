@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v3.5.0"><b>Baixar a 3.5.0</b></a> ·
-  <a href="docs/releases/release-3.5.0.md">Novidades (inglês)</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.0.0"><b>Baixar a 4.0.0</b></a> ·
+  <a href="docs/releases/release-4.0.0.md">Novidades (inglês)</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -35,27 +35,28 @@
 | --- | --- |
 | ![Playlists](docs/images/playlists.png) | ![Configurações](docs/images/settings.png) |
 
-<sub>Telas da versão 3.2.0 com uma biblioteca fictícia de demonstração.</sub>
+<sub>Telas da versão 4.0.0 (visual Papel e coral) com uma biblioteca fictícia de demonstração.</sub>
 
 ## Recursos
 
-- **Fontes:** arquivos locais, OneDrive, Google Drive, WebDAV, Jellyfin, Emby e compartilhamentos SMB do Windows.
+- **Visual:** "Papel e coral" no claro e no escuro, navegação no topo com grupos que você organiza (ou o menu lateral clássico), barra do player flutuante, fila e letras em painéis flutuantes e tela cheia redesenhada.
+- **Fontes:** arquivos locais, OneDrive (com mais de uma pasta por fonte), Google Drive, WebDAV, Jellyfin, Emby e compartilhamentos SMB do Windows.
 - **Biblioteca:** músicas, álbuns, artistas, gêneros, anos e pastas, com busca, filtros e edição de metadados que não altera os seus arquivos.
 - **Reprodução:** fila, fila inteligente e Smart Flow, crossfade, equalizador de 5 bandas, importação AutoEQ, um perfil por saída de áudio e timer para dormir.
-- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, mix e rádio de artista.
+- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, playlists automáticas, mix de artista e rádios feitas com a sua biblioteca (gênero, década, faixa, álbum, favoritas e descoberta).
 - **Offline:** downloads, cache automático e modo somente offline.
 - **Letras:** locais, embutidas e online, com rolagem sincronizada.
-- **Extras:** estatísticas de escuta, Last.fm, ListenBrainz, MusicBrainz, saúde da biblioteca com exportação CSV e backups seletivos.
-- **Desktop:** controles de mídia do sistema, bandeja, atalhos de teclado (`F1`) e mini player no Windows e no Linux.
-- **Aparência:** tema claro, escuro ou do sistema, cor de destaque, três pacotes de ícones, português do Brasil e inglês.
+- **Extras:** estatísticas de escuta, números da semana e da biblioteca, Last.fm, ListenBrainz, MusicBrainz, saúde da biblioteca com exportação CSV e backups seletivos.
+- **Desktop:** controles de mídia do sistema, bandeja, atalhos de teclado (`F1`), atalhos globais no Windows e mini player no Windows e no Linux.
+- **Aparência:** tema claro, escuro ou do sistema, sete cores de destaque, três pacotes de ícones com tamanho ajustável, português do Brasil e inglês.
 
 ## Instalação
 
 | Sistema | Pacote | Observações |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-3.5.0.exe` | Plataforma principal. |
-| Ubuntu 24.04 amd64 | `music-time-preview_3.5.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel e Apple Silicon) | `MusicTime-3.5.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-4.0.0.exe` | Plataforma principal. |
+| Ubuntu 24.04 amd64 | `music-time-preview_4.0.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel e Apple Silicon) | `MusicTime-4.0.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
@@ -67,15 +68,15 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 3.5.0 foi validada apenas no GitHub Actions. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
+- A 4.0.0 foi validada no GitHub Actions e em pré-releases no Windows. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
 - Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.
-- Não há atalhos globais personalizáveis. Tags de arquivos remotos WAV, AAC e WMA não são lidas.
+- Tags de arquivos remotos WAV, AAC e WMA não são lidas.
 
 ## Documentação (inglês)
 
-[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-3.5.0.md#going-back-to-an-earlier-version)
+[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-4.0.0.md#going-back)
 
 ## Licença
 
