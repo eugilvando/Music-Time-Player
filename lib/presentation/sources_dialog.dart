@@ -307,13 +307,14 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     );
     final summaryData = p.syncSummary;
     // 4.0 design: the source opens into a card with its details first.
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+    return Material(
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.outlineVariant),
+        side: BorderSide(color: colors.outlineVariant),
       ),
+      child: Padding(
+      padding: const EdgeInsets.all(20),
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -653,6 +654,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
           ),
         ],
       ],
+    ),
     ),
     );
   }

@@ -599,6 +599,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     );
   }
 
+  /// Kept across view changes, so the shelf is not computed again.
+  final shelfKey = GlobalKey();
+
   /// Automatic playlists scroll with the playlists under them.
   Widget? shelf() {
     if (selected != null || widget.settings == null || widget.query.isNotEmpty) {
@@ -607,6 +610,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     return Padding(
             padding: const EdgeInsets.only(bottom: 24),
             child: AutoPlaylistShelf(
+              key: shelfKey,
               store: widget.store,
               settings: widget.settings!,
               tracks: widget.tracks,
