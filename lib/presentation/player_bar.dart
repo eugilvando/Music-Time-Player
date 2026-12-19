@@ -527,13 +527,13 @@ class PlayerBar extends StatelessWidget {
     child: DecoratedBox(
       decoration: floating
           ? BoxDecoration(
-              color: const Color(0xff16140f),
+              color: const Color(0xb816140f),
               borderRadius: BorderRadius.circular(40),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x6116140f),
-                  blurRadius: 48,
-                  offset: Offset(0, 18),
+                  color: Color(0x3316140f),
+                  blurRadius: 36,
+                  offset: Offset(0, 10),
                 ),
               ],
             )

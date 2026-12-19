@@ -2261,7 +2261,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           Expanded(
                                             child: Align(
                                               alignment: Alignment.centerLeft,
-                                              child: Row(
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.centerLeft,
+                                                child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   SvgPicture.asset(
@@ -2283,6 +2286,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                     ),
                                                   ),
                                                 ],
+                                              ),
                                               ),
                                             ),
                                           ),
