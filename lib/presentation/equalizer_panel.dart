@@ -562,23 +562,59 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
       ],
       if (activeProfile == null &&
           widget.settings.visualBool('eq_enabled', fallback: false))
-        for (final f in PlayerController.equalizerFrequencies)
-          Row(
+        // 4.0 design: vertical faders in a card, frequency and gain below.
+        Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              SizedBox(width: 72, child: Text('$f Hz')),
-              Expanded(
-                child: Slider(
-                  value: widget.settings.visualNumber('eq_$f', 0),
-                  min: -12,
-                  max: 12,
-                  divisions: 24,
-                  label:
-                      '${widget.settings.visualNumber('eq_$f', 0).round()} dB',
-                  onChanged: busy ? null : (v) => change('eq_$f', v),
+              for (final f in PlayerController.equalizerFrequencies)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 180,
+                      child: RotatedBox(
+                        quarterTurns: 3,
+                        child: Slider(
+                          value: widget.settings.visualNumber('eq_$f', 0),
+                          min: -12,
+                          max: 12,
+                          divisions: 24,
+                          label:
+                              '${widget.settings.visualNumber('eq_$f', 0).round()} dB',
+                          onChanged: busy ? null : (v) => change('eq_$f', v),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '$f Hz',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '${widget.settings.visualNumber('eq_$f', 0) > 0 ? '+' : ''}${widget.settings.visualNumber('eq_$f', 0).round()} dB',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
             ],
           ),
+        ),
       const Divider(height: 32),
     ],
   );
