@@ -64,7 +64,6 @@ void main() {
         // flutter_test draws as blocks: show Inter there instead.
         'Roboto': 'Inter',
         'Segoe UI': 'Inter',
-        'FlutterTest': 'Inter',
       }.entries) {
         await tester.runAsync(() async {
           final bytes = await File(

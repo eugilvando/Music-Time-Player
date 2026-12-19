@@ -1433,7 +1433,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 32),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    textStyle: const TextStyle(fontSize: 13),
+                    textStyle: TextStyle(
+                      fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                      fontSize: 13,
+                    ),
                   ),
                   onPressed: paged
                       ? selectAllPaged
@@ -2531,7 +2534,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             minimumSize: const Size(0, 40),
                             padding: const EdgeInsets.symmetric(horizontal: 20),
                             shape: const StadiumBorder(),
-                            textStyle: const TextStyle(
+                            textStyle: TextStyle(
+                              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -2554,7 +2558,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             minimumSize: const Size(0, 40),
                             padding: const EdgeInsets.symmetric(horizontal: 20),
                             shape: const StadiumBorder(),
-                            textStyle: const TextStyle(
+                            textStyle: TextStyle(
+                              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
