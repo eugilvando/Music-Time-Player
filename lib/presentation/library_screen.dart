@@ -2386,7 +2386,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                             child: Center(
                                               child: FittedBox(
                                                 fit: BoxFit.scaleDown,
-                                                child: widget.topNav,
+                                                // Search sits right beside
+                                                // the navigation pill.
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    widget.topNav!,
+                                                    const SizedBox(width: 8),
+                                                    SearchButton(
+                                                      onOpen: openSearchDialog,
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -2398,10 +2410,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 mainAxisSize:
                                                     MainAxisSize.min,
                                                 children: [
-                                                  SearchButton(
-                                                    onOpen: openSearchDialog,
-                                                  ),
-                                                  const SizedBox(width: 4),
                                                   if ({
                                                     AppSection.home,
                                                     AppSection.songs,

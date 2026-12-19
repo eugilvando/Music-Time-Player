@@ -237,6 +237,10 @@ class ProviderConnections extends ChangeNotifier
     busy = true;
     _notify();
     try {
+      for (final extra in microsoftExtraFolders) {
+        await store.removeCloudSource(_extraSourceId(extra.id));
+        await store.clearCloudCheckpoint('$microsoftSessionKey~${extra.id}');
+      }
       await store.removeCloudSource('onedrive:$sourceId');
       await store.clearCloudCheckpoint(microsoftSessionKey);
       await store.clearCloudCheckpoint('delta:$microsoftSessionKey');
@@ -452,6 +456,7 @@ class ProviderConnections extends ChangeNotifier
       'folder_selected',
       'folder_drive_id',
       'sync_summary',
+      'extra_folders',
     ]) {
       await preferences.remove(_sourceKey('microsoft.$key'));
     }
@@ -514,6 +519,116 @@ class ProviderConnections extends ChangeNotifier
       preferences.getString(_sourceKey('microsoft.folder_path')) ?? '',
       microsoftSourceLabel,
       microsoftVisible,
+    );
+    for (final extra in microsoftExtraFolders) {
+      await store.saveCloudSource(
+        _extraSourceId(extra.id),
+        oneDriveIdentity(drive)!,
+        extra.path,
+        microsoftSourceLabel,
+        microsoftVisible,
+      );
+    }
+  }
+
+  /// Folders synchronized with the main one, in the same account.
+  List<({String id, String path, String name})> get microsoftExtraFolders {
+    try {
+      final raw = preferences.getString(_sourceKey('microsoft.extra_folders'));
+      if (raw == null) return const [];
+      return [
+        for (final item in (jsonDecode(raw) as List).whereType<Map>())
+          if (item['id'] is String && item['path'] is String)
+            (
+              id: item['id'] as String,
+              path: item['path'] as String,
+              name: item['name'] as String? ?? item['path'] as String,
+            ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  String _extraSourceId(String folderId) => 'onedrive:$sourceId~$folderId';
+
+  Future<void> _saveExtraFolders(
+    List<({String id, String path, String name})> values,
+  ) async {
+    final ok = await preferences.setString(
+      _sourceKey('microsoft.extra_folders'),
+      jsonEncode([
+        for (final v in values) {'id': v.id, 'path': v.path, 'name': v.name},
+      ]),
+    );
+    if (!ok) throw StateError('Pastas não salvas');
+  }
+
+  /// Adds one more folder of the same OneDrive to this source.
+  Future<void> addMicrosoftFolder(Map<String, dynamic> folder) async {
+    final id = folder['id'] as String;
+    final path = folderCatalogPath(folder);
+    final main =
+        preferences.getString(_sourceKey('microsoft.folder_path')) ?? '';
+    if (id == preferences.getString(_sourceKey('microsoft.folder_id')) ||
+        path == main ||
+        microsoftExtraFolders.any((f) => f.id == id || f.path == path)) {
+      return;
+    }
+    await _saveExtraFolders([
+      ...microsoftExtraFolders,
+      (id: id, path: path, name: folder['name'] as String? ?? path),
+    ]);
+    await registerMicrosoftFolder();
+    _notify();
+  }
+
+  /// Takes one added folder out of the source; its tracks leave the catalog
+  /// unless another source also covers them.
+  Future<void> removeMicrosoftFolder(String folderId) async {
+    await store.removeCloudSource(_extraSourceId(folderId));
+    await store.clearCloudCheckpoint('$microsoftSessionKey~$folderId');
+    await _saveExtraFolders([
+      for (final f in microsoftExtraFolders)
+        if (f.id != folderId) f,
+    ]);
+    _notify();
+  }
+
+  Future<void> _summarizeAllFolders(String driveId) async {
+    final folders = [
+      preferences.getString(_sourceKey('microsoft.folder_path')) ?? '',
+      for (final f in microsoftExtraFolders) f.path,
+    ];
+    final scoped = (await store.loadTracks(
+      includeCovers: false,
+      includeHidden: true,
+    )).where(
+      (track) =>
+          track.sourceProvider == 'onedrive' &&
+          track.sourceAccount == driveId &&
+          track.available &&
+          folders.any(
+            (folder) =>
+                folder.isEmpty ||
+                track.sourcePath == folder ||
+                track.sourcePath.startsWith('$folder/'),
+          ),
+    ).toList();
+    final summary = syncSummary ?? <String, dynamic>{};
+    await preferences.setString(
+      _sourceKey('microsoft.sync_summary'),
+      jsonEncode({
+        ...summary,
+        'folder': [
+          preferences.getString(_sourceKey('microsoft.folder_name')) ??
+              'Toda a conta',
+          for (final f in microsoftExtraFolders) f.name,
+        ].join(' · '),
+        'completedAt': DateTime.now().toIso8601String(),
+        'total': scoped.length,
+        'covers': scoped.where((t) => t.hasArtwork).length,
+      }),
     );
   }
 
@@ -870,10 +985,15 @@ class ProviderConnections extends ChangeNotifier
           existingByItem[item] = track;
         }
       }
-      final folder =
-          preferences.getString(_sourceKey('microsoft.folder_path')) ?? '';
       if (!microsoftFolderSelected) throw StateError('Selecione uma pasta');
-      final checkpointKey = microsoftSessionKey;
+      // Each folder of the source is listed on its own; the first one keeps
+      // the summary and the change bookmark of the source.
+      Future<void> syncFolder(
+        String? folderId,
+        String folder,
+        String checkpointKey,
+        bool main,
+      ) async {
       var checkpoint = await store.cloudCheckpoint(checkpointKey);
       if (checkpoint != null &&
           (!sameOneDrive(checkpoint['drive'] as String?, driveId) ||
@@ -888,7 +1008,8 @@ class ProviderConnections extends ChangeNotifier
       if (checkpoint == null) {
         final saved = await store.cloudCheckpoint(deltaKey);
         final summary = syncSummary;
-        if (saved != null &&
+        if (main &&
+            saved != null &&
             summary != null &&
             sameOneDrive(saved['drive'] as String?, driveId) &&
             saved['folder'] == folder &&
@@ -927,9 +1048,6 @@ class ProviderConnections extends ChangeNotifier
             return;
           }
         }
-        final folderId = preferences.getString(
-          _sourceKey('microsoft.folder_id'),
-        );
         // Without an identifier, only the whole account can be bookmarked.
         if (folderId != null || folder.isEmpty) {
           try {
@@ -942,7 +1060,7 @@ class ProviderConnections extends ChangeNotifier
       final albumThumbnails = <String, Future<Uint8List?>>{};
       final pending = <({String? id, String path, String? next})>[
         (
-          id: preferences.getString(_sourceKey('microsoft.folder_id')),
+          id: folderId,
           path: folder,
           next: null,
         ),
@@ -1328,6 +1446,7 @@ class ProviderConnections extends ChangeNotifier
       if (cancelSync) throw StateError('Sincronização cancelada');
       await context.tokens.requireCurrent();
       await store.finishOneDriveFolder(driveId, folder, processed);
+      if (main) {
       final catalog = await store.loadTracks(
         includeCovers: false,
         includeHidden: true,
@@ -1362,6 +1481,7 @@ class ProviderConnections extends ChangeNotifier
         }),
       );
       if (!saved) throw StateError('Resumo não salvo');
+      }
       await store.clearCloudCheckpoint(checkpointKey);
       if (bookmark != null) {
         await store.saveCloudCheckpoint(deltaKey, {
@@ -1370,6 +1490,26 @@ class ProviderConnections extends ChangeNotifier
           'link': bookmark.toString(),
         }, const []);
       }
+      }
+
+      await syncFolder(
+        preferences.getString(_sourceKey('microsoft.folder_id')),
+        preferences.getString(_sourceKey('microsoft.folder_path')) ?? '',
+        microsoftSessionKey,
+        true,
+      );
+      final extras = microsoftExtraFolders;
+      for (final extra in extras) {
+        if (cancelSync) throw StateError('Sincronização cancelada');
+        await syncFolder(
+          extra.id,
+          extra.path,
+          '$microsoftSessionKey~${extra.id}',
+          false,
+        );
+      }
+      if (extras.isNotEmpty) await _summarizeAllFolders(driveId);
+
     });
     if (errorCode == 'http_400' || errorCode == 'http_410') {
       await store.clearCloudCheckpoint(microsoftSessionKey);

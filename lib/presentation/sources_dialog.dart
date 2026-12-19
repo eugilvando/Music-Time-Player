@@ -78,6 +78,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
   Future<void> chooseFolder([
     Map<String, dynamic>? current,
     List<Map<String, dynamic>> ancestors = const [],
+    bool adding = false,
   ]) async {
     List<Map<String, dynamic>> folders = [];
     await widget.providers.run(() async {
@@ -167,9 +168,14 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
             child: const UiText('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, 'selected'),
-            child: Text(
-              current == null
+            // Adding a folder needs a real folder, not the whole account.
+            onPressed: adding && current == null
+                ? null
+                : () => Navigator.pop(context, 'selected'),
+            child: UiText(
+              adding
+                  ? 'Adicionar esta pasta'
+                  : current == null
                   ? 'Selecionar todas as pastas'
                   : 'Selecionar esta pasta',
             ),
@@ -179,16 +185,29 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     );
     if (!mounted) return;
     if (result == 'selected') {
-      await widget.providers.run(() => widget.providers.selectFolder(current));
+      if (adding && current != null) {
+        await widget.providers.run(
+          () => widget.providers.addMicrosoftFolder(current),
+        );
+      } else {
+        await widget.providers.run(
+          () => widget.providers.selectFolder(current),
+        );
+      }
     } else if (result == 'back') {
       await chooseFolder(
         ancestors.isEmpty ? null : ancestors.last,
         ancestors.isEmpty
             ? const []
             : ancestors.sublist(0, ancestors.length - 1),
+        adding,
       );
     } else if (result is Map<String, dynamic>) {
-      await chooseFolder(result, [...ancestors, if (current != null) current]);
+      await chooseFolder(
+        result,
+        [...ancestors, if (current != null) current],
+        adding,
+      );
     }
   }
 
@@ -484,11 +503,60 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
             ],
           ),
         ),
+        // More folders of the same OneDrive, synchronized together.
+        for (final extra in p.microsoftExtraFolders)
+          Container(
+            key: ValueKey('onedrive.folder.${extra.id}'),
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Row(
+              children: [
+                MtIcon(Icons.folder, size: 18, color: colors.onSurfaceVariant),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    uiSourceFolder(
+                      context,
+                      extra.path.substring(extra.path.indexOf(':') + 1),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  tooltip: ui(context, 'Remover pasta'),
+                  onPressed: p.busy
+                      ? null
+                      : () async {
+                          if (!await confirmSourceRemoval(context)) return;
+                          await p.run(() => p.removeMicrosoftFolder(extra.id));
+                          widget.onImported();
+                        },
+                  icon: const MtIcon(Icons.close, size: 18),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
+            OutlinedButton.icon(
+              key: const ValueKey('onedrive.folder.add'),
+              style: pill,
+              onPressed:
+                  p.busy || !p.microsoftConnected || !p.microsoftFolderSelected
+                  ? null
+                  : () => chooseFolder(null, const [], true),
+              icon: const MtIcon(Icons.add),
+              label: const UiText('Adicionar pasta'),
+            ),
             OutlinedButton.icon(
               style: pill,
               onPressed: p.busy || !p.microsoftConnected ? null : chooseFolder,
