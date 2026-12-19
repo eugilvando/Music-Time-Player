@@ -19,17 +19,31 @@ class FirstRunGuide extends StatelessWidget {
     Widget step(int number, String title, List<Widget> children) => Card(
       margin: const EdgeInsets.only(top: 12),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(radius: 14, child: Text('$number')),
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              child: Text(
+                '$number',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  UiText(title, style: Theme.of(context).textTheme.titleMedium),
+                  UiText(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   ...children,
                 ],
@@ -52,7 +66,11 @@ class FirstRunGuide extends StatelessWidget {
                 UiText(
                   'Sua biblioteca reunida em um só lugar',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: const TextStyle(
+                    fontFamily: 'Bricolage Grotesque',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 34,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 step(1, 'Adicione sua música', [

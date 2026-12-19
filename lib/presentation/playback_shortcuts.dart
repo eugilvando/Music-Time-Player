@@ -173,13 +173,60 @@ class KeyboardShortcutList extends StatelessWidget {
           ('Limpar a busca ou sair da tela cheia', 'Esc'),
           ('Mostrar esta lista', 'F1'),
         ])
-          Padding(
+          // 4.0 design: 48 px rows with each key drawn as a keycap.
+          Container(
+            constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+            ),
             child: Row(
               children: [
-                Expanded(child: UiText(label)),
+                Expanded(
+                  child: UiText(label, style: const TextStyle(fontSize: 14)),
+                ),
                 const SizedBox(width: 16),
-                Text(keys, style: Theme.of(context).textTheme.titleSmall),
+                Semantics(
+                  label: keys,
+                  child: ExcludeSemantics(
+                    child: Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final key in keys.split(' + '))
+                          Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 34,
+                              minHeight: 30,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.outlineVariant,
+                              ),
+                            ),
+                            child: Text(
+                              key,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

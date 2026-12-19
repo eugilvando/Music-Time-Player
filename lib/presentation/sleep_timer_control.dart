@@ -22,33 +22,68 @@ class SleepTimerOptions extends StatelessWidget {
             'Pausa a reprodução depois de um tempo ou ao terminar a faixa.',
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                key: const ValueKey('sleep.off'),
-                label: const UiText('Desligado'),
-                selected: !controller.sleeping,
-                onSelected: (_) => controller.setSleepTimer(),
+          // 4.0 design: a short list, the chosen option tinted with a check.
+          for (final (key, label, selected, choose) in <(
+            String,
+            String,
+            bool,
+            VoidCallback,
+          )>[
+            (
+              'sleep.off',
+              ui(context, 'Desligado'),
+              !controller.sleeping,
+              () => controller.setSleepTimer(),
+            ),
+            for (final minutes in const [15, 30, 45, 60])
+              (
+                'sleep.$minutes',
+                '$minutes min',
+                controller.sleepDelay?.inMinutes == minutes,
+                () => controller.setSleepTimer(
+                  delay: Duration(minutes: minutes),
+                ),
               ),
-              for (final minutes in const [15, 30, 45, 60])
-                ChoiceChip(
-                  key: ValueKey('sleep.$minutes'),
-                  label: Text('$minutes min'),
-                  selected: controller.sleepDelay?.inMinutes == minutes,
-                  onSelected: (_) => controller.setSleepTimer(
-                    delay: Duration(minutes: minutes),
+            (
+              'sleep.track',
+              ui(context, 'Fim da faixa'),
+              controller.sleepAfterTrack,
+              () => controller.setSleepTimer(afterTrack: true),
+            ),
+          ])
+            Material(
+              color: selected
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              child: InkWell(
+                key: ValueKey(key),
+                borderRadius: BorderRadius.circular(10),
+                onTap: choose,
+                child: SizedBox(
+                  height: 40,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        if (selected) const MtIcon(Icons.check_circle, size: 18),
+                      ],
+                    ),
                   ),
                 ),
-              ChoiceChip(
-                key: const ValueKey('sleep.track'),
-                label: const UiText('Fim da faixa'),
-                selected: controller.sleepAfterTrack,
-                onSelected: (_) => controller.setSleepTimer(afterTrack: true),
               ),
-            ],
-          ),
+            ),
           if (at != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -85,7 +120,7 @@ class SleepTimerButton extends StatelessWidget {
         builder: (context) => AlertDialog(
           title: const UiText('Timer para dormir'),
           content: SizedBox(
-            width: 420,
+            width: 320,
             child: SleepTimerOptions(controller: controller),
           ),
           actions: [

@@ -423,14 +423,15 @@ ThemeData musicTimeTheme(
       scrolledUnderElevation: 0,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: card,
+      // 4.0 dialogs sit on the "surface" paper with white cards inside.
+      backgroundColor: panel,
       surfaceTintColor: Colors.transparent,
       elevation: 12,
       shadowColor: const Color(0x2e000000),
       titleTextStyle: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.w600,
-        fontSize: 22,
+        fontSize: 26,
         color: scheme.onSurface,
       ),
       shape: RoundedRectangleBorder(
@@ -450,15 +451,15 @@ ThemeData musicTimeTheme(
       fillColor: card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: primary, width: 2),
       ),
     ),
