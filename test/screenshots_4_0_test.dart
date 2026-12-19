@@ -60,6 +60,10 @@ void main() {
         'Material Symbols Rounded': 'MaterialSymbolsRounded',
         'Inter': 'Inter',
         'Bricolage Grotesque': 'BricolageGrotesque',
+        // Widgets without a family fall back to the platform font, which
+        // flutter_test draws as blocks: show Inter there instead.
+        'Roboto': 'Inter',
+        'Segoe UI': 'Inter',
       }.entries) {
         await tester.runAsync(() async {
           final bytes = await File(
