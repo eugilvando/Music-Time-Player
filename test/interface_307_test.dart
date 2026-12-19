@@ -57,7 +57,7 @@ void main() {
       final p = await player(tester, 80, 50);
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: queue(p))));
       await tester.pumpAndSettle();
-      expect(find.text('Faixa 50').hitTestable(), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('queue.list')), matching: find.text('Faixa 50')).hitTestable(), findsOneWidget);
       await tester.drag(
         find.byKey(const ValueKey('queue.list')),
         const Offset(0, 350),
@@ -74,12 +74,12 @@ void main() {
       expect(list.scrollController!.offset, closeTo(offset, .1));
       await tester.tap(find.byKey(const ValueKey('queue.current')));
       await tester.pumpAndSettle();
-      expect(find.text('Faixa 70').hitTestable(), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('queue.list')), matching: find.text('Faixa 70')).hitTestable(), findsOneWidget);
       p.queueIndex = 4;
       p.current = p.queue[4];
       p.cycleRepeat();
       await tester.pumpAndSettle();
-      expect(find.text('Faixa 4').hitTestable(), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('queue.list')), matching: find.text('Faixa 4')).hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

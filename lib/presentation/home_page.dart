@@ -1699,13 +1699,17 @@ class _HomePageState extends State<HomePage> {
                                   color: Color(0xffff5b4a),
                                 ),
                                 const SizedBox(width: 6),
-                                UiText(
+                                Flexible(
+                                  child: UiText(
                                   'Ouvindo agora',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
+                                ),
                                 ),
                               ],
                             ),
