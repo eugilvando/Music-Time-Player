@@ -120,7 +120,9 @@ void main() {
       () => memory.values.any((value) => value.lists['values']?.length == 2),
     );
     await tester.pumpAndSettle();
-    await settings.updateVisual('home_offline_only', true);
+    await tester.runAsync(
+      () => settings.updateVisual('home_offline_only', true),
+    );
     await tester.pumpWidget(page([a, b], '3', offline: {'b'}));
     await tester.pump();
     expect(find.text('Cached track'), findsNothing);
