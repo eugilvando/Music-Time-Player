@@ -403,6 +403,8 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Mostrar só músicas offline na Início': 'Show only offline music on Home',
+  'A Início passa a listar apenas faixas já disponíveis offline.': 'Home lists only tracks already available offline.',
   'Ir para': 'Jump to',
   'Sua escuta recente': 'Your recent listening',
   'Duração em minutos': 'Duration in minutes',

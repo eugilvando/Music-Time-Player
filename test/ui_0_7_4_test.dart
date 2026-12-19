@@ -86,18 +86,13 @@ void main() {
       expect(find.text('Now listening'), findsOneWidget);
       final title = tester.widget<Text>(find.text('Now listening'));
       expect(title.style!.fontSize, lessThan(20));
-      final offline = tester.getCenter(
-        find.byKey(const ValueKey('home.offline')),
-      );
-      final sources = tester.getCenter(
-        find.byKey(const ValueKey('home.sources')),
-      );
-      final customize = tester.getCenter(
+      expect(find.byKey(const ValueKey('home.offline')), findsNothing);
+      expect(find.byKey(const ValueKey('home.sources')), findsNothing);
+      expect(
         find.byKey(const ValueKey('home.customize')),
+        findsOneWidget,
       );
-      expect(offline.dx, lessThan(sources.dx));
-      expect(sources.dx, lessThan(customize.dx));
-      expect(find.text('All music'), findsOneWidget);
+
       await tester.tap(find.text('Original song title'));
       expect(opened, 1);
       expect(resumed, 0);

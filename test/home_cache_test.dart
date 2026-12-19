@@ -120,7 +120,7 @@ void main() {
       () => memory.values.any((value) => value.lists['values']?.length == 2),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('home.offline')));
+    await settings.updateVisual('home_offline_only', true);
     await tester.pump();
     expect(find.text('Cached track'), findsNothing);
     expect(find.text('New track'), findsWidgets);

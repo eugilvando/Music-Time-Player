@@ -1062,6 +1062,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 shrinkWrap: true,
               ),
             ),
+          visualSwitch(
+            'home_offline_only',
+            'Mostrar só músicas offline na Início',
+            subtitle:
+                'A Início passa a listar apenas faixas já disponíveis offline.',
+            fallback: false,
+          ),
           if (widget.providers != null)
             subsection('Sincronização automática', [
               choice('auto_sync_hours', 'Intervalo', {

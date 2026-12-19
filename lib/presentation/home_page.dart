@@ -738,7 +738,10 @@ class _HomePageState extends State<HomePage> {
   GlobalKey<HomeCarouselState> carouselKey(String section) =>
       carouselKeys.putIfAbsent(section, () => GlobalKey<HomeCarouselState>());
   bool exploring = false;
-  String quickFilter = 'all';
+  String get quickFilter =>
+      widget.settings.visualBool('home_offline_only', fallback: false)
+      ? 'offline'
+      : 'all';
   String signature = '';
   double get sectionSpacing => widget.settings
       .visualNumber('home_section_spacing', 24)
@@ -2086,21 +2089,6 @@ class _HomePageState extends State<HomePage> {
               ],
             );
             final actions = <Widget>[
-              FilterChip(
-                key: const ValueKey('home.offline'),
-                label: UiText(
-                  quickFilter == 'offline' ? 'Offline only' : 'All music',
-                ),
-                selected: quickFilter == 'offline',
-                onSelected: (value) =>
-                    setState(() => quickFilter = value ? 'offline' : 'all'),
-              ),
-              IconButton(
-                key: const ValueKey('home.sources'),
-                tooltip: ui(context, 'Fontes'),
-                onPressed: widget.onSources,
-                icon: const MtIcon(Icons.storage),
-              ),
               if (constraints.maxWidth <
                   960 * MediaQuery.textScalerOf(context).scale(1))
                 IconButton(
