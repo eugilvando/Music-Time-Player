@@ -157,16 +157,17 @@ void main() {
         }
         await tester.tap(primary);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Georgia').last);
+        // A bundled family near the top of the (now longer) list.
+        await tester.tap(find.text('Figtree').last);
         await tester.pumpAndSettle();
-        expect(settings.primaryFont, 'Georgia');
+        expect(settings.primaryFont, 'Figtree');
         expect(settings.secondaryFont, 'Inter');
         expect(
           Theme.of(tester.element(find.byType(SettingsPage)))
               .textTheme
               .titleMedium!
               .fontFamily,
-          'Georgia',
+          'Figtree',
         );
         expect(find.byType(SettingsCard), findsWidgets);
         expect(tester.takeException(), isNull);

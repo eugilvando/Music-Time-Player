@@ -74,3 +74,4 @@ test/data_folder_3_5_test.dart
 test/repair_3_5_test.dart
 test/backup_4_0_test.dart
 test/appearance_4_1_test.dart
+test/font_settings_test.dart
