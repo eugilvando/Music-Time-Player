@@ -299,7 +299,7 @@ class _QueuePanelState extends State<QueuePanel> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontFamily: 'Bricolage Grotesque',
+                                    fontFamily: MtDesign.headingFont,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 18,
                                     color: colors.onPrimary,
@@ -345,11 +345,11 @@ class _QueuePanelState extends State<QueuePanel> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: UiText(
                         'A seguir',
                         style: TextStyle(
-                          fontFamily: 'Bricolage Grotesque',
+                          fontFamily: MtDesign.headingFont,
                           fontWeight: FontWeight.w700,
                           fontSize: 18,
                         ),

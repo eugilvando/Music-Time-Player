@@ -302,6 +302,8 @@ ThemeData musicTimeTheme(
   Color accent, [
   AppSettings? settings,
 ]) {
+  // Titles drawn outside the text theme follow the chosen primary font.
+  MtDesign.headingFont = settings?.primaryFont ?? MtDesign.brandFont;
   final dark = brightness == Brightness.dark;
   // "Paper and coral" palette (design 4.0). Turning it off in Settings brings
   // back the colors of 3.x without touching any data.

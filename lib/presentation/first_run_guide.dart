@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../settings/app_settings.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
+import 'design_tokens.dart';
 
 /// Shown on Home while the library has no music.
 class FirstRunGuide extends StatelessWidget {
@@ -66,8 +67,8 @@ class FirstRunGuide extends StatelessWidget {
                 UiText(
                   'Sua biblioteca reunida em um só lugar',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'Bricolage Grotesque',
+                  style: TextStyle(
+                    fontFamily: MtDesign.headingFont,
                     fontWeight: FontWeight.w700,
                     fontSize: 34,
                   ),

@@ -12,7 +12,12 @@ abstract final class MtDesign {
   static const lyrics = 480.0;
   static const cardRadius = 16.0;
   static const coverRadius = 12.0;
-  static const headingFont = 'Bricolage Grotesque';
+  /// Title family: the primary font chosen in Settings, kept up to date by
+  /// the app theme ([musicTimeTheme]).
+  static String headingFont = brandFont;
+
+  /// Family of the "Music Time" wordmark, which keeps the brand font.
+  static const brandFont = 'Bricolage Grotesque';
   static const bodyFont = 'Inter';
 }
 

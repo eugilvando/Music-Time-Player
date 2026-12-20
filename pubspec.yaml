@@ -1,7 +1,7 @@
 name: music_time
 description: Personal music player with local, cloud and media server sources.
 publish_to: none
-version: 4.0.0+82
+version: 4.1.0+83
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:
@@ -32,6 +32,8 @@ dependencies:
   flutter_svg: ^2.3.0
   dbus: ^0.8.0
   package_info_plus: ^10.2.2
+  # Pinned by the Flutter SDK; used for the album cover accent.
+  material_color_utilities: 0.13.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -48,6 +50,166 @@ flutter:
     - family: Bricolage Grotesque
       fonts:
         - asset: assets/fonts/BricolageGrotesque.ttf
+    - family: Space Grotesk
+      fonts:
+        - asset: assets/fonts/extra/SpaceGrotesk-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/SpaceGrotesk-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/SpaceGrotesk-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/SpaceGrotesk-700.ttf
+          weight: 700
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/extra/Sora-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Sora-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Sora-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Sora-700.ttf
+          weight: 700
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/extra/Outfit-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Outfit-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Outfit-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Outfit-700.ttf
+          weight: 700
+    - family: Urbanist
+      fonts:
+        - asset: assets/fonts/extra/Urbanist-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Urbanist-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Urbanist-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Urbanist-700.ttf
+          weight: 700
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/extra/Rubik-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Rubik-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Rubik-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Rubik-700.ttf
+          weight: 700
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/extra/Manrope-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Manrope-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Manrope-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Manrope-700.ttf
+          weight: 700
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/extra/PlusJakartaSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/PlusJakartaSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/PlusJakartaSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/PlusJakartaSans-700.ttf
+          weight: 700
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/extra/DMSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/DMSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/DMSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/DMSans-700.ttf
+          weight: 700
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/extra/Figtree-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Figtree-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Figtree-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Figtree-700.ttf
+          weight: 700
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/extra/Geist-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Geist-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Geist-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Geist-700.ttf
+          weight: 700
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/extra/InstrumentSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/InstrumentSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/InstrumentSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/InstrumentSans-700.ttf
+          weight: 700
+    - family: Onest
+      fonts:
+        - asset: assets/fonts/extra/Onest-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Onest-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Onest-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Onest-700.ttf
+          weight: 700
+    - family: Ubuntu Sans
+      fonts:
+        - asset: assets/fonts/extra/UbuntuSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/UbuntuSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/UbuntuSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/UbuntuSans-700.ttf
+          weight: 700
+    - family: Funnel Display
+      fonts:
+        - asset: assets/fonts/extra/FunnelDisplay-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/FunnelDisplay-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/FunnelDisplay-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/FunnelDisplay-700.ttf
+          weight: 700
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/extra/Unbounded-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Unbounded-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Unbounded-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Unbounded-700.ttf
+          weight: 700
+    - family: Syne
+      fonts:
+        - asset: assets/fonts/extra/Syne-400.ttf
+          weight: 400
+        - asset: assets/fonts/extra/Syne-500.ttf
+          weight: 500
+        - asset: assets/fonts/extra/Syne-600.ttf
+          weight: 600
+        - asset: assets/fonts/extra/Syne-700.ttf
+          weight: 700
   assets:
     - assets/icons/solar/
     - assets/icons/phosphor/
@@ -56,5 +218,21 @@ flutter:
     - assets/fonts/MaterialSymbols-LICENSE.txt
     - assets/fonts/Inter-OFL.txt
     - assets/fonts/BricolageGrotesque-OFL.txt
+    - assets/fonts/SpaceGrotesk-OFL.txt
+    - assets/fonts/Sora-OFL.txt
+    - assets/fonts/Outfit-OFL.txt
+    - assets/fonts/Urbanist-OFL.txt
+    - assets/fonts/Rubik-OFL.txt
+    - assets/fonts/Manrope-OFL.txt
+    - assets/fonts/PlusJakartaSans-OFL.txt
+    - assets/fonts/DMSans-OFL.txt
+    - assets/fonts/Figtree-OFL.txt
+    - assets/fonts/Geist-OFL.txt
+    - assets/fonts/InstrumentSans-OFL.txt
+    - assets/fonts/Onest-OFL.txt
+    - assets/fonts/UbuntuSans-LICENCE.txt
+    - assets/fonts/FunnelDisplay-OFL.txt
+    - assets/fonts/Unbounded-OFL.txt
+    - assets/fonts/Syne-OFL.txt
     - assets/tray_icon.ico
     - assets/branding/

@@ -210,6 +210,9 @@ class AppData {
       final range = ranges[name]!;
       return value is double && value >= range.$1 && value <= range.$2;
     }
+    if (name == 'accent_source') {
+      return {'manual', 'system', 'cover'}.contains(value);
+    }
     if (name == 'crossfade_setting') {
       return {'off', 'auto', 'manual'}.contains(value);
     }

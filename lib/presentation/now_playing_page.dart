@@ -394,7 +394,7 @@ class NowPlayingPage extends StatelessWidget {
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontFamily:
                                                         MtDesign.headingFont,
                                                     fontWeight: FontWeight.w700,

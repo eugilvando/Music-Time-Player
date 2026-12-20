@@ -11,6 +11,7 @@ import '../library/artist_similarity.dart';
 import '../library/community_data.dart';
 import 'artist_portrait.dart';
 import 'ui_language.dart';
+import 'design_tokens.dart';
 
 class LastFmInsights extends StatefulWidget {
   const LastFmInsights({
@@ -429,7 +430,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
                 UiText(
                   'Artistas semelhantes',
                   style: TextStyle(
-                    fontFamily: 'Bricolage Grotesque',
+                    fontFamily: MtDesign.headingFont,
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurface,
@@ -520,7 +521,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Bricolage Grotesque',
+              fontFamily: MtDesign.headingFont,
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: colors.onSurface,
@@ -546,7 +547,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
                   child: UiText(
                     n.source ?? 'Sua escuta',
                     style: TextStyle(
-                      fontFamily: 'Bricolage Grotesque',
+                      fontFamily: MtDesign.headingFont,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       color: colors.onSurface,

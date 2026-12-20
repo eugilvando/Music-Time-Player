@@ -403,6 +403,14 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Origem da cor de destaque': 'Accent color source',
+  'Cor do Windows': 'Windows color',
+  'Capa do álbum': 'Album cover',
+  'Manual': 'Manual',
+  'Cor reserva': 'Fallback color',
+  'Usa a cor escolhida abaixo.': 'Uses the color chosen below.',
+  'Acompanha a capa do álbum que está tocando. Em capas sem cor, vale a cor escolhida abaixo.':
+      'Follows the cover of the album playing. For covers without color, the color chosen below is used.',
   'Adicionar esta pasta': 'Add this folder',
   'Adicionar pasta': 'Add folder',
   'Remover pasta': 'Remove folder',
@@ -959,7 +967,8 @@ const englishLabels = <String, String>{
   'Fonte primária': 'Primary font',
   'Fonte secundária': 'Secondary font',
   'A fonte primária é usada nos títulos; a secundária, nos textos, menus e campos.': 'The primary font is used for headings; the secondary font is used for text, menus and fields.',
-  'Inter e Bricolage Grotesque estão incluídas no app. As demais fontes dependem do sistema.': 'Inter and Bricolage Grotesque are bundled with the app. Other fonts depend on your system.',
+  'As fontes do Google Fonts estão incluídas no app; Segoe UI, Arial, Verdana, Georgia, Times New Roman e Consolas dependem do sistema. Funnel Display, Syne e Unbounded são só para títulos.':
+      'The Google Fonts are bundled with the app; Segoe UI, Arial, Verdana, Georgia, Times New Roman and Consolas depend on your system. Funnel Display, Syne and Unbounded are for titles only.',
   'Selecione biblioteca ou playlists para incluir capas.':
       'Select library or playlists to include artwork.',
   'Imagem compartilhada inválida.': 'Invalid shared artwork.',

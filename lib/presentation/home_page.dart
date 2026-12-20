@@ -536,7 +536,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const UiText(
+                                        UiText(
                                           'Personalizar início',
                                           style: TextStyle(
                                             fontFamily: MtDesign.headingFont,
@@ -2738,7 +2738,7 @@ class _HomePageState extends State<HomePage> {
                                                       maxLines: 2,
                                                       overflow:
                                                           TextOverflow.ellipsis,
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                         fontFamily: MtDesign
                                                             .headingFont,
                                                         fontWeight:

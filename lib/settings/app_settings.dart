@@ -51,11 +51,36 @@ class AppSettings extends ChangeNotifier {
   static int? _migrated(int? saved) => previousAccents[saved] ?? saved;
   final SharedPreferences preferences;
 
+  /// Google Fonts bundled with the app (assets/fonts), in the order of the
+  /// font selector.
+  static const bundledFonts = [
+    'Bricolage Grotesque',
+    'Inter',
+    'DM Sans',
+    'Figtree',
+    'Geist',
+    'Instrument Sans',
+    'Manrope',
+    'Onest',
+    'Outfit',
+    'Plus Jakarta Sans',
+    'Rubik',
+    'Sora',
+    'Space Grotesk',
+    'Ubuntu Sans',
+    'Urbanist',
+    'Funnel Display',
+    'Syne',
+    'Unbounded',
+  ];
+
+  /// Display faces: offered for titles only, they do not read well small.
+  static const titleOnlyFonts = {'Funnel Display', 'Syne', 'Unbounded'};
+
   /// Bundled families plus standard Windows families; Flutter supplies fallback
   /// glyphs if a system family is unavailable on a different platform.
-  static const fontFamilies = <String, String>{
-    'Bricolage Grotesque': 'Bricolage Grotesque',
-    'Inter': 'Inter',
+  static final fontFamilies = <String, String>{
+    for (final family in bundledFonts) family: family,
     'Segoe UI': 'Segoe UI',
     'Arial': 'Arial',
     'Verdana': 'Verdana',
@@ -63,9 +88,19 @@ class AppSettings extends ChangeNotifier {
     'Times New Roman': 'Times New Roman',
     'Consolas': 'Consolas',
   };
+
+  /// Families offered for texts, menus and fields.
+  static Map<String, String> get textFontFamilies => {
+    for (final entry in fontFamilies.entries)
+      if (!titleOnlyFonts.contains(entry.key)) entry.key: entry.value,
+  };
   String get primaryFont =>
       _fontFamily('primary_font_family', 'Bricolage Grotesque');
-  String get secondaryFont => _fontFamily('secondary_font_family', 'Inter');
+  String get secondaryFont {
+    final value = _fontFamily('secondary_font_family', 'Inter');
+    return titleOnlyFonts.contains(value) ? 'Inter' : value;
+  }
+
   String _fontFamily(String key, String fallback) {
     final value = visualChoice(key, fallback);
     return fontFamilies.containsKey(value) ? value : fallback;
@@ -111,9 +146,34 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  int get effectiveAccent => visualBool('system_accent', fallback: false)
-      ? systemAccent ?? accent
-      : accent;
+  /// Where the accent comes from: 'manual' (the swatches), 'system' (the
+  /// Windows accent) or 'cover' (the album art playing). 'system' stays in
+  /// visual.system_accent, as in 4.0, so a downgrade keeps it.
+  String get accentSource {
+    if (visualChoice('accent_source', 'manual') == 'cover') return 'cover';
+    return visualBool('system_accent', fallback: false) ? 'system' : 'manual';
+  }
+
+  Future<void> setAccentSource(String value) async {
+    if (!{'manual', 'system', 'cover'}.contains(value)) return;
+    await updateVisual('accent_source', value);
+    await updateVisual('system_accent', value == 'system');
+  }
+
+  /// Accent taken from the cover playing; null when there is none or the
+  /// cover has no usable color.
+  int? coverAccent;
+  void receiveCoverAccent(int? value) {
+    if (coverAccent == value) return;
+    coverAccent = value;
+    if (accentSource == 'cover') notifyListeners();
+  }
+
+  int get effectiveAccent => switch (accentSource) {
+    'system' => systemAccent ?? accent,
+    'cover' => coverAccent ?? accent,
+    _ => accent,
+  };
   void receiveSystemAccent(int? value) {
     final valid = value != null && value >= 0xff000000 && value <= 0xffffffff
         ? value
@@ -298,6 +358,7 @@ class AppSettings extends ChangeNotifier {
     await update(theme: ThemeMode.dark, color: accents.keys.first);
     await resetVisualKeys({
       'system_accent',
+      'accent_source',
       'primary_font_family',
       'secondary_font_family',
       'font_title',
@@ -329,6 +390,7 @@ class AppSettings extends ChangeNotifier {
   Future<void> resetGeneral() async {
     await resetVisualKeys({
       'system_accent',
+      'accent_source',
       'animations',
       'reduce_motion',
       'icon_pack',

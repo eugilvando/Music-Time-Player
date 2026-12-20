@@ -451,7 +451,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const SizedBox(height: 8),
       const UiText(
-        'Inter e Bricolage Grotesque estão incluídas no app. As demais fontes dependem do sistema.',
+        'As fontes do Google Fonts estão incluídas no app; Segoe UI, Arial, Verdana, Georgia, Times New Roman e Consolas dependem do sistema. Funnel Display, Syne e Unbounded são só para títulos.',
       ),
       const SizedBox(height: 16),
       Text(
@@ -509,7 +509,9 @@ class _SettingsPageState extends State<SettingsPage> {
       key: ValueKey('$key:$family'),
       value: family,
       translate: false,
-      items: AppSettings.fontFamilies,
+      items: key == 'secondary_font_family'
+          ? AppSettings.textFontFamilies
+          : AppSettings.fontFamilies,
       itemStyle: (family) => TextStyle(fontFamily: family),
       onChanged: widget.settings.saving
           ? null
@@ -575,16 +577,35 @@ class _SettingsPageState extends State<SettingsPage> {
               : (value) => widget.settings.update(theme: value),
         ),
       ),
-      visualSwitch(
-        'system_accent',
-        'Usar cor de destaque do Windows',
-        fallback: false,
-        subtitle: widget.settings.systemAccent == null
-            ? 'Se a cor do sistema estiver indisponível, será usada a cor manual.'
-            : 'Acompanha as alterações de cor do Windows.',
+      SettingRow(
+        label: 'Origem da cor de destaque',
+        description: switch (widget.settings.accentSource) {
+          'system' =>
+            widget.settings.systemAccent == null
+                ? 'Se a cor do sistema estiver indisponível, será usada a cor manual.'
+                : 'Acompanha as alterações de cor do Windows.',
+          'cover' =>
+            'Acompanha a capa do álbum que está tocando. Em capas sem cor, vale a cor escolhida abaixo.',
+          _ => 'Usa a cor escolhida abaixo.',
+        },
+        controlWidth: 220,
+        control: MtSelect<String>(
+          key: ValueKey('accent.source.${widget.settings.accentSource}'),
+          value: widget.settings.accentSource,
+          items: const {
+            'manual': 'Manual',
+            'system': 'Cor do Windows',
+            'cover': 'Capa do álbum',
+          },
+          onChanged: widget.settings.saving
+              ? null
+              : (value) => widget.settings.setAccentSource(value),
+        ),
       ),
       SettingRow(
-        label: 'Cor de destaque',
+        label: widget.settings.accentSource == 'cover'
+            ? 'Cor reserva'
+            : 'Cor de destaque',
         control: AccentSwatches(
           // Order of the 4.0 design: warm tones first.
           colors: {
@@ -604,7 +625,7 @@ class _SettingsPageState extends State<SettingsPage> {
           selected: widget.settings.accent,
           onSelected:
               widget.settings.saving ||
-                  widget.settings.visualBool('system_accent', fallback: false)
+                  widget.settings.accentSource == 'system'
               ? null
               : (value) => widget.settings.update(color: value),
         ),

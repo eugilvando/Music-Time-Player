@@ -12,6 +12,7 @@ import 'now_playing_artwork.dart';
 import 'player_bar.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
+import 'design_tokens.dart';
 
 class FullscreenNowPlaying extends StatefulWidget {
   const FullscreenNowPlaying({
@@ -162,8 +163,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                fontFamily:
-                                                    'Bricolage Grotesque',
+                                                fontFamily: MtDesign.headingFont,
                                                 fontSize: narrow ? 26 : 36,
                                                 fontWeight: FontWeight.w700,
                                                 color: ink,
@@ -236,7 +236,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontFamily: 'Bricolage Grotesque',
+                  fontFamily: MtDesign.brandFont,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: ink,
@@ -363,7 +363,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Bricolage Grotesque',
+                fontFamily: MtDesign.headingFont,
                 fontSize: titleSize,
                 height: 60 / 56,
                 fontWeight: FontWeight.w700,

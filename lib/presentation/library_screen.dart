@@ -40,6 +40,7 @@ import 'catalog_search_field.dart';
 import 'home_page.dart';
 import 'window_controls.dart';
 import 'cover_scope.dart';
+import 'cover_accent.dart';
 import '../persistence/app_data.dart';
 import '../sources/microsoft_auth.dart';
 
@@ -130,6 +131,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final PlayerController controller;
   late final LocalSourceSync localSync;
   late final CatalogCoverCache coverCache;
+  late final CoverAccent coverAccent;
   late final ProviderConnections providers;
   late final DownloadManager downloads;
   WindowsIntegration? windows;
@@ -250,6 +252,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.initState();
     localSync = LocalSourceSync(widget.store);
     coverCache = CatalogCoverCache(widget.store);
+    coverAccent = CoverAccent(widget.settings, coverCache.load);
     providers = ProviderConnections(
       widget.settings.preferences,
       widget.store,
@@ -370,6 +373,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   void configurePlayback() {
     if (shutdownRequested) return;
+    unawaited(coverAccent.update(controller.current));
     final fadeSetting = widget.settings.crossfadeSetting;
     controller.configureFade(
       mode: fadeSetting == 'auto'
@@ -545,6 +549,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   void cachePlayback() {
     final track = controller.current;
+    unawaited(coverAccent.update(track));
     libraryLyrics.prefetch([
       if (track != null) track,
       if (track != null) ...controller.upcoming(2),
@@ -2379,7 +2384,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                     'Music Time',
                                                     style: TextStyle(
                                                       fontFamily:
-                                                          MtDesign.headingFont,
+                                                          MtDesign.brandFont,
                                                       fontSize: 22,
                                                       letterSpacing: -.9,
                                                       fontWeight:
