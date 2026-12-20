@@ -19,6 +19,11 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
+      - name: Restore audio runtime
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/restore-audio-runtime.ps1
       - name: Build Windows release (audio runtime)
         run: flutter build windows --release
       - name: Capture screenshots

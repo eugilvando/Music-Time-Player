@@ -10,25 +10,33 @@ if(DEFINED FLUTTER_TARGET_PLATFORM AND NOT FLUTTER_TARGET_PLATFORM STREQUAL "win
   message(FATAL_ERROR "The pinned Music Time audio runtime requires Windows x64")
 endif()
 file(MAKE_DIRECTORY "${MUSIC_TIME_MPV_DIR}")
-if(NOT EXISTS "${MUSIC_TIME_MPV_ARCHIVE}")
-  # Upstream retains daily archives for only 30 days; keep an exact release mirror.
-  file(DOWNLOAD "${MUSIC_TIME_MPV_MIRROR}" "${MUSIC_TIME_MPV_ARCHIVE}"
-       STATUS MUSIC_TIME_MPV_DOWNLOAD TLS_VERIFY ON)
-  list(GET MUSIC_TIME_MPV_DOWNLOAD 0 MUSIC_TIME_MPV_DOWNLOAD_CODE)
-  if(NOT MUSIC_TIME_MPV_DOWNLOAD_CODE EQUAL 0)
-    file(DOWNLOAD "${MUSIC_TIME_MPV_URL}" "${MUSIC_TIME_MPV_ARCHIVE}"
-         EXPECTED_HASH SHA256=${MUSIC_TIME_MPV_SHA256} TLS_VERIFY ON)
+set(MUSIC_TIME_MPV_DLL_SOURCE "$ENV{MUSIC_TIME_MPV_DLL}")
+if(MUSIC_TIME_MPV_DLL_SOURCE AND EXISTS "${MUSIC_TIME_MPV_DLL_SOURCE}")
+  # Same libmpv-2.dll taken from a published installer
+  # (scripts/restore-audio-runtime.ps1); its hash is checked below.
+  configure_file("${MUSIC_TIME_MPV_DLL_SOURCE}" "${MUSIC_TIME_MPV_DIR}/libmpv-2.dll" COPYONLY)
+else()
+  if(NOT EXISTS "${MUSIC_TIME_MPV_ARCHIVE}")
+    # Upstream keeps daily archives for about 30 days; the release mirror was
+    # removed with v3.0.11, so CI uses MUSIC_TIME_MPV_DLL instead.
+    file(DOWNLOAD "${MUSIC_TIME_MPV_MIRROR}" "${MUSIC_TIME_MPV_ARCHIVE}"
+         STATUS MUSIC_TIME_MPV_DOWNLOAD TLS_VERIFY ON)
+    list(GET MUSIC_TIME_MPV_DOWNLOAD 0 MUSIC_TIME_MPV_DOWNLOAD_CODE)
+    if(NOT MUSIC_TIME_MPV_DOWNLOAD_CODE EQUAL 0)
+      file(DOWNLOAD "${MUSIC_TIME_MPV_URL}" "${MUSIC_TIME_MPV_ARCHIVE}"
+           EXPECTED_HASH SHA256=${MUSIC_TIME_MPV_SHA256} TLS_VERIFY ON)
+    endif()
   endif()
-endif()
-file(SHA256 "${MUSIC_TIME_MPV_ARCHIVE}" MUSIC_TIME_MPV_ACTUAL)
-if(NOT MUSIC_TIME_MPV_ACTUAL STREQUAL MUSIC_TIME_MPV_SHA256)
-  message(FATAL_ERROR "Music Time audio archive checksum mismatch")
-endif()
-if(NOT EXISTS "${MUSIC_TIME_MPV_DIR}/libmpv-2.dll")
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar xf "${MUSIC_TIME_MPV_ARCHIVE}"
-                  WORKING_DIRECTORY "${MUSIC_TIME_MPV_DIR}" RESULT_VARIABLE MUSIC_TIME_MPV_EXTRACT)
-  if(NOT MUSIC_TIME_MPV_EXTRACT EQUAL 0)
-    message(FATAL_ERROR "Could not extract Music Time audio runtime")
+  file(SHA256 "${MUSIC_TIME_MPV_ARCHIVE}" MUSIC_TIME_MPV_ACTUAL)
+  if(NOT MUSIC_TIME_MPV_ACTUAL STREQUAL MUSIC_TIME_MPV_SHA256)
+    message(FATAL_ERROR "Music Time audio archive checksum mismatch")
+  endif()
+  if(NOT EXISTS "${MUSIC_TIME_MPV_DIR}/libmpv-2.dll")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E tar xf "${MUSIC_TIME_MPV_ARCHIVE}"
+                    WORKING_DIRECTORY "${MUSIC_TIME_MPV_DIR}" RESULT_VARIABLE MUSIC_TIME_MPV_EXTRACT)
+    if(NOT MUSIC_TIME_MPV_EXTRACT EQUAL 0)
+      message(FATAL_ERROR "Could not extract Music Time audio runtime")
+    endif()
   endif()
 endif()
 file(SHA256 "${MUSIC_TIME_MPV_DIR}/libmpv-2.dll" MUSIC_TIME_MPV_DLL_ACTUAL)
