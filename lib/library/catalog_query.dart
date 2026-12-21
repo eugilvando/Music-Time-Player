@@ -19,9 +19,9 @@ class CatalogPage {
 
 Map<String, Object?> catalogProjection(Track track) => {
   'track_id': track.id,
-  'title_key': searchKey(track.title),
-  'artist_key': searchKey(track.artist),
-  'album_key': searchKey(track.album),
+  'title_key': sortKey(track.title),
+  'artist_key': sortKey(track.artist),
+  'album_key': sortKey(track.album),
   'album_identity': albumKey(track),
   'album_previous': albumKey(track, combineDiscs: false),
   'album_legacy': legacyAlbumKey(track),
@@ -152,5 +152,5 @@ class CatalogSqlQuery {
 
   String get where => clauses.join(' AND ');
   static const from =
-      'FROM tracks t JOIN catalog_search c ON c.track_id=t.id LEFT JOIN (SELECT track_id,COUNT(*) AS play_count,MAX(started_at) AS last_played FROM history GROUP BY track_id) h ON h.track_id=t.id';
+      'FROM tracks t JOIN catalog_search c ON c.track_id=t.id LEFT JOIN track_stats h ON h.track_id=t.id';
 }

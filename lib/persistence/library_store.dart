@@ -136,7 +136,50 @@ class LibraryStore {
         },
       ),
     );
+    await _statsSchema(db);
     return LibraryStore._(db);
+  }
+
+  /// Play counts kept up to date by triggers on history (4.1), so lists and
+  /// statistics no longer aggregate the whole history on every read. Older
+  /// versions of the app also fire the triggers, and the counts are checked
+  /// against history at each start and rebuilt if they ever differ.
+  static Future<void> _statsSchema(Database db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS history_started_idx ON history(started_at)',
+    );
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS track_stats(track_id TEXT PRIMARY KEY, play_count INTEGER NOT NULL, last_played TEXT)',
+    );
+    const recount =
+        'INSERT INTO track_stats(track_id,play_count,last_played) SELECT track_id,COUNT(*),MAX(started_at) FROM history';
+    await db.execute('''
+CREATE TRIGGER IF NOT EXISTS track_stats_insert AFTER INSERT ON history BEGIN
+  INSERT OR IGNORE INTO track_stats(track_id,play_count,last_played) VALUES(new.track_id,0,NULL);
+  UPDATE track_stats SET play_count=play_count+1,
+    last_played=CASE WHEN last_played IS NULL OR new.started_at>last_played THEN new.started_at ELSE last_played END
+  WHERE track_id=new.track_id;
+END''');
+    await db.execute('''
+CREATE TRIGGER IF NOT EXISTS track_stats_delete AFTER DELETE ON history BEGIN
+  DELETE FROM track_stats WHERE track_id=old.track_id;
+  $recount WHERE track_id=old.track_id GROUP BY track_id;
+END''');
+    await db.execute('''
+CREATE TRIGGER IF NOT EXISTS track_stats_update AFTER UPDATE OF track_id, started_at ON history BEGIN
+  DELETE FROM track_stats WHERE track_id IN (old.track_id,new.track_id);
+  $recount WHERE track_id IN (old.track_id,new.track_id) GROUP BY track_id;
+END''');
+    final check = await db.rawQuery(
+      'SELECT (SELECT COUNT(*) FROM history) AS plays, (SELECT COALESCE(SUM(play_count),0) FROM track_stats) AS counted, (SELECT COUNT(*) FROM track_stats WHERE play_count<=0) AS empty',
+    );
+    final row = check.single;
+    if (row['plays'] != row['counted'] || row['empty'] != 0) {
+      await db.transaction((txn) async {
+        await txn.execute('DELETE FROM track_stats');
+        await txn.execute('$recount GROUP BY track_id');
+      });
+    }
   }
 
   static Future<void> _catalogReadIndex(Database db) => db.execute(
@@ -1219,7 +1262,7 @@ class LibraryStore {
 
   Future<Map<String, Map<String, Object?>>> listeningStats() async {
     final rows = await database.rawQuery(
-      'SELECT track_id, COUNT(*) AS play_count, MAX(started_at) AS last_played FROM history GROUP BY track_id',
+      'SELECT track_id, play_count, last_played FROM track_stats',
     );
     return {for (final row in rows) row['track_id'] as String: row};
   }

@@ -16,6 +16,15 @@ String searchKey(String value) {
   );
 }
 
+final _numbers = RegExp(r'\d+');
+
+/// Sort form of a name: [searchKey] with numbers compared by value, so
+/// "Track 2" comes before "Track 10" and "Vol. 9" before "Vol. 10".
+String sortKey(String value) => searchKey(value).replaceAllMapped(
+  _numbers,
+  (m) => m[0]!.length >= 10 ? m[0]! : m[0]!.padLeft(10, '0'),
+);
+
 /// Online catalogs use typographic punctuation ("Don’t", "Esqueça‐me") where
 /// file tags usually have the keyboard characters.
 String plainPunctuation(String value) => value
@@ -223,9 +232,9 @@ class CatalogIndex {
   late final sortKeys = {
     for (final t in tracks)
       t.id: (
-        title: searchKey(t.title),
-        artist: searchKey(t.artist),
-        album: searchKey(t.album),
+        title: sortKey(t.title),
+        artist: sortKey(t.artist),
+        album: sortKey(t.album),
         albumIdentity: albumKey(t),
       ),
   };
@@ -471,7 +480,7 @@ class CatalogIndex {
     final keys = <String, Object?>{};
     for (final g in groups) {
       keys[g.id] = switch (sort) {
-        'artist' when category == 'albums' => searchKey(
+        'artist' when category == 'albums' => sortKey(
           g.tracks.first.albumArtistNames.join('; '),
         ),
         'year' => albumReleaseYear(g),
@@ -492,7 +501,7 @@ class CatalogIndex {
               max(latest, lastPlayed(t)?.millisecondsSinceEpoch ?? 0),
         ),
         _ when chronological => number(g.name),
-        _ => searchKey(g.name),
+        _ => sortKey(g.name),
       };
     }
     bool missing(Object? value) =>
@@ -506,7 +515,7 @@ class CatalogIndex {
           ? x.compareTo(y)
           : '$x'.compareTo('$y');
       if (descending) result = -result;
-      if (result == 0) result = searchKey(a.name).compareTo(searchKey(b.name));
+      if (result == 0) result = sortKey(a.name).compareTo(sortKey(b.name));
       return result != 0 ? result : a.id.compareTo(b.id);
     });
   }

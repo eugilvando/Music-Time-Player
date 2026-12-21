@@ -122,8 +122,21 @@ Future<Widget> initializeMusicTime(
       progress('Atualizando gêneros…');
       await store.rebuildCatalogIndex();
       await preferences.setBool('genre_split_v1', true);
+      // The same rebuild already writes the 4.1 sort keys.
+      await preferences.setBool('natural_sort_v1', true);
     } catch (error) {
       await log('genre_reindex_failed:${error.runtimeType}');
+    }
+  }
+  // 4.1: sort keys compare numbers by value ("Track 2" before "Track 10").
+  // They are derived data, so the index is rebuilt once.
+  if (!validation && preferences.getBool('natural_sort_v1') != true) {
+    try {
+      progress('Atualizando a ordenação…');
+      await store.rebuildCatalogIndex();
+      await preferences.setBool('natural_sort_v1', true);
+    } catch (error) {
+      await log('sort_reindex_failed:${error.runtimeType}');
     }
   }
   if (arguments.contains('--migrate-library-only')) {

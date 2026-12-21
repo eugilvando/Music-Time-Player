@@ -94,10 +94,12 @@ class OutputEqualizer extends ChangeNotifier {
     if (_started || _disposed) return;
     _started = true;
     settings.addListener(_settingsChanged);
-    _timer = Timer.periodic(
-      const Duration(seconds: 2),
-      (_) => unawaited(refresh()),
-    );
+    // Every 2 s while playing; when paused every 10 s is enough (on Linux
+    // each read starts pactl twice).
+    var ticks = 0;
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (controller.playing || ++ticks % 5 == 0) unawaited(refresh());
+    });
     unawaited(refresh());
   }
 

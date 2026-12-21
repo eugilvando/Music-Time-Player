@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
+import 'package:music_time/library/catalog.dart';
+import 'package:music_time/library/catalog_query.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/settings_dialog.dart';
@@ -80,5 +82,80 @@ void main() {
     final sora = musicTimeTheme(Brightness.dark, Colors.teal, settings);
     expect(identical(first, sora), isFalse);
     expect(sora.textTheme.headlineLarge!.fontFamily, 'Sora');
+  });
+
+  test('play counts follow the history through triggers', () async {
+    final folder = await Directory.systemTemp.createTemp('mt-stats-');
+    addTearDown(() => folder.delete(recursive: true));
+    final path = '${folder.path}/music_time.db';
+    var store = await LibraryStore.open(path);
+    await store.addTracks([
+      const Track(id: 'a', title: 'A', artist: 'X', localPath: 'C:/a.mp3'),
+      const Track(id: 'b', title: 'B', artist: 'X', localPath: 'C:/b.mp3'),
+    ]);
+    final day = DateTime.utc(2026, 12, 1);
+    await store.recordHistory('a', day, const Duration(seconds: 60));
+    await store.recordHistory('a', day.add(const Duration(days: 2)), Duration.zero);
+    await store.recordHistory('a', day, Duration.zero); // duplicate, ignored
+    await store.recordHistory('b', day, Duration.zero);
+    var stats = await store.listeningStats();
+    expect(stats['a']!['play_count'], 2);
+    expect(stats['a']!['last_played'], startsWith('2026-12-03'));
+    expect(stats['b']!['play_count'], 1);
+    await store.database.rawUpdate(
+      'UPDATE OR IGNORE history SET track_id=? WHERE track_id=?',
+      ['b', 'a'],
+    );
+    stats = await store.listeningStats();
+    expect(stats['b']!['play_count'], 2);
+    expect(stats['a']!['play_count'], 1);
+    await store.database.delete('history', where: 'track_id=?', whereArgs: ['a']);
+    stats = await store.listeningStats();
+    expect(stats.containsKey('a'), isFalse);
+    // Counts that drift (as from an external edit) are rebuilt on opening.
+    await store.database.execute('DELETE FROM track_stats');
+    await store.close();
+    store = await LibraryStore.open(path);
+    expect((await store.listeningStats())['b']!['play_count'], 2);
+    final page = await store.catalogPage(
+      CatalogSqlQuery(filters: CatalogFilters(), sort: 'plays', descending: true),
+    );
+    expect(page.tracks.first.id, 'b');
+    await store.close();
+  });
+
+  test('numbers in names are sorted by value', () async {
+    final tracks = [
+      for (final n in [10, 2, 1, 21])
+        Track(
+          id: 't$n',
+          title: 'Track $n',
+          artist: 'Vol. $n',
+          localPath: 'C:/$n.mp3',
+        ),
+    ];
+    final index = CatalogIndex(
+      tracks: tracks,
+      favorites: const {},
+      offline: const {},
+      stats: const {},
+      sources: const {},
+    );
+    expect(index.query(CatalogFilters()).map((t) => t.id), [
+      't1',
+      't2',
+      't10',
+      't21',
+    ]);
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    await store.addTracks(tracks);
+    for (final sort in ['title', 'artist']) {
+      final page = await store.catalogPage(
+        CatalogSqlQuery(filters: CatalogFilters(), sort: sort),
+      );
+      expect(page.tracks.map((t) => t.id), ['t1', 't2', 't10', 't21']);
+    }
+    expect(sortKey('Track 2').compareTo(sortKey('Track 10')), lessThan(0));
   });
 }
