@@ -151,8 +151,10 @@ void main() {
     ]);
     expect(key.currentState!.derivingCatalog, isFalse);
     expect(find.text('Song 7'), findsWidgets);
+    await waitForCatalog(tester, () => !key.currentState!.refreshing);
+    expect(find.text('Song 7'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 11));
     downloads.dispose();
     provider.dispose();
     settings.dispose();
