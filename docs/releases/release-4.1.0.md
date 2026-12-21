@@ -33,6 +33,9 @@ Settings → Appearance → Theme and colors → Accent color source now offers 
 - After each song, only the play counts are read again. Before, the app rebuilt the library index, reloaded covers and checked every file on disk, so pages often started over.
 - The library database now uses write-ahead logging: saving history and the playback position no longer holds up reading the library.
 - Changing a setting no longer rebuilds the app's themes from scratch.
+- Play counts are kept up to date as you listen instead of being added up from the whole history on every page.
+- Names with numbers sort by value: "Track 2" before "Track 10", "Vol. 9" before "Vol. 10". The library index is rebuilt once on the first start.
+- While playback is paused, the equalizer checks the audio output less often.
 
 ## Playlists from Listening Insights
 
