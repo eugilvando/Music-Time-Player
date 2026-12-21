@@ -429,6 +429,7 @@ class AppSettings extends ChangeNotifier {
     'bar_items',
     'bar_item_order',
     'bar_icon_spacing',
+    'dock_blur',
     'home_section_spacing',
   });
   Future<void> resetVisualKeys(Set<String> keys) async {

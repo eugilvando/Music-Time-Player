@@ -36,6 +36,7 @@ Settings → Appearance → Theme and colors → Accent color source now offers 
 - Play counts are kept up to date as you listen instead of being added up from the whole history on every page.
 - Names with numbers sort by value: "Track 2" before "Track 10", "Vol. 9" before "Vol. 10". The library index is rebuilt once on the first start.
 - While playback is paused, the equalizer checks the audio output less often.
+- The blur behind the floating player bar can be turned off in Settings → Interface → Organize player bar; the bar then becomes more opaque. Useful if scrolling stutters on weaker graphics cards.
 
 ## Playlists from Listening Insights
 
@@ -47,6 +48,12 @@ The playlist builder was redesigned: the ways to create a playlist are grouped a
 - **Deep cuts:** songs of your top artists that you did not play in the period, alternating artists and albums.
 
 The playlist name now says what it is and the period, such as "Most played · 21/11–21/12".
+
+## Filters and cards
+
+- The page filters were redesigned: quick toggles (favorites, offline), listening (all, heard, never heard), content (artist, album, genre, year, format), origin (source, account, folder) and visibility. Long lists such as artists, albums and folders open with a search box, and the dialog counts the songs that pass before you apply. The filter button shows how many filters are on.
+- Album and artist cards no longer show a gray box on hover: the artwork lifts slightly instead.
+- On artist pictures the favorite heart sits on the bottom edge of the circle, clear of the card buttons.
 
 ## Settings, reorganized
 

@@ -403,6 +403,9 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Desfoque na barra flutuante': 'Blur behind the floating bar',
+  'Desfoca o que passa por baixo da barra. Desligue se a rolagem engasgar; a barra fica mais opaca.':
+      'Blurs what scrolls under the bar. Turn it off if scrolling stutters; the bar becomes more opaque.',
   'Ouvidas': 'Heard',
   'Nunca ouvidas': 'Never heard',
   'Visíveis': 'Visible',

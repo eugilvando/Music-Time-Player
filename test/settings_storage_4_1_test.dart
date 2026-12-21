@@ -8,6 +8,7 @@ import 'package:music_time/library/catalog_query.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/settings_dialog.dart';
+import 'package:music_time/persistence/app_data.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -157,5 +158,21 @@ void main() {
       expect(page.tracks.map((t) => t.id), ['t1', 't2', 't10', 't21']);
     }
     expect(sortKey('Track 2').compareTo(sortKey('Track 10')), lessThan(0));
+  });
+
+  test('the dock blur can be turned off and enters backups', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    addTearDown(settings.dispose);
+    expect(settings.visualBool('dock_blur'), isTrue);
+    await settings.updateVisual('dock_blur', false);
+    expect(settings.visualBool('dock_blur'), isFalse);
+    expect(AppData.validPreferenceType('visual.dock_blur', false), isTrue);
+    expect(
+      SettingsPage.matches('desfoque').map((m) => m.$2),
+      contains('Organizar barra de reprodução'),
+    );
+    await settings.resetInterface();
+    expect(settings.visualBool('dock_blur'), isTrue);
   });
 }

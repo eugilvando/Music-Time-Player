@@ -308,6 +308,8 @@ class AppData {
       'home_numbers',
       'home_offline_only',
       'home_quick_picks',
+      // 4.1
+      'dock_blur',
     };
     if (flags.contains(name) ||
         name.startsWith('descending_') ||

@@ -622,10 +622,14 @@ class PlayerBar extends StatelessWidget {
     onSecondaryTapDown: controller.current == null ? null : (_) => onDetails(),
     child: _frosted(
       floating,
+      blur: settings.visualBool('dock_blur'),
       DecoratedBox(
       decoration: floating
           ? BoxDecoration(
-              color: const Color(0x9916140f),
+              // Without the blur the bar needs more body to stay readable.
+              color: settings.visualBool('dock_blur')
+                  ? const Color(0x9916140f)
+                  : const Color(0xeb16140f),
               borderRadius: BorderRadius.circular(40),
             )
           : BoxDecoration(
@@ -743,8 +747,9 @@ ThemeData _dockTheme(ThemeData base, AppSettings settings) => musicTimeTheme(
 );
 
 
-/// The floating dock blurs what scrolls under it, like frosted glass.
-Widget _frosted(bool floating, Widget child) => floating
+/// The floating dock blurs what scrolls under it, like frosted glass. The
+/// blur can be turned off (Settings → Interface) for weaker graphics cards.
+Widget _frosted(bool floating, Widget child, {bool blur = true}) => floating
     ? Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(40),
@@ -758,10 +763,12 @@ Widget _frosted(bool floating, Widget child) => floating
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(40),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: child,
-          ),
+          child: blur
+              ? BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: child,
+                )
+              : child,
         ),
       )
     : child;

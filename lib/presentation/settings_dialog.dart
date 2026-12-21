@@ -171,7 +171,7 @@ class SettingsPage extends StatefulWidget {
         'artwork cover background blur size capa fundo desfoque tamanho',
     'Informações e painéis': 'queue panel fila painel álbum information',
     'Organizar barra de reprodução':
-        'barra do player organize order controls separator volume ordem controles separador fila queue fluxo flow',
+        'barra do player organize order controls separator volume ordem controles separador fila queue fluxo flow desfoque blur',
     'Informações da barra':
         'artist album year format source artista ano formato fonte',
     'Letras': 'lyrics font scroll spacing letras rolagem espaçamento apresentação',
@@ -816,6 +816,12 @@ class _SettingsPageState extends State<SettingsPage> {
     ]);
   List<Widget> controls() => [
     subsection('Organizar barra de reprodução', [
+      visualSwitch(
+        'dock_blur',
+        'Desfoque na barra flutuante',
+        subtitle:
+            'Desfoca o que passa por baixo da barra. Desligue se a rolagem engasgar; a barra fica mais opaca.',
+      ),
       PlayerBarOrganizer(settings: widget.settings),
     ], collapsible: true),
     subsection('Crossfade', [CrossfadeSettings(settings: widget.settings)]),
