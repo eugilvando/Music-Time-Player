@@ -4,7 +4,7 @@ This is the final Ubuntu release based on 3.3.0+79. The existing Debian package 
 
 ## Install or upgrade
 
-Close Music Time, back up your Linux profile, and download the .deb and SHA256SUMS-ubuntu.txt from the [4.1.0 release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.1.0).
+Close Music Time, back up your Linux profile, and download the .deb and SHA256SUMS-ubuntu.txt from the [4.1.1 release](https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.1.1).
 
 ```sh
 sha256sum -c SHA256SUMS-ubuntu.txt
