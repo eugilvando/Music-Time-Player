@@ -1,7 +1,7 @@
 name: music_time
 description: Personal music player with local, cloud and media server sources.
 publish_to: none
-version: 4.1.0+83
+version: 4.1.1+84
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:

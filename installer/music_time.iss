@@ -1,5 +1,5 @@
 #define MyAppName "Music Time"
-#define MyAppVersion "4.1.0"
+#define MyAppVersion "4.1.1"
 [Setup]
 AppId=MusicTime.Experimental
 AppName={#MyAppName}
