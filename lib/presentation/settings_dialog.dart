@@ -97,6 +97,7 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.appearance: [
       'Idioma',
       'Tema e cores',
+      'Capas e fundo',
       'Ícones',
       'Tipografia',
       'Movimento e acessibilidade',
@@ -104,20 +105,19 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.interface: [
       'Navegação e início',
       'Menu lateral',
-      'Exibição da biblioteca',
-      'Tocando agora',
-      'Capas e fundo',
-      'Letras',
-      'Informações e painéis',
       'Organizar barra de reprodução',
       'Informações da barra',
+      'Tocando agora',
+      'Letras',
+      'Informações e painéis',
+      'Exibição da biblioteca',
     ],
     SettingsCategory.playback: [
+      'Equalizador',
       'Crossfade',
       'Play contínuo',
       'Mixes e rádios',
       'Timer para dormir',
-      'Equalizador',
       'Estabilidade do áudio',
     ],
     SettingsCategory.library: [
@@ -133,6 +133,7 @@ class SettingsPage extends StatefulWidget {
       'Downloads permanentes',
       'Cache e pré-carregamento',
       'Modo offline e disponibilidade',
+      'Espaço usado',
       'Limpeza',
     ],
     SettingsCategory.integrations: [
@@ -148,7 +149,6 @@ class SettingsPage extends StatefulWidget {
       'Atalhos de teclado',
       'Pasta dos dados',
       'Backup e restauração',
-      'Manutenção e diagnóstico',
     ],
     SettingsCategory.about: ['Sobre'],
   };
@@ -161,7 +161,7 @@ class SettingsPage extends StatefulWidget {
         'animation accessibility reduce motion animações',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
     'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
-    'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic',
+    'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic offline',
     'Exibição da biblioteca':
         'group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
     'Menu lateral': 'menu lateral sidebar navigation navegação',
@@ -203,7 +203,9 @@ class SettingsPage extends StatefulWidget {
         'offline only modo offline disponível available disponibilidade',
     'Downloads permanentes': 'downloads offline permanent permanentes arquivos baixados',
     'Limpeza':
-        'clear cache photos incomplete downloads limpar fotos incompletos',
+        'clear cache photos incomplete downloads limpar fotos incompletos optimize artwork capas compactar banco database otimizar diagnóstico diagnostic',
+    'Espaço usado':
+        'storage space size used tamanho espaço ocupado armazenamento cache',
     'Visão geral':
         'offline disk storage space occupied espaço ocupação armazenamento',
     'Provedores de letras': 'lyrics lrclib online fallback letras',
@@ -215,7 +217,6 @@ class SettingsPage extends StatefulWidget {
     'Pasta dos dados':
         'data folder database appdata roaming pasta banco dados abrir localizar',
     'Backup e restauração': 'export restore reset restart exportar restaurar redefinir começar novamente',
-    'Manutenção e diagnóstico': 'diagnostic diagnóstico optimize artwork capas compactar banco database',
     'Sobre': 'about version versão update atualização licenças',
   };
 
@@ -639,6 +640,13 @@ class _SettingsPageState extends State<SettingsPage> {
             'Usa o menu lateral e a barra de reprodução da versão 3 no lugar da barra superior. O restante do novo visual continua.',
         fallback: false,
       ),
+      visualSwitch(
+        'home_offline_only',
+        'Mostrar só músicas offline na Início',
+        subtitle:
+            'A Início passa a listar apenas faixas já disponíveis offline.',
+        fallback: false,
+      ),
       if (widget.onCustomizeHome != null)
         TextButton.icon(
           onPressed: widget.onCustomizeHome,
@@ -951,6 +959,18 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ]),
   ];
+  /// Cover storage optimization and database compaction (Storage → Cleanup).
+  Widget artworkStorage() => ArtworkStorageSettings(
+    store: widget.downloads!.store,
+    canOptimize: () =>
+        (widget.canOptimizeArtwork?.call() ?? true) &&
+        !(widget.downloads!.running ||
+            widget.downloads!.maintaining ||
+            (widget.providers?.anyMicrosoftBusy ?? false) ||
+            (widget.providers?.additional.busy.isNotEmpty ?? false) ||
+            widget.downloads!.store.artwork.running),
+  );
+
   Widget resetButton(
     String label,
     String message,
@@ -985,6 +1005,7 @@ class _SettingsPageState extends State<SettingsPage> {
         return pageList([
           ...language(),
           appearance().first,
+          appearance()[3],
           subsection('Ícones', [IconSettings(settings: widget.settings)]),
           subsection('Tipografia', typography()),
           subsection('Movimento e acessibilidade', [
@@ -1008,9 +1029,9 @@ class _SettingsPageState extends State<SettingsPage> {
           subsection('Menu lateral', [
             SidebarSettings(settings: widget.settings),
           ], collapsible: true),
-          libraryDisplay(),
+          controls().first,
+          controls()[3],
           appearance()[2],
-          appearance()[3],
           subsection('Letras', [
             visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
             ...typography(lyrics: true),
@@ -1019,8 +1040,7 @@ class _SettingsPageState extends State<SettingsPage> {
             visualSwitch('show_queue', 'Mostrar fila lateral'),
             visualSwitch('additional_info', 'Mostrar álbum nas informações'),
           ]),
-          controls().first,
-          controls()[3],
+          libraryDisplay(),
           resetButton(
             'Restaurar interface e player',
             'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.',
@@ -1029,18 +1049,17 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.playback:
         return pageList([
+          if (widget.controller != null) controls().last,
           controls()[1],
           controls()[2],
           KeyedSubtree(
             key: sectionKeys.putIfAbsent('Mixes e rádios', () => GlobalKey()),
             child: ArtistSelectionSettings(settings: widget.settings),
           ),
-          if (widget.controller != null) ...[
+          if (widget.controller != null)
             subsection('Timer para dormir', [
               SleepTimerOptions(controller: widget.controller!),
             ]),
-            controls().last,
-          ],
           subsection('Estabilidade do áudio', [
             visualSwitch(
               'audio_stability',
@@ -1120,13 +1139,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 shrinkWrap: true,
               ),
             ),
-          visualSwitch(
-            'home_offline_only',
-            'Mostrar só músicas offline na Início',
-            subtitle:
-                'A Início passa a listar apenas faixas já disponíveis offline.',
-            fallback: false,
-          ),
           if (widget.providers != null)
             subsection('Sincronização automática', [
               choice('auto_sync_hours', 'Intervalo', {
@@ -1187,9 +1199,10 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           offlineCard(),
           cacheSettings(),
-          subsection('Armazenamento e cache', [
+          subsection('Espaço usado', [
             StorageSettings(manager: widget.downloads!, showCleanup: false),
           ]),
+          // Everything that removes or compacts data, in one place.
           subsection('Limpeza', [
             CleanupPanel(
               manager: widget.downloads!,
@@ -1197,6 +1210,7 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: widget.onImported,
             ),
           ]),
+          artworkStorage(),
         ]);
       case SettingsCategory.integrations:
         return pageList([
@@ -1229,19 +1243,6 @@ class _SettingsPageState extends State<SettingsPage> {
               onBackup: widget.onBackup!,
               onRestore: widget.onRestore!,
               onReset: widget.onReset!,
-              storage: widget.downloads == null
-                  ? null
-                  : ArtworkStorageSettings(
-                      store: widget.downloads!.store,
-                      canOptimize: () =>
-                          (widget.canOptimizeArtwork?.call() ?? true) &&
-                          !(widget.downloads!.running ||
-                              widget.downloads!.maintaining ||
-                              (widget.providers?.anyMicrosoftBusy ?? false) ||
-                              (widget.providers?.additional.busy.isNotEmpty ??
-                                  false) ||
-                              widget.downloads!.store.artwork.running),
-                    ),
             ),
         ]);
       case SettingsCategory.about:

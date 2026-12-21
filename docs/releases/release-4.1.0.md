@@ -1,6 +1,6 @@
 # Music Time 4.1.0
 
-More fonts and an accent color that follows the album playing.
+More fonts, an accent color that follows the album playing, better sorting and a faster library.
 
 ## Fonts
 
@@ -19,8 +19,30 @@ Settings → Appearance → Theme and colors → Accent color source now offers 
 - Covers without color (black and white, gray) and tracks without a cover use the color chosen below, now called the fallback color.
 - With nothing playing, the color of the last cover stays.
 
+## Sorting the library
+
+- Each list keeps its own order and direction: sorting Albums by year no longer changes Songs or Artists.
+- Each list offers the orders that make sense for it. New: Year (songs), Release year and Number of tracks (albums), Number of albums and Number of tracks (artists), Number of tracks (genres, years and decades).
+- Sorting songs by artist, album or year keeps each album in disc and track order, also in descending order. Songs without artist, album or year go last.
+- An opened album always starts in disc and track order; before, a descending album list showed its tracks backwards.
+- Years and decades are sorted as numbers.
+
+## Faster library
+
+- Favorites show up at once instead of opening empty while the whole library was prepared.
+- After each song, only the play counts are read again. Before, the app rebuilt the library index, reloaded covers and checked every file on disk, so pages often started over.
+- The library database now uses write-ahead logging: saving history and the playback position no longer holds up reading the library.
+- Changing a setting no longer rebuilds the app's themes from scratch.
+
+## Settings, reorganized
+
+- Appearance: Covers and background moved here from Interface.
+- Interface: the two player bar sections come right after the menu; "Show only offline music on Home" moved here from Library.
+- Playback starts with the Equalizer.
+- Storage: "Storage and cache" is now "Space used", and cover optimization and database compaction moved from System to Storage, next to Cleanup.
+
 ## Going back
 
-The database (schema 18) and the backup format did not change. To go back, install 4.0.0 over it. With Album cover chosen, 4.0.0 uses the manual color; fonts that 4.0.0 does not have go back to Bricolage Grotesque and Inter.
+The database (schema 18) and the backup format did not change. To go back, install 4.0.0 over it; it opens the database in its new mode normally. With Album cover chosen, 4.0.0 uses the manual color; fonts that 4.0.0 does not have go back to Bricolage Grotesque and Inter.
 
 The packages are not code signed, so the system may ask for confirmation.

@@ -403,6 +403,7 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Espaço usado': 'Space used',
   'Década': 'Decade',
   'Número de álbuns': 'Number of albums',
   'Número de faixas': 'Number of tracks',

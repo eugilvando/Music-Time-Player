@@ -297,6 +297,11 @@ class MusicTimeApp extends StatelessWidget {
 /// until the next cleanup removes them.
 bool _paperDesign = true;
 
+/// Built themes by everything they depend on. The app rebuilds with every
+/// saved preference and the player bar with every playback change; building a
+/// ThemeData each time is costly, so equal inputs reuse the same object.
+final _themes = <String, ThemeData>{};
+
 ThemeData musicTimeTheme(
   Brightness brightness,
   Color accent, [
@@ -304,6 +309,27 @@ ThemeData musicTimeTheme(
 ]) {
   // Titles drawn outside the text theme follow the chosen primary font.
   MtDesign.headingFont = settings?.primaryFont ?? MtDesign.brandFont;
+  final key = [
+    brightness.name,
+    accent.toARGB32(),
+    _paperDesign,
+    settings == null,
+    settings?.primaryFont,
+    settings?.secondaryFont,
+    for (final name in ['font_title', 'font_body', 'font_secondary'])
+      settings?.visualNumber(name, 0),
+  ].join('|');
+  final cached = _themes[key];
+  if (cached != null) return cached;
+  if (_themes.length > 24) _themes.remove(_themes.keys.first);
+  return _themes[key] = _buildTheme(brightness, accent, settings);
+}
+
+ThemeData _buildTheme(
+  Brightness brightness,
+  Color accent,
+  AppSettings? settings,
+) {
   final dark = brightness == Brightness.dark;
   // "Paper and coral" palette (design 4.0). Turning it off in Settings brings
   // back the colors of 3.x without touching any data.

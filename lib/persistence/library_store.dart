@@ -31,6 +31,18 @@ class SavedPlayback {
   final String? title;
 }
 
+/// Connection settings for speed (4.1). WAL lets reads continue while the app
+/// writes (history, playback position, synchronization) and NORMAL syncs the
+/// disk at checkpoints instead of at every commit; a power cut can lose only
+/// the last commits, never corrupt the file. WAL is kept in the file, and
+/// older versions of the app open it normally. In-memory databases ignore it.
+Future<void> configureDatabase(Database db) async {
+  await db.rawQuery('PRAGMA journal_mode=WAL');
+  await db.execute('PRAGMA synchronous=NORMAL');
+  await db.execute('PRAGMA temp_store=MEMORY');
+  await db.execute('PRAGMA cache_size=-16384');
+}
+
 class LibraryStore {
   LibraryStore._(this.database);
   final Database database;
@@ -50,6 +62,7 @@ class LibraryStore {
         version: 18,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
+          await configureDatabase(db);
         },
         onCreate: (db, version) async {
           await db.execute(
@@ -1766,7 +1779,16 @@ class LibraryStore {
   Future<int> resetSyncCursor(String source) =>
       database.delete('sync_cursors', where: 'source=?', whereArgs: [source]);
 
-  Future<void> close() => database.close();
+  /// Writes the WAL back into the main file before closing, so the folder
+  /// holds a complete music_time.db when the app is not running.
+  Future<void> close() async {
+    try {
+      await database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (_) {
+      /* Closing must not fail because of the checkpoint. */
+    }
+    await database.close();
+  }
 
   Future<void> reconcileLocalSource(
     String source,
