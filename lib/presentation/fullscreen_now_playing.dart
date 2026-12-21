@@ -357,14 +357,15 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
             if (track?.album.isNotEmpty ?? false) track!.album,
           ].join(' · ');
           final info = <Widget>[
-            Text(
+            FittedTitle(
               track?.title ?? ui(context, 'Escolha uma música'),
               textAlign: narrow ? TextAlign.center : TextAlign.start,
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: MtDesign.headingFont,
-                fontSize: titleSize,
+                fontSize:
+                    titleSize *
+                    titleScale(widget.settings.visualNumber('font_title', 32)),
                 height: 60 / 56,
                 fontWeight: FontWeight.w700,
                 color: ink,

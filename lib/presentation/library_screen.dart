@@ -1738,6 +1738,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
             .toList()
       : tracks.where((t) => !t.libraryHidden).toList();
 
+  /// The top bar moves the window when dragged on its empty parts. A plain
+  /// pan detector (no double tap) so the buttons in it answer at once.
+  Widget dragWindow(Widget child) =>
+      widget.nativeIntegration || widget.designPreview
+      ? GestureDetector(
+          key: const ValueKey('window.drag'),
+          behavior: HitTestBehavior.translucent,
+          onPanStart: (_) => windowManager.startDragging(),
+          child: child,
+        )
+      : child;
+
   /// Filter button icon with the number of filters in use on this page.
   Widget filterIcon() {
     final count = catalogKey.currentState?.filters.activeCount ?? 0;
@@ -2370,7 +2382,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           centerTitle: widget.topNav == null,
                           titleSpacing: widget.topNav == null ? null : 0,
                           title: widget.topNav != null
-                              ? LayoutBuilder(
+                              ? dragWindow(LayoutBuilder(
                                   key: const ValueKey('search.global.container'),
                                   builder: (context, box) {
                                     final w = box.maxWidth;
@@ -2495,7 +2507,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                       ),
                                     );
                                   },
-                                )
+                                ))
                               : ConstrainedBox(
                             key: const ValueKey('search.global.container'),
                             constraints: const BoxConstraints(maxWidth: 640),

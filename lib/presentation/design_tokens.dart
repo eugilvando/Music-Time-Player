@@ -123,3 +123,64 @@ EdgeInsets dockPadding(
   BuildContext context, [
   EdgeInsets base = EdgeInsets.zero,
 ]) => base.copyWith(bottom: base.bottom + DockInset.of(context));
+
+
+/// Big title that follows the "Titles" size of Settings → Typography and
+/// never breaks inside a word: when the longest word does not fit the
+/// width, the size goes down until it does (never below [minSize]).
+class FittedTitle extends StatelessWidget {
+  const FittedTitle(
+    this.text, {
+    super.key,
+    required this.style,
+    this.maxLines = 3,
+    this.minSize = 22,
+    this.textAlign,
+  });
+  final String text;
+  final TextStyle style;
+  final int maxLines;
+  final double minSize;
+  final TextAlign? textAlign;
+
+  static double fit(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    double width, {
+    double minSize = 22,
+  }) {
+    final size = style.fontSize ?? 32;
+    if (!width.isFinite || width <= 0) return size;
+    final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    var widest = 0.0;
+    for (final word in words) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    if (widest <= width) return size;
+    return (size * width / widest * .98).clamp(minSize, size);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Text(
+      text,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      textAlign: textAlign,
+      style: style.copyWith(
+        fontSize: fit(context, text, style, box.maxWidth, minSize: minSize),
+      ),
+    ),
+  );
+}
+
+/// Scale of the "Titles" size chosen in Settings (32 by default).
+double titleScale(double fontTitle) => (fontTitle / 32).clamp(.6, 1.6);

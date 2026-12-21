@@ -150,14 +150,17 @@ class NowPlayingPage extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 18),
-      Text(
+      // Follows Settings → Typography → Titles and shrinks long words
+      // instead of breaking them ("Daydreami / ng").
+      FittedTitle(
         controller.current?.title ?? ui(context, 'Escolha uma música'),
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
+        key: const ValueKey('nowPlaying.title'),
         style: TextStyle(
           fontFamily: MtDesign.headingFont,
           fontWeight: FontWeight.w700,
-          fontSize: MediaQuery.sizeOf(context).width >= 1000 ? 64 : 40,
+          fontSize:
+              (MediaQuery.sizeOf(context).width >= 1000 ? 64 : 40) *
+              titleScale(settings.visualNumber('font_title', 32)),
           height: 1.02,
           letterSpacing: -1.6,
         ),
@@ -268,11 +271,20 @@ class NowPlayingPage extends StatelessWidget {
       );
     }
     if (horizontal) {
-      final details = Expanded(child: information(context));
+      final gap = width >= 1100 ? 64.0 : 48.0;
+      final details = Expanded(
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: information(context),
+          ),
+        ),
+      );
       return Row(
         children: position == 'right'
-            ? [details, const SizedBox(width: 48), cover]
-            : [cover, const SizedBox(width: 48), details],
+            ? [details, SizedBox(width: gap), cover]
+            : [cover, SizedBox(width: gap), details],
       );
     }
     return Column(
@@ -538,13 +550,24 @@ class NowPlayingPage extends StatelessWidget {
                                           constraints: BoxConstraints(
                                             minHeight: space.maxHeight,
                                           ),
-                                          child: Center(
+                                          // Cover on the left, at the page
+                                          // margin; centered only in the
+                                          // "Centered" and stacked variants.
+                                          child: Align(
+                                            alignment:
+                                                settings.visualChoice(
+                                                          'cover_position',
+                                                          'left',
+                                                        ) ==
+                                                        'left'
+                                                ? Alignment.centerLeft
+                                                : Alignment.center,
                                             child: ConstrainedBox(
                                               key: const ValueKey(
                                                 'nowPlaying.composition',
                                               ),
                                               constraints: const BoxConstraints(
-                                                maxWidth: 1200,
+                                                maxWidth: 1400,
                                               ),
                                               child: Padding(
                                                 padding: EdgeInsets.symmetric(
@@ -561,7 +584,7 @@ class NowPlayingPage extends StatelessWidget {
                                                           (space.maxWidth < 740
                                                               ? 48
                                                               : 96))
-                                                      .clamp(120.0, 1120.0),
+                                                      .clamp(120.0, 1304.0),
                                                   math.max(
                                                     120,
                                                     space.maxHeight - 48,

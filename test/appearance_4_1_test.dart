@@ -205,4 +205,38 @@ void main() {
       expect(settings.coverAccent, red);
     });
   });
+
+  testWidgets('big titles shrink long words instead of breaking them', (
+    tester,
+  ) async {
+    double sizeIn(double width, String text) {
+      final finder = find.text(text);
+      return tester.widget<Text>(finder).style!.fontSize!;
+    }
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Column(
+          children: [
+            SizedBox(
+              width: 200,
+              child: FittedTitle(
+                'Daydreaming',
+                style: TextStyle(fontSize: 64),
+              ),
+            ),
+            SizedBox(
+              width: 900,
+              child: FittedTitle('Short words', style: TextStyle(fontSize: 64)),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(sizeIn(200, 'Daydreaming'), lessThan(64));
+    expect(sizeIn(200, 'Daydreaming'), greaterThanOrEqualTo(22));
+    expect(sizeIn(900, 'Short words'), 64);
+    expect(titleScale(32), 1);
+    expect(titleScale(24), .75);
+  });
 }
