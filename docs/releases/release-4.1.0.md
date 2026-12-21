@@ -30,6 +30,7 @@ Settings → Appearance → Theme and colors → Accent color source now offers 
 ## Faster library
 
 - Favorites show up at once instead of opening empty while the whole library was prepared.
+- Artists, album artists, albums and genres are prepared in the background right after the library loads, with their saved order and filters, so the first visit to those pages shows them at once.
 - After each song, only the play counts are read again. Before, the app rebuilt the library index, reloaded covers and checked every file on disk, so pages often started over.
 - The library database now uses write-ahead logging: saving history and the playback position no longer holds up reading the library.
 - Changing a setting no longer rebuilds the app's themes from scratch.

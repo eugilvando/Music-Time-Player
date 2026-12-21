@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.0.0"><b>Baixar a 4.0.0</b></a> ·
-  <a href="docs/releases/release-4.0.0.md">Novidades (inglês)</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.1.0"><b>Baixar a 4.1.0</b></a> ·
+  <a href="docs/releases/release-4.1.0.md">Novidades (inglês)</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -45,20 +45,20 @@
 - **Fontes:** arquivos locais, OneDrive (com mais de uma pasta por fonte), Google Drive, WebDAV, Jellyfin, Emby e compartilhamentos SMB do Windows.
 - **Biblioteca:** músicas, álbuns, artistas, gêneros, anos e pastas, com busca, filtros e edição de metadados que não altera os seus arquivos.
 - **Reprodução:** fila, fila inteligente e Smart Flow, crossfade, equalizador de 5 bandas, importação AutoEQ, um perfil por saída de áudio e timer para dormir.
-- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, playlists automáticas, mix de artista e rádios feitas com a sua biblioteca (gênero, década, faixa, álbum, favoritas e descoberta).
+- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, playlists automáticas, mix de artista, rádios feitas com a sua biblioteca (gênero, década, faixa, álbum, favoritas e descoberta) e playlists da sua escuta (mais ouvidas, em alta, novidades do período, álbuns do período, lado B e outras).
 - **Offline:** downloads, cache automático e modo somente offline.
 - **Letras:** locais, embutidas e online, com rolagem sincronizada.
 - **Extras:** estatísticas de escuta, números da semana e da biblioteca, Last.fm, ListenBrainz, MusicBrainz, saúde da biblioteca com exportação CSV e backups seletivos.
 - **Desktop:** controles de mídia do sistema, bandeja, atalhos de teclado (`F1`), atalhos globais no Windows e mini player no Windows e no Linux.
-- **Aparência:** tema claro, escuro ou do sistema, sete cores de destaque, três pacotes de ícones com tamanho ajustável, português do Brasil e inglês.
+- **Aparência:** tema claro, escuro ou do sistema, sete cores de destaque ou a cor do álbum tocando, 18 Google Fonts incluídas, três pacotes de ícones com tamanho ajustável, português do Brasil e inglês.
 
 ## Instalação
 
 | Sistema | Pacote | Observações |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-4.0.0.exe` | Plataforma principal. |
-| Ubuntu 24.04 amd64 | `music-time-preview_4.0.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel e Apple Silicon) | `MusicTime-4.0.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-4.1.0.exe` | Plataforma principal. |
+| Ubuntu 24.04 amd64 | `music-time-preview_4.1.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel e Apple Silicon) | `MusicTime-4.1.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
@@ -70,7 +70,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 4.0.0 foi validada no GitHub Actions e em pré-releases no Windows. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
+- A 4.1.0 foi validada no GitHub Actions e em pré-releases no Windows. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
 - Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.
@@ -78,7 +78,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Documentação (inglês)
 
-[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-4.0.0.md#going-back)
+[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-4.1.0.md#going-back)
 
 ## Licença
 
