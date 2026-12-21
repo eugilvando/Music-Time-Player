@@ -69,6 +69,11 @@ class CatalogMemory {
   bool dirty = false;
   int catalogRevision = -1;
   int revision = 0;
+
+  /// Bumped when only the play statistics changed (a song was played). The
+  /// catalog index keeps reading the same [stats] map, so only views ordered
+  /// or filtered by plays are prepared again.
+  int statsVersion = 0;
   Map<String, Map<String, Object?>> stats = {};
   Map<String, List<Map<String, Object?>>> sources = {};
   List<Map<String, Object?>> playlists = [];
@@ -160,6 +165,7 @@ class CatalogBrowser extends StatefulWidget {
     this.home = false,
     this.loading = false,
     this.revision = 0,
+    this.statsRevision = 0,
     this.onResume,
     this.onNowPlaying,
     this.onStats,
@@ -178,6 +184,9 @@ class CatalogBrowser extends StatefulWidget {
   final AppSettings settings;
   final DownloadManager downloads;
   final int revision;
+
+  /// Changes after each recorded play; [revision] stays for library changes.
+  final int statsRevision;
   final VoidCallback? onResume;
   final VoidCallback? onNowPlaying;
   final VoidCallback? onStats;
@@ -223,6 +232,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   }
 
   String get activeSort => selectedGroup != null ? detailSort : sort;
+
+  /// Statistics version for views whose order or filter uses play counts.
+  int get statsKey =>
+      {'plays', 'last'}.contains(activeSort) ||
+          {'plays', 'last'}.contains(sort) ||
+          filters.heard != 'all'
+      ? memory.statsVersion
+      : 0;
   bool get activeDescending =>
       selectedGroup != null ? detailDescending : descending;
   bool refreshing = true;
@@ -364,6 +381,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       activeDescending,
       offlineOnly,
       dataRevision,
+      statsKey,
     ].join('|');
     if (favoriteDataKey == signature) return;
     favoriteDataKey = signature;
@@ -606,7 +624,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       widget.settings.visualBool('offline_only', fallback: false),
       widget.settings.collectionFavorites.toList(),
     ]);
-    final signature = '$criteria:$dataRevision:${widget.revision}';
+    // Paged rows show play counts: refetch the page after each play.
+    final signature =
+        '$criteria:$dataRevision:${widget.revision}:${memory.statsVersion}';
     if (signature == pageSignature) return;
     if (pageCriteria.isNotEmpty && alphabetScroll.hasClients) {
       memory.scrollPositions[pageCriteria] = alphabetScroll.offset;
@@ -835,6 +855,30 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           !listEquals(oldWidget.tracks, widget.tracks)) {
         scheduleRefresh();
       }
+    }
+    if (oldWidget.statsRevision != widget.statsRevision &&
+        oldWidget.revision == widget.revision) {
+      unawaited(refreshStats());
+    }
+  }
+
+  /// After a play only the statistics are read again: no file checks, no new
+  /// index and the prepared views that do not use play counts stay.
+  Future<void> refreshStats() async {
+    final request = generation;
+    try {
+      final next = await widget.store.listeningStats();
+      if (!mounted || request != generation) return;
+      if (sameCatalogData(stats, next)) return;
+      setState(() {
+        stats
+          ..clear()
+          ..addAll(next);
+        memory.stats = stats;
+        memory.statsVersion++;
+      });
+    } catch (_) {
+      // The next full refresh reads them again.
     }
   }
 
@@ -1073,7 +1117,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       fallback: false,
     );
     final signature =
-        '${identityHashCode(index)}|${widget.revision}|$dataRevision|${widget.query}|$category|$activeSort|$activeDescending|$sort|$descending|$offlineOnly|${jsonEncode(filters.toJson())}';
+        '${identityHashCode(index)}|${widget.revision}|$dataRevision|$statsKey|${widget.query}|$category|$activeSort|$activeDescending|$sort|$descending|$offlineOnly|${jsonEncode(filters.toJson())}';
     if (signature == filteredSignature) return cachedFiltered;
     final saved = memory.derived[signature];
     if (saved != null) {
@@ -1198,7 +1242,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   List<CatalogGroup> catalogGroups(List<Track> values) {
     if (derivingCatalog) return cachedGroups;
     final signature =
-        '$category|$sort|$descending|${identityHashCode(values)}';
+        '$category|$sort|$descending|$statsKey|${identityHashCode(values)}';
     if (signature != groupsSignature) {
       groupsSignature = signature;
       cachedGroups = index.sortGroups(
@@ -4091,6 +4135,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       cacheKey: jsonEncode([
                         widget.revision,
                         dataRevision,
+                        memory.statsVersion,
                         widget.query,
                         filters.toJson(),
                         activeSort,

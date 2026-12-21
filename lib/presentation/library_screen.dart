@@ -141,6 +141,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
   String query = '';
   SettingsCategory? settingsDestination;
   int catalogRevision = 0;
+
+  /// Plays recorded; each one also bumps [catalogRevision] for the views that
+  /// show listening (Home, statistics). The library itself only changes with
+  /// [libraryRevision], so covers and the catalog index are kept after a play.
+  int historyRevision = 0;
+  int get libraryRevision => catalogRevision - historyRevision;
   int indicatorRevision = -1;
   Set<String> indicatorFavorites = {}, indicatorAlbumCollections = {};
   Set<String> get indicatorCollections {
@@ -1052,7 +1058,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       widget.store
           .recordHistory(session.track.id, session.startedAt, session.listened)
           .then((_) {
-            if (mounted) setState(() => catalogRevision++);
+            if (mounted) {
+              setState(() {
+                catalogRevision++;
+                historyRevision++;
+              });
+            }
           })
           .catchError((Object error) {
             historyClaims.remove(id);
@@ -1836,7 +1847,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       pageTitle: widget.section.label,
       home: widget.section == AppSection.home,
       loading: loading,
-      revision: catalogRevision,
+      revision: libraryRevision,
+      statsRevision: historyRevision,
       onPlay: play,
       onPlayNamed: playNamed,
       onArtistSelection: openArtistSelection,
@@ -2267,7 +2279,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       playing: controller.playing,
       child: CatalogCoverScope(
         cache: coverCache,
-        revision: catalogRevision,
+        revision: libraryRevision,
         child: PlaybackShortcuts(controller: controller, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
           dockLayout(
             Expanded(
