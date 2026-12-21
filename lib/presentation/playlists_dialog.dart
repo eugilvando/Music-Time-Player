@@ -685,6 +685,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 }
                 return ItemActionRegion(
                   child: InkWell(
+                    // Cards react to hover on the artwork (CoverStack), not with a box.
+                    hoverColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    splashFactory: NoSplash.splashFactory,
                     onTap: busy ? null : () => openPlaylist(id),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

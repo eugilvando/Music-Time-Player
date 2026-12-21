@@ -152,6 +152,22 @@ class CatalogFilters {
     favorites = values['favorites'] == true;
     offline = values['offline'] == true;
   }
+  /// Number of filters in use, shown on the filter button.
+  int get activeCount => [
+    source.isNotEmpty,
+    account.isNotEmpty,
+    folder.isNotEmpty,
+    artist.isNotEmpty,
+    album.isNotEmpty,
+    genre.isNotEmpty,
+    year.isNotEmpty,
+    format.isNotEmpty,
+    heard != 'all',
+    visibility != 'visible',
+    favorites,
+    offline,
+  ].where((on) => on).length;
+
   bool get active =>
       source.isNotEmpty ||
       account.isNotEmpty ||
@@ -238,12 +254,12 @@ class CatalogIndex {
         albumIdentity: albumKey(t),
       ),
   };
-  List<Track> query(
+  /// Whether a track passes [filters] and the search texts; shared by the
+  /// lists and the live count of the filters dialog.
+  bool Function(Track) matcher(
     CatalogFilters filters, {
     String text = '',
     String quick = '',
-    String sort = 'title',
-    bool descending = false,
   }) {
     final albumFilter = filters.album.isEmpty
         ? ''
@@ -252,7 +268,8 @@ class CatalogIndex {
       text,
       quick,
     ].map(searchKey).where((q) => q.isNotEmpty).toList();
-    final values = tracks.where((t) {
+    final artist = artistNameKey(filters.artist);
+    return (t) {
       final searchable = queries.isEmpty
           ? ''
           : searchKey(
@@ -278,16 +295,29 @@ class CatalogIndex {
           (!filters.favorites || favorites.contains(t.id)) &&
           (!filters.offline || offline.contains(t.id)) &&
           (filters.artist.isEmpty ||
-              t.artistNames.any(
-                (a) => artistNameKey(a) == artistNameKey(filters.artist),
-              )) &&
+              t.artistNames.any((a) => artistNameKey(a) == artist)) &&
           (albumFilter.isEmpty || albumKey(t) == albumFilter) &&
           (filters.genre.isEmpty || t.genreNames.contains(filters.genre)) &&
           (filters.year.isEmpty || t.year?.toString() == filters.year) &&
           (filters.format.isEmpty || trackFormat(t) == filters.format) &&
           (filters.heard == 'all' ||
               (filters.heard == 'heard' ? plays(t) > 0 : plays(t) == 0));
-    }).toList();
+    };
+  }
+
+  int count(CatalogFilters filters, {String text = ''}) =>
+      tracks.where(matcher(filters, text: text)).length;
+
+  List<Track> query(
+    CatalogFilters filters, {
+    String text = '',
+    String quick = '',
+    String sort = 'title',
+    bool descending = false,
+  }) {
+    final values = tracks
+        .where(matcher(filters, text: text, quick: quick))
+        .toList();
     values.sort((a, b) => compareCatalogTracks(a, b, sort, descending));
     return values;
   }

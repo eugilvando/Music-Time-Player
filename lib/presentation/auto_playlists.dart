@@ -253,6 +253,10 @@ class _AutoPlaylistShelfState extends State<AutoPlaylistShelf> {
               return SizedBox(
                 width: 180,
                 child: InkWell(
+                  // Cards react to hover on the artwork (CoverStack), not with a box.
+                  hoverColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  splashFactory: NoSplash.splashFactory,
                   key: ValueKey('playlists.auto.${playlist.id}'),
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => widget.onPlay(ui(context, playlist.name), tracks),

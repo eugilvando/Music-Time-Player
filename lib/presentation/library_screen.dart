@@ -1738,6 +1738,23 @@ class _LibraryScreenState extends State<LibraryScreen> {
             .toList()
       : tracks.where((t) => !t.libraryHidden).toList();
 
+  /// Filter button icon with the number of filters in use on this page.
+  Widget filterIcon() {
+    final count = catalogKey.currentState?.filters.activeCount ?? 0;
+    final colors = Theme.of(context).colorScheme;
+    return Badge(
+      key: const ValueKey('navigation.filters.count'),
+      isLabelVisible: count > 0,
+      backgroundColor: colors.primary,
+      textColor: colors.onPrimary,
+      label: Text('$count'),
+      child: MtIcon(
+        Icons.filter_alt,
+        color: count > 0 ? colors.primary : null,
+      ),
+    );
+  }
+
   Future<void> openSearchDialog() => showDialog<void>(
     context: context,
     barrierColor: const Color(0x4016140f),
@@ -2455,9 +2472,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                         context,
                                                         'Filtros da página',
                                                       ),
-                                                      icon: const MtIcon(
-                                                        Icons.filter_alt,
-                                                      ),
+                                                      icon: filterIcon(),
                                                       onPressed: () =>
                                                           catalogKey
                                                               .currentState
@@ -2503,7 +2518,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   }.contains(widget.section))
                                     IconButton(
                                       tooltip: ui(context, 'Filtros da página'),
-                                      icon: const MtIcon(Icons.filter_alt),
+                                      icon: filterIcon(),
                                       onPressed: () => catalogKey.currentState
                                           ?.editFilters(),
                                     ),

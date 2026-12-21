@@ -43,9 +43,14 @@ class MediaBadges extends StatelessWidget {
     required this.child,
     this.favorite = false,
     this.playing = false,
+    this.circular = false,
   });
   final Widget child;
   final bool favorite, playing;
+
+  /// Round artwork (artists): badges sit on the circle's edge, at the bottom
+  /// and the top, clear of the corner buttons of the card.
+  final bool circular;
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.passthrough,
@@ -63,22 +68,51 @@ class MediaBadges extends StatelessWidget {
                     label: ui(context, label),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: .76),
-                        borderRadius: BorderRadius.circular(999),
+                        color: circular
+                            ? Theme.of(context).colorScheme.surface
+                            : Colors.black.withValues(alpha: .76),
+                        shape: BoxShape.circle,
+                        boxShadow: circular
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x33000000),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 1),
+                                ),
+                              ]
+                            : null,
                       ),
                       child: Padding(
-                        padding: EdgeInsets.all(2),
+                        padding: EdgeInsets.all(circular && !small ? 5 : 2),
                         child: MtIcon(
                           icon,
                           size: small ? 12 : 16,
                           color: icon == Icons.favorite
                               ? Theme.of(context).colorScheme.primary
+                              : circular
+                              ? Theme.of(context).colorScheme.onSurface
                               : Colors.white,
                         ),
                       ),
                     ),
                   ),
                 );
+                if (circular) {
+                  return Stack(
+                    children: [
+                      if (favorite)
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: badge(Icons.favorite, 'Favorito'),
+                        ),
+                      if (playing)
+                        Align(
+                          alignment: Alignment.topCenter,
+                          child: badge(Icons.graphic_eq, 'Em reprodução'),
+                        ),
+                    ],
+                  );
+                }
                 return Stack(
                   children: [
                     if (favorite)

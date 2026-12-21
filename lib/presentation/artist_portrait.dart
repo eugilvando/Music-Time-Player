@@ -178,6 +178,7 @@ class ArtistPortrait extends StatelessWidget {
     child: AspectRatio(
       aspectRatio: 1,
       child: MediaBadges(
+        circular: true,
         favorite:
             MediaIndicatorScope.of(context)?.artistFavorite(artist) ?? false,
         child: FutureBuilder<Uint8List?>(

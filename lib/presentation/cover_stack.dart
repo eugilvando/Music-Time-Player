@@ -38,7 +38,17 @@ class _CoverStackState extends State<CoverStack> {
             final shown = hovered || focused || !mouse.mouseIsConnected;
             return Stack(
               children: [
-                Positioned.fill(child: widget.cover),
+                // Hover lifts the artwork slightly instead of shading the card.
+                Positioned.fill(
+                  child: AnimatedScale(
+                    scale: hovered ? 1.04 : 1,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 160),
+                    curve: Curves.easeOut,
+                    child: widget.cover,
+                  ),
+                ),
                 ...widget.status,
                 for (final (alignment, action) in widget.actions)
                   Positioned.fill(

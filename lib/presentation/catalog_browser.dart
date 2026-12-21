@@ -8,6 +8,7 @@ import 'cover_stack.dart';
 import 'home_skeleton.dart';
 import 'alphabet_scrollbar.dart';
 import 'rounded_select.dart';
+import 'catalog_filters_dialog.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 import '../library/favorite_catalog.dart';
@@ -2001,6 +2002,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           type,
           ItemActionRegion(
             child: InkWell(
+              // Cards react to hover on the artwork (CoverStack), not with a box.
+              hoverColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              splashFactory: NoSplash.splashFactory,
               onTap: () => openGroup(g, type: type),
               borderRadius: BorderRadius.circular(16),
               child: Column(
@@ -2251,6 +2256,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         type,
         ItemActionRegion(
           child: InkWell(
+            // Cards react to hover on the artwork (CoverStack), not with a box.
+            hoverColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            splashFactory: NoSplash.splashFactory,
             key: ValueKey('collection.${group.id}'),
             onTap: () => openGroup(group, type: type),
             borderRadius: BorderRadius.circular(12),
@@ -3286,164 +3295,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   }
 
   Future<void> editFilters() async {
-    final draft = CatalogFilters.fromJson(filters.toJson()),
-        all = widget.tracks;
-    Widget pick(
-      String label,
-      String value,
-      Map<String, String> options,
-      void Function(String) changed,
-    ) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: DropdownButtonFormField<String>(
-        borderRadius: BorderRadius.circular(16),
-        isExpanded: true,
-        style: Theme.of(context).textTheme.bodyMedium,
-        initialValue: options.containsKey(value) ? value : '',
-        decoration: InputDecoration(labelText: ui(context, label)),
-        items: [
-          DropdownMenuItem(
-            value: '',
-            child: UiText(
-              label == 'Visibilidade na biblioteca' ? 'Itens visíveis' : 'Tudo',
-            ),
-          ),
-          for (final e in options.entries)
-            DropdownMenuItem(
-              value: e.key,
-              child: Text(
-                {'Escuta', 'Visibilidade na biblioteca'}.contains(label)
-                    ? ui(context, e.value)
-                    : e.value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-        onChanged: (v) => changed(v ?? ''),
-      ),
-    );
-    Map<String, String> options(Iterable<String> values) {
-      final sorted = values.where((v) => v.isNotEmpty).toSet().toList()
-        ..sort((a, b) => searchKey(a).compareTo(searchKey(b)));
-      return {for (final v in sorted) v: v};
-    }
-
     final result = await showDialog<CatalogFilters>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          title: Text(
-            '${ui(context, 'Filtros')} · ${ui(context, catalogCategories[category]!)}',
-          ),
-          content: SizedBox(
-            width: 520,
-            height: 420,
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              children: [
-                pick(
-                  'Fonte',
-                  draft.source,
-                  index.sourceOptions,
-                  (v) => draft.source = v,
-                ),
-                pick(
-                  'Conta',
-                  draft.account,
-                  options(all.map((t) => t.account)),
-                  (v) => draft.account = v,
-                ),
-                pick(
-                  'Pasta (inclui subpastas)',
-                  draft.folder,
-                  options(all.map(trackFolder)),
-                  (v) => draft.folder = v,
-                ),
-                pick(
-                  'Artista',
-                  draft.artist,
-                  options(all.expand((t) => t.artistNames)),
-                  (v) => draft.artist = v,
-                ),
-                if ({
-                  'songs',
-                  'favorites',
-                  'offline',
-                  'folders',
-                }.contains(category))
-                  pick('Álbum', draft.album, {
-                    for (final g in index.groups('albums', all))
-                      g.id:
-                          '${g.name} · ${g.tracks.first.albumArtistNames.join('; ')}',
-                  }, (v) => draft.album = v),
-                pick(
-                  'Gênero',
-                  draft.genre,
-                  options(all.expand((t) => t.genreNames)),
-                  (v) => draft.genre = v,
-                ),
-                pick(
-                  'Ano de lançamento',
-                  draft.year,
-                  options(
-                    all
-                        .where((t) => t.year != null)
-                        .map((t) => t.year.toString()),
-                  ),
-                  (v) => draft.year = v,
-                ),
-                if ({'songs', 'favorites', 'offline'}.contains(category))
-                  pick(
-                    'Formato',
-                    draft.format,
-                    options(all.map(trackFormat)),
-                    (v) => draft.format = v,
-                  ),
-                pick(
-                  'Visibilidade na biblioteca',
-                  draft.visibility == 'visible' ? '' : draft.visibility,
-                  {
-                    'all': 'Incluir itens ocultos',
-                    'hidden': 'Somente itens ocultos',
-                  },
-                  (v) => draft.visibility = v.isEmpty ? 'visible' : v,
-                ),
-                pick('Escuta', draft.heard == 'all' ? '' : draft.heard, {
-                  'heard': 'Ouvidas',
-                  'unheard': 'Não ouvidas',
-                }, (v) => draft.heard = v.isEmpty ? 'all' : v),
-                CheckboxListTile(
-                  title: const UiText('Somente favoritos'),
-                  value: draft.favorites,
-                  onChanged: (v) => update(() => draft.favorites = v ?? false),
-                ),
-                CheckboxListTile(
-                  title: const UiText('Somente disponíveis offline'),
-                  value: draft.offline,
-                  onChanged: (v) => update(() => draft.offline = v ?? false),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const UiText('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, draft),
-              child: const UiText('Aplicar filtros'),
-            ),
-          ],
-        ),
+      builder: (_) => CatalogFiltersDialog(
+        index: index,
+        initial: filters,
+        category: category,
+        categoryLabel: catalogCategories[category]!,
+        query: widget.query,
       ),
     );
     if (result != null) {
@@ -3765,6 +3624,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             g,
             type,
             InkWell(
+              // Cards react to hover on the artwork (CoverStack), not with a box.
+              hoverColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              splashFactory: NoSplash.splashFactory,
               borderRadius: BorderRadius.circular(16),
               onTap: () => openGroup(g, type: type),
               child: Column(

@@ -1373,6 +1373,10 @@ class _HomePageState extends State<HomePage> {
         : SizedBox(
             width: mode == 'wide' ? 310 : 180,
             child: InkWell(
+              // Cards react to hover on the artwork (CoverStack), not with a box.
+              hoverColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              splashFactory: NoSplash.splashFactory,
               onTap: () => widget.onPlay(values, values.indexOf(t)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1555,6 +1559,10 @@ class _HomePageState extends State<HomePage> {
         group,
         type,
         InkWell(
+          // Cards react to hover on the artwork (CoverStack), not with a box.
+          hoverColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          splashFactory: NoSplash.splashFactory,
           onTap: () => open(group),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
