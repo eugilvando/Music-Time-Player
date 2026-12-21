@@ -333,7 +333,20 @@ class CatalogIndex {
     };
     if (result != 0) return result;
     final title = x.title.compareTo(y.title);
-    return title != 0 ? title : a.id.compareTo(b.id);
+    if (title != 0) return title;
+    // Title order breaks ties by ID in the chosen direction, like the SQL
+    // pages (which keep the title index usable that way).
+    final id = a.id.compareTo(b.id);
+    const ascendingTies = {
+      'artist',
+      'album',
+      'year',
+      'duration',
+      'added',
+      'last',
+      'plays',
+    };
+    return ascendingTies.contains(sort) ? id : directed(id);
   }
 
   List<CatalogGroup> groups(String category, List<Track> values) {

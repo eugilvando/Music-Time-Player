@@ -77,3 +77,4 @@ test/appearance_4_1_test.dart
 test/font_settings_test.dart
 test/library_sort_test.dart
 test/favorites_memory_test.dart
+test/catalog_query_test.dart
