@@ -37,5 +37,23 @@ jobs:
           for pattern in 'MusicTime-Setup-*.exe' '*.deb' '*-macos-preview.zip'; do
             ls release-files/$pattern
           done
-          gh release create "v$VERSION" release-files/* --draft --target "$GITHUB_SHA" \
-            --title "Music Time $VERSION" --notes-file "docs/releases/release-$VERSION.md"
+          # A draft left by an interrupted run (an upload timed out) is reused:
+          # its notes and target are refreshed and every file is sent again.
+          existing=$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null || true)
+          if [ "$existing" = "false" ]; then
+            echo "v$VERSION is already published; nothing is changed." >&2
+            exit 1
+          elif [ "$existing" = "true" ]; then
+            gh release edit "v$VERSION" --target "$GITHUB_SHA" \
+              --title "Music Time $VERSION" --notes-file "docs/releases/release-$VERSION.md"
+          else
+            gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
+              --title "Music Time $VERSION" --notes-file "docs/releases/release-$VERSION.md"
+          fi
+          for file in release-files/*; do
+            for attempt in 1 2 3; do
+              gh release upload "v$VERSION" "$file" --clobber && break
+              if [ "$attempt" = 3 ]; then exit 1; fi
+              sleep 20
+            done
+          done
