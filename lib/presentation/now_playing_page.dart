@@ -555,7 +555,8 @@ class NowPlayingPage extends StatelessWidget {
                                           // "Centered" and stacked variants.
                                           child: Align(
                                             alignment:
-                                                settings.visualChoice(
+                                                space.maxWidth >= 740 &&
+                                                    settings.visualChoice(
                                                           'cover_position',
                                                           'left',
                                                         ) ==
