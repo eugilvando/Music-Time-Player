@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'support/flutter_sdk.dart';
 
 import 'dart:io';
@@ -13,6 +14,8 @@ import 'package:music_time/library/listening_insights.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/listening_playlist_dialog.dart';
+import 'package:music_time/presentation/catalog_filters_dialog.dart';
+import 'package:music_time/library/catalog.dart';
 import 'package:music_time/presentation/ui_language.dart';
 
 /// Captures of the 4.1 playlist builder. Runs only with MUSIC_TIME_SCREENSHOTS=1.
@@ -134,6 +137,39 @@ void main() {
         );
         await file.parent.create(recursive: true);
         await file.writeAsBytes(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+      Navigator.of(tester.element(find.text('Open'))).pop();
+      await tester.pump(const Duration(milliseconds: 400));
+      final filtersIndex = CatalogIndex(
+        tracks: catalog,
+        favorites: const {'t1'},
+        offline: const {},
+        stats: const {},
+        sources: const {},
+      );
+      unawaited(
+        showDialog<CatalogFilters>(
+          context: tester.element(find.text('Open')),
+          builder: (_) => CatalogFiltersDialog(
+            index: filtersIndex,
+            initial: CatalogFilters()..artist = 'Northbound',
+            category: 'songs',
+            categoryLabel: 'Músicas',
+          ),
+        ),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await tester.runAsync(() async {
+        final render =
+            boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        final image = await render.toImage();
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await File(
+          'build/screenshots-4.0/filters-${dark ? 'dark' : 'light'}.png',
+        ).writeAsBytes(bytes!.buffer.asUint8List());
         image.dispose();
       });
       await tester.pumpWidget(const SizedBox());
