@@ -7,6 +7,7 @@ import 'package:music_time/domain/track.dart';
 import 'package:music_time/infrastructure/lastfm.dart';
 import 'package:music_time/library/listening_insights.dart';
 import 'package:music_time/library/listening_playlist.dart';
+import 'package:music_time/library/m3u8.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/listening_insights_page.dart';
 
@@ -286,6 +287,29 @@ void main() {
       perArtist: 3,
     ));
     expect(old.ids, ['old']);
+    PlaylistImportReport pick(String criterion, {int perArtist = 3}) =>
+        prepareListeningPlaylist((
+          report: report,
+          catalog: catalog,
+          criterion: criterion,
+          limit: 30,
+          perArtist: perArtist,
+        ));
+    expect(pick('new').ids.toSet(), {'a', 'b'});
+    expect(pick('rising').ids.toSet(), {'a', 'b'});
+    expect(pick('albums').ids.toSet(), {'a', 'live', 'old', 'b'});
+    expect(pick('deep_cuts').ids, ['live', 'old']);
+    expect(pick('deep_cuts', perArtist: 1).ids, ['live']);
+    expect(
+      () => prepareListeningPlaylist((
+        report: sampleReport(complete: false),
+        catalog: catalog,
+        criterion: 'rising',
+        limit: 30,
+        perArtist: 3,
+      )),
+      throwsStateError,
+    );
     expect(
       () => prepareListeningPlaylist((
         report: sampleReport(complete: false),

@@ -283,9 +283,12 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      final radio = find.byKey(
+        const ValueKey('playlist.criterion.artist_radio'),
+      );
+      await tester.ensureVisible(radio);
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Artist radio · similar artists').last);
+      await tester.tap(radio);
       await tester.pump(const Duration(milliseconds: 300));
       for (var i = 0; i < 15; i++) {
         await tester.runAsync(
