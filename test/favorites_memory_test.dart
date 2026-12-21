@@ -97,4 +97,65 @@ void main() {
       await tester.runAsync(store.close);
     },
   );
+
+  testWidgets('a large library shows its favorites on the first frame', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'visual.artist_photos': false});
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    final store = (await tester.runAsync(() => LibraryStore.open(':memory:')))!;
+    final tracks = [
+      for (var i = 0; i < 1500; i++)
+        Track(
+          id: 't$i',
+          title: 'Song $i',
+          artist: 'Artist ${i % 40}',
+          album: 'Album ${i % 120}',
+          trackNumber: i ~/ 120 + 1,
+          localPath: 'C:/fixture/$i.mp3',
+        ),
+    ];
+    final provider = ProviderConnections(
+      settings.preferences,
+      store,
+      vault: MemoryVault(),
+    );
+    final downloads = DownloadManager(store, provider);
+    final key = GlobalKey<CatalogBrowserState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CatalogBrowser(
+            key: key,
+            memory: CatalogMemory(),
+            tracks: tracks,
+            favorites: const {'t7', 't1200'},
+            store: store,
+            settings: settings,
+            downloads: downloads,
+            query: '',
+            initialCategory: 'favorites',
+            onPlay: (_, _) async {},
+            onAction: (_, _) async {},
+            trackActions: (_) => const SizedBox(),
+            onAddSource: () {},
+            onPlaylist: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(key.currentState!.favoriteData.tracks.map((t) => t.id), [
+      't1200',
+      't7',
+    ]);
+    expect(key.currentState!.derivingCatalog, isFalse);
+    expect(find.text('Song 7'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    downloads.dispose();
+    provider.dispose();
+    settings.dispose();
+    await tester.runAsync(store.close);
+  });
 }

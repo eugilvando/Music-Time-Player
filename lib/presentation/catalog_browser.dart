@@ -342,55 +342,75 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   String favoriteDataKey = '';
   FavoriteCatalog favoriteData = (tracks: [], artists: [], albums: []);
   bool preparingFavorites = false;
-  int favoriteGeneration = 0;
-  void prepareFavorites(List<Track> all) {
-    if (derivingCatalog) return;
-    final signature = '$filteredSignature:${identityHashCode(index)}';
+
+  /// Favorites come straight from the favorite marks: only the favorite songs
+  /// and the tracks of favorite albums and artists are filtered, sorted and
+  /// grouped, so the page fills on its first frame instead of waiting for the
+  /// whole catalog to be prepared in the background.
+  void prepareFavorites() {
+    final full = index;
+    final offlineOnly = widget.settings.visualBool(
+      'offline_only',
+      fallback: false,
+    );
+    final signature = [
+      identityHashCode(full),
+      identityHashCode(widget.tracks),
+      identityHashCode(stats),
+      identityHashCode(offline),
+      widget.query,
+      filters.visibility,
+      activeSort,
+      activeDescending,
+      offlineOnly,
+      dataRevision,
+    ].join('|');
     if (favoriteDataKey == signature) return;
     favoriteDataKey = signature;
     final saved = memory.favorites[signature];
     if (saved != null) {
-      favoriteGeneration++;
       favoriteData = saved;
-      preparingFavorites = false;
       return;
     }
-    void remember(FavoriteCatalog data) {
-      memory.favorites[signature] = data;
-      while (memory.favorites.length > 8) {
-        memory.favorites.remove(memory.favorites.keys.first);
-      }
+    final artistNames = full.collectionFavorites
+        .where((k) => k.startsWith('artist:'))
+        .map((k) => artistNameKey(k.substring(7)))
+        .toSet();
+    final albums = full.collectionFavorites.any((k) => k.startsWith('album:'));
+    final candidates = [
+      for (final t in widget.tracks)
+        if (full.favorites.contains(t.id) ||
+            (artistNames.isNotEmpty &&
+                [
+                  ...t.artistNames,
+                  ...t.albumArtistNames,
+                ].any((name) => artistNames.contains(artistNameKey(name)))) ||
+            (albums && full.isAlbumFavorite(t)))
+          t,
+    ];
+    final small = CatalogIndex(
+      tracks: candidates,
+      favorites: full.favorites,
+      offline: offline,
+      stats: stats,
+      sources: sources,
+      collectionFavorites: full.collectionFavorites,
+      mergeArtists: full.mergeArtists,
+      mergeAlbums: full.mergeAlbums,
+    );
+    final effective = CatalogFilters()..visibility = filters.visibility;
+    if (offlineOnly) effective.offline = true;
+    final values = small.query(
+      effective,
+      text: widget.query,
+      sort: activeSort,
+      descending: activeDescending,
+    );
+    favoriteData = prepareFavoriteCatalog((index: small, tracks: values));
+    memory.favorites[signature] = favoriteData;
+    while (memory.favorites.length > 8) {
+      memory.favorites.remove(memory.favorites.keys.first);
     }
-
-    final request = ++favoriteGeneration;
-    final work = (index: index, tracks: all);
-    if (all.length <= 1000) {
-      favoriteData = prepareFavoriteCatalog(work);
-      remember(favoriteData);
-      preparingFavorites = false;
-      return;
-    }
-    preparingFavorites = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        final result = await compute(prepareFavoriteCatalog, work);
-        if (mounted && request == favoriteGeneration) {
-          setState(() {
-            favoriteData = result;
-            remember(result);
-            preparingFavorites = false;
-          });
-        }
-      } catch (_) {
-        if (mounted && request == favoriteGeneration) {
-          setState(() {
-            preparingFavorites = false;
-            error =
-                'Não foi possível preparar esta visualização. Tente novamente.';
-          });
-        }
-      }
-    });
   }
 
   bool get favoritesPage => widget.initialCategory == 'favorites';
@@ -3663,8 +3683,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     ),
   );
   Widget favoriteResults() {
-    final all = filtered();
-    prepareFavorites(all);
+    prepareFavorites();
     final songs = favoriteData.tracks,
         albums = favoriteData.albums,
         artists = favoriteData.artists;
@@ -3856,7 +3875,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         widget.query.trim().isEmpty &&
         !filters.active &&
         !widget.settings.visualBool('offline_only', fallback: false);
-    final values = paged
+    // The favorites page prepares its own small list (prepareFavorites).
+    final values = paged || (favoritesPage && selectedGroup == null)
         ? <Track>[]
         : directHome
         ? widget.tracks
