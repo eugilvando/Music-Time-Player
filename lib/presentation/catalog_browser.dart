@@ -310,7 +310,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     };
   }
 
-  void loadSort() => (sort, descending) = savedSort(category);
+  void loadSort() {
+    final (listSort, listDescending) = savedSort(category);
+    sort = listSort;
+    descending = listDescending;
+  }
 
   /// Saved order and direction of a list (also for lists not on screen).
   (String, bool) savedSort(String list) {
