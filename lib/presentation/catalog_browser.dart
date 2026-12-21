@@ -205,11 +205,126 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   late String category;
   late CatalogFilters filters;
   late TextEditingController quickInput;
-  String quick = '', sort = 'title', artistTab = 'albums';
-  String albumSort = 'track';
-  String get activeSort =>
-      selectedGroup != null && category == 'albums' ? albumSort : sort;
-  bool descending = false, refreshing = true;
+  String quick = '', artistTab = 'albums';
+
+  /// Order of the list of the current category, saved per category.
+  String sort = 'title';
+  bool descending = false;
+
+  /// Order of the songs of an opened album, artist, genre or year; it starts
+  /// from the default of the group (album: disc and track) each time one opens.
+  String? detailSortChoice;
+  bool detailDescending = false;
+  String get detailSort {
+    final options = sortOptions(detail: true, all: true);
+    final choice = detailSortChoice;
+    if (choice != null && options.containsKey(choice)) return choice;
+    return category == 'albums' ? 'track' : 'title';
+  }
+
+  String get activeSort => selectedGroup != null ? detailSort : sort;
+  bool get activeDescending =>
+      selectedGroup != null ? detailDescending : descending;
+  bool refreshing = true;
+
+  static const groupCategories = {
+    'albums',
+    'artists',
+    'albumArtists',
+    'genres',
+    'years',
+    'decades',
+  };
+
+  /// Orders offered for the current list ([detail]: the songs of an opened
+  /// group). Each grouped list gets the orders that make sense for it.
+  List<Track>? _sortFieldsOf;
+  ({bool added, bool timed, bool dated}) _sortFields = (
+    added: false,
+    timed: false,
+    dated: false,
+  );
+  Map<String, String> sortOptions({required bool detail, bool all = false}) {
+    if (!identical(_sortFieldsOf, widget.tracks)) {
+      _sortFieldsOf = widget.tracks;
+      _sortFields = (
+        added: widget.tracks.any((t) => t.addedAt != null),
+        timed: widget.tracks.any((t) => t.duration > Duration.zero),
+        dated: widget.tracks.any((t) => (t.year ?? 0) > 0),
+      );
+    }
+    // [all]: every order of the list, also those whose data is still loading
+    // (play statistics), so a saved choice is not lost at startup.
+    final added = all || _sortFields.added;
+    final timed = all || _sortFields.timed;
+    final dated = all || _sortFields.dated;
+    final played = all || stats.isNotEmpty;
+    if (detail || !groupCategories.contains(category)) {
+      return {
+        if (detail && category == 'albums') 'track': 'Disco / faixa',
+        'title': 'Título',
+        'artist': 'Artista',
+        'album': 'Álbum',
+        if (dated) 'year': 'Ano',
+        if (added) 'added': 'Inclusão',
+        if (played) 'last': 'Última reprodução',
+        if (played) 'plays': 'Reproduções',
+        if (timed) 'duration': 'Duração',
+      };
+    }
+    final albums = category == 'albums';
+    return {
+      'title': switch (category) {
+        'albums' => 'Título',
+        'years' => 'Ano',
+        'decades' => 'Década',
+        _ => 'Nome',
+      },
+      if (albums) 'artist': 'Artista',
+      if (albums && dated) 'year': 'Ano de lançamento',
+      if ({'artists', 'albumArtists'}.contains(category))
+        'albums': 'Número de álbuns',
+      'count': 'Número de faixas',
+      if (added) 'added': 'Inclusão',
+      if (played) 'last': 'Última reprodução',
+      if (played) 'plays': 'Reproduções',
+      if (timed) 'duration': 'Duração',
+    };
+  }
+
+  void loadSort() {
+    final songs = category == 'songs';
+    final saved = widget.settings.visualChoice(
+      'sort_$category',
+      songs ? widget.settings.visualChoice('songs_sort', 'title') : 'title',
+    );
+    sort = sortOptions(detail: false, all: true).containsKey(saved)
+        ? saved
+        : 'title';
+    descending = widget.settings.visualBool(
+      'descending_$category',
+      fallback: songs &&
+          widget.settings.visualBool('songs_descending', fallback: false),
+    );
+  }
+
+  void chooseSort(String value) {
+    if (selectedGroup != null) {
+      setState(() => detailSortChoice = value);
+      return;
+    }
+    setState(() => sort = value);
+    widget.settings.updateVisual('sort_$category', value);
+  }
+
+  void toggleDescending() {
+    if (selectedGroup != null) {
+      setState(() => detailDescending = !detailDescending);
+      return;
+    }
+    setState(() => descending = !descending);
+    widget.settings.updateVisual('descending_$category', descending);
+  }
   bool showSelection = false;
   bool controlsExpanded = false;
   bool refreshingData = false, refreshAgain = false;
@@ -331,7 +446,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       filters: effective,
       text: widget.query,
       sort: activeSort,
-      descending: descending,
+      descending: activeDescending,
       offline: offline,
       collectionFavorites: widget.settings.collectionFavorites,
     );
@@ -466,7 +581,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       widget.query,
       filters.toJson(),
       activeSort,
-      descending,
+      activeDescending,
       pageSize,
       widget.settings.visualBool('offline_only', fallback: false),
       widget.settings.collectionFavorites.toList(),
@@ -628,11 +743,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     }
     quick = widget.settings.visualChoice('quick_$category', '');
     quickInput = TextEditingController(text: quick);
-    sort = widget.settings.visualChoice('songs_sort', 'title');
-    descending = widget.settings.visualBool(
-      'songs_descending',
-      fallback: false,
-    );
+    loadSort();
     if (favoritesPage) {
       pageLoading = false;
       pageHasData = true;
@@ -654,6 +765,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       category = widget.home ? 'songs' : widget.initialCategory;
       selectedGroup = null;
       groupHistory.clear();
+      loadSort();
       selectedIds.clear();
       controlsExpanded = false;
       try {
@@ -907,6 +1019,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       if (value == 'songs') {
         sort = 'title';
         descending = false;
+        widget.settings.updateVisual('sort_songs', 'title');
+        widget.settings.updateVisual('descending_songs', false);
       }
     });
   }
@@ -926,6 +1040,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       selectedGroup = null;
       selectedIds.clear();
       anchor = null;
+      loadSort();
       quick = widget.settings.visualChoice('quick_$value', '');
       quickInput.text = quick;
     });
@@ -938,7 +1053,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       fallback: false,
     );
     final signature =
-        '${identityHashCode(index)}|${widget.revision}|$dataRevision|${widget.query}|$category|$activeSort|$descending|$offlineOnly|${jsonEncode(filters.toJson())}';
+        '${identityHashCode(index)}|${widget.revision}|$dataRevision|${widget.query}|$category|$activeSort|$activeDescending|$sort|$descending|$offlineOnly|${jsonEncode(filters.toJson())}';
     if (signature == filteredSignature) return cachedFiltered;
     final saved = memory.derived[signature];
     if (saved != null) {
@@ -955,7 +1070,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 favoriteCollection(collectionKey(g, category)!, g.tracks),
           )
           .toList();
-      groupsSignature = '$category|${identityHashCode(cachedFiltered)}';
+      // Prepared groups follow the list order only outside an opened group.
+      groupsSignature = selectedGroup == null
+          ? '$category|$sort|$descending|${identityHashCode(cachedFiltered)}'
+          : '';
       return cachedFiltered;
     }
     final effective = CatalogFilters.fromJson(filters.toJson());
@@ -977,7 +1095,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           filters: effective,
           text: widget.query,
           sort: activeSort,
-          descending: descending,
+          descending: activeDescending,
           category: category,
         );
         WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -1009,8 +1127,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             setState(() {
               filteredSignature = signature;
               cachedFiltered = result.tracks;
-              groupsSignature =
-                  '${work.category}|${identityHashCode(cachedFiltered)}';
+              groupsSignature = selectedGroup == null
+                  ? '${work.category}|$sort|$descending|${identityHashCode(cachedFiltered)}'
+                  : '';
               cachedGroups = result.groups
                   .where(
                     (g) =>
@@ -1052,13 +1171,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       text: widget.query,
       quick: '',
       sort: activeSort,
-      descending: descending,
+      descending: activeDescending,
     );
   }
 
   List<CatalogGroup> catalogGroups(List<Track> values) {
     if (derivingCatalog) return cachedGroups;
-    final signature = '$category|${identityHashCode(values)}';
+    final signature =
+        '$category|$sort|$descending|${identityHashCode(values)}';
     if (signature != groupsSignature) {
       groupsSignature = signature;
       cachedGroups = index.sortGroups(
@@ -1073,6 +1193,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             .toList(),
         sort,
         descending,
+        category: category,
       );
     }
     return cachedGroups;
@@ -1522,6 +1643,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     selectedGroup = g;
     selectedIds.clear();
     artistTab = 'albums';
+    detailSortChoice = null;
+    detailDescending = false;
   });
   Widget groupImage(CatalogGroup g, String type) =>
       {'artists', 'albumArtists'}.contains(type)
@@ -1990,7 +2113,25 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     bool compact = false,
     bool releaseOrder = false,
   }) {
-    values = index.sortGroups(values, sort, descending);
+    // Albums and artists inside an opened group follow its order when it
+    // applies to groups; the artist page keeps release order.
+    final groupSort = {
+      'title',
+      'artist',
+      'year',
+      'added',
+      'last',
+      'plays',
+      'duration',
+    }.contains(activeSort) && !releaseOrder
+        ? activeSort
+        : 'title';
+    values = index.sortGroups(
+      values,
+      groupSort == 'artist' && type != 'albums' ? 'title' : groupSort,
+      !releaseOrder && activeDescending,
+      category: type,
+    );
     if (releaseOrder) values = chronologicalAlbums(values);
     final smallCards =
         !compact &&
@@ -3252,15 +3393,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
 
   Widget toolbar({bool detail = false}) {
     final sorts = {
-      if (detail && category == 'albums') 'track': 'Disco / faixa',
-      'title': 'Título',
-      'artist': 'Artista',
-      'album': 'Álbum',
-      if (widget.tracks.any((t) => t.addedAt != null)) 'added': 'Inclusão',
-      if (stats.isNotEmpty) 'last': 'Última reprodução',
-      if (stats.isNotEmpty) 'plays': 'Reproduções',
-      if (widget.tracks.any((t) => t.duration > Duration.zero))
-        'duration': 'Duração',
+      ...sortOptions(detail: detail),
+      // Keep the active order visible while its data loads.
+      if (!sortOptions(detail: detail).containsKey(activeSort) &&
+          sortOptions(detail: detail, all: true).containsKey(activeSort))
+        activeSort: sortOptions(detail: detail, all: true)[activeSort]!,
     };
     final collections = selectedGroup == null
         ? !{'songs', 'favorites', 'offline'}.contains(category)
@@ -3326,34 +3463,21 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                     ),
                 ],
                 onChanged: (v) {
-                  if (v != null) {
-                    setState(() {
-                      if (selectedGroup != null && category == 'albums') {
-                        albumSort = v;
-                      } else {
-                        sort = v;
-                      }
-                    });
-                    if (!(selectedGroup != null && category == 'albums')) {
-                      widget.settings.updateVisual('songs_sort', v);
-                    }
-                  }
+                  if (v != null) chooseSort(v);
                 },
               ),
             ),
           ),
           IconButton(
+            key: const ValueKey('catalog.direction'),
             tooltip: ui(
               context,
-              descending ? 'Ordem decrescente' : 'Ordem crescente',
+              activeDescending ? 'Ordem decrescente' : 'Ordem crescente',
             ),
             icon: MtIcon(
-              descending ? Icons.arrow_downward : Icons.arrow_upward,
+              activeDescending ? Icons.arrow_downward : Icons.arrow_upward,
             ),
-            onPressed: () {
-              setState(() => descending = !descending);
-              widget.settings.updateVisual('songs_descending', descending);
-            },
+            onPressed: toggleDescending,
           ),
           ViewStyleButton(
             key: const ValueKey('catalog.view'),
@@ -3950,7 +4074,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                         widget.query,
                         filters.toJson(),
                         activeSort,
-                        descending,
+                        activeDescending,
                         widget.settings.visualBool(
                           'offline_only',
                           fallback: false,

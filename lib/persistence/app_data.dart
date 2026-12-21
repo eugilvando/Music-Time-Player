@@ -310,6 +310,7 @@ class AppData {
       'home_quick_picks',
     };
     if (flags.contains(name) ||
+        name.startsWith('descending_') ||
         name.endsWith('_grid') ||
         name.endsWith('_controls_expanded')) {
       return value is bool;

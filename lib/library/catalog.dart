@@ -60,6 +60,7 @@ CatalogResult prepareCatalog(CatalogWork work) {
             work.index.groups(work.category, tracks),
             work.sort,
             work.descending,
+            category: work.category,
           )
         : <CatalogGroup>[],
   );
@@ -225,6 +226,7 @@ class CatalogIndex {
         title: searchKey(t.title),
         artist: searchKey(t.artist),
         album: searchKey(t.album),
+        albumIdentity: albumKey(t),
       ),
   };
   List<Track> query(
@@ -277,34 +279,61 @@ class CatalogIndex {
           (filters.heard == 'all' ||
               (filters.heard == 'heard' ? plays(t) > 0 : plays(t) == 0));
     }).toList();
-    values.sort((a, b) {
-      int result;
-      switch (sort) {
-        case 'track':
-          result = compareAlbumTracks(a, b);
-        case 'artist':
-          result = sortKeys[a.id]!.artist.compareTo(sortKeys[b.id]!.artist);
-        case 'album':
-          result = sortKeys[a.id]!.album.compareTo(sortKeys[b.id]!.album);
-        case 'duration':
-          result = a.duration.compareTo(b.duration);
-        case 'added':
-          result = (a.addedAt ?? DateTime.fromMillisecondsSinceEpoch(0))
-              .compareTo(b.addedAt ?? DateTime.fromMillisecondsSinceEpoch(0));
-        case 'last':
-          result = (lastPlayed(a) ?? DateTime.fromMillisecondsSinceEpoch(0))
-              .compareTo(
-                lastPlayed(b) ?? DateTime.fromMillisecondsSinceEpoch(0),
-              );
-        case 'plays':
-          result = plays(a).compareTo(plays(b));
-        default:
-          result = sortKeys[a.id]!.title.compareTo(sortKeys[b.id]!.title);
-      }
-      if (result == 0) result = a.id.compareTo(b.id);
-      return descending ? -result : result;
-    });
+    values.sort((a, b) => compareCatalogTracks(a, b, sort, descending));
     return values;
+  }
+
+  /// Track order of the library lists. The chosen field follows [descending];
+  /// empty values always go last and the tie-breakers (album, disc, track)
+  /// stay ascending, so an artist's or album's songs keep their album order.
+  int compareCatalogTracks(Track a, Track b, String sort, bool descending) {
+    final x = sortKeys[a.id]!, y = sortKeys[b.id]!;
+    int directed(int value) => descending ? -value : value;
+    int text(String first, String second) {
+      if (first.isEmpty != second.isEmpty) return first.isEmpty ? 1 : -1;
+      return directed(first.compareTo(second));
+    }
+
+    int ascending(String first, String second) =>
+        first.isEmpty != second.isEmpty
+        ? (first.isEmpty ? 1 : -1)
+        : first.compareTo(second);
+
+    int albumOrder() {
+      final album = ascending(x.album, y.album);
+      if (album != 0) return album;
+      final identity = x.albumIdentity.compareTo(y.albumIdentity);
+      return identity != 0 ? identity : compareAlbumTracks(a, b);
+    }
+
+    int then(int first, int Function() next) => first != 0 ? first : next();
+    final result = switch (sort) {
+      'track' => directed(compareAlbumTracks(a, b)),
+      'artist' => then(text(x.artist, y.artist), albumOrder),
+      'album' => then(text(x.album, y.album), albumOrder),
+      'year' => then(
+        (a.year ?? 0) > 0 && (b.year ?? 0) > 0
+            ? directed(a.year!.compareTo(b.year!))
+            : ((a.year ?? 0) > 0 ? -1 : 0) + ((b.year ?? 0) > 0 ? 1 : 0),
+        () => then(ascending(x.artist, y.artist), albumOrder),
+      ),
+      'duration' => directed(a.duration.compareTo(b.duration)),
+      'added' => directed(
+        (a.addedAt?.microsecondsSinceEpoch ?? 0).compareTo(
+          b.addedAt?.microsecondsSinceEpoch ?? 0,
+        ),
+      ),
+      'last' => directed(
+        (lastPlayed(a)?.microsecondsSinceEpoch ?? 0).compareTo(
+          lastPlayed(b)?.microsecondsSinceEpoch ?? 0,
+        ),
+      ),
+      'plays' => directed(plays(a).compareTo(plays(b))),
+      _ => text(x.title, y.title),
+    };
+    if (result != 0) return result;
+    final title = x.title.compareTo(y.title);
+    return title != 0 ? title : a.id.compareTo(b.id);
   }
 
   List<CatalogGroup> groups(String category, List<Track> values) {
@@ -413,16 +442,28 @@ class CatalogIndex {
       ..sort((a, b) => searchKey(a.name).compareTo(searchKey(b.name)));
   }
 
+  /// Order of grouped lists (albums, artists, genres, years, decades).
+  /// Counts and dates follow [descending]; the name breaks ties in A–Z order
+  /// and groups without the value (no year, empty name) go last.
   List<CatalogGroup> sortGroups(
     List<CatalogGroup> groups,
     String sort,
-    bool descending,
-  ) {
-    final keys = <String, Object>{};
+    bool descending, {
+    String category = 'albums',
+  }) {
+    int? number(String name) => int.tryParse(
+      RegExp(r'^\d+').firstMatch(name.trim())?.group(0) ?? '',
+    );
+    final chronological = {'years', 'decades'}.contains(category);
+    final keys = <String, Object?>{};
     for (final g in groups) {
       keys[g.id] = switch (sort) {
-        'artist' => searchKey(g.tracks.first.albumArtistNames.join('; ')),
-        'album' => searchKey(g.tracks.first.album),
+        'artist' when category == 'albums' => searchKey(
+          g.tracks.first.albumArtistNames.join('; '),
+        ),
+        'year' => albumReleaseYear(g),
+        'count' => g.tracks.length,
+        'albums' => g.tracks.map(albumKey).toSet().length,
         'duration' => g.tracks.fold<int>(
           0,
           (sum, t) => sum + t.duration.inMilliseconds,
@@ -437,14 +478,23 @@ class CatalogIndex {
           (latest, t) =>
               max(latest, lastPlayed(t)?.millisecondsSinceEpoch ?? 0),
         ),
+        _ when chronological => number(g.name),
         _ => searchKey(g.name),
       };
     }
+    bool missing(Object? value) =>
+        value == null || value == '' || (sort == 'year' && value == 0);
     return List<CatalogGroup>.of(groups)..sort((a, b) {
-      final x = keys[a.id]!, y = keys[b.id]!;
-      var result = x is int && y is int ? x.compareTo(y) : '$x'.compareTo('$y');
+      final x = keys[a.id], y = keys[b.id];
+      if (missing(x) != missing(y)) return missing(x) ? 1 : -1;
+      var result = missing(x)
+          ? 0
+          : x is int && y is int
+          ? x.compareTo(y)
+          : '$x'.compareTo('$y');
+      if (descending) result = -result;
       if (result == 0) result = searchKey(a.name).compareTo(searchKey(b.name));
-      return descending ? -result : result;
+      return result != 0 ? result : a.id.compareTo(b.id);
     });
   }
 

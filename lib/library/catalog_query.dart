@@ -120,19 +120,28 @@ class CatalogSqlQuery {
         [],
       );
     }
-    final field = switch (sort) {
-      'artist' => 'c.artist_key',
-      'album' => 'c.album_key',
-      'duration' => 'c.duration_ms',
-      'added' => 'c.added_us',
-      'last' => "COALESCE(julianday(h.last_played),2440587.5)",
-      'plays' => 'COALESCE(h.play_count,0)',
-      _ => 'c.title_key',
-    };
+    // Same order as CatalogIndex.compareCatalogTracks: the chosen field
+    // follows the direction, empty values go last and the album order
+    // (album, disc, track) stays ascending as a tie-breaker.
     final direction = descending ? 'DESC' : 'ASC';
-    order = sort == 'track'
-        ? 'COALESCE(c.disc_number,2147483647) $direction,COALESCE(c.track_number,2147483647) $direction,c.title_key $direction,t.id $direction'
-        : '$field $direction,t.id $direction';
+    const albumOrder =
+        "c.album_key='',c.album_key,c.album_identity,COALESCE(c.disc_number,2147483647),COALESCE(c.track_number,2147483647)";
+    const tail = 'c.title_key,t.id';
+    order = switch (sort) {
+      'track' =>
+        'COALESCE(c.disc_number,2147483647) $direction,COALESCE(c.track_number,2147483647) $direction,c.title_key $direction,t.id $direction',
+      'artist' =>
+        "c.artist_key='',c.artist_key $direction,$albumOrder,$tail",
+      'album' => "c.album_key='',c.album_key $direction,$albumOrder,$tail",
+      'year' =>
+        "COALESCE(c.year,0)<=0,c.year $direction,c.artist_key='',c.artist_key,$albumOrder,$tail",
+      'duration' => 'c.duration_ms $direction,$tail',
+      'added' => 'c.added_us $direction,$tail',
+      'last' =>
+        'COALESCE(julianday(h.last_played),2440587.5) $direction,$tail',
+      'plays' => 'COALESCE(h.play_count,0) $direction,$tail',
+      _ => 'c.title_key $direction,t.id $direction',
+    };
   }
   final clauses = <String>[], arguments = <Object?>[];
   late final String order;
