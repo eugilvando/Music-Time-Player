@@ -145,9 +145,10 @@ void main() {
       ),
     );
     await tester.pump();
+    // Numbers are sorted by value: "Song 7" before "Song 1200".
     expect(key.currentState!.favoriteData.tracks.map((t) => t.id), [
-      't1200',
       't7',
+      't1200',
     ]);
     expect(key.currentState!.derivingCatalog, isFalse);
     expect(find.text('Song 7'), findsWidgets);
