@@ -34,6 +34,17 @@ Settings → Appearance → Theme and colors → Accent color source now offers 
 - The library database now uses write-ahead logging: saving history and the playback position no longer holds up reading the library.
 - Changing a setting no longer rebuilds the app's themes from scratch.
 
+## Playlists from Listening Insights
+
+The playlist builder was redesigned: the ways to create a playlist are grouped as cards (This period, Rediscover, By artist, By style), with the options and a live preview beside them. Four new ways:
+
+- **On the rise:** songs you played more than in the previous period.
+- **New this period:** songs heard in this period and not in the previous one.
+- **Albums of the period:** your most played albums, whole and in track order.
+- **Deep cuts:** songs of your top artists that you did not play in the period, alternating artists and albums.
+
+The playlist name now says what it is and the period, such as "Most played · 21/11–21/12".
+
 ## Settings, reorganized
 
 - Appearance: Covers and background moved here from Interface.

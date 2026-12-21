@@ -285,12 +285,32 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
   bool get usesPerArtist =>
       !criterion.startsWith('artist_') && !tagBased && criterion != 'albums';
 
+  /// "Most played · 21/11–21/12": what the playlist is and which period.
+  String automaticTitle() {
+    String day(DateTime value) {
+      final d = value.toLocal();
+      return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+    }
+
+    final label = criteria.firstWhere((c) => c.key == criterion).title;
+    return '${t(label.$1, label.$2)} · ${day(widget.report.from)}–${day(widget.report.until)}';
+  }
+
+  bool named = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!named) {
+      named = true;
+      name.text = automaticTitle();
+    }
+  }
+
   void choose(String value) {
     if (value == criterion) return;
     criterion = value;
     if (automaticName && !tagBased && !criterion.startsWith('artist_')) {
-      final label = criteria.firstWhere((c) => c.key == value).title;
-      name.text = '${widget.sourceLabel} · ${t(label.$1, label.$2)}';
+      name.text = automaticTitle();
     }
     prepare();
   }
@@ -398,8 +418,10 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
           onChanged: (_) => setState(() => automaticName = false),
           decoration: InputDecoration(
             labelText: t('Playlist name', 'Nome da playlist'),
+            counterText: '',
           ),
         ),
+        const SizedBox(height: 4),
         if (tagBased)
           SettingRow(
             label: criterion == 'genre' ? t('Genre', 'Gênero') : t('Mood', 'Humor'),
