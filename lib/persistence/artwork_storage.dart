@@ -139,6 +139,8 @@ class ArtworkStorage extends ChangeNotifier {
         onProgress?.call(progress!);
         notifyListeners();
         await database.execute('VACUUM');
+        // In WAL mode the compacted pages reach the file at a checkpoint.
+        await database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
       }
     } finally {
       running = compacting = false;

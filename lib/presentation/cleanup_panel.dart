@@ -360,6 +360,10 @@ class _CleanupPanelState extends State<CleanupPanel> {
                     final file = File(manager.store.database.path);
                     final before = await file.length();
                     await manager.store.database.execute('VACUUM');
+                    // In WAL mode the compacted pages reach the file at a checkpoint.
+                    await manager.store.database.rawQuery(
+                      'PRAGMA wal_checkpoint(TRUNCATE)',
+                    );
                     final after = await file.length();
                     return t(
                       'Banco compactado: de ${storageSize(before)} para ${storageSize(after)}.',

@@ -79,3 +79,4 @@ test/library_sort_test.dart
 test/favorites_memory_test.dart
 test/catalog_query_test.dart
 test/settings_storage_4_1_test.dart
+test/artwork_storage_test.dart

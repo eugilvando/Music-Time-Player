@@ -578,6 +578,8 @@ class AppData {
         }
       }
       await store.database.execute('VACUUM');
+      // In WAL mode the compacted pages reach the file at a checkpoint.
+      await store.database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
       return 'Music Time resetado. Adicione suas fontes para começar novamente.';
     } finally {
       await file.delete();
