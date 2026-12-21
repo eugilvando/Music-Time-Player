@@ -235,12 +235,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   String get activeSort => selectedGroup != null ? detailSort : sort;
 
   /// Statistics version for views whose order or filter uses play counts.
-  int get statsKey =>
-      {'plays', 'last'}.contains(activeSort) ||
-          {'plays', 'last'}.contains(sort) ||
-          filters.heard != 'all'
-      ? memory.statsVersion
-      : 0;
+  int get statsKey => statsKeyFor(activeSort, sort, filters.heard);
   bool get activeDescending =>
       selectedGroup != null ? detailDescending : descending;
   bool refreshing = true;
@@ -262,7 +257,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     timed: false,
     dated: false,
   );
-  Map<String, String> sortOptions({required bool detail, bool all = false}) {
+  Map<String, String> sortOptions({
+    required bool detail,
+    bool all = false,
+    String? list,
+  }) {
+    final category = list ?? this.category;
     if (!identical(_sortFieldsOf, widget.tracks)) {
       _sortFieldsOf = widget.tracks;
       _sortFields = (
@@ -310,20 +310,131 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     };
   }
 
-  void loadSort() {
-    final songs = category == 'songs';
+  void loadSort() => (sort, descending) = savedSort(category);
+
+  /// Saved order and direction of a list (also for lists not on screen).
+  (String, bool) savedSort(String list) {
+    final songs = list == 'songs';
     final saved = widget.settings.visualChoice(
-      'sort_$category',
+      'sort_$list',
       songs ? widget.settings.visualChoice('songs_sort', 'title') : 'title',
     );
-    sort = sortOptions(detail: false, all: true).containsKey(saved)
-        ? saved
-        : 'title';
-    descending = widget.settings.visualBool(
-      'descending_$category',
-      fallback: songs &&
-          widget.settings.visualBool('songs_descending', fallback: false),
+    return (
+      sortOptions(detail: false, all: true, list: list).containsKey(saved)
+          ? saved
+          : 'title',
+      widget.settings.visualBool(
+        'descending_$list',
+        fallback: songs &&
+            widget.settings.visualBool('songs_descending', fallback: false),
+      ),
     );
+  }
+
+  CatalogFilters savedFilters(String list) {
+    try {
+      return CatalogFilters.fromJson(
+        jsonDecode(widget.settings.visualChoice('catalog_filters_$list', '{}'))
+            as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return CatalogFilters();
+    }
+  }
+
+  int statsKeyFor(String active, String listSort, String heard) =>
+      {'plays', 'last'}.contains(active) ||
+          {'plays', 'last'}.contains(listSort) ||
+          heard != 'all'
+      ? memory.statsVersion
+      : 0;
+
+  /// Key of a prepared list in [CatalogMemory.derived].
+  String catalogSignature(
+    String list,
+    String listSort,
+    bool listDescending,
+    CatalogFilters listFilters, {
+    required String active,
+    required bool activeDirection,
+  }) =>
+      '${identityHashCode(index)}|${widget.revision}|$dataRevision|${statsKeyFor(active, listSort, listFilters.heard)}|${widget.query}|$list|$active|$activeDirection|$listSort|$listDescending|${widget.settings.visualBool('offline_only', fallback: false)}|${jsonEncode(listFilters.toJson())}';
+
+  CatalogFilters effectiveFilters(String list, CatalogFilters listFilters) {
+    final effective = CatalogFilters.fromJson(listFilters.toJson());
+    if (widget.settings.visualBool('offline_only', fallback: false)) {
+      effective.offline = true;
+    }
+    if (list == 'favorites') effective.favorites = !favoritesPage;
+    if (list == 'offline') effective.offline = true;
+    if ({'albums', 'artists', 'albumArtists'}.contains(list)) {
+      effective.favorites = false;
+    }
+    return effective;
+  }
+
+  /// Prepares the grouped lists (artists, albums, genres…) in the background
+  /// after the library loads, with their saved order and filters, so the
+  /// first visit to those pages shows them at once.
+  Timer? prewarmTimer;
+  void schedulePrewarm() {
+    if (widget.tracks.length <= 1000) return;
+    prewarmTimer?.cancel();
+    prewarmTimer = Timer(const Duration(milliseconds: 1500), prewarm);
+  }
+
+  Future<void> prewarm() async {
+    if (!mounted || derivingCatalog || activeCatalogWork != null) return;
+    final lists = ['artists', 'albumArtists', 'albums', 'genres'];
+    final signatures = <String>[];
+    final jobs =
+        <
+          ({
+            CatalogFilters filters,
+            String text,
+            String sort,
+            bool descending,
+            String category,
+          })
+        >[];
+    for (final list in lists) {
+      final (listSort, listDescending) = savedSort(list);
+      final listFilters = savedFilters(list);
+      final signature = catalogSignature(
+        list,
+        listSort,
+        listDescending,
+        listFilters,
+        active: listSort,
+        activeDirection: listDescending,
+      );
+      if (memory.derived.containsKey(signature)) continue;
+      signatures.add(signature);
+      jobs.add((
+        filters: effectiveFilters(list, listFilters),
+        text: widget.query,
+        sort: listSort,
+        descending: listDescending,
+        category: list,
+      ));
+    }
+    if (jobs.isEmpty) return;
+    final target = index;
+    try {
+      final results = await compute(prepareCatalogsIds, (
+        index: target,
+        jobs: jobs,
+      ));
+      if (!mounted || !identical(target, index)) return;
+      for (var i = 0; i < results.length; i++) {
+        memory.derived[signatures[i]] = target.resolve(results[i]);
+      }
+      while (memory.derived.length > 16) {
+        memory.derived.remove(memory.derived.keys.first);
+      }
+    } catch (_) {
+      // Each page still prepares itself when opened.
+    }
   }
 
   void chooseSort(String value) {
@@ -888,6 +999,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     catalogWorkGeneration++;
     generation++;
     refreshTimer?.cancel();
+    prewarmTimer?.cancel();
     inputTimer?.cancel();
     quickInput.dispose();
     if (pageCriteria.isNotEmpty && alphabetScroll.hasClients) {
@@ -991,6 +1103,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ..offline = offline;
         error = null;
       });
+      schedulePrewarm();
     } catch (_) {
       if (mounted && request == generation) {
         setState(() {
@@ -1113,12 +1226,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   }
 
   List<Track> filtered() {
-    final offlineOnly = widget.settings.visualBool(
-      'offline_only',
-      fallback: false,
+    final signature = catalogSignature(
+      category,
+      sort,
+      descending,
+      filters,
+      active: activeSort,
+      activeDirection: activeDescending,
     );
-    final signature =
-        '${identityHashCode(index)}|${widget.revision}|$dataRevision|$statsKey|${widget.query}|$category|$activeSort|$activeDescending|$sort|$descending|$offlineOnly|${jsonEncode(filters.toJson())}';
     if (signature == filteredSignature) return cachedFiltered;
     final saved = memory.derived[signature];
     if (saved != null) {
@@ -1141,15 +1256,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           : '';
       return cachedFiltered;
     }
-    final effective = CatalogFilters.fromJson(filters.toJson());
-    if (offlineOnly) {
-      effective.offline = true;
-    }
-    if (category == 'favorites') effective.favorites = !favoritesPage;
-    if (category == 'offline') effective.offline = true;
-    if ({'albums', 'artists', 'albumArtists'}.contains(category)) {
-      effective.favorites = false;
-    }
+    final effective = effectiveFilters(category, filters);
     if (widget.tracks.length > 1000) {
       if (pendingCatalogSignature != signature) {
         pendingCatalogSignature = signature;
@@ -1178,14 +1285,19 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             if (!mounted || request != catalogWorkGeneration) return;
             job = memory.derivedJobs.putIfAbsent(
               signature,
-              () => compute(prepareCatalog, work).whenComplete(() {
-                memory.derivedJobs.remove(signature);
-              }),
+              () {
+                final target = work.index;
+                return compute(prepareCatalogIds, work)
+                    .then(target.resolve)
+                    .whenComplete(() {
+                      memory.derivedJobs.remove(signature);
+                    });
+              },
             );
             activeCatalogWork = job;
             final result = await job;
             memory.derived[signature] = result;
-            while (memory.derived.length > 12) {
+            while (memory.derived.length > 16) {
               memory.derived.remove(memory.derived.keys.first);
             }
             if (!mounted || request != catalogWorkGeneration) return;

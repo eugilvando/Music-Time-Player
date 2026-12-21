@@ -161,4 +161,81 @@ void main() {
     settings.dispose();
     await tester.runAsync(store.close);
   });
+
+  testWidgets('grouped pages are prepared ahead after the library loads', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'visual.artist_photos': false});
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    final store = (await tester.runAsync(() => LibraryStore.open(':memory:')))!;
+    final tracks = [
+      for (var i = 0; i < 1500; i++)
+        Track(
+          id: 't$i',
+          title: 'Song $i',
+          artist: 'Artist ${i % 40}',
+          album: 'Album ${i % 120}',
+          localPath: 'C:/fixture/$i.mp3',
+        ),
+    ];
+    final provider = ProviderConnections(
+      settings.preferences,
+      store,
+      vault: MemoryVault(),
+    );
+    final downloads = DownloadManager(store, provider);
+    final key = GlobalKey<CatalogBrowserState>();
+    final memory = CatalogMemory();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CatalogBrowser(
+            key: key,
+            memory: memory,
+            tracks: tracks,
+            favorites: const {},
+            store: store,
+            settings: settings,
+            downloads: downloads,
+            query: '',
+            initialCategory: 'songs',
+            onPlay: (_, _) async {},
+            onAction: (_, _) async {},
+            trackActions: (_) => const SizedBox(),
+            onAddSource: () {},
+            onPlaylist: (_) {},
+          ),
+        ),
+      ),
+    );
+    await waitForCatalog(tester, () => !key.currentState!.refreshing);
+    for (var i = 0; i < 40 && !memory.derived.keys.any((k) => k.contains('|artists|')); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(memory.derived.keys.where((k) => k.contains('|artists|')), isNotEmpty);
+    expect(memory.derived.keys.where((k) => k.contains('|albums|')), isNotEmpty);
+    key.currentState!.chooseCategory('artists');
+    await tester.pump();
+    expect(key.currentState!.derivingCatalog, isFalse);
+    expect(key.currentState!.cachedGroups, hasLength(40));
+    expect(
+      identical(
+        key.currentState!.cachedGroups.first.tracks.first,
+        tracks.firstWhere(
+          (t) => t.id == key.currentState!.cachedGroups.first.tracks.first.id,
+        ),
+      ),
+      isTrue,
+      reason: 'prepared groups reuse the library tracks',
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 11));
+    downloads.dispose();
+    provider.dispose();
+    settings.dispose();
+    await tester.runAsync(store.close);
+  });
 }
