@@ -124,15 +124,20 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
     return SettingRow(
       label: label,
       controlWidth: 300,
+      // Same pill as the selects (RoundedSelect), with search instead of a menu.
       control: Material(
-        color: colors.surfaceContainerHigh,
-        shape: const StadiumBorder(),
+        color: colors.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
         child: InkWell(
           key: ValueKey('filters.$key'),
-          customBorder: const StadiumBorder(),
+          borderRadius: BorderRadius.circular(20),
           onTap: () => search(label, options, chosen),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
             child: Row(
               children: [
                 Expanded(
@@ -148,9 +153,13 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
                   ),
                 ),
                 if (value.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: MtIcon(Icons.search, size: 18),
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: MtIcon(
+                      Icons.search,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
                   )
                 else
                   IconButton(
@@ -308,7 +317,7 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
                         sources,
                         (v) => draft.source = v,
                       ),
-                    if (accounts.isNotEmpty)
+                    if (accounts.length > 1)
                       select(
                         'account',
                         'Conta',
