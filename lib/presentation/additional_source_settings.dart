@@ -200,6 +200,7 @@ class _SourceFormState extends State<_SourceForm> {
                   child: const UiText('Guia passo a passo'),
                 ),
               ),
+              const SizedBox(height: 12),
               field(client, 'Desktop OAuth client ID'),
               field(
                 secret,

@@ -1528,6 +1528,28 @@ const englishLabels = <String, String>{
   'Ocultar biblioteca': 'Hide library',
   'Salvar conexão': 'Save connection',
   'Nome da fonte': 'Source name',
+  'Usuário do servidor':
+      'Username',
+  'Senha do servidor':
+      'Password',
+  'Segredo do cliente para desktop (se o Google pedir)':
+      'Desktop client secret (if required by Google)',
+  'ID da pasta de música (opcional)':
+      'Music folder ID (optional)',
+  'Deixe vazio para usar o Meu Drive. O ID é a parte final do endereço da pasta no Google Drive. As subpastas entram também.':
+      'Leave empty for My Drive. A folder ID is the final part of its Google Drive URL. Subfolders are included.',
+  'Caminho UNC da pasta de música':
+      'UNC music folder',
+  'Endereço do servidor ou da pasta de música':
+      'Server / music folder URL',
+  'Exemplo: \\\\servidor\\pasta\\Músicas. Para o acesso, use o Gerenciador de Credenciais do Windows.':
+      'Example: \\\\server\\share\\Music. Use Windows Credential Manager for authentication.',
+  'Informe o endereço completo da pasta de música no WebDAV, com o caminho do servidor, se houver.':
+      'Enter the full WebDAV music folder URL, including any server path.',
+  'Inclua o caminho base do servidor, se houver, por exemplo https://server/emby/.':
+      'Include the server base path when applicable, for example https://server/emby/.',
+  'ID da pasta da biblioteca (opcional)':
+      'Library folder ID (optional)',
   'Número da faixa': 'Track number',
   'Disco / faixa': 'Disc / track number',
   'Disco': 'Disc',
