@@ -30,6 +30,7 @@ List<Track> album(
       genre: genre,
       trackNumber: i,
       duration: const Duration(minutes: 4),
+      localPath: '/music/$name/$i.flac',
       addedAt: DateTime(2024, 3, 1),
     ),
 ];
@@ -99,7 +100,7 @@ void main() {
       for (var i = 1; i <= 8; i++) '$i',
     ]);
     expect(first.albums, hasLength(3));
-    expect(first.fresh.toSet().intersection(plays.map((p) => p.id).toSet()), {});
+    expect(first.fresh.toSet().intersection({for (final p in plays) p.id}), isEmpty);
   });
 
   test('the map counts each genre and decade', () {
@@ -224,6 +225,7 @@ void main() {
       expect(tester.takeException(), isNull);
       Future<void> tap(String key) async {
         await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
       }

@@ -1010,10 +1010,10 @@ class _Hero extends StatelessWidget {
         ),
       ],
     );
-    final height = 440.0 * _grow(context);
+    final height = 500.0 * _grow(context);
     final card = AnimatedContainer(
       duration: still ? Duration.zero : const Duration(milliseconds: 350),
-      constraints: BoxConstraints(minHeight: row ? height : 0),
+      height: row ? height : null,
       decoration: BoxDecoration(
         color: tone.paper,
         borderRadius: BorderRadius.circular(40),
@@ -1031,7 +1031,10 @@ class _Hero extends StatelessWidget {
                       child: cover,
                     ),
                     const SizedBox(width: 36),
-                    Expanded(child: info),
+                    Expanded(
+                      // Scrolls only if the letters are too big for the card.
+                      child: Center(child: SingleChildScrollView(child: info)),
+                    ),
                   ],
                 )
               : Column(
@@ -1054,7 +1057,8 @@ class _Hero extends StatelessWidget {
         children: [card, const SizedBox(height: 20), explored],
       );
     }
-    return IntrinsicHeight(
+    return SizedBox(
+      height: height,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1150,12 +1154,16 @@ class _Explored extends StatelessWidget {
       child: fill
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 title,
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: SizedBox(width: 256, height: 256, child: blocks),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: blocks,
+                    ),
+                  ),
                 ),
                 numbers,
               ],
