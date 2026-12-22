@@ -194,6 +194,12 @@ void main() {
               findsOneWidget,
             );
             expect(find.text('Last 30 days'), findsOneWidget);
+            final overview = find.byKey(
+              const ValueKey('insights.tab.overview'),
+            );
+            await tester.ensureVisible(overview);
+            await tester.tap(overview);
+            await tester.pumpAndSettle();
             expect(find.text('61'), findsOneWidget);
           }
           expect(tester.takeException(), isNull);

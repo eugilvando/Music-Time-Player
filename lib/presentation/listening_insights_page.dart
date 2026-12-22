@@ -565,7 +565,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           ),
           if (data != null)
             Text(
-              '${t('Updated', 'Atualizado')}: ${data!.updatedAt.toLocal().toString().substring(0, 16)}',
+              '${t('Updated', 'Atualizado')}: ${updatedText(data!.updatedAt.toLocal())}',
               style: muted,
             ),
           if (offline)
@@ -1209,6 +1209,17 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     );
   }
 
+  String dateText(DateTime day) =>
+      MaterialLocalizations.of(context).formatShortDate(day);
+
+  /// Only the time when it was today.
+  String updatedText(DateTime at) {
+    final time = TimeOfDay.fromDateTime(at).format(context);
+    return DateUtils.isSameDay(at, DateTime.now())
+        ? time
+        : '${dateText(at)}, $time';
+  }
+
   Widget reports(ListeningReport report) {
     final groups = <String, int>{};
     for (final row in report.days.entries) {
@@ -1237,27 +1248,18 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             ),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            borderRadius: BorderRadius.circular(16),
-            isExpanded: true,
-            initialValue: reportGroup,
-            items: [
-              DropdownMenuItem(
-                value: 'week',
-                child: Text(t('Weekly', 'Semanal')),
-              ),
-              DropdownMenuItem(
-                value: 'month',
-                child: Text(t('Monthly', 'Mensal')),
-              ),
-              DropdownMenuItem(
-                value: 'year',
-                child: Text(t('Yearly', 'Anual')),
-              ),
-            ],
-            onChanged: (v) {
-              if (v != null) setState(() => reportGroup = v);
-            },
+          Align(
+            alignment: Alignment.centerLeft,
+            child: MtSegments<String>(
+              keyPrefix: 'insights.group',
+              value: reportGroup,
+              items: {
+                'week': t('Weekly', 'Semanal'),
+                'month': t('Monthly', 'Mensal'),
+                'year': t('Yearly', 'Anual'),
+              },
+              onChanged: (v) => setState(() => reportGroup = v),
+            ),
           ),
           const SizedBox(height: 12),
           for (final date in dates.take(100))
@@ -1266,9 +1268,17 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 120,
+                    width: 170,
                     child: Text(
-                      date,
+                      switch (reportGroup) {
+                        'year' => date,
+                        'month' => MaterialLocalizations.of(
+                          context,
+                        ).formatMonthYear(DateTime.parse('$date-01')),
+                        _ => dateText(DateTime.parse(date)),
+                      },
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -1533,7 +1543,7 @@ spacing: 10,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '${report.from.millisecondsSinceEpoch == 0 ? t('All time', 'Todo o período') : report.from.toLocal().toString().substring(0, 10)} — ${report.until.toLocal().toString().substring(0, 10)} · ${t('Source: ${widget.sourceLabel}', 'Fonte: ${widget.sourceLabel}')}',
+                  '${report.from.millisecondsSinceEpoch == 0 ? t('All time', 'Todo o período') : dateText(report.from.toLocal())} – ${dateText(report.until.toLocal())} · ${t('Source: ${widget.sourceLabel}', 'Fonte: ${widget.sourceLabel}')}',
                   style: muted,
                 ),
                 if (dataKey != cacheKey)
