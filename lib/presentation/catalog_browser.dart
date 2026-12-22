@@ -2283,32 +2283,18 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     return dragTrack(
       t,
       paged ? widget.tracks : queue ?? values,
-      ItemActionRegion(
-        child: Card(
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              if (showSelection || selectedIds.isNotEmpty) {
-                if (paged) {
-                  selectPaged(t);
-                } else {
-                  select(t, queue ?? values);
-                }
-              } else {
-                final playback = queue ?? values;
-                widget.onPlay(
-                  playback,
-                  playback.indexWhere((track) => track.id == t.id),
-                );
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
+      CompactMediaCard(
+        artwork: TrackCover(track: t, rounded: false),
+        title: t.title,
+        subtitle: t.artist,
+        actions: widget.trackActions(t),
+        // One color for each album.
+        tone: toneFor(context, t.album.isEmpty ? t.artist : t.album),
+        lead: choosing || category == 'albums'
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (showSelection || selectedIds.isNotEmpty)
+                  if (choosing)
                     Checkbox(
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
@@ -2321,47 +2307,27 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                     ),
                   if (category == 'albums')
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Text(
-                        t.trackNumber?.toString() ?? (i + 1).toString(),
-                      ),
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Text('${t.trackNumber ?? i + 1}'),
                     ),
-                  SizedBox.square(
-                    dimension: cardSizes.compactArtwork,
-                    child: TrackCover(track: t),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        Text(
-                          t.artist,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  widget.trackActions(t),
                 ],
-              ),
-            ),
-          ),
-        ),
+              )
+            : null,
+        onTap: () {
+          if (choosing) {
+            if (paged) {
+              selectPaged(t);
+            } else {
+              select(t, queue ?? values);
+            }
+          } else {
+            final playback = queue ?? values;
+            widget.onPlay(
+              playback,
+              playback.indexWhere((track) => track.id == t.id),
+            );
+          }
+        },
       ),
     );
   }
@@ -3000,7 +2966,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       index: index,
                       tracks: values,
                       settings: widget.settings,
-                      compactMixes: true,
                       firstRun: widget.tracks.isEmpty,
                       lastfmMix: topMixLoader(),
                       onFilters: editFilters,

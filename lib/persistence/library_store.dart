@@ -1502,7 +1502,25 @@ END''');
       streak++;
       expected = expected.subtract(const Duration(days: 1));
     }
+    // The last seven days here, the oldest first.
+    final today = DateTime.now();
+    final each = List.filled(7, 0);
+    for (final row in await database.rawQuery(
+      'SELECT started_at, listened_ms FROM history WHERE started_at >= ?',
+      [at(DateTime(today.year, today.month, today.day - 6).toUtc())],
+    )) {
+      final when = DateTime.tryParse('${row['started_at']}')?.toLocal();
+      if (when == null) continue;
+      final ago = DateTime(today.year, today.month, today.day)
+          .difference(DateTime(when.year, when.month, when.day))
+          .inHours;
+      final place = 6 - (ago / 24).round();
+      if (place >= 0 && place < 7) {
+        each[place] += (row['listened_ms'] as num?)?.toInt() ?? 0;
+      }
+    }
     return {
+      'days': each,
       'week_ms': thisWeek,
       'previous_ms': lastWeek,
       'top_artist': top.isEmpty ? null : top.first['artist'],

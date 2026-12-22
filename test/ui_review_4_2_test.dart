@@ -194,6 +194,11 @@ void main() {
       );
       await settle();
       await shot('home');
+      tester.view.physicalSize = const Size(1440, 5600);
+      await settle();
+      await shot('home-whole');
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
       final modes = settings.visualChoice('home_modes', '{}');
       await visual('home_modes', '{"quick_picks":"carousel"}');
       await shot('home-quick-cards');

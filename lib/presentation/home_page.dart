@@ -20,6 +20,7 @@ import 'home_mix_picker.dart';
 
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -34,6 +35,10 @@ import 'catalog_browser.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
 import 'first_run_guide.dart';
+import 'home_tiles.dart';
+import 'made_for_you.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
 
 const legacyHomeSections = {
   'continue': 'Ouvindo agora',
@@ -179,7 +184,7 @@ class HomeCardGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final gap = compact ? 12.0 : 16.0;
+      final gap = compact ? 16.0 : 20.0;
       final preferred =
           MediaCardSizeScope.cardWidth(context) * (compact ? .75 : 1);
       final columns = max(
@@ -187,7 +192,6 @@ class HomeCardGrid extends StatelessWidget {
         ((constraints.maxWidth + gap) / (preferred + gap)).floor(),
       );
       final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
-      final scale = MediaQuery.textScalerOf(context).scale(1);
       final scaledFont = MediaQuery.textScalerOf(context)
           .scale(Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14);
       return Wrap(
@@ -198,7 +202,7 @@ class HomeCardGrid extends StatelessWidget {
             SizedBox(
               width: width,
               height: covers
-                  ? width + 12 * scale + scaledFont * 3.2
+                  ? width + homeTileText(context)
                   : 120 + scaledFont * 2.8,
               child: ItemActionRegion(child: child),
             ),
@@ -206,61 +210,6 @@ class HomeCardGrid extends StatelessWidget {
       );
     },
   );
-}
-
-/// Shows the first row of cards until the user asks for the rest. The choice
-/// is stored as text so that earlier versions can restore it from a backup.
-class MixCards extends StatelessWidget {
-  const MixCards({
-    super.key,
-    required this.settings,
-    required this.mode,
-    required this.collapsible,
-    required this.children,
-  });
-  final AppSettings settings;
-  final String mode;
-  final bool collapsible;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: settings,
-    builder: (context, _) => LayoutBuilder(builder: cards),
-  );
-
-  Widget cards(BuildContext context, BoxConstraints constraints) {
-    final columns =
-        ((constraints.maxWidth + 16) /
-                (MediaCardSizeScope.cardWidth(context) + 16))
-            .floor();
-    final limit = max(2, columns);
-    final expanded = settings.visualChoice('home_mixes_view', '') == 'all';
-    final hidden = collapsible && children.length > limit;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HomeCardLayout(
-          mode: mode,
-          children: hidden && !expanded
-              ? children.take(limit).toList()
-              : children,
-        ),
-        if (hidden)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              key: const ValueKey('home.mixes.toggle'),
-              onPressed: () => settings.updateVisual(
-                'home_mixes_view',
-                expanded ? 'row' : 'all',
-              ),
-              child: UiText(expanded ? 'Ver menos' : 'Ver todos'),
-            ),
-          ),
-      ],
-    );
-  }
 }
 
 String homeSectionMode(AppSettings settings, String key) {
@@ -291,37 +240,17 @@ class HomeCardLayout extends StatelessWidget {
   final bool covers;
   @override
   Widget build(BuildContext context) {
-    if (mode == 'detailed' && children.every((c) => c is CompactMediaCard)) {
-      final cards = children.cast<CompactMediaCard>();
-      return MediaDetailsTable(
-        headers: [ui(context, 'Título'), ui(context, 'Informações'), ''],
-        widths: const [320, 300, 64],
-        itemCount: cards.length,
-        rowBuilder: (i) {
-          final card = cards.elementAt(i);
-          return [
-            card.withDrag(
-              InkWell(
-                onTap: card.onTap,
-                child: Row(
-                  children: [
-                    SizedBox.square(dimension: 32, child: card.artwork),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(card.title)),
-                  ],
-                ),
-              ),
-            ),
-            Text(card.subtitle),
-            card.actions,
-          ];
-        },
-      );
-    }
     if (homeListMode(mode)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+        spacing: 12,
+        children: [
+          for (final child in children)
+            SizedBox(
+              height: MediaCardSizeScope.horizontalHeight(context),
+              child: child,
+            ),
+        ],
       );
     }
     if (mode.startsWith('carousel')) {
@@ -366,20 +295,111 @@ class HomeCardLayout extends StatelessWidget {
   }
 }
 
+/// A section of Home in the layout chosen for it.
+class HomeEntries extends StatelessWidget {
+  const HomeEntries({
+    super.key,
+    required this.mode,
+    required this.entries,
+    this.carouselKey,
+    this.columns = const [],
+    this.cells,
+  });
+  final String mode;
+  final List<HomeEntry> entries;
+  final GlobalKey<HomeCarouselState>? carouselKey;
+
+  /// More columns of the detailed list: their names, and what goes in them.
+  final List<String> columns;
+  final List<String> Function(int index)? cells;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mode == 'detailed') {
+      final extra = cells == null ? const <String>[] : columns;
+      return PaperPanel(
+        radius: 32,
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+        child: MediaDetailsTable(
+          headers: [
+            ui(context, 'Título'),
+            ui(context, 'Artista'),
+            for (final name in extra) ui(context, name),
+            '',
+          ],
+          widths: [320, 240, for (final _ in extra) 150, 64],
+          itemCount: entries.length,
+          rowBuilder: (i) {
+            final entry = entries[i];
+            return [
+              entry.dragged(
+                InkWell(
+                  onTap: entry.onTap,
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          entry.round ? 20 : 9,
+                        ),
+                        child: SizedBox.square(
+                          dimension: 36,
+                          child: entry.picture,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          entry.title,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Text(entry.subtitle),
+              if (cells != null)
+                for (final text in cells!(i)) Text(text),
+              entry.menu,
+            ];
+          },
+        ),
+      );
+    }
+    if (mode == 'compact') return HomeLines(entries);
+    final lines = {'carousel_3', 'carousel_5'}.contains(mode);
+    return HomeCardLayout(
+      carouselKey: carouselKey,
+      mode: mode,
+      covers: true,
+      children: [
+        for (final (i, entry) in entries.indexed)
+          lines
+              ? HomeLine(entry)
+              : homeCompactItem(mode)
+              ? entry.dragged(
+                  CompactMediaCard(
+                    artwork: entry.picture,
+                    title: entry.title,
+                    subtitle: entry.subtitle,
+                    actions: entry.menu,
+                    tone: toneAt(context, i),
+                    onTap: entry.onTap,
+                    onPlay: entry.onPlay,
+                  ),
+                )
+              : HomeTile(entry),
+      ],
+    );
+  }
+}
+
 List<Widget> homeCarouselButtons(
   BuildContext context,
   GlobalKey<HomeCarouselState> key,
 ) => [
-  IconButton(
-    tooltip: ui(context, 'Anterior'),
-    onPressed: () => key.currentState?.move(-1),
-    icon: const MtIcon(Icons.chevron_left),
-  ),
-  IconButton(
-    tooltip: ui(context, 'Próxima'),
-    onPressed: () => key.currentState?.move(1),
-    icon: const MtIcon(Icons.chevron_right),
-  ),
+  RowArrow(forward: false, onPressed: () => key.currentState?.move(-1)),
+  RowArrow(forward: true, onPressed: () => key.currentState?.move(1)),
 ];
 
 class HomeCarousel extends StatefulWidget {
@@ -435,9 +455,8 @@ class HomeCarouselState extends State<HomeCarousel> {
     final itemHeight = compact
         ? MediaCardSizeScope.horizontalHeight(context)
         : (widget.covers
-                  ? (small ? 120 : 180) + 24 * scale.scale(1) + font * 3.2
-                  : (small ? 96 : 120) + font * 5.6) *
-              factor.clamp(1, 1.7);
+                  ? (small ? 132 : 206) * factor + homeTileText(context)
+                  : ((small ? 96 : 120) + font * 5.6) * factor.clamp(1, 1.7));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -445,47 +464,35 @@ class HomeCarouselState extends State<HomeCarousel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              IconButton(
-                tooltip: ui(context, 'Anterior'),
-                onPressed: () => move(-1),
-                icon: const MtIcon(Icons.chevron_left),
-              ),
-              IconButton(
-                tooltip: ui(context, 'Próxima'),
-                onPressed: () => move(1),
-                icon: const MtIcon(Icons.chevron_right),
-              ),
+              RowArrow(forward: false, onPressed: () => move(-1)),
+              const SizedBox(width: 8),
+              RowArrow(forward: true, onPressed: () => move(1)),
             ],
           ),
         SizedBox(
-          height: rows * itemHeight + (rows - 1) * 12 + 12,
-          child: Scrollbar(
-            controller: controller,
-            thumbVisibility: true,
+          height: rows * itemHeight + (rows - 1) * 12,
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: PointerDeviceKind.values.toSet(),
+              scrollbars: false,
+            ),
             child: GridView.builder(
               controller: controller,
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(bottom: 12),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: rows,
                 mainAxisExtent: compact
                     ? MediaCardSizeScope.horizontalWidth(context)
                     : (widget.covers
-                              ? (small ? 120 : 180)
+                              ? (small ? 132 : 206)
                               : (small ? 180 : 264)) *
                           factor,
-                mainAxisSpacing: 16,
+                mainAxisSpacing: 20,
                 crossAxisSpacing: 12,
               ),
               itemCount: widget.children.length,
-              itemBuilder: (_, index) => SizedBox(
-                width: compact
-                    ? 320
-                    : widget.covers
-                    ? (small ? 120 : 180)
-                    : 264,
-                child: ItemActionRegion(child: widget.children[index]),
-              ),
+              itemBuilder: (_, index) =>
+                  ItemActionRegion(child: widget.children[index]),
             ),
           ),
         ),
@@ -831,7 +838,6 @@ String discoverMixesKey(DateTime now) =>
 
 class HomePage extends StatefulWidget {
   const HomePage({
-    this.compactMixes = false,
     this.firstRun = false,
     super.key,
     required this.index,
@@ -904,8 +910,6 @@ class HomePage extends StatefulWidget {
   final Widget? activeFilters;
   final Future<List<Track>> Function(String)? lastfmMix;
 
-  /// Limits the mixes to one row with a button to show all of them.
-  final bool compactMixes;
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -915,8 +919,6 @@ class _HomePageState extends State<HomePage> {
   GlobalKey<HomeCarouselState> carouselKey(String section) =>
       carouselKeys.putIfAbsent(section, () => GlobalKey<HomeCarouselState>());
   bool exploring = false;
-  String mixFilter = 'all';
-  bool mixInFilter(String name) => mixInGroup(name, mixFilter);
   String get quickFilter =>
       widget.settings.visualBool('home_offline_only', fallback: false)
       ? 'offline'
@@ -1379,25 +1381,79 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Sections whose own look replaces the plain grid.
+  Widget? ownLook(
+    String key,
+    List<HomeEntry> entries,
+    String title,
+    List<Widget> actions, {
+    required VoidCallback onPlayAll,
+  }) {
+    if (homeSectionMode(widget.settings, key) != 'grid' || entries.isEmpty) {
+      return null;
+    }
+    final link = actions.isEmpty
+        ? null
+        : Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: actions);
+    switch (key) {
+      case 'favorite_tracks':
+        return LovedPanel(
+          title: ui(context, title),
+          entries: entries,
+          onPlayAll: onPlayAll,
+          end: link,
+        );
+      case 'most_played_artists':
+        return RankCard(
+          title: ui(context, title),
+          tone: tealTone,
+          entries: entries,
+          end: link,
+        );
+      case 'discover_albums' || 'discover_artists':
+        final artists = key == 'discover_artists';
+        return LayoutBuilder(
+          builder: (context, box) => CardCarousel(
+            width: box.maxWidth,
+            least: 250,
+            most: 420,
+            height: (artists ? 260 : 240) * letterGrowth(context),
+            heading: (arrows) => HomeTitle(
+              title,
+              actions: [...actions, if (arrows != null) arrows],
+            ),
+            cards: [
+              for (final (i, entry) in entries.indexed)
+                PictureCard(entry, tone: toneAt(context, i + (artists ? 7 : 5))),
+            ],
+          ),
+        );
+      default:
+        return null;
+    }
+  }
+
+  Widget sectionFrame(String key, Widget child) => Padding(
+    key: ValueKey('home.section.$key'),
+    padding: EdgeInsets.only(top: sectionSpacing),
+    child: child,
+  );
+
+  Widget nothingYet(String key) => sectionFrame(
+    key,
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeTitle(allHomeSections[key]!),
+        const UiText('No items available for this section yet.'),
+      ],
+    ),
+  );
+
   Widget section(String key, List<Track> values) {
     if (values.isEmpty) {
       if (!homeSections.containsKey(key)) return const SizedBox.shrink();
-      return Padding(
-        key: ValueKey('home.section.$key'),
-        padding: EdgeInsets.only(top: sectionSpacing),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            UiText(
-              allHomeSections[key]!,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
-            ),
-            const SizedBox(height: 24),
-            const UiText('No items available for this section yet.'),
-          ],
-        ),
-      );
+      return nothingYet(key);
     }
     final limit = widget.settings
         .visualNumber(
@@ -1410,140 +1466,58 @@ class _HomePageState extends State<HomePage> {
         .round();
     final tracks = values.take(limit).toList();
     final mode = homeSectionMode(widget.settings, key);
-    Widget tile(Track t) => ItemActionRegion(
-      child: ListTile(
-        dense:
-            mode == 'compact' ||
-            widget.settings.visualBool('catalog_dense', fallback: false),
-        leading: SizedBox.square(dimension: 44, child: TrackCover(track: t)),
-        title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          mode == 'detailed'
-              ? '${t.artistNames.join('; ')} · ${t.album.isEmpty ? ui(context, 'Sem álbum') : t.album} · ${catalogTime(t.duration)} · ${widget.index.plays(t)} ${ui(context, 'reproduções')}'
-              : t.artistNames.join('; '),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+    void play(int i) => widget.onPlay(values, i);
+    final entries = [
+      for (final (i, t) in tracks.indexed)
+        HomeEntry(
+          title: t.title,
+          subtitle: t.artistNames.join('; '),
+          picture: TrackCover(track: t, rounded: false),
+          menu: widget.trackActions(t),
+          trailing: clock(t.duration),
+          value: widget.index.plays(t),
+          drag: (child) =>
+              AlbumQueueDrag(tracks: [t], title: t.title, child: child),
+          onTap: () => play(i),
+          onPlay: () => play(i),
         ),
-        trailing: widget.trackActions(t),
-        onTap: () => widget.onPlay(values, values.indexOf(t)),
-      ),
+    ];
+    final actions = [
+      if (values.length > tracks.length || mode.startsWith('carousel'))
+        TextButton(
+          onPressed: () => all(allHomeSections[key]!, values),
+          child: const UiText('Ver tudo'),
+        ),
+      if (mode.startsWith('carousel'))
+        ...homeCarouselButtons(context, carouselKey(key)),
+    ];
+    final own = ownLook(
+      key,
+      entries,
+      allHomeSections[key]!,
+      actions,
+      onPlayAll: () => play(0),
     );
-
-    Widget card(Track t) => homeCompactItem(mode)
-        ? CompactMediaCard(
-            artwork: TrackCover(track: t),
-            title: t.title,
-            subtitle: t.artist,
-            actions: widget.trackActions(t),
-            onTap: () => widget.onPlay(values, values.indexOf(t)),
-          )
-        : SizedBox(
-            width: mode == 'wide' ? 310 : 180,
-            child: InkWell(
-              // Cards react to hover on the artwork (CoverStack), not with a box.
-              hoverColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              splashFactory: NoSplash.splashFactory,
-              onTap: () => widget.onPlay(values, values.indexOf(t)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: CoverStack(
-                      cover: TrackCover(track: t),
-                      actions: [
-                        (
-                          Alignment.topLeft,
-                          IconButton(
-                            tooltip: ui(context, 'Reproduzir'),
-                            onPressed: () =>
-                                widget.onPlay(values, values.indexOf(t)),
-                            icon: const MtIcon(Icons.play_arrow),
-                          ),
-                        ),
-                        (Alignment.bottomRight, widget.trackActions(t)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    t.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  Text(
-                    t.artistNames.join('; '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+    return sectionFrame(
+      key,
+      own ??
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HomeTitle(allHomeSections[key]!, actions: actions),
+              HomeEntries(
+                mode: mode,
+                entries: entries,
+                carouselKey: carouselKey(key),
+                columns: const ['Álbum', 'Duração', 'Reproduções'],
+                cells: (i) => [
+                  tracks[i].album,
+                  ui(context, catalogTime(tracks[i].duration)),
+                  '${widget.index.plays(tracks[i])}',
                 ],
               ),
-            ),
-          );
-    return Padding(
-      key: ValueKey('home.section.$key'),
-      padding: EdgeInsets.only(top: sectionSpacing),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: UiText(
-                  allHomeSections[key]!,
-                  style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
-                ),
-              ),
-              TextButton(
-                onPressed: () => all(homeSections[key]!, values),
-                child: const UiText('Ver tudo'),
-              ),
-              if (mode.startsWith('carousel'))
-                ...homeCarouselButtons(context, carouselKey(key)),
             ],
           ),
-          const SizedBox(height: 24),
-          if (mode == 'detailed')
-            MediaDetailsTable(
-              headers: [
-                ui(context, 'Título'),
-                ui(context, 'Artista'),
-                ui(context, 'Álbum'),
-                ui(context, 'Duração'),
-                ui(context, 'Reproduções'),
-                '',
-              ],
-              widths: const [300, 200, 220, 120, 100, 64],
-              itemCount: tracks.length,
-              rowBuilder: (i) {
-                final t = tracks[i];
-                return [
-                  InkWell(
-                    onTap: () => widget.onPlay(values, values.indexOf(t)),
-                    child: Text(t.title),
-                  ),
-                  Text(t.artist),
-                  Text(t.album),
-                  Text(ui(context, catalogTime(t.duration))),
-                  Text(widget.index.plays(t).toString()),
-                  widget.trackActions(t),
-                ];
-              },
-            )
-          else if (mode == 'compact')
-            ...tracks.map(tile)
-          else
-            HomeCardLayout(
-              carouselKey: carouselKey(key),
-              mode: mode,
-              covers: true,
-              children: tracks.map(card).toList(),
-            ),
-        ],
-      ),
     );
   }
 
@@ -1558,203 +1532,116 @@ class _HomePageState extends State<HomePage> {
       setState(() => exploring = true);
     }
 
-    // Quick picks without a play button of their own play on a click.
-    void choose(CatalogGroup group) =>
-        quick ? widget.onPlay(group.tracks, 0) : open(group);
-
-    Widget artwork(CatalogGroup group) => type == 'albums'
-        ? TrackCover(
-            album: true,
-            track: group.tracks.firstWhere(
-              (t) => t.hasArtwork,
-              orElse: () => group.tracks.first,
-            ),
-          )
-        : ArtistPortrait(
-            artist: group.name,
-            fallbackTrack: group.tracks.where((t) => t.hasArtwork).firstOrNull,
-            enabled: widget.settings.visualBool('artist_photos'),
-            cachedOnly: widget.settings.visualBool(
-              'offline_only',
-              fallback: false,
-            ),
-          );
-    Widget dragAlbum(CatalogGroup group, String type, Widget child) =>
-        AlbumQueueDrag(
-          tracks: type == 'albums' ? group.tracks : null,
+    final albums = type == 'albums';
+    // The short cards of Quick picks play on a click.
+    final playing = quick && (homeCompactItem(mode) || homeListMode(mode));
+    final shown = groups.take(count).toList();
+    final entries = [
+      for (final group in shown)
+        HomeEntry(
           title: group.name,
-          child: child,
-        );
-    final items = groups.take(count).map((group) {
-      final subtitle = type == 'albums'
-          ? group.tracks.first.albumArtistNames.join('; ')
-          : uiCount(context, group.tracks.length, 'faixa', 'faixas');
-      if (quick && mode == 'compact_cards_grid') {
-        return dragAlbum(group, type, quickPick(group, artwork(group)));
-      }
-      if (homeCompactItem(mode) || mode == 'detailed') {
-        return CompactMediaCard(
-          dragTracks: type == 'albums' ? group.tracks : null,
-          artwork: artwork(group),
-          title: group.name,
-          subtitle: subtitle,
-          actions: menu(
-            group.tracks,
-            artistName: type == 'albums' ? null : group.name,
-          ),
-          onTap: () => choose(group),
-        );
-      }
-      if (mode == 'compact') {
-        return dragAlbum(
-          group,
-          type,
-          ItemActionRegion(
-            child: ListTile(
-              dense: true,
-              leading: SizedBox.square(dimension: 44, child: artwork(group)),
-              title: Text(
-                group.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: menu(
-                group.tracks,
-                artistName: type == 'albums' ? null : group.name,
-              ),
-              onTap: () => choose(group),
-            ),
-          ),
-        );
-      }
-      return dragAlbum(
-        group,
-        type,
-        InkWell(
-          // Cards react to hover on the artwork (CoverStack), not with a box.
-          hoverColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          splashFactory: NoSplash.splashFactory,
-          onTap: () => open(group),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
-                aspectRatio: 1,
-                child: CoverStack(
-                  cover: ClipRRect(
-                    borderRadius: BorderRadius.circular(MtDesign.coverRadius),
-                    child: artwork(group),
+          subtitle: albums
+              ? group.tracks.first.albumArtistNames.join('; ')
+              : uiCount(context, group.tracks.length, 'faixa', 'faixas'),
+          round: !albums,
+          value: key == 'most_played_artists'
+              ? group.tracks.fold(0, (sum, t) => sum + widget.index.plays(t))
+              : 0,
+          picture: albums
+              ? TrackCover(
+                  album: true,
+                  rounded: false,
+                  track: group.tracks.firstWhere(
+                    (t) => t.hasArtwork,
+                    orElse: () => group.tracks.first,
                   ),
-                  actions: [
-                    // The same corners of the other pages: the top right one
-                    // belongs to the heart.
-                    (
-                      Alignment.topLeft,
-                      IconButton(
-                        tooltip: ui(context, 'Reproduzir'),
-                        onPressed: () => widget.onPlay(group.tracks, 0),
-                        icon: const MtIcon(Icons.play_arrow),
-                      ),
-                    ),
-                    (
-                      Alignment.bottomRight,
-                      menu(
-                        group.tracks,
-                        artistName: type == 'albums' ? null : group.name,
-                      ),
-                    ),
-                  ],
+                )
+              : ArtistPortrait(
+                  artist: group.name,
+                  fallbackTrack: group.tracks
+                      .where((t) => t.hasArtwork)
+                      .firstOrNull,
+                  enabled: widget.settings.visualBool('artist_photos'),
+                  cachedOnly: widget.settings.visualBool(
+                    'offline_only',
+                    fallback: false,
+                  ),
                 ),
+          menu: menu(group.tracks, artistName: albums ? null : group.name),
+          drag: albums
+              ? (child) => AlbumQueueDrag(
+                  tracks: group.tracks,
+                  title: group.name,
+                  child: child,
+                )
+              : null,
+          onTap: () => playing ? widget.onPlay(group.tracks, 0) : open(group),
+          onPlay: () => widget.onPlay(group.tracks, 0),
+        ),
+    ];
+    final actions = [
+      if (key == 'favorite_artists')
+        RoundedSelect(
+          child: DropdownButton<String>(
+            borderRadius: BorderRadius.circular(16),
+            value: type,
+            items: const [
+              DropdownMenuItem(value: 'artists', child: UiText('Artists')),
+              DropdownMenuItem(
+                value: 'albumArtists',
+                child: UiText('Album artists'),
               ),
-              const SizedBox(height: 8),
-              Text(
-                group.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
+            onChanged: (value) async {
+              if (value != null) {
+                await widget.settings.updateVisual('home_artist_role', value);
+                if (mounted) setState(() {});
+              }
+            },
           ),
         ),
-      );
-    }).toList();
-    return Padding(
-      key: ValueKey('home.section.$key'),
-      padding: EdgeInsets.only(top: sectionSpacing),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: UiText(
-                  allHomeSections[key]!,
-                  style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
-                ),
+      if (groups.length > shown.length || mode.startsWith('carousel'))
+        if (groups.isNotEmpty)
+          TextButton(
+            onPressed: () => open(
+              CatalogGroup(
+                'home:$key',
+                ui(context, allHomeSections[key]!),
+                groups.expand((g) => g.tracks).toList(),
               ),
-              if (key == 'favorite_artists')
-                RoundedSelect(
-                  child: DropdownButton<String>(
-                    borderRadius: BorderRadius.circular(16),
-                    value: type,
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'artists',
-                        child: UiText('Artists'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'albumArtists',
-                        child: UiText('Album artists'),
-                      ),
-                    ],
-                    onChanged: (value) async {
-                      if (value != null) {
-                        await widget.settings.updateVisual(
-                          'home_artist_role',
-                          value,
-                        );
-                        if (mounted) setState(() {});
-                      }
-                    },
-                  ),
+            ),
+            child: const UiText('Ver tudo'),
+          ),
+      if (mode.startsWith('carousel') && groups.isNotEmpty)
+        ...homeCarouselButtons(context, carouselKey(key)),
+    ];
+    final own = ownLook(
+      key,
+      entries,
+      allHomeSections[key]!,
+      actions,
+      onPlayAll: () =>
+          widget.onPlay([for (final g in shown) ...g.tracks], 0),
+    );
+    return sectionFrame(
+      key,
+      own ??
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HomeTitle(allHomeSections[key]!, actions: actions),
+              if (groups.isEmpty)
+                const UiText('No items available for this section yet.')
+              else if (quick && mode == 'compact_cards_grid')
+                quickPickGrid(entries)
+              else
+                HomeEntries(
+                  mode: mode,
+                  entries: entries,
+                  carouselKey: carouselKey(key),
                 ),
-              if (groups.isNotEmpty)
-                TextButton(
-                  onPressed: () => open(
-                    CatalogGroup(
-                      'home:$key',
-                      ui(context, allHomeSections[key]!),
-                      groups.expand((g) => g.tracks).toList(),
-                    ),
-                  ),
-                  child: const UiText('Ver tudo'),
-                ),
-              if (mode.startsWith('carousel') && groups.isNotEmpty)
-                ...homeCarouselButtons(context, carouselKey(key)),
             ],
           ),
-          const SizedBox(height: 24),
-          if (groups.isEmpty)
-            const UiText('No items available for this section yet.')
-          else if (quick && mode == 'compact_cards_grid')
-            quickPickGrid(items)
-          else
-            HomeCardLayout(
-              carouselKey: carouselKey(key),
-              mode: mode,
-              covers: true,
-              children: items,
-            ),
-        ],
-      ),
     );
   }
 
@@ -1837,77 +1724,8 @@ class _HomePageState extends State<HomePage> {
     ],
   );
 
-  /// "Quick picks" in its own look: a row with the cover, the names and a
-  /// round play button. A click plays the album.
-  Widget quickPick(CatalogGroup group, Widget cover) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.cardColor,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: InkWell(
-        onTap: () => widget.onPlay(group.tracks, 0),
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox.square(dimension: 52, child: cover),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      group.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      group.tracks.first.albumArtistNames.join('; '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: Color(0xff16140f),
-                  shape: BoxShape.circle,
-                ),
-                child: SizedBox.square(
-                  dimension: 34,
-                  child: Center(
-                    child: MtIcon(
-                      Icons.play_arrow,
-                      size: 18,
-                      color: Colors.white,
-                      semanticLabel: ui(context, 'Reproduzir'),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget quickPickGrid(List<Widget> children) => LayoutBuilder(
+  /// "Quick picks": big short cards, each one in a color. A click plays.
+  Widget quickPickGrid(List<HomeEntry> entries) => LayoutBuilder(
     builder: (context, box) {
       final columns = box.maxWidth >= 1000
           ? 4
@@ -1918,12 +1736,31 @@ class _HomePageState extends State<HomePage> {
           : 1;
       final width =
           ((box.maxWidth - 16 * (columns - 1)) / columns).floorToDouble();
-      return Wrap(
-        spacing: 16,
-        runSpacing: 12,
-        children: [
-          for (final child in children) SizedBox(width: width, child: child),
-        ],
+      return MediaCardSizeScope(
+        value: 'Large',
+        onChanged: (_) {},
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            for (final (i, entry) in entries.indexed)
+              SizedBox(
+                width: width,
+                height: 104 * letterGrowth(context),
+                child: entry.dragged(
+                  CompactMediaCard(
+                    artwork: entry.picture,
+                    title: entry.title,
+                    subtitle: entry.subtitle,
+                    actions: const SizedBox.shrink(),
+                    tone: toneAt(context, i),
+                    onTap: entry.onTap,
+                    onPlay: entry.onPlay,
+                  ),
+                ),
+              ),
+          ],
+        ),
       );
     },
   );
@@ -2434,12 +2271,9 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 6),
                 UiText(
                   'Sua música, em todo lugar',
-                  style: TextStyle(
-                    fontFamily: MtDesign.headingFont,
-                    fontWeight: FontWeight.w700,
-                    fontSize: constraints.maxWidth < 700 ? 34 : 56,
-                    height: 1.07,
-                    letterSpacing: -.025 * 56,
+                  style: homeHeadline(
+                    context,
+                    narrow: constraints.maxWidth < 700,
                   ),
                 ),
               ],
@@ -2491,8 +2325,7 @@ class _HomePageState extends State<HomePage> {
             );
           },
         ),
-        const UiText('Sua biblioteca reunida em um só lugar'),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         if (widget.activeFilters != null) widget.activeFilters!,
         if (derivedSignature != currentSignature && homeError == null)
           Padding(
@@ -2532,6 +2365,14 @@ class _HomePageState extends State<HomePage> {
                             store: widget.store!,
                             trackCount: widget.tracks.length,
                             onStats: widget.onStats,
+                            photos: widget.settings.visualBool('artist_photos'),
+                            sampleOf: (artist) => widget.tracks
+                                .where(
+                                  (t) =>
+                                      t.hasArtwork &&
+                                      t.artistNames.contains(artist),
+                                )
+                                .firstOrNull,
                           ),
                         )
                 : key == 'continue'
@@ -2540,383 +2381,100 @@ class _HomePageState extends State<HomePage> {
                 ? Padding(
                     key: ValueKey('home.section.$key'),
                     padding: EdgeInsets.only(top: sectionSpacing),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        LayoutBuilder(
-                          builder: (context, box) {
-                            final title = UiText(
-                              'Feito para você',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 26,
-                                    letterSpacing: -.26,
-                                  ),
-                            );
-                            final filter = MtSegments<String>(
-                              key: const ValueKey('home.mixes.filter'),
-                              keyPrefix: 'home.mixes.filter',
-                              icons: mixGroupIcons,
-                              value: mixFilter,
-                              items: const {
-                                'all': 'Todos',
-                                'mixes': 'Mixes',
-                                'radios': 'Rádios',
-                                'smart': 'Inteligentes',
-                                'lastfm': 'Scrobbles',
-                              },
-                              onChanged: (value) =>
-                                  setState(() => mixFilter = value),
-                            );
-                            final buttons = [
-                              IconButton(
-                                tooltip: ui(context, 'Escolher modelos'),
-                                onPressed: () async {
-                                  await customizeHomeMixes(
-                                    context,
-                                    widget.settings,
-                                  );
-                                  if (mounted) setState(() {});
-                                },
-                                icon: const MtIcon(Icons.dashboard_customize),
-                              ),
-                              IconButton(
-                                tooltip: ui(context, 'Regenerar mixes'),
-                                onPressed: () => setState(regenerate),
-                                icon: const MtIcon(Icons.refresh),
-                              ),
-                            ];
-                            if (box.maxWidth < 820) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(child: title),
-                                      ...buttons,
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-                                  filter,
-                                ],
+                    child: LayoutBuilder(
+                      builder: (context, box) => MadeForYou(
+                        width: box.maxWidth,
+                        prefix: 'home.mixes',
+                        mixes: {
+                          for (final entry in orderedHomeMixes(
+                                mixes,
+                                widget.settings,
+                              )
+                              .entries
+                              .map(
+                                (entry) => MapEntry(entry.key, [
+                                  for (final track in entry.value)
+                                    if (visibleIds.contains(track.id)) track,
+                                ]),
+                              )
+                              .where(
+                                (e) =>
+                                    e.value.isNotEmpty ||
+                                    isTopMix(e.key) ||
+                                    homeMixType(e.key) == 'artist_radio',
+                              )
+                              .take(
+                                widget.settings
+                                    .visualNumber('home_count_mixes', 12)
+                                    .round(),
+                              ))
+                            entry.key: entry.value,
+                        },
+                        menuOf: (name, tracks) =>
+                            menu(tracks, mixName: name),
+                        onPlay: configureMix,
+                        buttons: [
+                          RoundButton(
+                            tooltip: 'Escolher modelos',
+                            icon: Icons.dashboard_customize,
+                            size: 40,
+                            onPressed: () async {
+                              await customizeHomeMixes(
+                                context,
+                                widget.settings,
                               );
-                            }
-                            return Row(
-                              children: [
-                                Expanded(child: title),
-                                filter,
-                                const SizedBox(width: 8),
-                                ...buttons,
-                              ],
-                            );
-                          },
-                        ),
-                        const UiText(
-                          'Escolhas da sua coleção, com artistas variados.',
-                        ),
-                        const SizedBox(height: 24),
-                        MixCards(
-                          settings: widget.settings,
-                          collapsible: widget.compactMixes,
-                          mode: homeSectionMode(widget.settings, 'mixes'),
-                          children: [
-                            for (final mix
-                                in orderedHomeMixes(mixes, widget.settings)
-                                    .entries
-                                    .map(
-                                      (entry) => MapEntry(
-                                        entry.key,
-                                        entry.value
-                                            .where(
-                                              (track) =>
-                                                  visibleIds.contains(track.id),
-                                            )
-                                            .toList(),
-                                      ),
-                                    )
-                                    .where(
-                                      (e) =>
-                                          (e.value.isNotEmpty ||
-                                              isTopMix(e.key) ||
-                                              homeMixType(e.key) ==
-                                                  'artist_radio') &&
-                                          mixInFilter(e.key),
-                                    )
-                                    .take(
-                                      widget.settings
-                                          .visualNumber('home_count_mixes', 12)
-                                          .round(),
-                                    ))
-                              if (homeCompactItem(
-                                    homeSectionMode(widget.settings, 'mixes'),
-                                  ) ||
-                                  homeListMode(
-                                    homeSectionMode(widget.settings, 'mixes'),
-                                  ))
-                                CompactMediaCard(
-                                  artwork: const MtIcon(Icons.auto_awesome),
-                                  title: homeMixLabel(context, mix.key),
-                                  subtitle: homeMixReference(mix.key).isNotEmpty
-                                      ? homeMixReference(mix.key)
-                                      : uiCount(context, mix.value.length, 'faixa', 'faixas'),
-                                  actions: menu(mix.value, mixName: mix.key),
-                                  onTap: () => configureMix(mix.key, mix.value),
-                                )
-                              else
-                                Card(
-                                  margin: EdgeInsets.zero,
-                                  clipBehavior: Clip.antiAlias,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                  ),
-                                  child: Ink(
-                                    decoration: BoxDecoration(
-                                      color: Color.alphaBlend(
-                                        homeMixColor(mix.key).withValues(
-                                          alpha:
-                                              Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? .30
-                                              : .34,
-                                        ),
-                                        Theme.of(context).colorScheme.surface,
-                                      ),
-                                    ),
-                                    child: InkWell(
-                                      onTap: () =>
-                                          configureMix(mix.key, mix.value),
-                                      child: SizedBox(
-                                        height: 200,
-                                        child: Stack(
-                                          clipBehavior: Clip.hardEdge,
-                                          children: [
-                                            if (mix.value.isNotEmpty)
-                                              Positioned(
-                                                top: -8,
-                                                right: -10,
-                                                child: Transform.rotate(
-                                                  angle: .2,
-                                                  child: Container(
-                                                    width: 92,
-                                                    height: 92,
-                                                    decoration: BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            18,
-                                                          ),
-                                                      boxShadow: const [
-                                                        BoxShadow(
-                                                          color: Color(
-                                                            0x3316140f,
-                                                          ),
-                                                          blurRadius: 18,
-                                                          offset: Offset(0, 8),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    child: ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            18,
-                                                          ),
-                                                      child: TrackCover(
-                                                        track: mix.value
-                                                            .firstWhere(
-                                                              (t) =>
-                                                                  t.hasArtwork,
-                                                              orElse: () =>
-                                                                  mix.value
-                                                                      .first,
-                                                            ),
-                                                        indicators: false,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            Padding(
-                                              padding: const EdgeInsets.all(16),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  CircleAvatar(
-                                                    radius: 18,
-                                                    backgroundColor:
-                                                        const Color(0xff16140f),
-                                                    child: MtIcon(
-                                                      isHomeRadio(
-                                                            homeMixType(
-                                                              mix.key,
-                                                            ),
-                                                          )
-                                                      ? Icons.explore
-                                                      : mix.key.contains('favoritos')
-                                                      ? Icons.favorite
-                                                      : homeMixType(mix.key) ==
-                                                            'decades'
-                                                      ? Icons.history
-                                                      : mix.key.contains(
-                                                          'offline',
-                                                        )
-                                                      ? Icons.offline_pin
-                                                      : homeMixType(mix.key) ==
-                                                            'artists'
-                                                      ? Icons.person
-                                                      : mix.key.contains(
-                                                          'Descobertas',
-                                                        )
-                                                      ? Icons.explore
-                                                      : Icons.auto_awesome,
-                                                      size: 18,
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).colorScheme.primary,
-                                                    ),
-                                                  ),
-                                                  const Spacer(),
-                                                  Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                          right: 28,
-                                                        ),
-                                                    child: Text(
-                                                      homeMixLabel(
-                                                        context,
-                                                        mix.key,
-                                                      ),
-                                                      maxLines: 2,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: TextStyle(
-                                                        fontFamily: MtDesign
-                                                            .headingFont,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        fontSize: 18,
-                                                        height: 1.2,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    homeMixReference(mix.key)
-                                                      .isNotEmpty
-                                                  ? homeMixReference(mix.key)
-                                                  : isTopMix(mix.key)
-                                                  ? ui(
-                                                      context,
-                                                      'Do Last.fm ou ListenBrainz',
-                                                    )
-                                                  : homeMixType(mix.key) ==
-                                                        'artists'
-                                                  ? ui(context, 'Escolha um artista')
-                                                  : homeMixType(mix.key) ==
-                                                        'decades'
-                                                  ? ui(context, 'Escolha um período')
-                                                  : uiCount(context, mix.value.length, 'faixa da biblioteca', 'faixas da biblioteca'),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: Theme.of(
-                                                      context,
-                                                    ).textTheme.bodySmall,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            Positioned(
-                                              right: 4,
-                                              bottom: 8,
-                                              child: menu(
-                                                mix.value,
-                                                mixName: mix.key,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                          ],
-                        ),
-                      ],
+                              if (mounted) setState(() {});
+                            },
+                          ),
+                          RoundButton(
+                            tooltip: 'Regenerar mixes',
+                            icon: Icons.refresh,
+                            size: 40,
+                            onPressed: () => setState(regenerate),
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 : (key == 'explore')
                 ? Padding(
                     padding: EdgeInsets.only(top: sectionSpacing),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        UiText(
-                          'Explore sua biblioteca',
-                          style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
-                        ),
-                        const SizedBox(height: 24),
-                        HomeCardLayout(
+                        const HomeTitle('Explore sua biblioteca'),
+                        HomeEntries(
                           mode: homeSectionMode(widget.settings, 'explore'),
-                          children: [
+                          entries: [
                             for (final item in exploreGroups.take(
                               widget.settings
                                   .visualNumber('home_count_explore', 12)
                                   .round(),
                             ))
-                              if (homeCompactItem(
-                                    homeSectionMode(widget.settings, 'explore'),
-                                  ) ||
-                                  homeListMode(
-                                    homeSectionMode(widget.settings, 'explore'),
-                                  ))
-                                CompactMediaCard(
-                                  artwork: const MtIcon(Icons.explore),
-                                  title: item.$2.name,
-                                  subtitle:
-                                      uiCount(context, item.$2.tracks.length, 'faixa', 'faixas'),
-                                  actions: menu(item.$2.tracks),
-                                  onTap: () {
-                                    widget.onExplore(item.$1, item.$2);
-                                    setState(() => exploring = true);
-                                  },
-                                )
-                              else
-                                Card(
-                                  margin: EdgeInsets.zero,
-                                  clipBehavior: Clip.antiAlias,
-                                  child: InkWell(
-                                    onTap: () {
-                                      widget.onExplore(item.$1, item.$2);
-                                      setState(() => exploring = true);
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(12),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              const MtIcon(Icons.explore),
-                                              const Spacer(),
-                                              menu(item.$2.tracks),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            item.$2.name,
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                              HomeEntry(
+                                title: item.$2.name,
+                                subtitle: uiCount(
+                                  context,
+                                  item.$2.tracks.length,
+                                  'faixa',
+                                  'faixas',
+                                ),
+                                picture: TrackCover(
+                                  rounded: false,
+                                  indicators: false,
+                                  track: item.$2.tracks.firstWhere(
+                                    (t) => t.hasArtwork,
+                                    orElse: () => item.$2.tracks.first,
                                   ),
                                 ),
+                                menu: menu(item.$2.tracks),
+                                onTap: () {
+                                  widget.onExplore(item.$1, item.$2);
+                                  setState(() => exploring = true);
+                                },
+                                onPlay: () =>
+                                    widget.onPlay(item.$2.tracks, 0),
+                              ),
                           ],
                         ),
                       ],
@@ -2991,7 +2549,13 @@ class WeekNumbers extends StatefulWidget {
     required this.store,
     required this.trackCount,
     this.onStats,
+    this.photos = true,
+    this.sampleOf,
   });
+
+  /// Artist photos are on in Settings; a song lends its cover otherwise.
+  final bool photos;
+  final Track? Function(String artist)? sampleOf;
   final LibraryStore store;
   final int trackCount;
   final VoidCallback? onStats;
@@ -3003,189 +2567,207 @@ class _WeekNumbersState extends State<WeekNumbers> {
 
   String hours(int ms) {
     final minutes = ms ~/ 60000;
-    return '${minutes ~/ 60}h ${(minutes % 60).toString().padLeft(2, '0')}m';
+    return minutes < 60
+        ? '$minutes min'
+        : '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, '0')} min';
   }
 
+  /// The days of the week, one color each.
+  static const _days = [
+    Color(0xffff8273),
+    Color(0xfff2c14e),
+    Color(0xffb7e07a),
+    Color(0xffc9b6ff),
+    Color(0xffffa294),
+    Color(0xff7fd1c4),
+    Color(0xffffb3d1),
+  ];
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => RememberedBuilder<Map<String, Object?>>(
+    reads: widget.store.remembered,
+    name: 'home.numbers',
+    version: '${widget.store.historyVersion}|${DateTime.now().day}',
+    load: widget.store.weekNumbers,
+    builder: (context, value) {
+      final data = value ?? const <String, Object?>{};
+      final week = (data['week_ms'] as num?)?.toInt() ?? 0;
+      final previous = (data['previous_ms'] as num?)?.toInt() ?? 0;
+      final diff = week - previous;
+      final top = data['top_artist'] as String?;
+      final plays = (data['top_plays'] as num?)?.toInt() ?? 0;
+      final streak = (data['streak'] as num?)?.toInt() ?? 0;
+      final days = (data['days'] as List?)?.cast<int>() ?? const <int>[];
+      final night = nightTone(context), accent = accentTone(context);
+      Widget number(String id, Tone tone, String title, String detail, int n) =>
+          VividCard(
+            key: ValueKey('home.numbers.$id'),
+            tone: tone,
+            radius: 32,
+            onTap: widget.onStats,
+            children: [
+              Positioned(
+                left: 22,
+                right: 16,
+                top: 22,
+                child: CardHeading(
+                  title,
+                  tone: tone,
+                  size: 22,
+                  detail: detail,
+                  detailSize: 13,
+                ),
+              ),
+              Positioned(
+                left: 20,
+                right: 16,
+                bottom: 14,
+                child: BigNumber(thousands(context, n), 78, tone.ink),
+              ),
+            ],
+          );
+      return Column(
+        key: const ValueKey('home.numbers'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HomeTitle(
+            'Esta semana em números',
+            actions: [
+              if (widget.onStats != null)
+                TextButton(
+                  onPressed: widget.onStats,
+                  child: const UiText('Abrir estatísticas'),
+                ),
+            ],
+          ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final columns = box.maxWidth >= 1000
+                  ? 6
+                  : box.maxWidth >= 560
+                  ? 4
+                  : 2;
+              return VividGrid(
+                columns: columns,
+                row: 224,
+                places: flowPlaces(columns, const [2, 2, 1, 1]),
+                children: [
+                  VividCard(
+                    key: const ValueKey('home.numbers.week'),
+                    tone: night,
+                    onTap: widget.onStats,
+                    children: [
+                      Positioned(
+                        left: 28,
+                        right: 28,
+                        top: 24,
+                        bottom: 24,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            BigNumber(hours(week), 40, night.ink),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${ui(context, 'Ouvido esta semana')} · ${diff >= 0 ? '+' : '−'}${hours(diff.abs())} ${ui(context, 'vs semana passada')}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 14, color: night.ink),
+                            ),
+                            const SizedBox(height: 14),
+                            Expanded(child: WeekBars(days, _days)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  VividCard(
+                    key: const ValueKey('home.numbers.artist'),
+                    tone: accent,
+                    onTap: widget.onStats,
+                    art: [
+                      if (top != null)
+                        Positioned(
+                          right: -34,
+                          top: -20,
+                          child: RingPicture(
+                            size: 264,
+                            tone: accent,
+                            share: .5,
+                            child: ArtistPortrait(
+                              artist: top,
+                              enabled: widget.photos,
+                              fallbackTrack: widget.sampleOf?.call(top),
+                            ),
+                          ),
+                        ),
+                    ],
+                    children: [
+                      Positioned(
+                        left: 28,
+                        top: 26,
+                        right: top == null ? 28 : 200,
+                        child: CardHeading(
+                          top ?? '—',
+                          tone: accent,
+                          size: 34,
+                          detail:
+                              '${ui(context, 'Artista do ano')}\n${uiCount(context, plays, 'reprodução', 'reproduções')}',
+                        ),
+                      ),
+                    ],
+                  ),
+                  number(
+                    'streak',
+                    amberTone,
+                    ui(context, 'Sequência'),
+                    ui(context, 'dias seguidos ouvindo'),
+                    streak,
+                  ),
+                  number(
+                    'tracks',
+                    tealTone,
+                    ui(context, 'Músicas na biblioteca'),
+                    ui(context, 'na sua coleção'),
+                    widget.trackCount,
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// Seven bars, the last one today.
+class WeekBars extends StatelessWidget {
+  const WeekBars(this.values, this.colors, {super.key});
+  final List<int> values;
+  final List<Color> colors;
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    Widget tile(
-      String label,
-      String value,
-      String note,
-      Color bg,
-      Color fg, {
-      Color? border,
-    }) => Container(
-      constraints: const BoxConstraints(minWidth: 220),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-        border: border == null ? null : Border.all(color: border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+    final most = values.fold(0, max);
+    if (most == 0) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: 10,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: fg.withValues(alpha: .75),
+          for (final (i, value) in values.indexed)
+            Expanded(
+              child: Container(
+                height: max(8, box.maxHeight * value / most),
+                decoration: BoxDecoration(
+                  color: colors[i % colors.length],
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: MtDesign.headingFont,
-              fontWeight: FontWeight.w700,
-              fontSize: 30,
-              height: 1.1,
-              color: fg,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            note,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: fg.withValues(alpha: .75)),
-          ),
         ],
       ),
     );
-    return RememberedBuilder<Map<String, Object?>>(
-      reads: widget.store.remembered,
-      name: 'home.numbers',
-      version: '${widget.store.historyVersion}|${DateTime.now().day}',
-      load: widget.store.weekNumbers,
-      builder: (context, value) {
-        final data = value ?? const <String, Object?>{};
-        final week = (data['week_ms'] as num?)?.toInt() ?? 0;
-        final previous = (data['previous_ms'] as num?)?.toInt() ?? 0;
-        final diff = week - previous;
-        final top = data['top_artist'] as String?;
-        final plays = (data['top_plays'] as num?)?.toInt() ?? 0;
-        final streak = (data['streak'] as num?)?.toInt() ?? 0;
-        return Column(
-          key: const ValueKey('home.numbers'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: UiText(
-                    'Esta semana em números',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 26,
-                      letterSpacing: -.26,
-                    ),
-                  ),
-                ),
-                if (widget.onStats != null)
-                  TextButton(
-                    onPressed: widget.onStats,
-                    child: const UiText('Abrir estatísticas'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, box) {
-                final columns = box.maxWidth >= 900
-                    ? 4
-                    : box.maxWidth >= 480
-                    ? 2
-                    : 1;
-                final width = (box.maxWidth - 16 * (columns - 1)) / columns;
-                final tiles = [
-                  tile(
-                    ui(context, 'Músicas na biblioteca'),
-                    '${widget.trackCount}',
-                    ui(context, 'na sua coleção'),
-                    theme.cardColor,
-                    scheme.onSurface,
-                    border: scheme.outlineVariant,
-                  ),
-                  tile(
-                    ui(context, 'Ouvido esta semana'),
-                    hours(week),
-                    '${diff >= 0 ? '+' : '−'}${hours(diff.abs())} ${ui(context, 'vs semana passada')}',
-                    const Color(0xff16140f),
-                    const Color(0xfff4f0e8),
-                  ),
-                  tile(
-                    ui(context, 'Artista do ano'),
-                    top ?? '—',
-                    uiCount(context, plays, 'reprodução', 'reproduções'),
-                    scheme.primary,
-                    scheme.onPrimary,
-                  ),
-                  tile(
-                    ui(context, 'Sequência'),
-                    uiCount(context, streak, 'dia', 'dias'),
-                    ui(context, 'dias seguidos ouvindo'),
-                    scheme.primaryContainer,
-                    scheme.onPrimaryContainer,
-                  ),
-                ];
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    for (final t in tiles)
-                      SizedBox(
-                        width: width,
-                        // Every tile leads to Statistics.
-                        child: widget.onStats == null
-                            ? t
-                            : MouseRegion(
-                                cursor: SystemMouseCursors.click,
-                                child: GestureDetector(
-                                  onTap: widget.onStats,
-                                  child: t,
-                                ),
-                              ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-        );
-      },
-    );
   }
-}
-
-Color homeMixColor(String name) {
-  if (isTopMix(name)) {
-    return name == monthTopMix
-        ? const Color(0xffff3dbb)
-        : const Color(0xffed3838);
-  }
-  return switch (homeMixType(name)) {
-    'artists' => const Color(0xff2584a5),
-    'artist_radio' => const Color(0xffb5a929),
-    'genre_radio' => const Color(0xff12c2b0),
-    'decade_radio' => const Color(0xffff8a1f),
-    'track_radio' => const Color(0xffff4f8b),
-    'album_radio' => const Color(0xff2f7bff),
-    'favorites_radio' => const Color(0xff8b5cf6),
-    'discovery_radio' => const Color(0xff1fc46a),
-    'decades' => const Color(0xff79ff12),
-    _ =>
-      name.contains('favoritos')
-          ? const Color(0xff8953ff)
-          : name.contains('Descobertas')
-          ? const Color(0xffff9f04)
-          : const Color(0xff27cf80),
-  };
 }

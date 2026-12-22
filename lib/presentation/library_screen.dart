@@ -2792,53 +2792,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.stretch,
                                             children: [
-                                              if (!{
-                                                AppSection.library,
-                                                AppSection.home,
-                                                AppSection.songs,
-                                                AppSection.years,
-                                                AppSection.genres,
-                                                AppSection.favorites,
-                                                AppSection.artists,
-                                                AppSection.albums,
-                                                AppSection.settings,
-                                                AppSection.nowPlaying,
-                                                AppSection.playlists,
-                                                AppSection.insights,
-                                                AppSection.discover,
-                                                AppSection.downloads,
-                                              }.contains(widget.section))
-                                                Padding(
-                                                  key: const ValueKey(
-                                                    'page.heading',
-                                                  ),
-                                                  padding: topPadding(
-                                                    context,
-                                                    const EdgeInsets.fromLTRB(
-                                                      24,
-                                                      12,
-                                                      24,
-                                                      24,
-                                                    ),
-                                                  ),
-                                                  child: UiText(
-                                                    widget.section.label,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .headlineSmall
-                                                        ?.copyWith(
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          fontSize:
-                                                              widget.section ==
-                                                                  AppSection
-                                                                      .settings
-                                                              ? 36
-                                                              : 40,
-                                                          height: 1.3,
-                                                        ),
-                                                  ),
-                                                ),
                                               Expanded(
                                                 child: underTopBar(
                                                     globalSearch &&
@@ -3376,10 +3329,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// The others are placed below it.
   Widget underTopBar(Widget page) {
     if (!topBar) return page;
-    // Its heading, above the page, already leaves the room of the bar.
-    if (widget.section == AppSection.history) {
-      return TopInset(value: 0, child: page);
-    }
     final searching = globalSearch && (searchOpen || query.trim().isNotEmpty);
     final scrolls =
         !searching &&
@@ -3394,6 +3343,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           AppSection.artists,
           AppSection.albums,
           AppSection.downloads,
+          AppSection.history,
         }.contains(widget.section);
     return scrolls ? page : BelowTopBar(child: page);
   }

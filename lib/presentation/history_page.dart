@@ -51,6 +51,9 @@ class _HistoryPageState extends State<HistoryPage> {
     3650: 'Tudo',
   };
   int days = 7;
+
+  /// Until the person picks a period, the first one with something in it.
+  bool automatic = true;
   bool searching = false;
   String search = '';
   final input = TextEditingController();
@@ -92,6 +95,11 @@ class _HistoryPageState extends State<HistoryPage> {
               version: widget.store.historyVersion,
             );
       if (!mounted || ticket != request) return;
+      if (automatic && rows.isEmpty && days < periods.keys.last) {
+        final order = periods.keys.toList();
+        days = order[order.indexOf(days) + 1];
+        return load();
+      }
       setState(() {
         plays = decode(rows);
         failed = false;
@@ -322,6 +330,7 @@ class _HistoryPageState extends State<HistoryPage> {
       items: periods,
       onChanged: (value) {
         setState(() {
+          automatic = false;
           days = value;
           opened.clear();
         });

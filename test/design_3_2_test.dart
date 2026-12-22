@@ -83,36 +83,6 @@ void main() {
     }
   });
 
-  testWidgets('mixes show one row until all are requested', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final settings = AppSettings(await SharedPreferences.getInstance());
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: MixCards(
-              settings: settings,
-              mode: 'grid',
-              collapsible: true,
-              children: [for (var i = 0; i < 9; i++) Text('mix $i')],
-            ),
-          ),
-        ),
-      ),
-    );
-    expect(find.text('mix 0'), findsOneWidget);
-    expect(find.text('mix 8'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('home.mixes.toggle')));
-    await tester.pumpAndSettle();
-    expect(find.text('mix 8'), findsOneWidget);
-    expect(
-      AppData.validPreferenceType('visual.home_mixes_view', 'all'),
-      isTrue,
-    );
-    await tester.pumpWidget(const SizedBox());
-    settings.dispose();
-  });
-
   testWidgets('cover actions appear under the mouse', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

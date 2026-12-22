@@ -85,7 +85,7 @@ void main() {
           ),
         );
         await tester.pump();
-        final columns = ((width + 16) / (196 + 16)).floor().clamp(1, 100);
+        final columns = ((width + 20) / (196 + 20)).floor().clamp(1, 100);
         final first = tester.getTopLeft(find.byKey(const ValueKey('card-0')));
         final last = tester.getTopLeft(
           find.byKey(ValueKey('card-${columns - 1}')),

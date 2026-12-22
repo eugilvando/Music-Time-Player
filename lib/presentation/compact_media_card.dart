@@ -1,11 +1,13 @@
-import 'album_queue_drag.dart';
-import '../domain/track.dart';
-import 'media_card_size.dart';
-import 'item_action_region.dart';
-
 import 'package:flutter/material.dart';
 
-/// Shared horizontal card for tracks and collections.
+import '../domain/track.dart';
+import 'album_queue_drag.dart';
+import 'item_action_region.dart';
+import 'media_card_size.dart';
+import 'vivid.dart';
+
+/// Shared horizontal card for tracks and collections: the cover to the edge
+/// and the name over a color of its own.
 class CompactMediaCard extends StatelessWidget {
   const CompactMediaCard({
     super.key,
@@ -15,6 +17,9 @@ class CompactMediaCard extends StatelessWidget {
     required this.actions,
     required this.onTap,
     this.dragTracks,
+    this.tone,
+    this.onPlay,
+    this.lead,
   });
   final List<Track>? dragTracks;
   Widget withDrag(Widget child) =>
@@ -22,28 +27,43 @@ class CompactMediaCard extends StatelessWidget {
   final Widget artwork, actions;
   final String title, subtitle;
   final VoidCallback onTap;
+
+  /// The color; without it, the one the name always gets.
+  final Tone? tone;
+
+  /// Adds the round button.
+  final VoidCallback? onPlay;
+
+  /// Before the names, such as a check box or a track number.
+  final Widget? lead;
+
   @override
-  Widget build(BuildContext context) => withDrag(
-    ItemActionRegion(
-      child: Card(
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
+  Widget build(BuildContext context) {
+    final tone = this.tone ?? toneFor(context, title);
+    final side = MediaCardSizeScope.horizontalArtwork(context);
+    final small = side <= 48;
+    return withDrag(
+      ItemActionRegion(
+        child: Material(
+          color: tone.paper,
+          borderRadius: BorderRadius.circular(small ? 20 : 24),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            hoverColor: tone.ink.withValues(alpha: .07),
             child: Row(
               children: [
-                SizedBox.square(
-                  dimension: MediaCardSizeScope.horizontalArtwork(context),
-                  child: artwork,
+                // Square whatever the height the list gives.
+                LayoutBuilder(
+                  builder: (context, box) => SizedBox.square(
+                    dimension: box.maxHeight.isFinite
+                        ? box.maxHeight
+                        : side + 16,
+                    child: ClipRect(child: artwork),
+                  ),
                 ),
-                SizedBox(
-                  width: MediaCardSizeScope.horizontalArtwork(context) <= 48
-                      ? 8
-                      : 12,
-                ),
+                SizedBox(width: small ? 12 : 16),
+                ?lead,
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -53,30 +73,50 @@ class CompactMediaCard extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize:
-                              MediaCardSizeScope.horizontalArtwork(context) <=
-                                  48
-                              ? 12
-                              : 14,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: displayStyle(
+                          small ? 15 : 18,
+                          color: tone.ink,
+                          height: 1.2,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
                         subtitle,
-                        style: Theme.of(context).textTheme.bodySmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: tone.ink,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                actions,
+                IconTheme.merge(
+                  data: IconThemeData(color: tone.ink),
+                  child: IconButtonTheme(
+                    data: IconButtonThemeData(
+                      style: IconButton.styleFrom(foregroundColor: tone.ink),
+                    ),
+                    child: actions,
+                  ),
+                ),
+                if (onPlay != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: PlayDot(
+                      tooltip: 'Reproduzir',
+                      size: small ? 34 : 42,
+                      onPressed: onPlay!,
+                    ),
+                  )
+                else
+                  const SizedBox(width: 4),
               ],
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

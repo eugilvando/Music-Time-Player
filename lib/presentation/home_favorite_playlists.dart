@@ -1,6 +1,4 @@
-import 'cover_stack.dart';
 import 'design_icon.dart';
-import 'media_details_table.dart';
 
 import 'dart:math';
 
@@ -9,16 +7,12 @@ import 'package:flutter/material.dart';
 import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
-import 'compact_media_card.dart';
 import 'home_page.dart'
-    show
-        HomeCardLayout,
-        HomeCarouselState,
-        homeCarouselButtons,
-        homeCompactItem,
-        homeListMode;
+    show HomeCarouselState, HomeEntries, homeCarouselButtons;
+import 'home_tiles.dart';
 import 'playlists_dialog.dart' show PlaylistArtwork;
 import 'ui_language.dart';
+import 'vivid.dart';
 
 class HomeFavoritePlaylists extends StatefulWidget {
   const HomeFavoritePlaylists({
@@ -196,20 +190,13 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: UiText(
-                'Playlists favoritas',
-                style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, letterSpacing: -.26),
-              ),
-            ),
-            if (widget.mode.startsWith('carousel'))
-              ...homeCarouselButtons(context, carouselKey),
-          ],
-        ),
-        const SizedBox(height: 24),
+        if (widget.mode != 'grid')
+          HomeTitle(
+            'Playlists favoritas',
+            actions: widget.mode.startsWith('carousel')
+                ? homeCarouselButtons(context, carouselKey)
+                : const [],
+          ),
         FutureBuilder(
           future: pending,
           initialData: widget.store?.remembered
@@ -226,107 +213,77 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
                 child: const UiText('Tentar novamente'),
               );
             }
-            if (!snapshot.hasData) return const LinearProgressIndicator();
+            if (!snapshot.hasData) {
+              return const SizedBox(
+                height: 320,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
             final rows = snapshot.data!;
             if (rows.isEmpty) {
-              return const UiText(
-                'Mark playlists as favorites to see them here.',
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.mode == 'grid')
+                    const HomeTitle('Playlists favoritas'),
+                  const UiText('Mark playlists as favorites to see them here.'),
+                ],
               );
             }
-            if (widget.mode == 'detailed') {
-              return MediaDetailsTable(
-                columnKey: 'home_favorite_playlists',
-                headers: [ui(context, 'Título'), ui(context, 'Músicas'), ''],
-                widths: const [340, 140, 80],
-                itemCount: rows.length,
-                rowBuilder: (i) {
-                  final item = rows[i], id = rows[i].row['id'] as int;
-                  return [
-                    InkWell(
-                      onTap: () => widget.onOpen?.call(id),
-                      child: Text(item.row['name'] as String),
-                    ),
-                    Text('${item.tracks.length}'),
-                    actions(id, item.tracks),
-                  ];
-                },
-              );
+            Future<void> play(String title, List<Track> tracks) async {
+              if (tracks.isEmpty) return;
+              await (widget.onPlayNamed?.call(tracks, 0, title) ??
+                  widget.onPlay(tracks, 0));
             }
-            final items = rows.map((item) {
-              final id = item.row['id'] as int;
-              final title = item.row['name'] as String;
-              final subtitle =
-                  '${item.tracks.length} ${ui(context, 'available tracks')}';
-              final artwork = widget.store == null
-                  ? const MtIcon(Icons.playlist_play)
-                  : PlaylistArtwork(
-                      store: widget.store!,
-                      id: id,
-                      favorite: true,
-                      hasCover: item.row['has_cover'] == 1,
-                      empty: item.row['track_count'] == 0,
-                      revision: identityHashCode(widget.playlists),
-                      fallback: item.tracks.firstOrNull,
-                    );
-              void open() => widget.onOpen?.call(id);
-              if (homeCompactItem(widget.mode) || widget.mode == 'detailed') {
-                return CompactMediaCard(
-                  artwork: artwork,
-                  title: title,
-                  subtitle: subtitle,
-                  actions: actions(id, item.tracks),
-                  onTap: open,
-                );
-              }
-              if (homeListMode(widget.mode)) {
-                return ListTile(
-                  dense: true,
-                  leading: SizedBox.square(dimension: 44, child: artwork),
-                  title: Text(title),
-                  subtitle: Text(subtitle),
-                  trailing: actions(id, item.tracks),
-                  onTap: open,
-                );
-              }
-              return InkWell(
-                // Cards react to hover on the artwork (CoverStack), not with a box.
-                hoverColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                splashFactory: NoSplash.splashFactory,
-                onTap: open,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1,
-                      child: CoverStack(
-                        cover: artwork,
-                        actions: [
-                          (Alignment.bottomRight, actions(id, item.tracks)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+
+            final entries = [
+              for (final item in rows)
+                HomeEntry(
+                  title: item.row['name'] as String,
+                  subtitle: uiCount(
+                    context,
+                    item.tracks.length,
+                    'faixa',
+                    'faixas',
+                  ),
+                  picture: widget.store == null
+                      ? const MtIcon(Icons.playlist_play)
+                      : PlaylistArtwork(
+                          store: widget.store!,
+                          id: item.row['id'] as int,
+                          // The section already says that they are favorites.
+                          hasCover: item.row['has_cover'] == 1,
+                          empty: item.row['track_count'] == 0,
+                          revision: identityHashCode(widget.playlists),
+                          fallback: item.tracks.firstOrNull,
+                        ),
+                  menu: actions(item.row['id'] as int, item.tracks),
+                  onTap: () => widget.onOpen?.call(item.row['id'] as int),
+                  onPlay: () => play(item.row['name'] as String, item.tracks),
+                ),
+            ];
+            if (widget.mode == 'grid') {
+              return LayoutBuilder(
+                builder: (context, box) => CardCarousel(
+                  width: box.maxWidth,
+                  least: 250,
+                  most: 420,
+                  height: 240 * letterGrowth(context),
+                  heading: (arrows) => HomeTitle(
+                    'Playlists favoritas',
+                    actions: [?arrows],
+                  ),
+                  cards: [
+                    for (final (i, entry) in entries.indexed)
+                      PictureCard(entry, tone: toneAt(context, i + 1)),
                   ],
                 ),
               );
-            }).toList();
-            return HomeCardLayout(
+            }
+            return HomeEntries(
               carouselKey: carouselKey,
               mode: widget.mode,
-              covers: true,
-              children: items,
+              entries: entries,
             );
           },
         ),
