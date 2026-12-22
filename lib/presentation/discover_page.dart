@@ -189,6 +189,7 @@ class _DiscoverPageState extends State<DiscoverPage>
         old.loading != widget.loading ||
         !identical(old.tracks, widget.tracks)) {
       byId = _index();
+      radioCovers.clear();
       unawaited(load());
       unawaited(loadMade());
     }
@@ -838,6 +839,16 @@ class _DiscoverPageState extends State<DiscoverPage>
     ];
   }
 
+  /// The radio of an artist is put together when it plays: until then a song
+  /// of the artist lends the cover.
+  final radioCovers = <String, Track?>{};
+  Track? radioCover(String artist) => radioCovers.putIfAbsent(
+    artist,
+    () => byId.values
+        .where((t) => t.hasArtwork && t.artistNames.contains(artist))
+        .firstOrNull,
+  );
+
   /// "Made for you": the mixes of the day as big cards, each kind with its
   /// own drawing.
   List<Widget> _made(double width) {
@@ -859,6 +870,9 @@ class _DiscoverPageState extends State<DiscoverPage>
             key: ValueKey('discover.made.$name'),
             name: name,
             tracks: tracks,
+            sample: tracks.isEmpty
+                ? radioCover(homeMixReference(name))
+                : null,
             // The color belongs to the mix, not to its place in the filter.
             tone: _madeTones[i % _madeTones.length],
             onPlay: () => tracks.isEmpty
@@ -2269,14 +2283,18 @@ class _MadeCard extends StatelessWidget {
     required this.tracks,
     required this.tone,
     required this.onPlay,
+    this.sample,
   });
   final String name;
   final List<Track> tracks;
+
+  /// Lends the cover when there are no songs yet.
+  final Track? sample;
   final _Tone tone;
   final VoidCallback onPlay;
 
   List<Track> covers(int count) => <String, Track>{
-    for (final track in tracks)
+    for (final track in [...tracks, ?sample])
       if (track.hasArtwork) '${track.artist}|${track.album}': track,
   }.values.take(count).toList();
 
