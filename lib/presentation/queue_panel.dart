@@ -11,6 +11,8 @@ import 'now_playing_artwork.dart';
 import 'queue_drag_row.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_dialog.dart';
 
 class QueuePanel extends StatefulWidget {
   const QueuePanel({
@@ -132,53 +134,33 @@ class _QueuePanelState extends State<QueuePanel> {
         shadowColor: const Color(0x2916140f),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(34),
           side: BorderSide(color: colors.outlineVariant),
         ),
         child: SafeArea(
           bottom: false,
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          UiText(
-                            'Fila',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          // Only when it adds something: the album, artist or
-                          // playlist the queue came from.
-                          if (player.queueTitle?.trim().isNotEmpty ??
-                              false) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              player.queueTitle!,
-                              key: const ValueKey('queue.context'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: colors.onSurfaceVariant),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: ui(context, 'Fechar fila'),
-                      onPressed: widget.onClose,
-                      icon: const MtIcon(Icons.close),
-                    ),
-                  ],
-                ),
+              DialogHeading(
+                tone: accentTone(context),
+                size: 26,
+                title: const UiText('Fila'),
+                closeTip: 'Fechar fila',
+                onClose: widget.onClose,
+                // Only when it adds something: the album, artist or playlist
+                // the queue came from.
+                detail: player.queueTitle?.trim().isNotEmpty ?? false
+                    ? Text(
+                        player.queueTitle!,
+                        key: const ValueKey('queue.context'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : null,
               ),
               Padding(
                 // The first icon lines up with the title above it.
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
                 child: Row(
                   key: const ValueKey('queue.toolbar'),
                   children: [
@@ -265,7 +247,7 @@ class _QueuePanelState extends State<QueuePanel> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: colors.primary,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(24),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(10),

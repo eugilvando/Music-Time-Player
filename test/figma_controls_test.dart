@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/main.dart';
-import 'package:music_time/presentation/design_icon.dart';
 import 'package:music_time/presentation/view_style_selector.dart';
 import 'package:music_time/presentation/window_controls.dart';
 import 'package:music_time/presentation/media_details_table.dart';
@@ -93,28 +92,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('window close retains a right gutter and Figma-sized controls', (
+  testWidgets('window buttons touch the corner and close is the largest', (
     tester,
   ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: musicTimeTheme(Brightness.dark, const Color(0xffff5b4a)),
         home: const Scaffold(
-          body: Align(alignment: Alignment.topRight, child: WindowControls()),
+          body: Align(
+            alignment: Alignment.topRight,
+            child: WindowControls(divided: true, height: 72),
+          ),
         ),
       ),
     );
-    final controls = tester.getRect(find.byType(WindowControls));
-    final close = tester.getRect(find.byType(IconButton).last);
-    expect(controls.right - close.right, 16);
-    expect(close.size, const Size(32, 32));
-    final symbol = tester.widget<Icon>(
-      find.descendant(
-        of: find.byType(MtIcon).last,
-        matching: find.byType(Icon),
-      ),
-    );
-    expect(symbol.icon!.fontFamily, 'Material Symbols Rounded');
-    expect(symbol.fill, 1);
+    Rect at(String name) =>
+        tester.getRect(find.byKey(ValueKey('window.$name')));
+    final close = at('close'), maximize = at('maximize');
+    expect(close.topRight, const Offset(800, 0));
+    expect(close.height, 72);
+    expect(close.width, greaterThan(maximize.width));
+    expect(at('divider').right, lessThan(at('minimize').left));
+    expect(tester.takeException(), isNull);
   });
 }

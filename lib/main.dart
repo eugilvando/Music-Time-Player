@@ -25,6 +25,7 @@ import 'persistence/app_data.dart';
 import 'sources/microsoft_auth.dart';
 import 'platform/mini_window.dart';
 import 'presentation/text_sizes.dart';
+import 'presentation/welcome_page.dart';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
@@ -211,6 +212,9 @@ Future<Widget> initializeMusicTime(
   final app = MusicTimeApp(
     settings: settings,
     store: store,
+    welcome: validation || designPreview || !WelcomeGate.pending(settings)
+        ? null
+        : (returning: await store.hasTracks()),
     startupNotice: startupNotice,
     nativeIntegration:
         (Platform.isWindows || Platform.isLinux) && !designPreview,
@@ -244,12 +248,27 @@ class MusicTimeApp extends StatelessWidget {
     this.designPreview = false,
     this.smokeAudio,
     this.startupNotice,
+    this.welcome,
   });
+
+  /// Asks how the app looks before opening it, once for each design; it says
+  /// whether there is already a library. Null never asks.
+  final ({bool returning})? welcome;
   final AppSettings settings;
   final LibraryStore store;
   final bool nativeIntegration, validation;
   final bool designPreview;
   final String? smokeAudio, startupNotice;
+
+  Widget shell() => AppShell(
+    settings: settings,
+    store: store,
+    nativeIntegration: nativeIntegration,
+    validation: validation,
+    designPreview: designPreview,
+    smokeAudio: smokeAudio,
+    startupNotice: startupNotice,
+  );
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -302,14 +321,11 @@ class MusicTimeApp extends StatelessWidget {
         Color(settings.effectiveAccent),
         settings,
       ),
-      home: AppShell(
+      home: welcome == null ? shell() : WelcomeGate(
         settings: settings,
-        store: store,
-        nativeIntegration: nativeIntegration,
-        validation: validation,
-        designPreview: designPreview,
-        smokeAudio: smokeAudio,
-        startupNotice: startupNotice,
+        returning: welcome!.returning,
+        windowButtons: nativeIntegration,
+        child: shell(),
       ),
     ),
   );

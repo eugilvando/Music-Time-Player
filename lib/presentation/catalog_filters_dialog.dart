@@ -200,7 +200,6 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final total = matching;
     return Theme(
       data: dialogContentTheme(context),

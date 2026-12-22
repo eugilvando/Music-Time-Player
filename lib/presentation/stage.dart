@@ -41,6 +41,19 @@ class StageColors {
     );
   }
 
+  /// Deeper, for the full screen in both themes.
+  factory StageColors.deep(Color accent) {
+    final fill = Color.lerp(accent, Colors.black, .62)!;
+    final circle = Color.lerp(accent, Colors.black, .52)!;
+    final ink = Color.lerp(Colors.white, accent, .05)!;
+    return StageColors(
+      fill: fill,
+      circle: circle,
+      ink: ink,
+      dim: _between(ink, circle, [fill, circle]),
+    );
+  }
+
   final Color fill, circle, ink;
 
   /// Lines of the lyrics that are not being sung.

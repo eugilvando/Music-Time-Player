@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../settings/app_settings.dart';
-import 'design_icon.dart';
-import 'ui_language.dart';
 import 'design_tokens.dart';
+import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_dialog.dart';
+import 'welcome_page.dart';
 
 /// Shown on Home while the library has no music.
 class FirstRunGuide extends StatelessWidget {
@@ -16,110 +18,98 @@ class FirstRunGuide extends StatelessWidget {
   final VoidCallback onAddSource;
 
   @override
-  Widget build(BuildContext context) {
-    Widget step(int number, String title, List<Widget> children) => Card(
-      margin: const EdgeInsets.only(top: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: settings,
+    builder: (context, _) {
+      String t(String pt, String en) => uiFormat(context, pt, en);
+      return SingleChildScrollView(
+        padding: dockPadding(
+          context,
+          EdgeInsets.fromLTRB(24, TopInset.of(context) + 24, 24, 24),
+        ),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            Semantics(
+              header: true,
               child: Text(
-                '$number',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                t('Sua biblioteca em um só lugar', 'Your library in one place'),
+                style: displayStyle(
+                  MediaQuery.sizeOf(context).width < 800 ? 36 : 60,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  height: 1.04,
+                ),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  UiText(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+            const SizedBox(height: 28),
+            StepGrid(
+              row: 440,
+              children: [
+                StepCard(
+                  number: 1,
+                  tone: coralTone,
+                  title: t('Adicione sua música', 'Add your music'),
+                  about: t(
+                    'Pastas deste computador, uma nuvem ou um servidor. Os arquivos originais não são alterados.',
+                    'Folders on this computer, a cloud or a server. The original files are not changed.',
                   ),
-                  const SizedBox(height: 8),
-                  ...children,
-                ],
-              ),
+                  choices: [
+                    StepChoice(
+                      'Adicionar fonte',
+                      onAddSource,
+                      key: const ValueKey('guide.add'),
+                      selected: true,
+                    ),
+                  ],
+                ),
+                StepCard(
+                  number: 2,
+                  tone: violetTone,
+                  title: t('Escolha o idioma', 'Choose the language'),
+                  about: t(
+                    'Você pode mudar depois, em Configurações.',
+                    'You can change it later, in Settings.',
+                  ),
+                  choices: [
+                    for (final (id, label) in const [
+                      ('pt', 'Português'),
+                      ('en', 'English'),
+                    ])
+                      StepChoice(
+                        label,
+                        () => settings.setLanguage(id),
+                        key: ValueKey('guide.language.$id'),
+                        selected: settings.language == id,
+                      ),
+                  ],
+                ),
+                StepCard(
+                  number: 3,
+                  tone: amberTone,
+                  title: t('Ajuste a aparência', 'Adjust the look'),
+                  about: t(
+                    'Cores, fundo e letras ficam em Configurações, Aparência.',
+                    'Colors, background and type are in Settings, Appearance.',
+                  ),
+                  choices: [
+                    for (final (mode, label) in const [
+                      (ThemeMode.system, 'Sistema'),
+                      (ThemeMode.light, 'Claro'),
+                      (ThemeMode.dark, 'Escuro'),
+                    ])
+                      StepChoice(
+                        label,
+                        () => settings.update(theme: mode),
+                        key: ValueKey('guide.theme.${mode.name}'),
+                        selected: settings.mode == mode,
+                      ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
-      ),
-    );
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: ListenableBuilder(
-            listenable: settings,
-            builder: (context, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                UiText(
-                  'Sua biblioteca reunida em um só lugar',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: MtDesign.headingFont,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 34,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                step(1, 'Adicione sua música', [
-                  const UiText(
-                    'Escolha pastas deste computador ou conecte uma nuvem. Os arquivos originais não são alterados.',
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    key: const ValueKey('guide.add'),
-                    onPressed: onAddSource,
-                    icon: const MtIcon(Icons.add),
-                    label: const UiText('Adicionar fonte'),
-                  ),
-                ]),
-                step(2, 'Ajuste a aparência', [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      MtSegments<String>(
-                        key: const ValueKey('guide.language'),
-                        items: const {'pt': 'Português', 'en': 'English'},
-                        value: settings.language,
-                        onChanged: settings.setLanguage,
-                      ),
-                      MtSegments<ThemeMode>(
-                        key: const ValueKey('guide.theme'),
-                        items: const {
-                          ThemeMode.dark: 'Escuro',
-                          ThemeMode.light: 'Claro',
-                          ThemeMode.system: 'Sistema',
-                        },
-                        value: settings.mode,
-                        onChanged: (value) => settings.update(theme: value),
-                      ),
-                    ],
-                  ),
-                ]),
-                step(3, 'Depois, em Configurações', const [
-                  UiText(
-                    'Ative a sincronização automática, programe o timer para dormir e confira a saúde da biblioteca.',
-                  ),
-                ]),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

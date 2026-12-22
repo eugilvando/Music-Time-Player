@@ -19,6 +19,7 @@ import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/playlists_dialog.dart';
 import 'package:music_time/presentation/design_preview.dart';
 import 'package:music_time/presentation/library_screen.dart';
+import 'package:music_time/presentation/mini_player.dart';
 import 'package:music_time/settings/app_settings.dart';
 
 /// Pages, settings and options drawn in both themes to be looked at before a
@@ -419,6 +420,28 @@ void main() {
       player.playing = false;
       player.notifyListeners();
       await tapKey('navigation.home');
+      final page = tester.element(find.byType(LibraryScreen));
+      unawaited(
+        Navigator.of(page).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MiniPlayer(controller: state.controller, onExit: () {}),
+          ),
+        ),
+      );
+      tester.view.physicalSize = const Size(420, 160);
+      await settle();
+      await shot('mini-player');
+      Navigator.of(page).pop();
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
+      for (final content in ['cover', 'side', 'lyrics']) {
+        await visual('now_playing_content', content);
+        unawaited(state.openFullscreen() as Future<void>);
+        await settle();
+        await shot('fullscreen-$content');
+        await tapKey('fullscreen.exit');
+      }
+      await visual('now_playing_content', 'cover');
       await visual('show_queue', true);
       await shot('home-queue');
       await visual('show_queue', false);
@@ -476,6 +499,42 @@ void main() {
       await tapKey('navigation.settings');
       await tapKey('settings.interface');
       await shot('narrow-settings');
+      await tester.pumpWidget(const SizedBox());
+      await settle();
+      await tester.runAsync(() => settings.update(theme: ThemeMode.dark));
+      for (final (name, size) in const [
+        ('welcome', Size(1440, 1300)),
+        ('narrow-welcome', Size(1000, 760)),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: MusicTimeApp(
+              settings: settings,
+              store: store,
+              nativeIntegration: false,
+              welcome: (returning: true),
+            ),
+          ),
+        );
+        await shot(name);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await settle();
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: MusicTimeApp(
+            settings: settings,
+            store: store,
+            designPreview: true,
+          ),
+        ),
+      );
+      await settle();
+      await shot('window-buttons');
       await tester.pumpWidget(const SizedBox());
       await settle();
       await tester.pump(const Duration(seconds: 6));

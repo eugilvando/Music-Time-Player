@@ -1074,6 +1074,9 @@ END''');
     });
   }
 
+  Future<bool> hasTracks() async =>
+      (await database.rawQuery('SELECT 1 FROM tracks LIMIT 1')).isNotEmpty;
+
   Future<List<Track>> loadTracks({
     bool includeCovers = true,
     bool includeHidden = false,

@@ -2629,9 +2629,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                     final search = w >= 1100 ? 300.0 : 220.0;
                                     final navWidth = (w - 2 * (search + 40))
                                         .clamp(320.0, 900.0);
+                                    final corner =
+                                        widget.nativeIntegration ||
+                                        widget.designPreview;
                                     return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 20,
+                                      // The window buttons touch the corner.
+                                      padding: EdgeInsets.only(
+                                        left: 20,
+                                        right: corner ? 0 : 20,
                                       ),
                                       child: Row(
                                         children: [
@@ -2681,7 +2686,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           ),
                                           SizedBox(
                                             width: navWidth,
-                                            child: Center(
+                                            // Half of the margin that only
+                                            // the left side has.
+                                            child: Transform.translate(
+                                              offset: Offset(
+                                                corner ? -10 : 0,
+                                                0,
+                                              ),
+                                              child: Center(
                                               child: FittedBox(
                                                 fit: BoxFit.scaleDown,
                                                 // Search sits right beside
@@ -2699,6 +2711,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 ),
                                               ),
                                             ),
+                                          ),
                                           ),
                                           Expanded(
                                             child: Align(
@@ -2734,12 +2747,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                   if (widget.topTrailing !=
                                                       null)
                                                     widget.topTrailing!,
-                                                  if (widget
-                                                          .nativeIntegration ||
-                                                      widget.designPreview) ...[
-                                                    const SizedBox(width: 16),
-                                                    const WindowControls(),
-                                                  ],
+                                                  if (corner)
+                                                    const WindowControls(
+                                                      divided: true,
+                                                      height: 72,
+                                                    ),
                                                 ],
                                               )),
                                             ),

@@ -106,3 +106,4 @@ test/home_quick_picks_4_3_test.dart
 test/playlist_dock_4_3_test.dart
 test/cover_badges_4_3_test.dart
 test/selection_4_3_test.dart
+test/welcome_page_test.dart

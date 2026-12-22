@@ -8,12 +8,12 @@ import '../settings/app_settings.dart';
 import '../lyrics/lyrics.dart';
 import '../lyrics/lyrics_view.dart';
 import '../domain/track.dart';
-import 'now_playing_artwork.dart';
 import 'player_bar.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
 import 'design_tokens.dart';
-import 'page_background.dart';
+import 'stage.dart';
+import 'vivid.dart';
 
 class FullscreenNowPlaying extends StatefulWidget {
   const FullscreenNowPlaying({
@@ -48,10 +48,13 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
   /// Cover with the lyrics under the title ("Show lyrics" in Customize).
   bool get sideLyrics => content == 'side';
 
-  static const ink = Color(0xffF2F4F3);
-  static const muted = Color(0xffB5BBBA);
-  static const surface = Color(0xff1A1F20);
-  static const line = Color(0xff333B3C);
+  /// The screen takes the color of the cover.
+  StageColors get stage => StageColors.deep(
+    Color(widget.settings.coverAccent ?? widget.settings.effectiveAccent),
+  );
+  Color get ink => stage.ink;
+  Color get muted => Color.lerp(stage.ink, stage.fill, .12)!;
+  Color get line => stage.ink.withValues(alpha: .28);
 
   String time(Duration value) {
     final s = value.inSeconds;
@@ -67,8 +70,6 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
       final bar = widget.controls(() {
         if (mounted) setState(() {});
       });
-      final accent = Theme.of(context).colorScheme.primary;
-      final onAccent = onAccentColor(accent);
       return CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): widget.onExit,
@@ -76,64 +77,28 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
         child: Focus(
           autofocus: true,
           child: Theme(
-            data: ThemeData.dark(useMaterial3: true).copyWith(
-              iconTheme: const IconThemeData(color: ink),
-              iconButtonTheme: IconButtonThemeData(
-                style: ButtonStyle(
-                  foregroundColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.disabled)
-                        ? Colors.white38
-                        : states.contains(WidgetState.selected)
-                        ? accent
-                        : ink,
-                  ),
-                ),
-              ),
+            data: stageTheme(context, stage).copyWith(
               brightness: Brightness.dark,
-              colorScheme:
-                  ColorScheme.fromSeed(
-                    seedColor: accent,
-                    brightness: Brightness.dark,
-                  ).copyWith(primary: accent, onPrimary: onAccent),
               sliderTheme: SliderThemeData(
-                trackHeight: 4,
-                activeTrackColor: accent,
+                trackHeight: 8,
+                activeTrackColor: ink,
                 inactiveTrackColor: line,
-                thumbColor: accent,
+                thumbColor: ink,
                 overlayShape: SliderComponentShape.noOverlay,
                 thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 6,
+                  enabledThumbRadius: 7,
                 ),
               ),
-              textTheme: Theme.of(
-                context,
-              ).textTheme.apply(bodyColor: ink, displayColor: ink),
             ),
             child: Builder(
               builder: (context) => Material(
-                color: const Color(0xff0d1011),
+                color: stage.fill,
                 child: Stack(
                   children: [
-                    // 4.0 design: a dark field warmed by the accent colour.
+                    // Flat colors: a gradient this size would hold video
+                    // memory on every frame.
                     Positioned.fill(
-                      child: DrawnOnce(
-                        content: accent,
-                        paint: (canvas, size) => canvas.drawRect(
-                          Offset.zero & size,
-                          Paint()
-                            ..shader = RadialGradient(
-                              center: const Alignment(-.4, -.2),
-                              radius: 1.0,
-                              colors: [
-                                Color.alphaBlend(
-                                  accent.withValues(alpha: .16),
-                                  const Color(0xff0d1011),
-                                ),
-                                const Color(0xff0d1011),
-                              ],
-                            ).createShader(Offset.zero & size),
-                        ),
-                      ),
+                      child: CustomPaint(painter: _CirclePainter(stage.circle)),
                     ),
                     SafeArea(
                       child: LayoutBuilder(
@@ -166,7 +131,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                               style: TextStyle(
                                                 fontFamily: MtDesign.headingFont,
                                                 fontSize: narrow ? 26 : 36,
-                                                fontWeight: FontWeight.w700,
+                                                fontWeight: FontWeight.w800,
                                                 color: ink,
                                               ),
                                             ),
@@ -181,7 +146,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                               ].join(' · '),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 16,
                                                 color: muted,
                                               ),
@@ -189,7 +154,8 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                             const SizedBox(height: 16),
                                             Expanded(
                                               child: LyricsView(
-                                                immersive: true,
+                                                large: true,
+                            dim: stage.dim,
                                                 controller: player,
                                                 settings: widget.settings,
                                                 loader: widget.loadLyrics,
@@ -205,8 +171,6 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                 bar,
                                 side,
                                 narrow,
-                                accent,
-                                onAccent,
                               ),
                             ],
                           );
@@ -224,14 +188,13 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
   );
 
   Widget topBar(BuildContext context, double width, bool narrow) {
-    final accent = Theme.of(context).colorScheme.primary;
     return SizedBox(
-      height: 72,
+      height: 88,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: narrow ? 16 : 32),
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Music Time',
                 maxLines: 1,
@@ -249,17 +212,17 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               showSelectedIcon: false,
               style: ButtonStyle(
                 visualDensity: VisualDensity.compact,
-                minimumSize: const WidgetStatePropertyAll(Size(44, 36)),
-                side: const WidgetStatePropertyAll(BorderSide(color: line)),
+                minimumSize: const WidgetStatePropertyAll(Size(48, 44)),
+                side: WidgetStatePropertyAll(BorderSide(color: ink)),
                 backgroundColor: WidgetStateProperty.resolveWith(
                   (states) => states.contains(WidgetState.selected)
-                      ? accent
-                      : surface,
+                      ? ink
+                      : Colors.transparent,
                 ),
                 foregroundColor: WidgetStateProperty.resolveWith(
                   (states) => states.contains(WidgetState.selected)
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : muted,
+                      ? stage.fill
+                      : ink,
                 ),
               ),
               segments: [
@@ -308,16 +271,15 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
       key: key,
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(36, 36),
-        padding: EdgeInsets.symmetric(horizontal: label == null ? 8 : 16),
-        backgroundColor: surface,
+        minimumSize: const Size(44, 44),
+        padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 20),
         foregroundColor: ink,
-        side: const BorderSide(color: line),
+        side: BorderSide(color: ink, width: 1.4),
         shape: const StadiumBorder(),
         textStyle: TextStyle(
           fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
           fontSize: 14,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
         ),
       ),
       child: Row(
@@ -339,20 +301,24 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
           final coverSize = math.max(
             64.0,
             math.min(
-              narrow ? space.maxWidth * .7 : math.min(520.0, space.maxWidth * .42),
+              narrow ? space.maxWidth * .7 : math.min(620.0, space.maxWidth * .42),
               narrow ? space.maxHeight * .55 : space.maxHeight - 24,
             ),
           );
+          // Turned a little, as the covers over the colored cards.
+          final picture = coverSize * .93;
           final artwork = SizedBox.square(
             dimension: coverSize,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: TrackCover(track: track, indicators: false),
+            child: Center(
+              child: Transform.rotate(
+                angle: -3 * math.pi / 180,
+                child: ToneCover(track, picture, radius: picture * .075),
+              ),
             ),
           );
           final titleSize = narrow
               ? 32.0
-              : (space.maxWidth * .04).clamp(36.0, 56.0);
+              : (space.maxWidth * .06).clamp(40.0, 92.0);
           final subtitle = [
             if (track?.artist.isNotEmpty ?? false) track!.artist,
             if (track?.album.isNotEmpty ?? false) track!.album,
@@ -361,14 +327,8 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
             FittedTitle(
               track?.title ?? ui(context, 'Escolha uma música'),
               textAlign: narrow ? TextAlign.center : TextAlign.start,
-              maxLines: 2,
-              style: TextStyle(
-                fontFamily: MtDesign.headingFont,
-                fontSize: titleSize,
-                height: 60 / 56,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
+              maxLines: 3,
+              style: displayStyle(titleSize, color: ink, height: 1.02),
             ),
             const SizedBox(height: 14),
             Text(
@@ -400,22 +360,19 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ...info,
-                    if (sideLyrics) ...[
-                      const SizedBox(height: 24),
-                      Flexible(
-                        child: SizedBox(
-                          height: 240,
-                          child: LyricsView(
-                            key: const ValueKey('fullscreen.sideLyrics'),
-                            immersive: true,
-                            controller: widget.controller,
-                            settings: widget.settings,
-                            loader: widget.loadLyrics,
-                          ),
+                    if (sideLyrics)
+                      Expanded(
+                        child: LyricsView(
+                          key: const ValueKey('fullscreen.sideLyrics'),
+                          large: true,
+                            dim: stage.dim,
+                          controller: widget.controller,
+                          settings: widget.settings,
+                          loader: widget.loadLyrics,
                         ),
-                      ),
-                    ],
+                      )
+                    else
+                      ...info,
                   ],
                 ),
               ),
@@ -429,11 +386,13 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
     PlayerBar bar,
     double side,
     bool narrow,
-    Color accent,
-    Color onAccent,
   ) {
     final player = widget.controller;
-    const timeStyle = TextStyle(fontSize: 13, color: muted);
+    final timeStyle = TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      color: ink,
+    );
     final progress = [
       Text(time(player.position), style: timeStyle),
       const SizedBox(width: 16),
@@ -445,31 +404,31 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
       bar.item(context, 'previous', 0),
       const SizedBox(width: 8),
       SizedBox.square(
-        dimension: 64,
+        dimension: 72,
         child: IconButton.filled(
           key: const ValueKey('fullscreen.play'),
           tooltip: ui(context, player.playing ? 'Pausar' : 'Reproduzir'),
           style: IconButton.styleFrom(
-            backgroundColor: accent,
-            foregroundColor: onAccent,
+            backgroundColor: mtInk,
+            foregroundColor: mtPaper,
           ),
           onPressed: player.current == null ? null : player.toggle,
           icon: MtIcon(
             player.playing ? Icons.pause : Icons.play_arrow,
-            size: 28,
+            size: 32,
+            color: mtPaper,
           ),
         ),
       ),
       const SizedBox(width: 8),
       bar.item(context, 'next', 0),
-      const SizedBox(width: 16),
-      pill(
-        icon: Icons.queue_music,
-        label: narrow ? null : 'Fila de reprodução',
-        tooltip: 'Fila de reprodução',
-        onPressed: widget.onQueue,
-      ),
     ];
+    final queue = pill(
+      icon: Icons.queue_music,
+      label: narrow ? null : 'Fila de reprodução',
+      tooltip: 'Fila de reprodução',
+      onPressed: widget.onQueue,
+    );
     if (narrow) {
       return Padding(
         padding: EdgeInsets.fromLTRB(side, 8, side, 16),
@@ -478,19 +437,74 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
           children: [
             Row(children: progress),
             const SizedBox(height: 8),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: buttons),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [...buttons, const SizedBox(width: 16), queue],
+            ),
           ],
         ),
       );
     }
+    final track = player.current;
     return SizedBox(
-      height: 96,
+      height: 120,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: side),
         child: Row(
-          children: [...progress, const SizedBox(width: 24), ...buttons],
+          children: [
+            // The name goes here when the lyrics take its place.
+            if (sideLyrics && !lyrics && track != null)
+              SizedBox(
+                width: 260,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 20),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: displayStyle(28, color: ink, height: 1.2),
+                      ),
+                      Text(
+                        track.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, color: ink),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ...buttons,
+            const SizedBox(width: 24),
+            ...progress,
+            const SizedBox(width: 24),
+            queue,
+          ],
         ),
       ),
     );
   }
+}
+
+/// The lighter circle behind the lyrics, partly out of the screen.
+class _CirclePainter extends CustomPainter {
+  const _CirclePainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..drawCircle(
+        Offset(size.width * .82, size.height * .18),
+        size.width * .335,
+        Paint()..color = color,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_CirclePainter old) => old.color != color;
 }

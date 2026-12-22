@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../application/player_controller.dart';
 import 'design_icon.dart';
+import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
 
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({
@@ -20,34 +22,40 @@ class MiniPlayer extends StatelessWidget {
   final VoidCallback? onDrag;
 
   @override
-  Widget build(BuildContext context) => CallbackShortcuts(
+  Widget build(BuildContext context) {
+    // The whole window in the accent, as the cards of the app.
+    final tone = accentTone(context);
+    return CallbackShortcuts(
     bindings: {const SingleActivator(LogicalKeyboardKey.escape): onExit},
     child: Focus(
       autofocus: true,
       child: Scaffold(
-        backgroundColor: Theme.of(context).cardColor,
+        backgroundColor: tone.paper,
         body: AnimatedBuilder(
           animation: controller,
           builder: (context, _) {
             final track = controller.current;
-            final scheme = Theme.of(context).colorScheme;
             // 4.0 design: cover on the left; title, progress and controls in
             // a column beside it.
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onPanStart: onDrag == null ? null : (_) => onDrag!(),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
                     AspectRatio(
                       aspectRatio: 1,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: TrackCover(track: track, indicators: false),
+                        borderRadius: BorderRadius.circular(20),
+                        child: TrackCover(
+                          track: track,
+                          indicators: false,
+                          rounded: false,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,11 +70,12 @@ class MiniPlayer extends StatelessWidget {
                                       CrossAxisAlignment.start,
                                   children: [
                                     if (track == null)
-                                      const UiText(
+                                      UiText(
                                         'Nada tocando',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
+                                        style: displayStyle(
+                                          20,
+                                          color: tone.ink,
+                                          height: 1.2,
                                         ),
                                       )
                                     else ...[
@@ -74,9 +83,10 @@ class MiniPlayer extends StatelessWidget {
                                         track.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
+                                        style: displayStyle(
+                                          20,
+                                          color: tone.ink,
+                                          height: 1.2,
                                         ),
                                       ),
                                       Text(
@@ -85,7 +95,7 @@ class MiniPlayer extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 13,
-                                          color: scheme.onSurfaceVariant,
+                                          color: tone.ink,
                                         ),
                                       ),
                                     ],
@@ -95,6 +105,7 @@ class MiniPlayer extends StatelessWidget {
                               IconButton(
                                 key: const ValueKey('mini.exit'),
                                 style: IconButton.styleFrom(
+                                  foregroundColor: tone.ink,
                                   minimumSize: const Size(28, 28),
                                   padding: const EdgeInsets.all(4),
                                   tapTargetSize:
@@ -105,9 +116,10 @@ class MiniPlayer extends StatelessWidget {
                                   'Voltar à janela completa',
                                 ),
                                 onPressed: onExit,
-                                icon: const MtIcon(
+                                icon: MtIcon(
                                   Icons.open_in_full,
                                   size: 16,
+                                  color: tone.ink,
                                 ),
                               ),
                             ],
@@ -117,8 +129,10 @@ class MiniPlayer extends StatelessWidget {
                             builder: (context, position, _) {
                               final total = controller.duration.inMilliseconds;
                               return LinearProgressIndicator(
-                                minHeight: 4,
-                                borderRadius: BorderRadius.circular(2),
+                                minHeight: 6,
+                                borderRadius: BorderRadius.circular(3),
+                                color: tone.ink,
+                                backgroundColor: tone.ghost,
                                 value: total > 0
                                     ? (position.inMilliseconds / total)
                                           .clamp(0.0, 1.0)
@@ -129,6 +143,7 @@ class MiniPlayer extends StatelessWidget {
                           IconButtonTheme(
                             data: IconButtonThemeData(
                               style: IconButton.styleFrom(
+                                foregroundColor: tone.ink,
                                 minimumSize: const Size(34, 34),
                                 padding: const EdgeInsets.all(6),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -148,7 +163,9 @@ class MiniPlayer extends StatelessWidget {
                               IconButton.filled(
                                 key: const ValueKey('mini.toggle'),
                                 style: IconButton.styleFrom(
-                                  minimumSize: const Size(40, 40),
+                                  backgroundColor: mtInk,
+                                  foregroundColor: mtPaper,
+                                  minimumSize: const Size(44, 44),
                                 ),
                                 tooltip: ui(context, 'Reproduzir/Pausar'),
                                 onPressed: track == null
@@ -158,6 +175,7 @@ class MiniPlayer extends StatelessWidget {
                                   controller.playing
                                       ? Icons.pause
                                       : Icons.play_arrow,
+                                  color: mtPaper,
                                 ),
                               ),
                               const SizedBox(width: 2),
@@ -183,4 +201,5 @@ class MiniPlayer extends StatelessWidget {
       ),
     ),
   );
+  }
 }

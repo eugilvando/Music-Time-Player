@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'design_icon.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
 
@@ -96,7 +97,9 @@ class DialogHeading extends StatelessWidget {
     this.onClose,
     this.closable = true,
     this.size = 28,
+    this.closeTip = 'Fechar',
   });
+  final String closeTip;
   final Widget title;
   final Widget? detail;
   final Tone tone;
@@ -144,7 +147,7 @@ class DialogHeading extends StatelessWidget {
           if (closable) ...[
             const SizedBox(width: 16),
             IconButton(
-              tooltip: ui(context, 'Fechar'),
+              tooltip: ui(context, closeTip),
               style: IconButton.styleFrom(
                 foregroundColor: tone.ink,
                 minimumSize: const Size.square(42),

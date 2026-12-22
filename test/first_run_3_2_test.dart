@@ -26,12 +26,9 @@ void main() {
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(settings.language, 'en');
-    final light = find.descendant(
-      of: find.byKey(const ValueKey('guide.theme')),
-      matching: find.byType(Text),
-    );
-    await tester.ensureVisible(light.at(1));
-    await tester.tap(light.at(1));
+    final light = find.byKey(const ValueKey('guide.theme.light'));
+    await tester.ensureVisible(light);
+    await tester.tap(light);
     await tester.pumpAndSettle();
     expect(settings.mode, ThemeMode.light);
     expect(tester.takeException(), isNull);
