@@ -22,7 +22,7 @@ Future<T> runBackupProgress<T>(
             children: [
               const LinearProgressIndicator(),
               const SizedBox(height: 20),
-              Text(value),
+              UiText(value),
             ],
           ),
         ),

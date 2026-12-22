@@ -41,13 +41,15 @@ class ScrobbleArchive {
     'DROP TABLE IF EXISTS scrobble_ranges',
   ];
 
+  static const createStatements = [
+    'CREATE TABLE IF NOT EXISTS scrobble_archive(source TEXT NOT NULL,user TEXT NOT NULL,at INTEGER NOT NULL,artist TEXT NOT NULL,title TEXT NOT NULL,album TEXT NOT NULL,duration_ms INTEGER NOT NULL DEFAULT 0,mapped_title TEXT NOT NULL DEFAULT \'\',mapped_artist TEXT NOT NULL DEFAULT \'\',PRIMARY KEY(source,user,at,artist,title)) WITHOUT ROWID',
+    'CREATE TABLE IF NOT EXISTS scrobble_ranges(source TEXT NOT NULL,user TEXT NOT NULL,start INTEGER NOT NULL,stop INTEGER NOT NULL,PRIMARY KEY(source,user,start))',
+  ];
+
   Future<void> _schema() async {
-    await database.execute(
-      'CREATE TABLE IF NOT EXISTS scrobble_archive(source TEXT NOT NULL,user TEXT NOT NULL,at INTEGER NOT NULL,artist TEXT NOT NULL,title TEXT NOT NULL,album TEXT NOT NULL,duration_ms INTEGER NOT NULL DEFAULT 0,mapped_title TEXT NOT NULL DEFAULT \'\',mapped_artist TEXT NOT NULL DEFAULT \'\',PRIMARY KEY(source,user,at,artist,title)) WITHOUT ROWID',
-    );
-    await database.execute(
-      'CREATE TABLE IF NOT EXISTS scrobble_ranges(source TEXT NOT NULL,user TEXT NOT NULL,start INTEGER NOT NULL,stop INTEGER NOT NULL,PRIMARY KEY(source,user,start))',
-    );
+    for (final statement in createStatements) {
+      await database.execute(statement);
+    }
   }
 
   Future<List<ScrobbleGap>> _ranges(

@@ -13,6 +13,7 @@ import '../sources/microsoft_auth.dart';
 import '../sources/microsoft_sources.dart';
 import 'app_data.dart';
 import 'library_store.dart';
+import 'scrobble_archive.dart';
 
 const backupSections = <String, String>{
   'library': 'Biblioteca',
@@ -25,6 +26,66 @@ const backupSections = <String, String>{
   'providers': 'Fontes e IDs de aplicativo',
   'credentials': 'Credenciais e sessões',
 };
+
+/// What a restoration did, for the person to check.
+class RestoreReport {
+  RestoreReport();
+  int tracksAdded = 0, tracksUpdated = 0;
+  int playlistsAdded = 0, playlistsKept = 0;
+  int favorites = 0, plays = 0, scrobbles = 0;
+
+  /// References to songs that are not in this library.
+  int missing = 0;
+
+  /// Preferences of another version that this one does not understand.
+  int skippedPreferences = 0;
+}
+
+/// Content of an archive, shown before anything is restored.
+class BackupSummary {
+  const BackupSummary({
+    this.createdAt,
+    this.app,
+    required this.counts,
+    required this.sections,
+  });
+  final DateTime? createdAt;
+
+  /// Version of the app that wrote it.
+  final String? app;
+  final Map<String, int> counts;
+  final Set<String> sections;
+
+  factory BackupSummary.of(Map<String, dynamic> archive) {
+    final doc = archive['document'] as Map, tables = doc['tables'] as Map;
+    final extras = archive['extras'] as Map? ?? const {};
+    int rows(String table) => (tables[table] as List?)?.length ?? 0;
+    final info = archive['info'] as Map? ?? const {};
+    final smart = extras['smart_playlists'];
+    return BackupSummary(
+      createdAt: DateTime.tryParse(
+        '${info['createdAt'] ?? doc['createdAt']}',
+      )?.toLocal(),
+      app: info['app'] is String ? info['app'] as String : null,
+      sections: (archive['sections'] as List).cast<String>().toSet(),
+      counts: {
+        'library': rows('tracks'),
+        'playlists':
+            rows('playlists') + (smart is List ? smart.length : 0),
+        'favorites':
+            rows('favorites') +
+            (((doc['preferences'] as Map)['collections.favorites'] as List?)
+                    ?.length ??
+                0),
+        'history':
+            rows('history') +
+            (((extras['scrobbles'] as Map?)?['rows'] as List?)?.length ?? 0),
+        'queue': rows('queue'),
+        'preferences': (doc['preferences'] as Map).length,
+      },
+    );
+  }
+}
 
 abstract class BackupArtworkSource {
   Stream<Map<String, Object?>> artworks();
@@ -58,6 +119,21 @@ class BackupArchive {
       RegExp(
         r'^microsoft\.(?:source\.[A-Za-z0-9_-]{16,80}\.)?(?:client_id|label|folder_id|folder_name|folder_path|folder_drive_id|folder_selected|visible)$',
       ).hasMatch(key);
+
+  /// Preferences of the integrations that older versions refuse in
+  /// `providers`: they travel in `extras`, which those versions ignore.
+  static const laterProviderKeys = {
+    'lastfm.pro',
+    'lastfm.sync_favorites',
+    'listenbrainz.recommendations',
+    'listenbrainz.sync_favorites',
+  };
+  static const smartPlaylists = 'collections.smart_playlists';
+  static const _plays = [
+    'source', 'user', 'at', 'artist', 'title', 'album', 'duration_ms',
+    'mapped_title', 'mapped_artist', //
+  ];
+  static const _ranges = ['source', 'user', 'start', 'stop'];
 
   static Set<String> secretKeys(Map<String, Object> config) {
     final keys = <String>{
@@ -97,6 +173,8 @@ class BackupArchive {
     String? password,
     DatabaseExecutor? executor,
     bool retainArtworkReferences = false,
+    String? app,
+    Map<String, String> artistImages = const {},
   }) async {
     if (sections.isEmpty ||
         sections.contains('artwork') &&
@@ -179,14 +257,51 @@ class BackupArchive {
       return result;
     }
 
+    final extras = <String, Object?>{};
+    Future<Map<String, List<Map<String, Object?>>>> everything(
+      DatabaseExecutor txn,
+    ) async {
+      // Plays read from ListenBrainz and Last.fm: reading them again takes
+      // long, and a free Last.fm account no longer can.
+      if (sections.contains('history')) {
+        for (final (name, table, columns) in [
+          ('scrobbles', 'scrobble_archive', _plays),
+          ('scrobble_ranges', 'scrobble_ranges', _ranges),
+        ]) {
+          final known = await txn.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+            [table],
+          );
+          if (known.isEmpty) continue;
+          extras[name] = {
+            'columns': columns,
+            'rows': [
+              for (final row in await txn.query(table, columns: columns))
+                [for (final column in columns) row[column]],
+            ],
+          };
+        }
+      }
+      return collect(txn);
+    }
+
     final rows = executor == null
-        ? await store.database.transaction(collect)
-        : await collect(executor);
+        ? await store.database.transaction(everything)
+        : await everything(executor);
     final config = <String, Object>{
       if (sections.contains('providers'))
         for (final key in prefs.getKeys().where(providerKey))
           key: prefs.get(key)!,
     };
+    if (sections.contains('providers')) {
+      extras['providers'] = {
+        for (final key in laterProviderKeys) key: ?prefs.get(key),
+      };
+    }
+    if (sections.contains('playlists')) {
+      extras['smart_playlists'] = _smart(prefs.get(smartPlaylists));
+    }
+    if (artistImages.isNotEmpty) extras['artist_images'] = artistImages;
     final secrets = <String, String>{};
     if (sections.contains('credentials')) {
       for (final key in secretKeys(config)) {
@@ -195,7 +310,7 @@ class BackupArchive {
       }
     }
     final preferences = sections.contains('preferences')
-        ? AppData.preferences(prefs)
+        ? AppData.usablePreferences(prefs)
         : <String, Object>{};
     if (sections.contains('favorites')) {
       preferences['collections.favorites'] =
@@ -203,6 +318,7 @@ class BackupArchive {
     } else {
       preferences.remove('collections.favorites');
     }
+    final createdAt = DateTime.now().toUtc().toIso8601String();
     return Isolate.run(() async {
       final tables = {
         for (final table in rows.entries)
@@ -223,7 +339,6 @@ class BackupArchive {
         'tables': tables,
         'preferences': preferences,
       };
-      AppData.parse(jsonEncode(doc));
       final plain = utf8.encode(
         jsonEncode({
           'format': 'music_time_archive',
@@ -232,9 +347,12 @@ class BackupArchive {
           'document': doc,
           'providers': config,
           'secrets': secrets,
+          // Older versions ignore what follows.
+          'info': {'createdAt': createdAt, 'app': app},
+          'extras': extras,
         }),
       );
-      if (plain.length > AppData.maxBytes) {
+      if (plain.length > AppData.maxExpandedBytes) {
         throw const FormatException("Backup excede 128 MB. Exporte sem capas.");
       }
       final compressed = gzip.encode(plain);
@@ -344,11 +462,13 @@ class BackupArchive {
     final value = jsonDecode(text);
     if (value is Map<String, dynamic> &&
         value['format'] == 'music_time_backup') {
+      final skipped = AppData.dropUnusable(value);
       return {
+        'skipped': skipped,
         'sections': backupSections.keys
             .where((s) => s != 'providers' && s != 'credentials')
             .toList(),
-        'document': AppData.parse(text),
+        'document': AppData.check(value),
         'providers': <String, Object>{},
         'secrets': <String, String>{},
       };
@@ -364,7 +484,10 @@ class BackupArchive {
         value['secrets'] is! Map) {
       throw const FormatException("Formato de backup inválido.");
     }
-    value['document'] = AppData.parse(jsonEncode(value['document']));
+    value['skipped'] = AppData.dropUnusable(value['document']);
+    value['document'] = AppData.check(value['document']);
+    if (value['extras'] is! Map) value['extras'] = <String, Object?>{};
+    if (value['info'] is! Map) value['info'] = <String, Object?>{};
     final config = Map<String, Object>.from(value['providers'] as Map);
     if (config.entries.any(
       (e) => !providerKey(e.key) || !AppData.validPreference(e.value),
@@ -387,13 +510,17 @@ class BackupArchive {
     SharedPreferences prefs,
     SecretVault vault,
     Map<String, dynamic> archive,
-    Set<String> sections,
-  ) async {
+    Set<String> sections, {
+    RestoreReport? report,
+    Future<void> Function(String name, Uint8List bytes)? onArtistImage,
+  }) async {
+    final done = report ?? RestoreReport();
     if (!sections.every((s) => (archive['sections'] as List).contains(s))) {
       throw const FormatException("Seção de backup indisponível.");
     }
-    final rawDocument = archive['document'];
-    final doc = await Isolate.run(() => AppData.parse(jsonEncode(rawDocument)));
+    final doc = AppData.check(archive['document']);
+    final extras = archive['extras'] as Map? ?? const {};
+    done.skippedPreferences = archive['skipped'] as int? ?? 0;
     final config = Map<String, Object>.from(archive['providers'] as Map);
     final secrets = Map<String, String>.from(archive['secrets'] as Map);
     if (sections.contains('credentials') && !sections.contains('providers')) {
@@ -402,8 +529,33 @@ class BackupArchive {
     final changes = <String, Object>{
       if (sections.contains('preferences'))
         ...Map<String, Object>.from(doc['preferences'] as Map),
-      if (sections.contains('providers')) ...config,
+      if (sections.contains('providers')) ...{
+        ...config,
+        for (final entry
+            in (extras['providers'] as Map? ?? const {}).entries)
+          if (laterProviderKeys.contains(entry.key) && entry.value is bool)
+            entry.key as String: entry.value as Object,
+      },
     };
+    // Smart playlists are playlists: added to the ones here, not replaced
+    // together with the preferences.
+    final smart = _smart(
+      extras['smart_playlists'] ??
+          (doc['preferences'] as Map)[smartPlaylists],
+    );
+    changes.remove(smartPlaylists);
+    if (smart.isNotEmpty &&
+        (sections.contains('playlists') ||
+            extras['smart_playlists'] == null &&
+                sections.contains('preferences'))) {
+      final here = _smart(prefs.get(smartPlaylists));
+      final known = {for (final list in here) list['id']};
+      changes[smartPlaylists] = jsonEncode([
+        ...here,
+        for (final list in smart)
+          if (known.add(list['id'])) list,
+      ]);
+    }
     if (sections.contains('favorites') &&
         (doc['preferences'] as Map)['collections.favorites'] is List) {
       changes['collections.favorites'] =
@@ -428,20 +580,37 @@ class BackupArchive {
         );
         final ids = <String>{for (final row in existing) row['id'] as String};
         final byIdentity = <String, List<String>>{};
+        // The same song in another file, such as one converted to Opus or
+        // moved to another account since the backup.
+        final bySong = <String, List<String>>{};
+        final current = <String, Map<String, Object?>>{};
         for (final row in existing) {
           final track = store.trackFromRow(row);
+          current[track.id] = row;
           byIdentity.putIfAbsent(_identity(track), () => []).add(track.id);
+          bySong.putIfAbsent(_song(track), () => []).add(track.id);
         }
+        final columnsOf = <String, Set<String>>{
+          for (final table in AppData.tables)
+            table: {
+              for (final column in await txn.rawQuery(
+                'PRAGMA table_info($table)',
+              ))
+                column['name'] as String,
+            },
+        };
         final mapping = <String, String>{};
-        Map<String, Object?> decodeRow(Map original) => {
+        // A column of a newer version is left out instead of failing.
+        Map<String, Object?> decodeRow(Map original, [String? table]) => {
           for (final e in original.entries)
-            e.key as String: e.value is Map
-                ? base64Decode(e.value['base64'] as String)
-                : e.value,
+            if (table == null || columnsOf[table]!.contains(e.key))
+              e.key as String: e.value is Map
+                  ? base64Decode(e.value['base64'] as String)
+                  : e.value,
         };
         if (sections.contains('library') && sections.contains('artwork')) {
           for (final row in tables['artworks'] as List) {
-            final decoded = decodeRow(row as Map);
+            final decoded = decodeRow(row as Map, 'artworks');
             final bytes = decoded['bytes'];
             if (bytes is! Uint8List ||
                 decoded['byte_count'] != bytes.length ||
@@ -470,7 +639,7 @@ class BackupArchive {
         var processed = 0;
         for (final original in tables['tracks'] as List) {
           if (++processed % 256 == 0) await Future<void>.delayed(Duration.zero);
-          final row = decodeRow(original as Map);
+          final row = decodeRow(original as Map, 'tracks');
           if (images != null &&
               sections.contains('library') &&
               sections.contains('artwork')) {
@@ -482,10 +651,14 @@ class BackupArchive {
               ? track.id
               : matches.length == 1
               ? matches.single
-              : null;
+              : switch (bySong[_song(track)]) {
+                  [final only] when matches.isEmpty => only,
+                  _ => null,
+                };
           if (target != null) {
             mapping[track.id] = target;
-            if (sections.contains('library')) {
+            if (sections.contains('library') && current[target] != null) {
+              _keepFile(row, current[target]!);
               row.remove('id');
               if (!sections.contains('artwork')) {
                 row.remove('cover');
@@ -497,6 +670,7 @@ class BackupArchive {
                 where: 'id=?',
                 whereArgs: [target],
               );
+              done.tracksUpdated++;
             }
             continue;
           }
@@ -507,6 +681,7 @@ class BackupArchive {
             row.remove('cover_hash');
           }
           await txn.insert('tracks', row);
+          done.tracksAdded++;
           ids.add(track.id);
           mapping[track.id] = track.id;
           byIdentity.putIfAbsent(_identity(track), () => []).add(track.id);
@@ -515,12 +690,12 @@ class BackupArchive {
           for (final original in tables['local_sources'] as List) {
             await txn.insert(
               'local_sources',
-              decodeRow(original as Map),
+              decodeRow(original as Map, 'local_sources'),
               conflictAlgorithm: ConflictAlgorithm.ignore,
             );
           }
           for (final original in tables['local_source_tracks'] as List) {
-            final row = decodeRow(original as Map),
+            final row = decodeRow(original as Map, 'local_source_tracks'),
                 id = mapping[original['track_id']];
             if (id == null) continue;
             row['track_id'] = id;
@@ -544,31 +719,53 @@ class BackupArchive {
           }
         }
         if (sections.contains('playlists')) {
+          final entries = <int, List<Map>>{};
+          for (final entry in tables['playlist_entries'] as List) {
+            (entries[(entry as Map)['playlist_id'] as int] ??= []).add(entry);
+          }
+          final saved = {
+            for (final track in tables['tracks'] as List)
+              (track as Map)['id'] as String: track,
+          };
+          // The playlists here, to add only what is different.
+          final songsOf = <int, List<String>>{};
+          for (final entry in await txn.rawQuery(
+            "SELECT playlist_id,COALESCE(track_id,'?'||original_reference) AS item FROM playlist_entries ORDER BY playlist_id,ordinal,id",
+          )) {
+            (songsOf[entry['playlist_id'] as int] ??= []).add(
+              '${entry['item']}',
+            );
+          }
+          final here = {
+            for (final row in await txn.rawQuery(
+              'SELECT id,name,cover IS NOT NULL AS pictured FROM playlists ORDER BY id DESC',
+            ))
+              (row['name'] as String).toLowerCase(): row,
+          };
           for (final original in tables['playlists'] as List) {
-            final row = decodeRow(original as Map);
+            final row = decodeRow(original as Map, 'playlists');
             final oldId = row.remove('id') as int;
             if (images != null && sections.contains('artwork')) {
               final cover = await images.cover('playlists', oldId);
               if (cover != null) row['cover'] = cover;
             }
             if (!sections.contains('artwork')) row.remove('cover');
-            final id = await txn.insert('playlists', row);
-            playlistMap[oldId] = id;
-            for (final originalEntry
-                in (tables['playlist_entries'] as List).where(
-                  (e) => e['playlist_id'] == oldId,
-                )) {
-              final entry = decodeRow(originalEntry as Map)..remove('id');
+            var lost = 0;
+            final items = <Map<String, Object?>>[];
+            final ordered = [...?entries[oldId]]
+              ..sort(
+                (a, b) => (a['ordinal'] as int).compareTo(b['ordinal'] as int),
+              );
+            for (final originalEntry in ordered) {
+              final entry = decodeRow(originalEntry, 'playlist_entries')
+                ..remove('id');
               final oldTrack = entry['track_id'] as String?;
-              entry['playlist_id'] = id;
               entry['track_id'] = mapping[oldTrack];
               if (entry['track_id'] == null) {
-                missing++;
+                lost++;
                 if (entry['original_reference'] is! String ||
                     (entry['original_reference'] as String).trim().isEmpty) {
-                  final originalTrack = (tables['tracks'] as List)
-                      .where((t) => t['id'] == oldTrack)
-                      .firstOrNull;
+                  final originalTrack = saved[oldTrack];
                   entry['original_reference'] =
                       originalTrack?['path'] ?? oldTrack ?? 'unresolved';
                   entry['import_title'] ??= originalTrack?['title'];
@@ -576,14 +773,59 @@ class BackupArchive {
                 }
                 entry['resolution_reason'] = 'Track not found in this library';
               }
-              await txn.insert('playlist_entries', entry);
+              items.add(entry);
             }
+            final name = row['name'] as String;
+            final twin = here[name.toLowerCase()];
+            if (twin != null) {
+              final same = _equal(songsOf[twin['id']] ?? const [], [
+                for (final e in items)
+                  '${e['track_id'] ?? '?${e['original_reference']}'}',
+              ]);
+              if (same) {
+                playlistMap[oldId] = twin['id'] as int;
+                if (row['cover'] != null && twin['pictured'] != 1) {
+                  await txn.update(
+                    'playlists',
+                    {'cover': row['cover']},
+                    where: 'id=?',
+                    whereArgs: [twin['id']],
+                  );
+                }
+                done.playlistsKept++;
+                continue;
+              }
+              // Another version of it: both stay, with names that tell them
+              // apart.
+              var other = '$name (backup)', suffix = 2;
+              while (here.containsKey(other.toLowerCase())) {
+                other = '$name (backup ${suffix++})';
+              }
+              row['name'] = other;
+            }
+            final id = await txn.insert('playlists', row);
+            here[(row['name'] as String).toLowerCase()] = {
+              'id': id,
+              'pictured': row['cover'] == null ? 0 : 1,
+            };
+            songsOf[id] = [
+              for (final e in items)
+                '${e['track_id'] ?? '?${e['original_reference']}'}',
+            ];
+            playlistMap[oldId] = id;
+            missing += lost;
+            done.playlistsAdded++;
+            final batch = txn.batch();
+            for (final entry in items) {
+              batch.insert('playlist_entries', {...entry, 'playlist_id': id});
+            }
+            await batch.commit(noResult: true);
           }
         }
         for (final table in ['favorites', 'history']) {
           if (!sections.contains(table)) continue;
           for (final original in tables[table] as List) {
-            final row = decodeRow(original as Map)
+            final row = decodeRow(original as Map, table)
               ..remove(table == 'history' ? 'id' : '_unused');
             final id = mapping[row['track_id']];
             if (id == null) {
@@ -591,12 +833,17 @@ class BackupArchive {
               continue;
             }
             row['track_id'] = id;
-            await txn.insert(
+            final added = await txn.insert(
               table,
               row,
               conflictAlgorithm: ConflictAlgorithm.ignore,
             );
+            if (added == 0) continue;
+            table == 'history' ? done.plays++ : done.favorites++;
           }
+        }
+        if (sections.contains('history')) {
+          done.scrobbles = await _restorePlays(txn, extras);
         }
         if (sections.contains('queue')) {
           await txn.delete('queue');
@@ -617,7 +864,7 @@ class BackupArchive {
           }
           final playback = tables['playback'] as List;
           if (playback.isNotEmpty && queue.isNotEmpty) {
-            final row = decodeRow(playback.first as Map);
+            final row = decodeRow(playback.first as Map, 'playback');
             final index = queue.indexWhere(
               (r) => r['ordinal'] == row['current_index'],
             );
@@ -666,8 +913,136 @@ class BackupArchive {
       }
       rethrow;
     }
+    if (sections.contains('artwork') && onArtistImage != null) {
+      final pictures = extras['artist_images'];
+      for (final entry
+          in (pictures is Map ? pictures : const <Object?, Object?>{})
+              .entries) {
+        if (entry.key is! String ||
+            entry.value is! String ||
+            !RegExp(r'^[a-f0-9]{64}\.jpg$').hasMatch(entry.key as String)) {
+          continue;
+        }
+        try {
+          await onArtistImage(
+            entry.key as String,
+            base64Decode(entry.value as String),
+          );
+        } catch (_) {
+          // One picture less; everything else is already restored.
+        }
+      }
+    }
+    done.missing = missing;
     return missing;
   }
+
+  /// Where the file is, and what was read from it, stay as they are now: the
+  /// backup may be from before it was moved or converted.
+  static void _keepFile(
+    Map<String, Object?> row,
+    Map<String, Object?> current,
+  ) {
+    const file = [
+      'driveId', 'itemId', 'sourcePath', 'fileName', 'revision', 'available',
+      'format', 'duration', 'sourceProvider', 'sourceAccount', //
+      'cloudTagsVersion', 'cloudCoverEmbedded',
+    ];
+    final now =
+        jsonDecode(current['metadata'] as String? ?? '{}')
+            as Map<String, dynamic>;
+    final saved =
+        jsonDecode(row['metadata'] as String? ?? '{}') as Map<String, dynamic>;
+    for (final key in file) {
+      if (now.containsKey(key)) saved[key] = now[key];
+    }
+    row['metadata'] = jsonEncode(saved);
+    row['path'] = current['path'];
+  }
+
+  static Future<int> _restorePlays(Transaction txn, Map extras) async {
+    var added = 0;
+    for (final (name, table, columns) in [
+      ('scrobbles', 'scrobble_archive', _plays),
+      ('scrobble_ranges', 'scrobble_ranges', _ranges),
+    ]) {
+      final value = extras[name];
+      if (value is! Map ||
+          value['rows'] is! List ||
+          !_equal(
+            [for (final c in value['columns'] as List? ?? []) '$c'],
+            columns,
+          )) {
+        continue;
+      }
+      for (final statement in ScrobbleArchive.createStatements) {
+        await txn.execute(statement);
+      }
+      final before = table == 'scrobble_archive'
+          ? (await txn.rawQuery(
+                  'SELECT COUNT(*) AS n FROM $table',
+                )).single['n']
+                as int
+          : 0;
+      final rows = value['rows'] as List;
+      for (var start = 0; start < rows.length; start += 2000) {
+        final batch = txn.batch();
+        for (final row in rows.skip(start).take(2000)) {
+          if (row is! List || row.length != columns.length) {
+            throw const FormatException('Registro inválido.');
+          }
+          // A period read further here is not made shorter.
+          batch.rawInsert(
+            table == 'scrobble_ranges'
+                ? 'INSERT INTO scrobble_ranges(source,user,start,stop) VALUES(?,?,?,?) ON CONFLICT(source,user,start) DO UPDATE SET stop=MAX(stop,excluded.stop)'
+                : 'INSERT OR IGNORE INTO $table(${columns.join(',')}) VALUES(${List.filled(columns.length, '?').join(',')})',
+            row.cast<Object?>(),
+          );
+        }
+        await batch.commit(noResult: true);
+      }
+      if (table == 'scrobble_archive') {
+        added =
+            ((await txn.rawQuery(
+                      'SELECT COUNT(*) AS n FROM $table',
+                    )).single['n']
+                    as int) -
+            before;
+      }
+    }
+    return added;
+  }
+
+  /// Smart playlists are kept as a JSON list in the preferences.
+  static List<Map<String, dynamic>> _smart(Object? value) {
+    try {
+      final list = value is String ? jsonDecode(value) : value;
+      return [
+        if (list is List)
+          for (final item in list)
+            if (item is Map<String, dynamic> && item['id'] is String) item,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static bool _equal(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// The song itself, whatever file it is in.
+  static String _song(Track track) => [
+    track.artist,
+    track.album,
+    '${track.discNumber ?? 1}',
+    '${track.trackNumber ?? 0}',
+    track.title,
+  ].map((v) => v.trim().toLowerCase()).join('\u0000');
 
   static String _identity(Track track) =>
       track.itemId != null && track.driveId != null
@@ -679,8 +1054,8 @@ class _LimitedSink extends ByteConversionSinkBase {
   final bytes = BytesBuilder(copy: false);
   @override
   void add(List<int> chunk) {
-    if (bytes.length + chunk.length > AppData.maxBytes) {
-      throw const FormatException("Backup expandido excede 128 MB.");
+    if (bytes.length + chunk.length > AppData.maxExpandedBytes) {
+      throw const FormatException("Backup expandido excede 384 MB.");
     }
     bytes.add(chunk);
   }

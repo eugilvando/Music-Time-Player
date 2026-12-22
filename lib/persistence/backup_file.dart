@@ -41,6 +41,8 @@ class BackupFile {
     Set<String> sections, {
     String? password,
     void Function(String)? onProgress,
+    String? app,
+    Map<String, String> artistImages = const {},
   }) async {
     final temp = File(
       '${file.path}.${DateTime.now().microsecondsSinceEpoch}.part',
@@ -55,6 +57,7 @@ class BackupFile {
           vault,
           sections,
           password: password,
+          app: app,
         );
         await temp.writeAsBytes(bytes, flush: true);
       } else {
@@ -103,6 +106,8 @@ class BackupFile {
             password: password,
             executor: txn,
             retainArtworkReferences: true,
+            app: app,
+            artistImages: artistImages,
           );
           await frame(
             _join([
@@ -169,6 +174,10 @@ class BackupFile {
         await output.close();
         output = null;
       }
+      // Read back before it takes the place of the previous one: a backup
+      // that cannot be opened is worse than none.
+      onProgress?.call('Conferindo o backup…');
+      await read(temp, password: password);
       onProgress?.call('Concluindo arquivo…');
       await temp.rename(file.path);
     } finally {

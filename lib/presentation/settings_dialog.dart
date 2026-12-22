@@ -1,4 +1,5 @@
 import '../library/playlist_folder.dart';
+import '../persistence/auto_backup.dart';
 import 'playlist_folder_panel.dart';
 import '../platform/output_equalizer.dart';
 import 'playback_transition_settings.dart';
@@ -13,6 +14,8 @@ import 'source_visibility_settings.dart';
 import 'settings_controls.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
+
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -82,9 +85,13 @@ class SettingsPage extends StatefulWidget {
     this.onReset,
     this.canOptimizeArtwork,
     this.playlistFolder,
+    this.autoBackup,
+    this.onRestoreKept,
     this.initialCategory = SettingsCategory.appearance,
   });
   final PlaylistFolder? playlistFolder;
+  final AutoBackup? autoBackup;
+  final Future<void> Function(File file)? onRestoreKept;
   final SettingsCategory initialCategory;
   final PlayerController? controller;
   final OutputEqualizer? outputEqualizer;
@@ -1407,6 +1414,8 @@ class _SettingsPageState extends State<SettingsPage> {
             DataSettings(
               storageHasSurface: true,
               shrinkWrap: true,
+              backup: widget.autoBackup,
+              onRestoreKept: widget.onRestoreKept,
               onBackup: widget.onBackup!,
               onRestore: widget.onRestore!,
               onReset: widget.onReset!,

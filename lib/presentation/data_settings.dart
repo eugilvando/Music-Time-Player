@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import '../persistence/auto_backup.dart';
+import 'backup_panel.dart';
 import 'design_icon.dart';
 import 'settings_card.dart';
 import 'ui_language.dart';
@@ -21,7 +25,7 @@ Future<bool> confirmDataChange(
       title: UiText(reset ? 'Apagar todos os dados do Music Time?' : 'Restaurar backup?'),
       content: UiText(
         reset
-            ? 'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Exporte um backup antes se quiser guardar seu catálogo. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.'
+            ? 'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Uma cópia do catálogo, sem senhas nem sessões, fica na pasta backups do app: apague-a também se não quiser guardar nada. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.'
             : uiFormat(
                 context,
                 '$summary\n\nSubstitui o catálogo e as preferências atuais. Não restaura credenciais nem arquivos musicais. O app será reiniciado, sem reprodução automática.',
@@ -132,7 +136,13 @@ class DataSettings extends StatefulWidget {
     this.storage,
     this.storageHasSurface = false,
     this.shrinkWrap = false,
+    this.backup,
+    this.onRestoreKept,
   });
+
+  /// Automatic backups and the ones already kept.
+  final AutoBackup? backup;
+  final Future<void> Function(File file)? onRestoreKept;
   final Future<void> Function() onBackup, onRestore, onReset;
   final Widget? storage;
   final bool storageHasSurface, shrinkWrap;
@@ -176,8 +186,22 @@ class _DataSettingsState extends State<DataSettings> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
+            if (widget.backup != null) ...[
+              BackupPanel(
+                backup: widget.backup!,
+                onRestore: widget.onRestoreKept == null || busy
+                    ? null
+                    : (file) => run(() => widget.onRestoreKept!(file)),
+              ),
+              const Divider(height: 40),
+              UiText(
+                'Backup em um arquivo seu',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+            ],
             const UiText(
-              'Escolha biblioteca, playlists, favoritos, histórico, fila, preferências e fontes. Capas são opcionais. Credenciais exigem um backup criptografado com senha. Músicas e downloads físicos não são incluídos.',
+              'Escolha o conteúdo e onde salvar. Capas são opcionais, e contas e sessões exigem senha. Músicas e downloads não são incluídos.',
             ),
             if (busy) const LinearProgressIndicator(),
             if (message != null) UiText(message!),

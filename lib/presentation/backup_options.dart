@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../persistence/backup_archive.dart';
+import 'backup_panel.dart';
 import 'ui_language.dart';
 
 class BackupOptions {
@@ -13,6 +14,7 @@ Future<BackupOptions?> showBackupOptions(
   BuildContext context, {
   Set<String>? available,
   bool passwordOnly = false,
+  BackupSummary? summary,
 }) async {
   final exporting = available == null && !passwordOnly;
   final selected = <String>{
@@ -48,14 +50,36 @@ Future<BackupOptions?> showBackupOptions(
                   UiText(
                     exporting
                         ? 'Escolha o conteúdo. Músicas e downloads físicos não são incluídos.'
-                        : 'Os itens selecionados serão importados sem apagar os demais dados. Playlists serão adicionadas como cópias.',
+                        : 'Os itens selecionados entram sem apagar o que já existe. Playlists iguais não se repetem, e as diferentes entram com outro nome.',
                   ),
+                  if (summary?.createdAt case final date?) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      uiFormat(
+                        context,
+                        'Feito em ${backupDate(context, date)}${summary!.app == null ? '' : ' · versão ${summary.app}'}',
+                        'Made on ${backupDate(context, date)}${summary.app == null ? '' : ' · version ${summary.app}'}',
+                      ),
+                      key: const ValueKey('backup.created'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   for (final item in backupSections.entries)
                     if (available == null || available.contains(item.key))
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         title: UiText(item.value),
+                        subtitle: summary == null
+                            ? null
+                            : switch (backupCount(
+                                context,
+                                item.key,
+                                summary,
+                              )) {
+                                final text? => Text(text),
+                                _ => null,
+                              },
                         value: selected.contains(item.key),
                         onChanged:
                             item.key == 'artwork' &&

@@ -85,6 +85,9 @@ import 'package:window_manager/window_manager.dart';
 import '../sources/provider_connections.dart';
 import '../offline/download_manager.dart';
 import 'discover_page.dart';
+import '../persistence/auto_backup.dart';
+import 'backup_panel.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'playlist_folder_panel.dart';
 import '../library/playlist_folder.dart';
 import 'downloads_page.dart';
@@ -188,6 +191,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
   );
   Timer? cacheTimer, autoSyncTimer;
   late final PlaylistFolder playlistFolder;
+  late final AutoBackup autoBackup;
+  Timer? backupTimer;
+  Future<String?> appVersion() async {
+    try {
+      return (await PackageInfo.fromPlatform()).version;
+    } catch (_) {
+      return null;
+    }
+  }
   PlaylistFolderChoice get folderChoice =>
       PlaylistFolderChoice(widget.settings.preferences);
   late final AutoSync autoSync = AutoSync(
@@ -337,11 +349,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (mounted) setState(markCatalogDirty);
       },
     );
+    autoBackup = AutoBackup(
+      store: widget.store,
+      preferences: widget.settings.preferences,
+      vault: providers.vault,
+      app: appVersion,
+      canRun: () =>
+          mounted &&
+          !dataBusy &&
+          !importingBackup &&
+          !shutdownRequested &&
+          !controller.playing &&
+          tracks.isNotEmpty,
+    );
     if (!widget.validation && !widget.designPreview) {
       playlistFolder.start();
       autoSyncTimer = Timer.periodic(
         const Duration(minutes: 5),
         (_) => unawaited(runAutoSync()),
+      );
+      // The first one some minutes after opening, when the app is at rest.
+      backupTimer = Timer.periodic(
+        const Duration(minutes: 4),
+        (_) => unawaited(autoBackup.tick()),
       );
     }
     cacheTimer = Timer.periodic(const Duration(hours: 6), (_) {
@@ -880,26 +910,35 @@ class _LibraryScreenState extends State<LibraryScreen> {
     configurePlayback();
   }
 
+  /// Something is reading or writing the library: a backup waits.
+  bool get dataBusy =>
+      loading ||
+      controller.opening ||
+      providers.busy ||
+      downloads.running ||
+      playlistFolder.running ||
+      widget.store.artwork.running ||
+      widget.settings.saving;
+
   Future<void> exportBackup() async {
-    if (loading ||
-        controller.opening ||
-        providers.busy ||
-        downloads.running ||
-        widget.store.artwork.running ||
-        widget.settings.saving) {
-      throw StateError('Operação em andamento');
-    }
+    if (dataBusy) throw StateError('Operação em andamento');
     await save();
     if (!mounted) return;
     final options = await showBackupOptions(context);
     if (options == null) return;
     final location = await getSaveLocation(
-      suggestedName: 'MusicTime-backup.mtbackup',
+      suggestedName:
+          'Music Time ${DateTime.now().toIso8601String().substring(0, 10)}.mtbackup',
       acceptedTypeGroups: [
         const XTypeGroup(label: 'Backup Music Time', extensions: ['mtbackup']),
       ],
     );
     if (location == null || !mounted) return;
+    final version = await appVersion();
+    final images = options.sections.contains('artwork')
+        ? await artistImagesFor(await ArtistPhotos.instance.directory())
+        : const <String, String>{};
+    if (!mounted) return;
     await runBackupProgress(
       context,
       (progress) => BackupFile.write(
@@ -910,6 +949,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         options.sections,
         password: options.password,
         onProgress: progress,
+        app: version,
+        artistImages: images,
       ),
     );
     if (mounted) {
@@ -933,7 +974,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ],
     );
     if (file == null || !mounted) return;
-    final input = File(file.path);
+    await restoreFrom(File(file.path));
+  }
+
+  Future<void> restoreFrom(File input) async {
     String? password;
     if (await BackupFile.encrypted(input)) {
       if (!mounted) return;
@@ -951,34 +995,47 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final options = await showBackupOptions(
       context,
       available: (archive['sections'] as List).cast<String>().toSet(),
+      summary: BackupSummary.of(archive),
     );
     if (options == null) return;
-    if (loading ||
-        controller.opening ||
-        providers.busy ||
-        downloads.running ||
-        widget.store.artwork.running ||
-        widget.settings.saving) {
+    if (dataBusy || autoBackup.running) {
       throw StateError('Aguarde as operações em andamento.');
     }
     await save();
+    final report = RestoreReport();
+    var saved = false;
     importingBackup = true;
-    int missing;
     try {
       if (options.sections.contains('queue')) {
         await controller.player.pause();
       }
       if (!mounted) return;
-      missing = await runBackupProgress(context, (progress) {
+      await runBackupProgress(context, (progress) async {
+        // How everything is now, to go back if this was not the right one.
+        progress('Guardando como está agora…');
+        saved = await autoBackup.make(safety: true) != null;
+        if (!saved) {
+          throw const FormatException(
+            'Não foi possível guardar uma cópia de como está agora, então nada foi restaurado. Confira o espaço no disco.',
+          );
+        }
         progress('Restaurando catálogo e capas…');
-        return BackupArchive.restore(
+        await BackupArchive.restore(
           widget.store,
           widget.settings.preferences,
           providers.vault,
           archive,
           options.sections,
+          report: report,
+          onArtistImage: (name, bytes) async {
+            final root = await ArtistPhotos.instance.directory();
+            final target = File('${root.path}/artist-custom/$name');
+            await target.parent.create(recursive: true);
+            await target.writeAsBytes(bytes, flush: true);
+          },
         );
       });
+      ArtistPhotos.instance.clearMemory();
       widget.settings.refreshFromPreferences();
       favorites = await widget.store.favoriteIds();
       await reloadCatalog();
@@ -990,16 +1047,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
     await save();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            uiFormat(
-              context,
-              'Dados importados. $missing referências aguardam revisão. Se importou fontes ou credenciais, reinicie o app antes de conectar.',
-              'Data imported. $missing references need review. If you imported sources or credentials, restart the app before connecting.',
-            ),
-          ),
-        ),
+      await showRestoreReport(
+        context,
+        report,
+        saved: saved,
+        restart: options.sections.contains('providers'),
       );
     }
   }
@@ -1015,6 +1067,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       throw StateError('Aguarde as operações em andamento.');
     }
     final root = Directory(path.dirname(widget.store.database.path));
+    // The copies stay in the folder of the app after everything is erased.
+    if (await autoBackup.make(safety: true) == null) {
+      throw FormatException(
+        autoBackup.error ?? 'Aguarde as operações em andamento.',
+      );
+    }
     await AppData.stage(root, backup: backup);
     try {
       await Process.start(Platform.resolvedExecutable, [
@@ -1697,6 +1755,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void dispose() {
     BackgroundMode.instance.removeTrim(trimMemory);
     playlistFolder.dispose();
+    backupTimer?.cancel();
+    autoBackup.dispose();
     widget.store.beforeSourceRemoval = null;
     availabilityTimer?.cancel();
     saveTimer?.cancel();
@@ -3076,6 +3136,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                               exportBackup,
                                                           onRestore:
                                                               restoreBackup,
+                                                          autoBackup:
+                                                              autoBackup,
+                                                          onRestoreKept:
+                                                              restoreFrom,
                                                           onReset: () =>
                                                               restartForMaintenance(),
                                                         ),

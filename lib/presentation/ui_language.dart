@@ -1140,7 +1140,7 @@ const englishLabels = <String, String>{
   'Senha incorreta ou backup danificado.':
       'Incorrect password or damaged backup.',
   'Cabeçalho de backup inválido.': 'Invalid backup header.',
-  'Backup expandido excede 128 MB.': 'Expanded backup exceeds 128 MB.',
+  'Backup expandido excede 384 MB.': 'Expanded backup exceeds 384 MB.',
   'Configuração de fonte inválida.': 'Invalid source configuration.',
   'Formato de backup inválido.': 'Invalid backup format.',
   'Restaure fontes junto com as credenciais.':
@@ -1883,8 +1883,8 @@ const englishLabels = <String, String>{
       'A favorite track could not be identified on ListenBrainz.',
   'O cache sai sozinho após 30 dias sem uso ou quando chega ao limite. Os downloads ficam até você remover.':
       'The cache clears itself after 30 days without use or at the limit. Downloads stay until you remove them.',
-  'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Exporte um backup antes se quiser guardar seu catálogo. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.':
-      'Remove the library, sources, playlists, favorites, history, queue, preferences, sessions and app-managed downloads. Original music on your computer and in the cloud is preserved. Export a backup first to keep your catalog. The Last.fm API key and saved Last.fm data are removed too: a new key requires Pro, and a free account cannot download the data again. Export it first under Integrations. The app will restart.',
+  'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Uma cópia do catálogo, sem senhas nem sessões, fica na pasta backups do app: apague-a também se não quiser guardar nada. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.':
+      'Remove the library, sources, playlists, favorites, history, queue, preferences, sessions and app-managed downloads. Original music on your computer and in the cloud is preserved. A copy of the catalog, without passwords or sessions, stays in the backups folder of the app: delete it too if you want to keep nothing. The Last.fm API key and saved Last.fm data are removed too: a new key requires Pro, and a free account cannot download the data again. Export it first under Integrations. The app will restart.',
   'RESETAR': 'RESET',
   'RESTAURAR': 'RESTORE',
   'Selecione uma faixa para ver a letra.':
@@ -2222,6 +2222,39 @@ const englishLabels = <String, String>{
   'Não foi possível sincronizar as playlists.':
       'Could not sync the playlists.',
   'Não foi possível abrir esta pasta.': 'Could not open this folder.',
+  'Backup automático': 'Automatic backup',
+  'Biblioteca, playlists, favoritos, histórico, fila, preferências e fontes. Só com o app aberto e nada tocando.':
+      'Library, playlists, favorites, history, queue, preferences and sources. Only with the app open and nothing playing.',
+  'Todo dia': 'Every day',
+  'Toda semana': 'Every week',
+  'Quantos guardar': 'How many to keep',
+  'O mais antigo sai quando entra um novo.':
+      'The oldest one leaves when a new one arrives.',
+  'No mesmo disco do app. Uma pasta no OneDrive protege também se o computador falhar.':
+      'On the same disk as the app. A folder in OneDrive also protects you if the computer fails.',
+  'Fazendo backup…': 'Making the backup…',
+  'Fazer backup agora': 'Back up now',
+  'Usar a pasta do app': 'Use the app folder',
+  'Nenhum backup guardado ainda.': 'No backup kept yet.',
+  'Backups guardados': 'Kept backups',
+  'Backup restaurado': 'Backup restored',
+  'Tudo já estava como no backup.':
+      'Everything was already as in the backup.',
+  'Como estava antes ficou guardado na lista de backups.':
+      'How it was before is kept in the list of backups.',
+  'Reinicie o app antes de conectar as fontes restauradas.':
+      'Restart the app before connecting the restored sources.',
+  'Backup em um arquivo seu': 'Backup in a file of yours',
+  'Escolha o conteúdo e onde salvar. Capas são opcionais, e contas e sessões exigem senha. Músicas e downloads não são incluídos.':
+      'Choose the content and where to save it. Covers are optional, and accounts and sessions require a password. Music and downloads are not included.',
+  'Os itens selecionados entram sem apagar o que já existe. Playlists iguais não se repetem, e as diferentes entram com outro nome.':
+      'The selected items are added without erasing what exists. Equal playlists are not repeated, and different ones get another name.',
+  'Conferindo o backup…': 'Checking the backup…',
+  'Guardando como está agora…': 'Saving how it is now…',
+  'Não foi possível fazer o backup automático. Confira a pasta e o espaço no disco.':
+      'Could not make the automatic backup. Check the folder and the disk space.',
+  'Não foi possível guardar uma cópia de como está agora, então nada foi restaurado. Confira o espaço no disco.':
+      'Could not save a copy of how it is now, so nothing was restored. Check the disk space.',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

@@ -43,6 +43,9 @@ class AppData {
     'scrobble_outbox',
   ];
   static const maxBytes = 128 * 1024 * 1024;
+
+  /// The content of an archive once uncompressed.
+  static const maxExpandedBytes = 384 * 1024 * 1024;
   static bool preferenceAllowed(String key) =>
       key == 'theme' ||
       key == 'accent' ||
@@ -54,6 +57,35 @@ class AppData {
     for (final key in prefs.getKeys().where(preferenceAllowed))
       key: prefs.get(key)!,
   };
+
+  /// Whether a backup may carry this preference. One that is not understood,
+  /// left by another version, stays out of the backup instead of making the
+  /// whole of it fail.
+  static bool usablePreference(Object? key, Object? value) {
+    if (key is! String || !preferenceAllowed(key) || !validPreference(value)) {
+      return false;
+    }
+    try {
+      return validPreferenceType(key, value);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Map<String, Object> usablePreferences(SharedPreferences prefs) => {
+    for (final entry in preferences(prefs).entries)
+      if (usablePreference(entry.key, entry.value)) entry.key: entry.value,
+  };
+
+  /// Removes from [doc] what this version does not understand, and says how
+  /// many preferences were left out.
+  static int dropUnusable(Object? doc) {
+    final values = doc is Map ? doc['preferences'] : null;
+    if (values is! Map) return 0;
+    final before = values.length;
+    values.removeWhere((key, value) => !usablePreference(key, value));
+    return before - values.length;
+  }
 
   static Future<String> backup(
     LibraryStore store,
@@ -79,7 +111,7 @@ class AppData {
       'schema': 17,
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'tables': rows,
-      'preferences': preferences(prefs),
+      'preferences': usablePreferences(prefs),
     });
     if (utf8.encode(content).length > maxBytes) {
       throw const FormatException('Backup maior que 128 MB.');
@@ -91,7 +123,11 @@ class AppData {
     if (utf8.encode(content).length > maxBytes) {
       throw const FormatException('Backup maior que 128 MB.');
     }
-    final doc = jsonDecode(content);
+    return check(jsonDecode(content));
+  }
+
+  /// Validates a document already decoded.
+  static Map<String, dynamic> check(Object? doc) {
     if (doc is! Map<String, dynamic> ||
         doc['format'] != 'music_time_backup' ||
         doc['version'] != 1 ||

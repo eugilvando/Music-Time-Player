@@ -97,3 +97,6 @@ test/ui_0_7_1_test.dart
 test/interface_update_test.dart
 test/discover_4_2_test.dart
 test/playlist_folder_4_3_test.dart
+test/backup_4_3_test.dart
+test/backup_file_test.dart
+test/data_settings_test.dart
