@@ -310,9 +310,15 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('playlist_folder.confirm')));
-    await work();
-    await work();
+    // Each step of the database takes a round of the test.
+    for (var i = 0; i < 10 && live.last == null && live.error == null; i++) {
+      await work();
+    }
+    await tester.pump();
     expect(chosen.folder, folder);
+    expect(live.error, isNull);
+    expect(live.last?.failed, isEmpty);
+    expect(live.shown?.imported, 1);
     expect(find.textContaining('1 nova no app'), findsOneWidget);
     expect(await tester.runAsync(() => file('Só no app.m3u8').exists()), false);
     await tester.tap(find.byKey(const ValueKey('playlist_folder.stop')));
