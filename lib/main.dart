@@ -287,7 +287,8 @@ class MusicTimeApp extends StatelessWidget {
             valueListenable: BackgroundMode.instance.blank,
             builder: (context, blank, page) =>
                 Offstage(offstage: blank, child: page),
-            child: child,
+            // The two bars share one copy of what is behind them.
+            child: BackdropGroup(child: child!),
           ),
         ),
       ),

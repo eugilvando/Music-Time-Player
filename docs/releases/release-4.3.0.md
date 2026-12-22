@@ -44,7 +44,7 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 
 - Covers have their own connection to the database: they appear at once even while the library is being synchronized, saved or prepared. Before, they waited for everything in front of them.
 - Many playlists of the folder are read together. The library used to be prepared again for each file.
-- With the window hidden, the app also gives back the graphics cache and the memory that audio, database and pictures no longer use, and repeats it from time to time.
+- With the window hidden, the app also gives back the full-window layers of blur and background, which grow with the size of the window, and repeats the cleanup from time to time.
 
 ## Updating
 

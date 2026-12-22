@@ -1023,7 +1023,7 @@ class BarSurface extends StatelessWidget {
       child: child,
     );
     if (look.blur) {
-      body = BackdropFilter(
+      body = BackdropFilter.grouped(
         filter: barGlass,
         child: body,
       );
