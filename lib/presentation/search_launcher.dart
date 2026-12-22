@@ -5,9 +5,10 @@ import 'package:flutter/services.dart';
 import 'design_icon.dart';
 import 'navigation.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
 
-/// Panel shown under the search field while it is focused and empty: quick
-/// jumps to the main screens, as in the design's open search.
+/// Shown while the search is empty: what was searched before and a card for
+/// each of the main pages.
 class SearchLauncher extends StatelessWidget {
   const SearchLauncher({
     super.key,
@@ -29,156 +30,90 @@ class SearchLauncher extends StatelessWidget {
     AppSection.settings,
   ];
 
-  Widget heading(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-    child: UiText(
-      text,
-      style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        letterSpacing: .8,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    ),
-  );
-
-  Widget row(
-    BuildContext context, {
-    Key? key,
-    required IconData icon,
-    required Widget label,
-    required VoidCallback onTap,
-  }) => InkWell(
-    key: key,
-    borderRadius: BorderRadius.circular(14),
-    onTap: onTap,
-    child: SizedBox(
-      height: 56,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: SizedBox.square(
-                dimension: 38,
-                child: Center(child: MtIcon(icon, size: 18)),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(child: label),
-          ],
-        ),
-      ),
-    ),
-  );
-
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Material(
-            key: const ValueKey('search.launcher'),
-            color: theme.cardColor,
-            elevation: 0,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-              side: BorderSide(color: theme.colorScheme.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (recent.isNotEmpty) ...[
-                    heading(context, 'Buscas recentes'),
-                    for (final text in recent)
-                      row(
-                        context,
-                        key: ValueKey('search.recent.$text'),
-                        icon: Icons.history,
-                        label: Text(
-                          text,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                          ),
-                        ),
-                        onTap: () => onRecent?.call(text),
-                      ),
-                    const SizedBox(height: 8),
-                  ],
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                    child: UiText(
-                      'Ir para',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: .8,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    key: const ValueKey('search.launcher'),
+    padding: dockPadding(context, const EdgeInsets.fromLTRB(24, 8, 24, 24)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (recent.isNotEmpty) ...[
+          SectionTitle(ui(context, 'Buscas recentes'), top: 20, bottom: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final text in recent)
+                ActionChip(
+                  key: ValueKey('search.recent.$text'),
+                  avatar: const MtIcon(Icons.history, size: 16),
+                  label: Text(text),
+                  labelStyle: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  shape: const StadiumBorder(),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  backgroundColor: Theme.of(context).cardColor,
+                  onPressed: () => onRecent?.call(text),
+                ),
+            ],
+          ),
+        ],
+        SectionTitle(
+          ui(context, 'Ir para'),
+          top: recent.isEmpty ? 20 : 44,
+          bottom: 16,
+        ),
+        EvenGrid(
+          least: 220,
+          most: 5,
+          row: 168,
+          children: [
+            for (final (i, section) in targets.indexed)
+              VividCard(
+                key: ValueKey('search.launcher.${section.name}'),
+                tone: toneAt(context, i),
+                onTap: () {
+                  onClose();
+                  onNavigate(section);
+                },
+                art: [
+                  Positioned(
+                    right: -14,
+                    bottom: -18,
+                    child: MtIcon(
+                      section.icon,
+                      size: 112,
+                      color: toneAt(context, i).ghost,
                     ),
                   ),
-                  for (final section in targets)
-                    InkWell(
-                      key: ValueKey('search.launcher.${section.name}'),
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () {
-                        onClose();
-                        onNavigate(section);
-                      },
-                      child: SizedBox(
-                        height: 56,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Row(
-                            children: [
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: SizedBox.square(
-                                  dimension: 38,
-                                  child: Center(
-                                    child: MtIcon(section.icon, size: 18),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              UiText(
-                                section.label,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                ],
+                children: [
+                  Positioned(
+                    left: 24,
+                    top: 24,
+                    right: 24,
+                    child: CardHeading(
+                      ui(context, section.label),
+                      tone: toneAt(context, i),
+                      size: 26,
                     ),
+                  ),
                 ],
               ),
-            ),
-          ),
+          ],
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 /// Search icon of the top bar. Ctrl+F (Command+F on macOS) opens it too.
@@ -232,135 +167,140 @@ class _SearchButtonState extends State<SearchButton> {
   );
 }
 
-/// The search as a modal, as in the design: field on top, recent searches
-/// and shortcuts while it is empty, results while typing.
-class SearchDialog extends StatefulWidget {
-  const SearchDialog({
+/// The search over the whole page: a big field on top, what was searched
+/// before while it is empty and the results while typing.
+class SearchPage extends StatefulWidget {
+  const SearchPage({
     super.key,
     required this.recent,
     required this.results,
     required this.onNavigate,
     required this.onSubmitted,
+    required this.onClose,
   });
   final List<String> recent;
   final Widget Function(String query) results;
   final ValueChanged<AppSection> onNavigate;
   final ValueChanged<String> onSubmitted;
+  final VoidCallback onClose;
   @override
-  State<SearchDialog> createState() => _SearchDialogState();
+  State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchDialogState extends State<SearchDialog> {
+class _SearchPageState extends State<SearchPage> {
   final controller = TextEditingController();
+  final focus = FocusNode();
 
   @override
   void dispose() {
     controller.dispose();
+    focus.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ink = theme.colorScheme.onSurface;
     final query = controller.text;
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 72, 16, 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Material(
-                color: theme.cardColor,
-                elevation: 12,
-                shadowColor: const Color(0x3316140f),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  side: BorderSide(color: theme.colorScheme.outlineVariant),
+    final narrow = MediaQuery.sizeOf(context).width < 700;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
+      },
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Material(
+              color: theme.cardColor,
+              shape: StadiumBorder(side: BorderSide(color: ink, width: 2)),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  narrow ? 20 : 32,
+                  narrow ? 6 : 18,
+                  narrow ? 8 : 20,
+                  narrow ? 6 : 18,
                 ),
-                child: SizedBox(
-                  height: 64,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 20),
-                      const MtIcon(Icons.search),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          key: const ValueKey('search.dialog.field'),
-                          controller: controller,
-                          autofocus: true,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          decoration: InputDecoration(
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            hintText: ui(
-                              context,
-                              'Buscar músicas, artistas, álbuns e playlists',
-                            ),
-                          ),
-                          onChanged: (_) => setState(() {}),
-                          onSubmitted: widget.onSubmitted,
+                child: Row(
+                  children: [
+                    MtIcon(Icons.search, size: narrow ? 22 : 28, color: ink),
+                    SizedBox(width: narrow ? 12 : 20),
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('search.dialog.field'),
+                        controller: controller,
+                        focusNode: focus,
+                        autofocus: true,
+                        style: displayStyle(
+                          narrow ? 20 : 32,
+                          color: ink,
+                          height: 1.2,
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 16),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: theme.colorScheme.outlineVariant,
-                            ),
-                            borderRadius: BorderRadius.circular(6),
+                        decoration: InputDecoration(
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintMaxLines: 1,
+                          hintStyle: displayStyle(
+                            narrow ? 20 : 32,
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.2,
                           ),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            child: Text(
-                              'Esc',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                          hintText: ui(
+                            context,
+                            narrow
+                                ? 'Buscar'
+                                : 'Buscar músicas, artistas, álbuns e playlists',
                           ),
                         ),
+                        onChanged: (_) => setState(() {}),
+                        onSubmitted: widget.onSubmitted,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 12),
+                    IconButton.filled(
+                      key: const ValueKey('search.close'),
+                      tooltip: '${ui(context, 'Fechar')} (Esc)',
+                      style: IconButton.styleFrom(
+                        backgroundColor: ink,
+                        foregroundColor: theme.colorScheme.surface,
+                        minimumSize: Size.square(narrow ? 40 : 48),
+                      ),
+                      onPressed: widget.onClose,
+                      icon: MtIcon(
+                        Icons.close,
+                        size: 20,
+                        color: theme.colorScheme.surface,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Flexible(
-                child: query.trim().isEmpty
-                    ? SingleChildScrollView(
-                        child: SearchLauncher(
-                          recent: widget.recent,
-                          onRecent: (text) => setState(() {
-                            controller.text = text;
-                            controller.selection = TextSelection.collapsed(
-                              offset: text.length,
-                            );
-                          }),
-                          onClose: () => Navigator.pop(context),
-                          onNavigate: widget.onNavigate,
-                        ),
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: widget.results(query),
-                      ),
-              ),
-            ],
+            ),
           ),
-        ),
+          Expanded(
+            child: query.trim().isEmpty
+                ? SearchLauncher(
+                    recent: widget.recent,
+                    onRecent: (text) {
+                      setState(() {
+                        controller.text = text;
+                        controller.selection = TextSelection.collapsed(
+                          offset: text.length,
+                        );
+                      });
+                      focus.requestFocus();
+                    },
+                    onClose: widget.onClose,
+                    onNavigate: widget.onNavigate,
+                  )
+                : widget.results(query),
+          ),
+        ],
       ),
     );
   }

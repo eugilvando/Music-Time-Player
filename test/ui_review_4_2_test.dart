@@ -317,6 +317,19 @@ void main() {
       await tapKey('discover.discography.next');
       await shot('discover-whole-other');
       tester.view.physicalSize = const Size(1440, 900);
+      await tapKey('navigation.search');
+      await shot('search');
+      tester.view.physicalSize = const Size(1440, 1660);
+      await tester.enterText(
+        find.byKey(const ValueKey('search.dialog.field')),
+        'lina',
+      );
+      await settle();
+      await shot('search-results');
+      await tapKey('search.global.tab.songs');
+      await shot('search-songs');
+      tester.view.physicalSize = const Size(1440, 900);
+      await tapKey('search.close');
       await tapKey('navigation.playlists');
       await shot('playlists');
       tester.view.physicalSize = const Size(1440, 1700);

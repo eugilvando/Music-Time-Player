@@ -200,6 +200,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   StageColors? get stage =>
       topBar &&
           widget.section == AppSection.nowPlaying &&
+          !searchPage &&
           !(globalSearch && (searchOpen || query.trim().isNotEmpty)) &&
           controller.current != null
       ? stageColors(context, widget.settings)
@@ -1917,32 +1918,60 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  Future<void> openSearchDialog() => showDialog<void>(
-    context: context,
-    barrierColor: const Color(0x4016140f),
-    builder: (dialog) => SearchDialog(
-      recent: widget.settings.visualList('recent_searches', const []),
-      onNavigate: widget.onNavigate,
-      onSubmitted: rememberSearch,
-      results: (text) => GlobalLibrarySearch(
-        tracks: searchTracks(),
-        query: text,
-        store: widget.store,
-        revision: catalogRevision,
-        onOpen: (type, group) {
-          rememberSearch(text);
-          Navigator.pop(dialog);
-          openSearchResult(type, group);
-        },
-        onPlaylist: (id) {
-          rememberSearch(text);
-          Navigator.pop(dialog);
-          setState(() => selectedPlaylist = id);
-          widget.onNavigate(AppSection.playlists);
-        },
-      ),
-    ),
-  );
+  /// The search over the page, which stays as it was underneath.
+  bool searchPage = false;
+  void openSearch() => setState(() => searchPage = true);
+  void closeSearch() => setState(() => searchPage = false);
+
+  Widget overPage(Widget page) => topBar
+      ? Stack(
+          fit: StackFit.expand,
+          children: [
+            Offstage(
+              offstage: searchPage,
+              child: TickerMode(
+                enabled: !searchPage,
+                child: ExcludeFocus(excluding: searchPage, child: page),
+              ),
+            ),
+            if (searchPage)
+              BelowTopBar(
+                child: SearchPage(
+                  recent: widget.settings.visualList(
+                    'recent_searches',
+                    const [],
+                  ),
+                  onNavigate: widget.onNavigate,
+                  onClose: closeSearch,
+                  onSubmitted: rememberSearch,
+                  results: (text) => GlobalLibrarySearch(
+                    tracks: searchTracks(),
+                    query: text,
+                    store: widget.store,
+                    revision: catalogRevision,
+                    trackActions: trackActions,
+                    photos: widget.settings.visualBool('artist_photos'),
+                    onPlay: (values, index) {
+                      rememberSearch(text);
+                      play(values, index);
+                    },
+                    onOpen: (type, group) {
+                      rememberSearch(text);
+                      closeSearch();
+                      openSearchResult(type, group);
+                    },
+                    onPlaylist: (id) {
+                      rememberSearch(text);
+                      closeSearch();
+                      setState(() => selectedPlaylist = id);
+                      widget.onNavigate(AppSection.playlists);
+                    },
+                  ),
+                ),
+              ),
+          ],
+        )
+      : page;
 
   void rememberSearch([String? value]) {
     final text = (value ?? query).trim();
@@ -1975,6 +2004,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (widget.section != AppSection.settings) settingsDestination = null;
     if (old.navigationReset != widget.navigationReset) {
       searchOpen = false;
+      searchPage = false;
       settingsDestination = null;
       sectionQueries[old.section] = query;
       query = old.section == widget.section
@@ -2680,7 +2710,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                     widget.topNav!,
                                                     const SizedBox(width: 8),
                                                     SearchButton(
-                                                      onOpen: openSearchDialog,
+                                                      onOpen: openSearch,
                                                     ),
                                                   ],
                                                 ),
@@ -2793,7 +2823,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 CrossAxisAlignment.stretch,
                                             children: [
                                               Expanded(
-                                                child: underTopBar(
+                                                child: overPage(underTopBar(
                                                     globalSearch &&
                                                         searchOpen &&
                                                         query.trim().isEmpty
@@ -3229,7 +3259,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           onReset: () =>
                                                               restartForMaintenance(),
                                                         ),
-                                                      }),
+                                                      })),
                                               ),
                                             ],
                                           ),

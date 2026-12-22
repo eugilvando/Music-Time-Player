@@ -27,8 +27,12 @@ class HomeEntry {
     this.drag,
   });
   final String title, subtitle, trailing;
-  final Widget picture, menu;
-  final VoidCallback onTap, onPlay;
+  final Widget picture;
+
+  /// What some lists don't offer.
+  final Widget? menu;
+  final VoidCallback onTap;
+  final VoidCallback? onPlay;
 
   /// Portraits.
   final bool round;
@@ -53,15 +57,16 @@ class HomeTile extends StatelessWidget {
       actions: [
         // The same corners of the other pages: the top right one belongs to
         // the heart.
-        (
-          Alignment.topLeft,
-          IconButton(
-            tooltip: ui(context, 'Reproduzir'),
-            onPressed: entry.onPlay,
-            icon: const MtIcon(Icons.play_arrow),
+        if (entry.onPlay != null)
+          (
+            Alignment.topLeft,
+            IconButton(
+              tooltip: ui(context, 'Reproduzir'),
+              onPressed: entry.onPlay,
+              icon: const MtIcon(Icons.play_arrow),
+            ),
           ),
-        ),
-        (Alignment.bottomRight, entry.menu),
+        if (entry.menu case final menu?) (Alignment.bottomRight, menu),
       ],
     );
     return entry.dragged(
@@ -183,7 +188,7 @@ class HomeLine extends StatelessWidget {
                           ],
                         ),
                 ),
-                HoverReveal(child: entry.menu),
+                if (entry.menu case final menu?) HoverReveal(child: menu),
               ],
             ),
           ),
@@ -289,7 +294,7 @@ class PictureCard extends StatelessWidget {
             ],
             action: Stack(
               children: [
-                Positioned(
+                if (entry.menu case final menu?) Positioned(
                   right: 6,
                   top: 6,
                   child: IconTheme.merge(
@@ -298,16 +303,16 @@ class PictureCard extends StatelessWidget {
                       data: IconButtonThemeData(
                         style: IconButton.styleFrom(foregroundColor: tone.ink),
                       ),
-                      child: entry.menu,
+                      child: menu,
                     ),
                   ),
                 ),
-                Positioned(
+                if (entry.onPlay case final play?) Positioned(
                   left: 24,
                   bottom: 22,
                   child: PlayDot(
                     tooltip: 'Reproduzir',
-                    onPressed: entry.onPlay,
+                    onPressed: play,
                   ),
                 ),
               ],
@@ -527,14 +532,15 @@ class LovedPanel extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              IconButtonTheme(
-                                data: IconButtonThemeData(
-                                  style: IconButton.styleFrom(
-                                    foregroundColor: tone.ink,
+                              if (entry.menu case final menu?)
+                                IconButtonTheme(
+                                  data: IconButtonThemeData(
+                                    style: IconButton.styleFrom(
+                                      foregroundColor: tone.ink,
+                                    ),
                                   ),
+                                  child: menu,
                                 ),
-                                child: entry.menu,
-                              ),
                             ],
                           ),
                         ),
