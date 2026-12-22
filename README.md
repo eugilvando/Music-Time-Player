@@ -73,7 +73,7 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Current limits
 
-- 4.3.0 was validated on GitHub Actions and in Windows pre-releases. Real audio hardware, live cloud accounts and the new screens on a real desktop are still pending.
+- 4.3.0 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
 - Free Last.fm accounts can only scrobble and send the current track; rankings and recommendations come from ListenBrainz (optional) or from previously saved data.
 - macOS has not been validated on a real device.
 - No streaming service, bundled music or Music Time backend.

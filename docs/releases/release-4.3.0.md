@@ -35,13 +35,13 @@ In **Settings → System → Backup and data**.
 
 A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 
+## Player bar
+
+- The transparent player bar now lets the page show through in the light theme too, with stronger colors under it. With the option off, it is solid.
+- The Minimalist style has the playback controls in the middle.
+
 ## Updating
 
 Install over the previous version. The database did not change. To go back, install 4.2.0 over it.
 
 The packages are not code signed, so the system may ask for confirmation.
-
-## Player bar
-
-- The transparent player bar now lets the page show through in the light theme too, with stronger colors under it. With the option off, it is solid.
-- The Minimalist style has the playback controls in the middle.

@@ -73,7 +73,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 4.3.0 foi validada no GitHub Actions e em pré-releases no Windows. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
+- A 4.3.0 foi validada no GitHub Actions e em pré-releases no Windows. A pasta de playlists foi testada em um computador Windows real, com OneDrive. Nem todas as telas, aparelhos e contas de nuvem foram.
 - Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.
