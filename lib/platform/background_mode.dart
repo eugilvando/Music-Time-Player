@@ -10,10 +10,16 @@ import 'package:flutter/widgets.dart';
 /// screen is released. Playback, the queue and the media keys do not depend
 /// on frames.
 class BackgroundMode extends ChangeNotifier with WidgetsBindingObserver {
-  BackgroundMode({this.trimDelay = const Duration(seconds: 20)});
+  BackgroundMode({
+    this.trimDelay = const Duration(seconds: 20),
+    this.trimAgain = const Duration(minutes: 10),
+  });
   static final instance = BackgroundMode();
 
   final Duration trimDelay;
+
+  /// Hidden for hours, the next songs and synchronizations use memory again.
+  final Duration trimAgain;
 
   /// Whether the window is really on screen; set by the window integration.
   Future<bool> Function()? windowShown;
@@ -22,7 +28,8 @@ class BackgroundMode extends ChangeNotifier with WidgetsBindingObserver {
   bool _active = false, _observing = false;
   bool get active => _active;
 
-  /// Called once, [trimDelay] after the window is hidden.
+  /// Called [trimDelay] after the window is hidden, and then from time to
+  /// time while it stays that way.
   void addTrim(Future<void> Function() action) => _trims.add(action);
   void removeTrim(Future<void> Function() action) => _trims.remove(action);
 
@@ -56,6 +63,7 @@ class BackgroundMode extends ChangeNotifier with WidgetsBindingObserver {
         // Releasing memory is optional.
       }
     }
+    if (_active) _timer = Timer(trimAgain, () => unawaited(_trim()));
   }
 
   /// The engine reports focus changes on its own and does not know that the
