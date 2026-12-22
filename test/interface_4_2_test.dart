@@ -264,10 +264,14 @@ void main() {
 
   testWidgets('the colors of the cover are one small picture', (tester) async {
     await tester.runAsync(() async {
-      final image = await toneImage(
-        const Color(0xffff5c45),
-        .2,
-        const Color(0xfffaf6ee),
+      final image = await smallPicture(
+        (canvas, size) => paintTones(
+          canvas,
+          size,
+          const Color(0xffff5c45),
+          .2,
+          const Color(0xfffaf6ee),
+        ),
         16 / 9,
       );
       expect(image.width / image.height, closeTo(16 / 9, .02));
@@ -302,7 +306,10 @@ void main() {
     tester,
   ) async {
     final picture = (await tester.runAsync(
-      () => toneImage(Colors.red, .6, Colors.white, 1),
+      () => smallPicture(
+        (canvas, size) => canvas.drawPaint(Paint()..color = Colors.red),
+        1,
+      ),
     ))!;
     Future<int> green(double opacity) async {
       await tester.pumpWidget(

@@ -51,10 +51,8 @@ class PageBackground extends StatelessWidget {
   }
 }
 
-/// Three wide, soft spots of color over the page. They are drawn once, small,
-/// and enlarged: as gradients of the size of the window, worked out again on
-/// every frame, they took hundreds of megabytes in a large window.
-class ToneBackground extends StatefulWidget {
+/// Three wide, soft spots of color over the page.
+class ToneBackground extends StatelessWidget {
   const ToneBackground({
     super.key,
     required this.color,
@@ -66,65 +64,24 @@ class ToneBackground extends StatefulWidget {
   final bool still;
 
   @override
-  State<ToneBackground> createState() => _ToneBackgroundState();
-}
-
-class _ToneBackgroundState extends State<ToneBackground> {
-  Object? wanted;
-  (Object, ui.Image)? picture;
-
-  /// The shape of the window, in steps: resizing it does not draw again for
-  /// each pixel.
-  static double shape(Size size) =>
-      (size.width / size.height * 8).round().clamp(2, 40) / 8;
-
-  Future<void> draw(Size size, Color page) async {
-    final ratio = shape(size);
-    final key = (widget.color, widget.strength, page, ratio);
-    if (key == wanted) return;
-    wanted = key;
-    ui.Image? next;
-    try {
-      next = await toneImage(widget.color, widget.strength, page, ratio);
-    } catch (_) {
-      // The page keeps its own color.
-    }
-    if (!mounted || wanted != key) {
-      next?.dispose();
-      return;
-    }
-    setState(() => picture = next == null ? null : (key, next));
+  Widget build(BuildContext context) {
+    final page = Theme.of(context).scaffoldBackgroundColor;
+    return DrawnOnce(
+      content: (color, strength, page),
+      paint: (canvas, size) => paintTones(canvas, size, color, strength, page),
+      duration: still ? Duration.zero : const Duration(milliseconds: 700),
+    );
   }
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final size = box.biggest;
-      if (!size.isEmpty && size.isFinite) {
-        unawaited(draw(size, Theme.of(context).scaffoldBackgroundColor));
-      }
-      return SoftPicture(
-        picture: picture,
-        duration: widget.still
-            ? Duration.zero
-            : const Duration(milliseconds: 700),
-      );
-    },
-  );
 }
 
-/// The spots over the color of the page, [ratio] times wider than tall.
-Future<ui.Image> toneImage(
+/// The spots over the color of the page.
+void paintTones(
+  Canvas canvas,
+  Size size,
   Color color,
   double strength,
   Color page,
-  double ratio,
-) async {
-  const area = 480.0 * 300;
-  final height = math.sqrt(area / ratio).roundToDouble();
-  final size = Size((height * ratio).roundToDouble(), height);
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
+) {
   final tones = backgroundTones(color);
   final reach = math.max(size.width, size.height);
   canvas.drawRect(Offset.zero & size, Paint()..color = page);
@@ -149,6 +106,75 @@ Future<ui.Image> toneImage(
   spot(tones[0], const Alignment(-.95, -1.1), .62, 1.3);
   spot(tones[1], const Alignment(1.1, -.5), .50, .9);
   spot(tones[2], const Alignment(.35, 1.25), .58, 1.0);
+}
+
+/// A soft background drawn once, small, and enlarged. Gradients of the size
+/// of the window, worked out again on every frame, took more than 150 MB
+/// each in a large window.
+class DrawnOnce extends StatefulWidget {
+  const DrawnOnce({
+    super.key,
+    required this.content,
+    required this.paint,
+    this.duration = Duration.zero,
+  });
+
+  /// Everything that [paint] depends on, besides the size.
+  final Object content;
+  final void Function(Canvas canvas, Size size) paint;
+  final Duration duration;
+
+  @override
+  State<DrawnOnce> createState() => _DrawnOnceState();
+}
+
+class _DrawnOnceState extends State<DrawnOnce> {
+  Object? wanted;
+  (Object, ui.Image)? picture;
+
+  /// The shape of the window, in steps: resizing it does not draw again for
+  /// each pixel.
+  static double shape(Size size) =>
+      (size.width / size.height * 8).round().clamp(2, 40) / 8;
+
+  Future<void> draw(Size size) async {
+    final ratio = shape(size);
+    final key = (widget.content, ratio);
+    if (key == wanted) return;
+    wanted = key;
+    ui.Image? next;
+    try {
+      next = await smallPicture(widget.paint, ratio);
+    } catch (_) {
+      // The page keeps its own color.
+    }
+    if (!mounted || wanted != key) {
+      next?.dispose();
+      return;
+    }
+    setState(() => picture = next == null ? null : (key, next));
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final size = box.biggest;
+      if (!size.isEmpty && size.isFinite) unawaited(draw(size));
+      return SoftPicture(picture: picture, duration: widget.duration);
+    },
+  );
+}
+
+/// A picture of about 480 by 300, [ratio] times wider than tall.
+Future<ui.Image> smallPicture(
+  void Function(Canvas canvas, Size size) paint,
+  double ratio,
+) async {
+  const area = 480.0 * 300;
+  final height = math.sqrt(area / ratio).roundToDouble();
+  final size = Size((height * ratio).roundToDouble(), height);
+  final recorder = ui.PictureRecorder();
+  paint(Canvas(recorder), size);
   final picture = recorder.endRecording();
   try {
     return await picture.toImage(size.width.toInt(), size.height.toInt());

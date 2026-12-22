@@ -13,6 +13,7 @@ import 'player_bar.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
 import 'design_tokens.dart';
+import 'page_background.dart';
 
 class FullscreenNowPlaying extends StatefulWidget {
   const FullscreenNowPlaying({
@@ -115,19 +116,22 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                   children: [
                     // 4.0 design: a dark field warmed by the accent colour.
                     Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: const Alignment(-.4, -.2),
-                            radius: 1.0,
-                            colors: [
-                              Color.alphaBlend(
-                                accent.withValues(alpha: .16),
+                      child: DrawnOnce(
+                        content: accent,
+                        paint: (canvas, size) => canvas.drawRect(
+                          Offset.zero & size,
+                          Paint()
+                            ..shader = RadialGradient(
+                              center: const Alignment(-.4, -.2),
+                              radius: 1.0,
+                              colors: [
+                                Color.alphaBlend(
+                                  accent.withValues(alpha: .16),
+                                  const Color(0xff0d1011),
+                                ),
                                 const Color(0xff0d1011),
-                              ),
-                              const Color(0xff0d1011),
-                            ],
-                          ),
+                              ],
+                            ).createShader(Offset.zero & size),
                         ),
                       ),
                     ),
