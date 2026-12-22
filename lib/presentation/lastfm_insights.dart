@@ -431,7 +431,6 @@ class _LastFmInsightsState extends State<LastFmInsights> {
                 row['name'] as String,
           ].take(12).toList();
           if (known.isEmpty) return const SizedBox.shrink();
-          final muted = Theme.of(context).colorScheme.onSurfaceVariant;
           return Padding(
             padding: const EdgeInsets.only(bottom: 40),
             child: LayoutBuilder(

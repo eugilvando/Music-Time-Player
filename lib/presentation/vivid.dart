@@ -818,12 +818,12 @@ class HeardCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 5,
             children: [
-              for (var i = 0; i < math.min(total, 14); i++)
+              for (var i = 0; i < math.min(total, 12); i++)
                 Container(
                   height: 9,
                   decoration: BoxDecoration(
                     // The share of a longer album still fits.
-                    color: i < (heard * math.min(total, 14) / total).round()
+                    color: i < (heard * math.min(total, 12) / total).round()
                         ? on
                         : off,
                     borderRadius: BorderRadius.circular(5),

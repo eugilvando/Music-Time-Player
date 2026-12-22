@@ -109,6 +109,8 @@ void main() {
       await settings.updateVisual('albums_view', 'grid');
       await settings.updateVisual('albums_grid', true);
       expect(state.viewCategory, 'album_tracks');
+      await tester.tap(find.byKey(const ValueKey('detail.controls.toggle')));
+      await tester.pump();
       final organizer = tester.widget<ViewStyleButton>(
         find.byKey(const ValueKey('catalog.view')),
       );

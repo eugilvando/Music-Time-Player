@@ -11,7 +11,7 @@ import 'package:music_time/library/artist_ranking.dart';
 import 'package:music_time/library/insight_artist_templates.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/artist_featured_tracks.dart';
-import 'package:music_time/presentation/compact_media_card.dart';
+import 'package:music_time/presentation/vivid_rows.dart';
 import 'package:music_time/presentation/queue_drag_row.dart';
 
 void main() {
@@ -208,7 +208,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(CompactMediaCard), findsNWidgets(20));
+      expect(find.byType(SongLine), findsNWidgets(20));
       await tester.tap(find.byKey(const ValueKey('artist.featured.play')));
       expect(played!.length, 20);
       expect(played!.first.id, '24');
@@ -232,7 +232,8 @@ void main() {
     final pending = Completer<ArtistRankedTracks>();
     Widget view(String artist, List<Track> tracks) => MaterialApp(
       home: Scaffold(
-        body: ArtistFeaturedTracks(
+        body: SingleChildScrollView(
+          child: ArtistFeaturedTracks(
           artist: artist,
           tracks: tracks,
           stats: {},
@@ -244,6 +245,7 @@ void main() {
           onPlay: (_, __) async {},
           onShuffle: (_) async {},
         ),
+        ),
       ),
     );
     await tester.pumpWidget(view('Band', [a, b]));
@@ -252,7 +254,7 @@ void main() {
     pending.complete((tracks: [b], remoteMatches: 1, source: ''));
     await tester.pumpAndSettle();
     expect(find.text('Beta'), findsNothing);
-    expect(find.text('Other'), findsOneWidget);
+    expect(find.byKey(const ValueKey('artist.featured.other')), findsOneWidget);
   });
   testWidgets('queue reorders by row text and retains normal taps/actions', (
     tester,

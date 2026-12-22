@@ -281,7 +281,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   String factsKey = '', topKey = '';
   ({List<Track> unheard, List<Track> recent, Duration time})? facts;
   List<(CatalogGroup, int)> topGroups = const [];
-  _Overview? overview;
+  CollectionOverview? overview;
 
   /// Choices of an opened page: the view and the order are shown, the albums
   /// of a genre or a year by plays, date or never played, and only the albums
@@ -1916,15 +1916,28 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                         ? selectPaged(t, checkbox: true)
                         : select(t, queue ?? values, checkbox: true),
                   ),
-                SizedBox.square(dimension: 32, child: TrackCover(track: t)),
+                SizedBox.square(dimension: 36, child: TrackCover(track: t)),
                 const SizedBox(width: 12),
-                Expanded(child: Text(t.title)),
+                Expanded(
+                  child: Text(
+                    t.title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
               ],
             ),
           ),
         ),
         ...columns.map(
-          (c) => InkWell(
+          (c) => c == 'genre' && t.genreNames.isNotEmpty
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: TonePill(
+                    t.genreNames.first,
+                    toneFor(context, t.genreNames.first),
+                  ),
+                )
+              : InkWell(
             onTap: c == 'artist'
                 ? () => openArtist(t.artistNames.first)
                 : c == 'album' && t.album.isNotEmpty

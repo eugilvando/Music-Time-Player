@@ -125,7 +125,7 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
       final headers = [for (final i in indices) widget.headers[i]];
       final widths = [for (final i in indices) widget.widths[i]];
       final scale = MediaQuery.textScalerOf(context).scale(1);
-      final rowHeight = 44 * scale;
+      final rowHeight = 52 * scale;
       final width = size.maxWidth;
       final total = widths.reduce((a, b) => a + b);
       final fitted = widths.map((w) => w * width / total).toList();

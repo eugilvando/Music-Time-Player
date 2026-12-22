@@ -5,8 +5,8 @@ part of 'catalog_browser.dart';
 
 /// What the page of an artist, an album, a genre or a year shows besides its
 /// list, kept while its songs and the plays are the same.
-class _Overview {
-  _Overview(this.key);
+class CollectionOverview {
+  CollectionOverview(this.key);
   final String key;
   int heard = 0;
   Duration time = Duration.zero;
@@ -137,10 +137,15 @@ extension VividCatalog on CatalogBrowserState {
       ],
     );
     return LayoutBuilder(
-      builder: (context, box) => box.maxWidth < 720
+      builder: (context, box) => box.maxWidth <
+              (controlsExpanded ? 1100 : favoritesPage ? 900 : 720)
           ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [title, const SizedBox(height: 14), controls],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                title,
+                const SizedBox(height: 14),
+                Align(alignment: Alignment.centerRight, child: controls),
+              ],
             )
           : Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -431,9 +436,7 @@ extension VividCatalog on CatalogBrowserState {
         final size = b.tracks.length.compareTo(a.tracks.length);
         return size != 0 ? size : a.name.compareTo(b.name);
       });
-    final big = values.length < 7
-        ? const <CatalogGroup>[]
-        : bySize.take(7).toList();
+    final big = bySize.take(7).toList();
     final ids = {for (final g in big) g.id};
     final others = [
       for (final g in values)
@@ -449,35 +452,7 @@ extension VividCatalog on CatalogBrowserState {
             : box.maxWidth >= 680
             ? 4
             : 2;
-        final places = switch (columns) {
-          6 => const <GridPlace>[
-            (x: 0, y: 0, w: 2, h: 2),
-            (x: 2, y: 0, w: 2, h: 1),
-            (x: 4, y: 1, w: 2, h: 1),
-            (x: 4, y: 0, w: 1, h: 1),
-            (x: 5, y: 0, w: 1, h: 1),
-            (x: 2, y: 1, w: 1, h: 1),
-            (x: 3, y: 1, w: 1, h: 1),
-          ],
-          4 => const <GridPlace>[
-            (x: 0, y: 0, w: 2, h: 2),
-            (x: 2, y: 0, w: 2, h: 1),
-            (x: 2, y: 1, w: 2, h: 1),
-            (x: 0, y: 2, w: 1, h: 1),
-            (x: 1, y: 2, w: 1, h: 1),
-            (x: 2, y: 2, w: 1, h: 1),
-            (x: 3, y: 2, w: 1, h: 1),
-          ],
-          _ => const <GridPlace>[
-            (x: 0, y: 0, w: 2, h: 1),
-            (x: 0, y: 1, w: 2, h: 1),
-            (x: 0, y: 2, w: 2, h: 1),
-            (x: 0, y: 3, w: 1, h: 1),
-            (x: 1, y: 3, w: 1, h: 1),
-            (x: 0, y: 4, w: 1, h: 1),
-            (x: 1, y: 4, w: 1, h: 1),
-          ],
-        };
+        final places = genrePlaces(columns, big.length);
         final scale = letterGrowth(context);
         return groupScroll(
           [
@@ -527,6 +502,64 @@ extension VividCatalog on CatalogBrowserState {
         );
       },
     );
+  }
+
+  /// The biggest takes four squares, the next ones two; the cards always
+  /// close the rectangle.
+  static List<GridPlace> genrePlaces(int columns, int count) {
+    GridPlace at(int x, int y, int w, [int h = 1]) => (x: x, y: y, w: w, h: h);
+    if (columns == 2) {
+      return [
+        at(0, 0, 2),
+        at(0, 1, 2),
+        at(0, 2, 2),
+        at(0, 3, count == 4 ? 2 : 1),
+        at(1, 3, 1),
+        at(0, 4, count == 6 ? 2 : 1),
+        at(1, 4, 1),
+      ].take(count).toList();
+    }
+    final wide = columns == 6;
+    if (count < 3) {
+      return [
+        for (var i = 0; i < count; i++) at(i * columns ~/ 2, 0, columns ~/ 2),
+      ];
+    }
+    // The free part beside the big card, then under it when there are only
+    // four columns.
+    final rest = wide
+        ? switch (count) {
+            3 => [at(2, 0, 4), at(2, 1, 4)],
+            4 => [at(2, 0, 2), at(4, 0, 2), at(2, 1, 4)],
+            5 => [at(2, 0, 2), at(4, 0, 2), at(2, 1, 2), at(4, 1, 2)],
+            6 => [
+              at(2, 0, 2),
+              at(4, 0, 2),
+              at(2, 1, 2),
+              at(4, 1, 1),
+              at(5, 1, 1),
+            ],
+            _ => [
+              at(2, 0, 2),
+              at(4, 1, 2),
+              at(4, 0, 1),
+              at(5, 0, 1),
+              at(2, 1, 1),
+              at(3, 1, 1),
+            ],
+          }
+        : [
+            at(2, 0, 2),
+            at(2, 1, 2),
+            ...switch (count) {
+              3 => const <GridPlace>[],
+              4 => [at(0, 2, 4)],
+              5 => [at(0, 2, 2), at(2, 2, 2)],
+              6 => [at(0, 2, 2), at(2, 2, 1), at(3, 2, 1)],
+              _ => [for (var i = 0; i < 4; i++) at(i, 2, 1)],
+            },
+          ];
+    return [at(0, 0, 2, 2), ...rest];
   }
 
   Widget genreCard(CatalogGroup g, Tone tone, GridPlace place) => LayoutBuilder(
@@ -744,8 +777,12 @@ extension VividCatalog on CatalogBrowserState {
       art: [
         Positioned(
           left: 18,
-          bottom: -height * .1,
-          child: GhostText(shortYear(decade), height * .8, tone.ghost),
+          bottom: -height * (tall ? .1 : .07),
+          child: GhostText(
+            shortYear(decade),
+            height * (tall ? .8 : .58),
+            tone.ghost,
+          ),
         ),
         if (covers.isNotEmpty && tall)
           Positioned(
@@ -1338,12 +1375,12 @@ extension VividCatalog on CatalogBrowserState {
 
   // The page of a group ----------------------------------------------------
 
-  _Overview overviewOf(CatalogGroup group, List<Track> values) {
+  CollectionOverview overviewOf(CatalogGroup group, List<Track> values) {
     final key =
         '$category|${group.id}|${identityHashCode(group)}|${values.length}|${values.firstOrNull?.id}|${memory.statsVersion}|${stats.length}|${widget.revision}';
     final saved = overview;
     if (saved != null && saved.key == key) return saved;
-    final result = _Overview(key);
+    final result = CollectionOverview(key);
     for (final t in values) {
       if (plays(t) > 0) result.heard++;
       result.time += t.duration;
@@ -1403,9 +1440,12 @@ extension VividCatalog on CatalogBrowserState {
     if (previous?.$2 != null) return groupTitle(previous!.$2!, previous.$1);
     if (widget.home) return ui(context, 'Início');
     if (favoritesPage) return ui(context, 'Favoritos');
+    final type = previous?.$1 ?? category;
     return ui(
       context,
-      catalogCategories[previous?.$1 ?? category] ?? 'Biblioteca',
+      type == 'albumArtists'
+          ? 'Artistas'
+          : catalogCategories[type] ?? 'Biblioteca',
     );
   }
 
@@ -2081,7 +2121,7 @@ extension VividCatalog on CatalogBrowserState {
   List<Widget> eraContent(
     CatalogGroup original,
     List<Track> values,
-    _Overview data,
+    CollectionOverview data,
     double width,
   ) {
     final tabs = MtSegments<String>(
@@ -2125,7 +2165,9 @@ extension VividCatalog on CatalogBrowserState {
     );
     final genre = category == 'genres';
     final name = groupTitle(original, category);
-    final albums = pickedAlbums(data.albums);
+    final albums = data.albums.length < 7
+        ? index.sortGroups(data.albums, 'plays', true)
+        : pickedAlbums(data.albums);
     final artists = <Widget>[
       if (data.artists.isNotEmpty)
         box(
@@ -2139,7 +2181,9 @@ extension VividCatalog on CatalogBrowserState {
                     'Artistas da década',
                     'Artists of the decade',
                   ),
-            trailing: linkTo(all(data.artists.length), 'artists'),
+            trailing: data.artists.length > 6
+                ? linkTo(all(data.artists.length), 'artists')
+                : null,
           ),
         ),
       if (data.artists.isNotEmpty)
@@ -2153,7 +2197,9 @@ extension VividCatalog on CatalogBrowserState {
                 ? ui(context, 'Álbuns')
                 : uiFormat(context, 'Álbuns de $name', 'Albums of $name'),
             controls: false,
-            beside: MtSegments<String>(
+            beside: data.albums.length < 7
+                ? null
+                : MtSegments<String>(
               value: albumPick,
               keyPrefix: 'detail.albums',
               items: {
@@ -2163,7 +2209,9 @@ extension VividCatalog on CatalogBrowserState {
               },
               onChanged: (value) => change(() => albumPick = value),
             ),
-            link: linkTo(all(data.albums.length), 'albums'),
+            link: data.albums.length < 7
+                ? null
+                : linkTo(all(data.albums.length), 'albums'),
           ),
         ),
         box(
@@ -2592,7 +2640,9 @@ extension VividCatalog on CatalogBrowserState {
       'Ver ${feminine ? 'as' : 'os'} ${thousands(context, n)}',
       'See all ${thousands(context, n)}',
     );
-    Widget link(int n, String tab, {bool feminine = false}) => TextButton(
+    Widget? link(int n, String tab, {bool feminine = false}) => n < 7
+        ? null
+        : TextButton(
       key: ValueKey('favorites.see.$tab'),
       onPressed: () => chooseFavoriteTab(tab),
       child: Text(all(n, feminine: feminine)),
@@ -2658,8 +2708,8 @@ extension VividCatalog on CatalogBrowserState {
                       Text(
                         uiFormat(
                           context,
-                          '${minutes ~/ 60} h ${minutes % 60} min de música',
-                          '${minutes ~/ 60} h ${minutes % 60} min of music',
+                          '${minutes < 60 ? '' : '${minutes ~/ 60} h '}${minutes % 60} min de música',
+                          '${minutes < 60 ? '' : '${minutes ~/ 60} h '}${minutes % 60} min of music',
                         ),
                         style: TextStyle(fontSize: 15, color: roseTone.ink),
                       ),

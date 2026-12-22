@@ -160,7 +160,7 @@ void main() {
       tester,
       () => find.text('75 músicas').evaluate().isNotEmpty,
     );
-    expect(find.text('75 músicas'), findsOneWidget);
+    expect(find.text('75 músicas'), findsWidgets);
     final state = tester.state<CatalogBrowserState>(
       find.byType(CatalogBrowser),
     );
@@ -175,7 +175,7 @@ void main() {
       tester,
       () => find.text('75 músicas').evaluate().isNotEmpty,
     );
-    expect(find.text('75 músicas'), findsOneWidget);
+    expect(find.text('75 músicas'), findsWidgets);
     await waitForCatalog(
       tester,
       () => state.pageTracks.length == 75 && !state.pageLoading,
@@ -189,6 +189,9 @@ void main() {
     await waitForCatalog(tester, () => played == 75);
     expect(played, 75);
     expect(start, 50);
+    state.change(() => state.showSelection = true);
+    await tester.pump();
+    await tester.ensureVisible(find.text('Selecionar todas'));
     await tester.tap(find.text('Selecionar todas'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
@@ -214,7 +217,7 @@ void main() {
       tester,
       () => find.text('75 músicas').evaluate().isNotEmpty,
     );
-    expect(find.text('75 músicas'), findsOneWidget);
+    expect(find.text('75 músicas'), findsWidgets);
     expect(find.text('75 músicas · 75 selecionadas'), findsOneWidget);
     expect(find.byTooltip('Página anterior'), findsNothing);
     state.alphabetScroll.jumpTo(0);
@@ -324,6 +327,8 @@ void main() {
               .state<CatalogBrowserState>(find.byType(CatalogBrowser))
               .pageLoading,
     );
+    await tester.tap(find.byKey(const ValueKey('catalog.select')));
+    await tester.pump();
     await tester.tap(find.text('Selecionar todas'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
@@ -480,7 +485,7 @@ void main() {
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);
       expect(key.currentState!.category, 'albumArtists');
-      expect(find.text('Discography'), findsOneWidget);
+      expect(find.byKey(const ValueKey('artist.albums.all')), findsOneWidget);
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);

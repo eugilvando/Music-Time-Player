@@ -42,7 +42,7 @@ Future<void> prepareDesignPreview(
   await preferences.setBool('visual.albums_grid', true);
   await preferences.setBool('visual.albumArtists_grid', true);
   await preferences.setBool('visual.show_queue', false);
-  await preferences.setString('visual.songs_view', 'detailed');
+  await preferences.setString('visual.songs_view', 'compact');
   await preferences.setStringList('visual.songs_columns', [
     'artist',
     'year',

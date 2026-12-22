@@ -17,9 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/design_preview.dart';
-import 'package:music_time/presentation/artist_portrait.dart';
 import 'package:music_time/presentation/library_screen.dart';
-import 'package:music_time/presentation/now_playing_artwork.dart';
 import 'package:music_time/settings/app_settings.dart';
 
 /// Pages, settings and options drawn in both themes to be looked at before a

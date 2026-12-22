@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import 'album_queue_drag.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'item_action_region.dart';
@@ -261,7 +262,12 @@ class SongLine extends StatelessWidget {
                   borderRadius: BorderRadius.circular(dense ? 8 : 11),
                   child: SizedBox.square(
                     dimension: dense ? 32 : 44,
-                    child: TrackCover(track: track, rounded: false),
+                    // The row itself shows the heart and what is playing.
+                    child: TrackCover(
+                      track: track,
+                      rounded: false,
+                      indicators: false,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -484,7 +490,10 @@ class SongPanel extends StatelessWidget {
         );
         Widget line(int i) {
           final track = tracks[i];
-          return SongLine(
+          return AlbumQueueDrag(
+            tracks: [track],
+            title: track.title,
+            child: SongLine(
             key: keyPrefix == null ? null : ValueKey('$keyPrefix.${track.id}'),
             track: track,
             columns: fields,
@@ -499,6 +508,7 @@ class SongPanel extends StatelessWidget {
             last: true,
             actions: actions(track),
             onTap: () => onPlay(i),
+          ),
           );
         }
 
