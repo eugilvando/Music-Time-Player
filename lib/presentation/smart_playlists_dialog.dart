@@ -6,6 +6,7 @@ import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
 import 'auto_playlists.dart';
 import 'design_icon.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 
 /// Kept with the other collection preferences, so it is part of backups and
@@ -422,17 +423,13 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: UiText('Todas as regras (E)')),
-                ButtonSegment(
-                  value: false,
-                  label: UiText('Qualquer regra (OU)'),
-                ),
-              ],
-              selected: {matchAll},
-              onSelectionChanged: (value) =>
-                  setState(() => matchAll = value.single),
+            MtSegments<bool>(
+              items: const {
+                true: 'Todas as regras (E)',
+                false: 'Qualquer regra (OU)',
+              },
+              value: matchAll,
+              onChanged: (value) => setState(() => matchAll = value),
             ),
             for (var i = 0; i < rules.length; i++) ruleRow(i),
             Align(

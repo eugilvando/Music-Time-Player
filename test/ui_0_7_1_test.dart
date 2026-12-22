@@ -126,6 +126,9 @@ void main() {
       expect(find.text('Permanent Fixture'), findsOneWidget);
       expect(find.text('Cache Fixture'), findsNothing);
       // By album: one line per album, opened with a tap.
+      expect(find.byKey(const ValueKey('downloads.search')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('downloads.controls.toggle')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('downloads.group.albums')));
       await tester.pumpAndSettle();
       expect(find.text('Permanent Fixture'), findsNothing);

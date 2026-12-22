@@ -219,6 +219,78 @@ void main() {
     expect(settings.visualList('sidebar_items', sidebarItems), ['home']);
   });
 
+  testWidgets('the grid of mixes always closes two rows', (tester) async {
+    final store = (await tester.runAsync(() => LibraryStore.open(':memory:')))!;
+    store.remembered.put('discover', (DiscoverMemory.day(now), prepared()));
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    for (final width in [420.0, 900.0, 1440.0]) {
+      for (var amount = 1; amount <= 16; amount++) {
+        tester.view.physicalSize = Size(width, 3000);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DiscoverPage(
+                key: ValueKey('$width.$amount'),
+                store: store,
+                tracks: library,
+                revision: 1,
+                favoriteArtists: const {},
+                similar: (_) async => const [],
+                photos: false,
+                now: now,
+                onPlay: (_, _, _) async {},
+                onAlbum: (_) {},
+                onArtist: (_) {},
+                mixes: ({fresh = false}) async => {
+                  for (var i = 0; i < amount; i++)
+                    i.isEven ? 'Mix · Genre $i' : 'Rádio da faixa · Song $i':
+                        library.take(9).toList(),
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        final next = find.byKey(const ValueKey('discover.made.next'));
+        final pages = next.evaluate().isEmpty ? 1 : (amount / 2).ceil();
+        for (var page = 0; page < pages; page++) {
+          final places = [
+            for (var i = 0; i < 7; i++)
+              if (find
+                      .byKey(ValueKey('discover.made.place.$i'))
+                      .evaluate()
+                      .isNotEmpty)
+                tester.getRect(
+                  find.byKey(ValueKey('discover.made.place.$i')),
+                ),
+          ];
+          final all = places.reduce((a, b) => a.expandToInclude(b));
+          expect(all.height, closeTo(500, 1), reason: '$width $amount');
+          final filled = places.fold(
+            0.0,
+            (sum, r) => sum + (r.width + 20) * (r.height + 20),
+          );
+          expect(filled, closeTo((all.width + 20) * (all.height + 20), 5));
+          for (final (i, place) in places.indexed) {
+            for (final other in places.skip(i + 1)) {
+              expect(place.overlaps(other.deflate(1)), isFalse);
+            }
+          }
+          if (pages > 1) {
+            await tester.tap(next);
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+          }
+        }
+        expect(tester.takeException(), isNull);
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(store.close);
+  });
+
   for (final width in [420.0, 820.0, 1440.0]) {
     testWidgets('every card of Discover plays or opens something at $width', (
       tester,
@@ -336,10 +408,8 @@ void main() {
       );
       await tap('discover.made.Rádio da década · 1990s');
       expect(played.last, ('Rádio da década · 1990s', 9));
-      if (width > 700) {
-        await tap('discover.made.Artist radio · Ana');
-        expect(opened.last, 'Ana');
-      }
+      await tap('discover.made.Artist radio · Ana');
+      expect(opened.last, 'Ana');
       await tap('discover.made.filter.lastfm');
       await tap('discover.made.$monthTopMix');
       expect(played.last.$2, 3);

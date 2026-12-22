@@ -124,37 +124,6 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-            child: Row(
-              children: [
-                if (available.length > 1)
-                  DropdownButton<String>(
-                    borderRadius: BorderRadius.circular(16),
-                    key: const ValueKey('insights.source'),
-                    value: source,
-                    items: [
-                      for (final item in available.entries)
-                        DropdownMenuItem(
-                          value: item.key,
-                          child: Text(item.value),
-                        ),
-                    ],
-                    onChanged: (value) => setState(() => selected = value),
-                  )
-                else
-                  UiText(
-                    'Dados locais',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                const Spacer(),
-                TextButton(
-                  onPressed: widget.onConfigure,
-                  child: const UiText('Integrações'),
-                ),
-              ],
-            ),
-          ),
           Expanded(
             child: ListeningInsightsPage(
               key: ValueKey('$source:$user'),
@@ -166,6 +135,9 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
               ),
               profileUser: user,
               sourceLabel: available[source]!,
+              sources: available,
+              source: source,
+              onSource: (value) => setState(() => selected = value),
               settings: widget.settings,
               store: widget.store,
               catalog: widget.catalog,

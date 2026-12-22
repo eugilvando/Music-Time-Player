@@ -91,38 +91,21 @@ class FirstRunGuide extends StatelessWidget {
                     spacing: 12,
                     runSpacing: 8,
                     children: [
-                      SegmentedButton<String>(
+                      MtSegments<String>(
                         key: const ValueKey('guide.language'),
-                        segments: const [
-                          ButtonSegment(
-                            value: 'pt',
-                            label: Text('Português'),
-                          ),
-                          ButtonSegment(value: 'en', label: Text('English')),
-                        ],
-                        selected: {settings.language},
-                        onSelectionChanged: (value) =>
-                            settings.setLanguage(value.single),
+                        items: const {'pt': 'Português', 'en': 'English'},
+                        value: settings.language,
+                        onChanged: settings.setLanguage,
                       ),
-                      SegmentedButton<ThemeMode>(
+                      MtSegments<ThemeMode>(
                         key: const ValueKey('guide.theme'),
-                        segments: const [
-                          ButtonSegment(
-                            value: ThemeMode.dark,
-                            label: UiText('Escuro'),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.light,
-                            label: UiText('Claro'),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.system,
-                            label: UiText('Sistema'),
-                          ),
-                        ],
-                        selected: {settings.mode},
-                        onSelectionChanged: (value) =>
-                            settings.update(theme: value.single),
+                        items: const {
+                          ThemeMode.dark: 'Escuro',
+                          ThemeMode.light: 'Claro',
+                          ThemeMode.system: 'Sistema',
+                        },
+                        value: settings.mode,
+                        onChanged: (value) => settings.update(theme: value),
                       ),
                     ],
                   ),

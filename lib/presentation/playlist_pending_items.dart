@@ -77,7 +77,7 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
     ];
     final act = widget.onAction;
     return SelectionBar(
-      label: uiCount(context, picked.length, 'música', 'músicas'),
+      label: selectionLabel(context, picked.length, 'song'),
       onClear: leaveSelection,
       actions: [
         if (tracks.isNotEmpty) ...[

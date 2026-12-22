@@ -252,6 +252,9 @@ class _DownloadsPageState extends State<DownloadsPage>
   /// `downloads`, `cache` or `selections`.
   String tab = 'downloads';
   String search = '';
+
+  /// Search, order and grouping, folded until they are asked for.
+  bool controls = false;
   String? error;
   late String sort, group;
   late bool descending;
@@ -763,7 +766,11 @@ class _DownloadsPageState extends State<DownloadsPage>
               height: 1.3,
             ),
           ),
-          MtSegments<String>(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: MtSegments<String>(
             keyPrefix: 'downloads.tab',
             value: tab,
             items: {
@@ -776,11 +783,32 @@ class _DownloadsPageState extends State<DownloadsPage>
               tab = value;
               error = null;
             }),
+                ),
+              ),
+              if (tab != 'selections') ...[
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  key: const ValueKey('downloads.controls.toggle'),
+                  tooltip: ui(context, 'Busca e ordenação'),
+                  isSelected: controls,
+                  onPressed: () => setState(() {
+                    controls = !controls;
+                    // Hidden, a search would keep files out of sight.
+                    if (!controls) {
+                      search = '';
+                      searchController.clear();
+                    }
+                  }),
+                  icon: MtIcon(controls ? Icons.expand_less : Icons.tune),
+                ),
+              ],
+            ],
           ),
         ],
       ),
       const SizedBox(height: 12),
       if (tab != 'selections') ...[
+        if (controls) ...[
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -845,6 +873,7 @@ class _DownloadsPageState extends State<DownloadsPage>
           ],
         ),
         const SizedBox(height: 14),
+        ],
         Row(
           children: [
             Expanded(

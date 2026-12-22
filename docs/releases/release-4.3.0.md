@@ -54,7 +54,7 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 
 ## Discover
 
-- **Made for you:** the mixes and radios of the day as big cards, with the same filter as Home.
+- **Made for you:** the mixes and radios of the day in a grid of two rows, with cards of different sizes and the same filter as Home.
 - **Your selections:** your playlists and the automatic ones came here from Library, in one place with a switch.
 - **Almost there:** albums with one to four songs left to hear, with a button that plays only those.
 - **Finish the discography:** a pile of up to ten artists. Go through them without drawing the page again.
@@ -70,6 +70,8 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 
 ## Every page
 
+- The tabs inside pages are separate pills, with the chosen one filled.
+- In Downloads, search and order are folded behind a button beside the tabs. In Statistics, the source is chosen in the line of the tabs.
 - More room between the top bar and the start of the page.
 - *Your recent listening*, in Library, is a glimpse of the history in three short rows.
 - The last songs of a playlist no longer stay behind the player bar.

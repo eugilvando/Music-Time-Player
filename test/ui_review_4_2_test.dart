@@ -238,6 +238,7 @@ void main() {
           await settle();
         }
         if (section == 'downloads') {
+          await tapKey('downloads.controls.toggle');
           await tapKey('downloads.group.albums');
           await shot('downloads-albums');
           await tapKey('downloads.tab.selections');

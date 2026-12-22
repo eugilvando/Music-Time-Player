@@ -155,6 +155,7 @@ class _DiscoverPageState extends State<DiscoverPage>
   static const _madeRead = 'discover.made';
   Map<String, List<Track>> made = const {};
   String madeGroup = 'all';
+  int madePage = 0;
   int madeRequest = 0;
   bool automatic = false;
   late final spin = AnimationController(
@@ -883,31 +884,96 @@ class _DiscoverPageState extends State<DiscoverPage>
           ),
     ];
     if (cards.isEmpty) return const [];
+    final columns = width >= 1100
+        ? 6
+        : width >= 680
+        ? 4
+        : 2;
+    final pages = _madePages(cards, columns);
+    final page = madePage % pages.length;
+    void turn(int by) =>
+        setState(() => madePage = (page + by + pages.length) % pages.length);
     return [
-      _Carousel(
-        // Another filter starts from its first card.
-        key: ValueKey('discover.made.$group'),
-        heading: (arrows) => _heading(
-          'Feito para você',
-          trailing: arrows,
-          beside: groups.length < 3
-              ? null
-              : MtSegments<String>(
-                  key: const ValueKey('discover.made.filter'),
-                  keyPrefix: 'discover.made.filter',
-                  icons: mixGroupIcons,
-                  value: group,
-                  items: groups,
-                  onChanged: (value) => setState(() => madeGroup = value),
-                ),
+      _heading(
+        'Feito para você',
+        trailing: pages.length < 2
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    uiFormat(
+                      context,
+                      '${page + 1} de ${pages.length}',
+                      '${page + 1} of ${pages.length}',
+                    ),
+                    key: const ValueKey('discover.made.position'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  _Arrow(
+                    key: const ValueKey('discover.made.previous'),
+                    forward: false,
+                    onPressed: () => turn(-1),
+                  ),
+                  const SizedBox(width: 8),
+                  _Arrow(
+                    key: const ValueKey('discover.made.next'),
+                    forward: true,
+                    onPressed: () => turn(1),
+                  ),
+                ],
+              ),
+        beside: groups.length < 3
+            ? null
+            : MtSegments<String>(
+                key: const ValueKey('discover.made.filter'),
+                keyPrefix: 'discover.made.filter',
+                icons: mixGroupIcons,
+                value: group,
+                items: groups,
+                onChanged: (value) => setState(() {
+                  madeGroup = value;
+                  // Another filter starts from its first cards.
+                  madePage = 0;
+                }),
+              ),
+      ),
+      AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        child: _Bento(
+          key: ValueKey('$group.$page.$columns'),
+          width: width,
+          columns: columns,
+          // The big card changes sides from one set to the next.
+          mirrored: page.isOdd,
+          cards: pages[page],
         ),
-        width: width,
-        least: 280,
-        most: 380,
-        height: 430 * _grow(context),
-        cards: cards,
       ),
     ];
+  }
+
+  /// Sets of cards that fill two rows, all about the same length.
+  List<List<_MadeCard>> _madePages(List<_MadeCard> cards, int columns) {
+    final room = switch (columns) {
+      6 => 7,
+      4 => 4,
+      _ => 3,
+    };
+    final count = (cards.length / room).ceil();
+    final pages = <List<_MadeCard>>[];
+    var from = 0;
+    for (var i = 0; i < count; i++) {
+      final length = ((cards.length - from) / (count - i)).ceil();
+      pages.add(cards.sublist(from, from + length));
+      from += length;
+    }
+    return pages;
   }
 
   /// Playlists of the person, others each day, and the ones the app keeps.
@@ -2279,8 +2345,147 @@ class _PileEdge extends StatelessWidget {
   );
 }
 
+/// Place of a card in the grid, in cells.
+typedef _Cell = ({int x, int y, int w, int h});
+
+/// Two rows of cards of different sizes that always close the rectangle.
+class _Bento extends StatelessWidget {
+  const _Bento({
+    super.key,
+    required this.width,
+    required this.columns,
+    required this.cards,
+    this.mirrored = false,
+  });
+  final double width;
+  final int columns;
+  final bool mirrored;
+  final List<_MadeCard> cards;
+
+  static const _wideCells = {
+    1: [(x: 0, y: 0, w: 3, h: 2)],
+    2: [(x: 0, y: 0, w: 3, h: 2), (x: 3, y: 0, w: 3, h: 2)],
+    3: [
+      (x: 0, y: 0, w: 2, h: 2),
+      (x: 2, y: 0, w: 2, h: 2),
+      (x: 4, y: 0, w: 2, h: 2),
+    ],
+    4: [
+      (x: 0, y: 0, w: 2, h: 2),
+      (x: 2, y: 0, w: 2, h: 2),
+      (x: 4, y: 0, w: 2, h: 1),
+      (x: 4, y: 1, w: 2, h: 1),
+    ],
+    5: [
+      (x: 0, y: 0, w: 2, h: 2),
+      (x: 2, y: 0, w: 2, h: 1),
+      (x: 4, y: 0, w: 2, h: 1),
+      (x: 2, y: 1, w: 2, h: 1),
+      (x: 4, y: 1, w: 2, h: 1),
+    ],
+    6: [
+      (x: 0, y: 0, w: 2, h: 2),
+      (x: 2, y: 0, w: 2, h: 1),
+      (x: 4, y: 0, w: 1, h: 1),
+      (x: 5, y: 0, w: 1, h: 1),
+      (x: 2, y: 1, w: 2, h: 1),
+      (x: 4, y: 1, w: 2, h: 1),
+    ],
+    7: [
+      (x: 0, y: 0, w: 2, h: 2),
+      (x: 2, y: 0, w: 2, h: 1),
+      (x: 4, y: 0, w: 1, h: 1),
+      (x: 5, y: 0, w: 1, h: 1),
+      (x: 2, y: 1, w: 1, h: 1),
+      (x: 3, y: 1, w: 1, h: 1),
+      (x: 4, y: 1, w: 2, h: 1),
+    ],
+  };
+  static const _mediumCells = {
+    1: [(x: 0, y: 0, w: 2, h: 2)],
+    2: [(x: 0, y: 0, w: 2, h: 2), (x: 2, y: 0, w: 2, h: 2)],
+    3: [
+      (x: 0, y: 0, w: 2, h: 2),
+      (x: 2, y: 0, w: 2, h: 1),
+      (x: 2, y: 1, w: 2, h: 1),
+    ],
+    4: [
+      (x: 0, y: 0, w: 2, h: 2),
+      (x: 2, y: 0, w: 2, h: 1),
+      (x: 2, y: 1, w: 1, h: 1),
+      (x: 3, y: 1, w: 1, h: 1),
+    ],
+  };
+  static const _narrowCells = {
+    1: [(x: 0, y: 0, w: 2, h: 2)],
+    2: [(x: 0, y: 0, w: 2, h: 1), (x: 0, y: 1, w: 2, h: 1)],
+    3: [
+      (x: 0, y: 0, w: 2, h: 1),
+      (x: 0, y: 1, w: 1, h: 1),
+      (x: 1, y: 1, w: 1, h: 1),
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = 20.0;
+    final cells = List<_Cell>.of(
+      (switch (columns) {
+        6 => _wideCells,
+        4 => _mediumCells,
+        _ => _narrowCells,
+      })[cards.length]!,
+    );
+    // Rankings and sets of covers need the wide places; a radio or a decade
+    // still reads in a small one. Otherwise the order is kept.
+    final waiting = List.of(cards);
+    _MadeCard take(_Cell cell) {
+      final wide = cell.w > 1;
+      final index = waiting.indexWhere(
+        cell.h > 1
+            ? (c) => c.covers(3).length == 3 && !isTopMix(c.name)
+            : wide
+            ? (c) => c.needsRoom
+            : (c) => !c.needsRoom,
+      );
+      return waiting.removeAt(index < 0 ? 0 : index);
+    }
+
+    // The biggest places choose first.
+    final order = List.generate(cells.length, (i) => i)
+      ..sort((a, b) {
+        final size = (cells[b].w * cells[b].h).compareTo(
+          cells[a].w * cells[a].h,
+        );
+        return size != 0 ? size : a.compareTo(b);
+      });
+    final placed = {for (final i in order) i: take(cells[i])};
+    final cell = (width - gap * (columns - 1)) / columns;
+    final row = 240.0 * _grow(context);
+    return SizedBox(
+      height: row * 2 + gap,
+      child: Stack(
+        children: [
+          for (final (i, place) in cells.indexed)
+            Positioned(
+              key: ValueKey('discover.made.place.$i'),
+              left:
+                  (mirrored ? columns - place.x - place.w : place.x) *
+                  (cell + gap),
+              top: place.y * (row + gap),
+              width: cell * place.w + gap * (place.w - 1),
+              height: row * place.h + gap * (place.h - 1),
+              child: placed[i]!,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A mix of "Made for you". The drawing tells the kind: covers in a fan,
-/// waves of a radio, the digits of a decade, a ranking or a grid.
+/// waves of a radio, the digits of a decade, a ranking or a grid. It adapts
+/// to the place it gets: big, wide or small.
 class _MadeCard extends StatelessWidget {
   const _MadeCard({
     super.key,
@@ -2298,6 +2503,13 @@ class _MadeCard extends StatelessWidget {
   final _Tone tone;
   final VoidCallback onPlay;
 
+  /// A ranking or a set of covers, which a small card would not show.
+  bool get needsRoom => isTopMix(name) || !isHomeRadio(homeMixType(name));
+
+  String? get decade => homeMixType(name) == 'decade_radio'
+      ? RegExp(r'\d{2}(?=s?$)').firstMatch(homeMixReference(name))?.group(0)
+      : null;
+
   List<Track> covers(int count) => <String, Track>{
     for (final track in [...tracks, ?sample])
       if (track.hasArtwork) '${track.artist}|${track.album}': track,
@@ -2311,42 +2523,43 @@ class _MadeCard extends StatelessWidget {
     ),
   );
 
-  Widget fan(double width, List<Track> found) {
-    final side = width * .54;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        for (final (i, x, angle) in [(1, -.09, -13.0), (2, .55, 13.0)])
-          Positioned(
-            left: width * x,
-            bottom: 4,
-            child: Transform.rotate(
-              angle: angle * math.pi / 180,
-              child: cover(found[i], side),
+  /// Three covers, the first in front, in a box [size] wide.
+  Widget fan(double size, List<Track> found) {
+    final front = size * .58, back = size * .48;
+    return SizedBox(
+      width: size,
+      height: size * .74,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final (i, left, angle) in [
+            (1, -size * .04, -12.0),
+            (2, size * .56, 12.0),
+          ])
+            Positioned(
+              left: left,
+              bottom: 0,
+              child: Transform.rotate(
+                angle: angle * math.pi / 180,
+                child: cover(found[i], back, radius: back * .12),
+              ),
             ),
+          Positioned(
+            left: size * .21,
+            bottom: size * .1,
+            child: cover(found.first, front, radius: front * .12),
           ),
-        Positioned(
-          left: width * .2,
-          bottom: 34,
-          child: cover(found.first, width * .6, radius: 22),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget rings(double width, List<Track> found) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      Positioned(
-        left: 0,
-        bottom: -width * .2,
-        width: width,
-        height: width,
-        child: CustomPaint(painter: _RingsPainter(tone.ghost)),
-      ),
-      Positioned(
-        left: width * .28,
-        bottom: width * .08,
+  /// Waves around a round cover, in a square [size] wide.
+  Widget rings(double size, List<Track> found) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _RingsPainter(tone.ghost),
+      child: Center(
         child: found.isEmpty
             ? DecoratedBox(
                 decoration: BoxDecoration(
@@ -2354,117 +2567,170 @@ class _MadeCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: SizedBox.square(
-                  dimension: width * .44,
+                  dimension: size * .44,
                   child: MtIcon(
                     Icons.auto_awesome,
-                    size: width * .16,
+                    size: size * .16,
                     color: tone.ink,
                   ),
                 ),
               )
-            : cover(found.first, width * .44, radius: width),
-      ),
-    ],
-  );
-
-  Widget digits(double width, String number, List<Track> found) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      Positioned(
-        left: 14,
-        bottom: -20,
-        child: Text(
-          number,
-          textScaler: TextScaler.noScaling,
-          softWrap: false,
-          style: TextStyle(
-            fontFamily: MtDesign.headingFont,
-            fontWeight: FontWeight.w800,
-            fontSize: 230,
-            height: 1,
-            letterSpacing: -16,
-            color: tone.ghost,
-          ),
-        ),
-      ),
-      if (found.isNotEmpty)
-        Positioned(
-          right: 26,
-          bottom: 168,
-          child: Transform.rotate(
-            angle: 9 * math.pi / 180,
-            child: cover(found.first, 112, radius: 18),
-          ),
-        ),
-    ],
-  );
-
-  Widget rank() => Align(
-    alignment: Alignment.bottomLeft,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(28, 0, 28, 100),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, track) in tracks.take(3).indexed)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 34,
-                    child: Text(
-                      '${i + 1}',
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(
-                        fontFamily: MtDesign.headingFont,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 36,
-                        height: 1,
-                        color: tone.ink,
-                      ),
-                    ),
-                  ),
-                  cover(track, 56, radius: 12),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      track.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                        color: tone.ink,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+            : cover(found.first, size * .44, radius: size),
       ),
     ),
   );
 
-  Widget grid(double width, List<Track> found) {
-    final side = ((width - 56 - 16) / 3).floorToDouble();
-    return Align(
-      alignment: Alignment.bottomLeft,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 0, 28, 100),
-        child: SizedBox(
-          width: side * 3 + 16,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final track in found.take(found.length < 6 ? 3 : 6))
-                cover(track, side, radius: 14),
-            ],
-          ),
+  Widget digits(String number, double size) => Text(
+    number,
+    textScaler: TextScaler.noScaling,
+    softWrap: false,
+    style: TextStyle(
+      fontFamily: MtDesign.headingFont,
+      fontWeight: FontWeight.w800,
+      fontSize: size,
+      height: 1,
+      letterSpacing: -size * .07,
+      color: tone.ghost,
+    ),
+  );
+
+  Widget rank({required int count, required double side}) => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 10,
+    children: [
+      for (final (i, track) in tracks.take(count).indexed)
+        Row(
+          children: [
+            SizedBox(
+              width: side * .55,
+              child: Text(
+                '${i + 1}',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontFamily: MtDesign.headingFont,
+                  fontWeight: FontWeight.w800,
+                  fontSize: side * .56,
+                  height: 1,
+                  color: tone.ink,
+                ),
+              ),
+            ),
+            cover(track, side, radius: side * .2),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                track.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: side > 55 ? 16 : 14,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: tone.ink,
+                ),
+              ),
+            ),
+          ],
         ),
+    ],
+  );
+
+  Widget grid(double width, List<Track> found) {
+    final side = ((width - 24) / 3).floorToDouble();
+    return SizedBox(
+      width: side * 3 + 24,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          for (final track in found.take(found.length < 5 ? 3 : 5))
+            cover(track, side, radius: side * .17),
+        ],
+      ),
+    );
+  }
+
+  bool get fanned => const {
+    'favorites',
+    'personal',
+    'rediscover',
+  }.contains(homeMixType(name));
+
+  /// The drawing for a place of [size].
+  Widget picture(Size size, bool big, bool wide) {
+    final found = covers(5);
+    if (big) {
+      if (isTopMix(name)) {
+        return Positioned(
+          left: 34,
+          right: 110,
+          bottom: 34,
+          child: rank(count: 4, side: 62),
+        );
+      }
+      if (decade case final number?) {
+        return Positioned(left: 24, bottom: -28, child: digits(number, 300));
+      }
+      if (found.length < 3 || isHomeRadio(homeMixType(name))) {
+        final side = math.min(size.width, 440.0);
+        return Positioned(
+          left: (size.width - side) / 2,
+          bottom: -side * .25,
+          child: rings(side, found),
+        );
+      }
+      if (!fanned) {
+        return Positioned(
+          left: 34,
+          bottom: 34,
+          child: grid(math.min(size.width - 68, 366), found),
+        );
+      }
+      final side = math.min(size.width, 440.0);
+      return Positioned(
+        left: (size.width - side) / 2,
+        bottom: 6,
+        child: fan(side, found),
+      );
+    }
+    if (wide) {
+      if (isTopMix(name)) {
+        return Positioned(
+          right: 22,
+          width: size.width * .47,
+          top: 0,
+          bottom: 0,
+          child: Center(child: rank(count: 3, side: 52)),
+        );
+      }
+      if (decade case final number?) {
+        return Positioned(right: 14, bottom: -24, child: digits(number, 216));
+      }
+      if (found.length < 3 || isHomeRadio(homeMixType(name))) {
+        return Positioned(
+          right: -46,
+          bottom: -36,
+          child: rings(size.height * 1.28, found),
+        );
+      }
+      return Positioned(
+        right: 12,
+        bottom: 24,
+        child: fan(size.width * .5, found),
+      );
+    }
+    if (decade case final number?) {
+      return Positioned(left: 12, bottom: -12, child: digits(number, 132));
+    }
+    if (isHomeRadio(homeMixType(name)) || found.isEmpty) {
+      return Positioned(left: -22, bottom: -28, child: rings(172, found));
+    }
+    return Positioned(
+      left: 22,
+      bottom: 20,
+      child: Transform.rotate(
+        angle: -6 * math.pi / 180,
+        child: cover(found.first, 96, radius: 16),
       ),
     );
   }
@@ -2473,97 +2739,125 @@ class _MadeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = homeMixType(name), reference = homeMixReference(name);
     final parts = homeMixLabel(context, name).split(' · ');
-    final found = covers(6);
-    final decade = type == 'decade_radio'
-        ? RegExp(r'\d{2}(?=s?$)').firstMatch(reference)?.group(0)
-        : null;
     final title = parts.length > 1 && type == 'genres'
         ? parts.join(' ')
         : parts.first;
     final count = tracks.isEmpty
         ? null
         : uiCount(context, tracks.length, 'faixa', 'faixas');
-    final detail = [
-      if (reference.isNotEmpty)
-        reference
-      else if (parts.length > 1 && type != 'genres')
-        parts.skip(1).join(' · '),
-      if (!isTopMix(name)) ?count,
-    ].join(' · ');
-    return Semantics(
-      button: true,
-      child: Material(
-        color: tone.paper,
-        borderRadius: BorderRadius.circular(38),
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(
-          builder: (context, box) => Stack(
-            fit: StackFit.expand,
-            children: [
-              ExcludeSemantics(
-                child: isTopMix(name)
-                    ? rank()
-                    : decade != null
-                    ? digits(box.maxWidth, decade, found)
-                    : isHomeRadio(type)
-                    ? rings(box.maxWidth, found)
-                    : found.length < 3
-                    ? rings(box.maxWidth, found)
-                    : const {
-                        'favorites',
-                        'personal',
-                        'rediscover',
-                      }.contains(type)
-                    ? fan(box.maxWidth, found)
-                    : grid(box.maxWidth, found),
-              ),
-              Positioned(
-                left: 28,
-                right: 28,
-                top: 28,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedTitle(
-                      title,
-                      maxLines: 2,
-                      style: TextStyle(
-                        fontFamily: MtDesign.headingFont,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 34,
-                        height: 1,
-                        letterSpacing: -.8,
-                        color: tone.ink,
-                      ),
+    final about = reference.isNotEmpty
+        ? reference
+        : parts.length > 1 && type != 'genres'
+        ? parts.skip(1).join(' · ')
+        : null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.biggest;
+        final big = size.height > 380 * _grow(context);
+        final wide = !big && size.width >= 300;
+        final side = big
+            ? 34.0
+            : wide
+            ? 28.0
+            : 20.0;
+        final detail = [
+          ?about,
+          if (!isTopMix(name) && (about == null || big)) ?count,
+        ].join(' · ');
+        return Semantics(
+          button: true,
+          child: Material(
+            color: tone.paper,
+            borderRadius: BorderRadius.circular(big || wide ? 38 : 30),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fill(
+                  child: ExcludeSemantics(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [picture(size, big, wide)],
                     ),
-                    if (detail.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        detail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, color: tone.ink),
+                  ),
+                ),
+                Positioned(
+                  left: side,
+                  top: side,
+                  width: wide ? size.width * .43 : size.width - side * 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedTitle(
+                        title,
+                        maxLines: big || !wide ? 2 : 3,
+                        minSize: 15,
+                        style: TextStyle(
+                          fontFamily: MtDesign.headingFont,
+                          fontWeight: FontWeight.w800,
+                          fontSize: big
+                              ? 44
+                              : wide
+                              ? 28
+                              : 22,
+                          height: 1.02,
+                          letterSpacing: big ? -1.1 : -.5,
+                          color: tone.ink,
+                        ),
                       ),
+                      if (detail.isNotEmpty) ...[
+                        SizedBox(height: big ? 10 : 6),
+                        Text(
+                          detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: big
+                                ? 16
+                                : wide
+                                ? 14
+                                : 13,
+                            color: tone.ink,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: onPlay,
-                  hoverColor: Colors.white.withValues(alpha: .08),
+                Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: onPlay,
+                    hoverColor: Colors.white.withValues(alpha: .08),
+                  ),
                 ),
-              ),
-              Positioned(
-                right: 22,
-                bottom: 22,
-                child: _PlayDot(tooltip: 'Tocar agora', onPressed: onPlay),
-              ),
-            ],
+                Positioned(
+                  left: wide ? 26 : null,
+                  right: wide
+                      ? null
+                      : big
+                      ? 28
+                      : 16,
+                  bottom: big
+                      ? 28
+                      : wide
+                      ? 24
+                      : 16,
+                  child: _PlayDot(
+                    tooltip: 'Tocar agora',
+                    onPressed: onPlay,
+                    size: big
+                        ? 66
+                        : wide
+                        ? 50
+                        : 44,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -2931,7 +3225,12 @@ class _SelectionCard extends StatelessWidget {
 }
 
 class _PlayDot extends StatelessWidget {
-  const _PlayDot({required this.tooltip, required this.onPressed});
+  const _PlayDot({
+    required this.tooltip,
+    required this.onPressed,
+    this.size = 48,
+  });
+  final double size;
   final String tooltip;
   final VoidCallback onPressed;
   @override
@@ -2940,10 +3239,10 @@ class _PlayDot extends StatelessWidget {
     style: IconButton.styleFrom(
       backgroundColor: mtInk,
       foregroundColor: _paper,
-      minimumSize: const Size.square(48),
+      minimumSize: Size.square(size),
     ),
     onPressed: onPressed,
-    icon: const MtIcon(Icons.play_arrow, size: 24, color: _paper),
+    icon: MtIcon(Icons.play_arrow, size: size / 2, color: _paper),
   );
 }
 

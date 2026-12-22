@@ -39,6 +39,13 @@ void main() {
   Finder tool(String id) => find.byKey(ValueKey('selection.$id'));
   Finder bar = find.byType(SelectionBar);
 
+  // The letters of the tests are wide: the bar may need to scroll.
+  Future<void> use(WidgetTester tester, String id) async {
+    await tester.ensureVisible(tool(id));
+    await tester.pump();
+    await tester.tap(tool(id));
+  }
+
   for (final view in ['grid', 'compact', 'compact_card', 'detailed']) {
     testWidgets('Ctrl+A favorites every playlist at once ($view)', (
       tester,
@@ -80,21 +87,21 @@ void main() {
       expect(bar, findsNothing);
       await press(tester, LogicalKeyboardKey.keyA);
       expect(bar, findsOneWidget);
-      expect(find.text('3 playlists'), findsOneWidget);
-      await tester.tap(tool('favorite'));
+      expect(find.text('3 playlists selecionadas'), findsOneWidget);
+      await use(tester, 'favorite');
       await drainCatalog(tester);
       expect(settings.collectionFavorites, {
         for (final id in ids) 'playlist:$id',
       });
-      await tester.tap(tool('unfavorite'));
+      await use(tester, 'unfavorite');
       await drainCatalog(tester);
       expect(settings.collectionFavorites, isEmpty);
 
       // A click lets one go; the rest stays.
-      await tester.tap(find.text('Two'));
+      await tester.tap(find.text('Two'), warnIfMissed: false);
       await tester.pump();
-      expect(find.text('2 playlists'), findsOneWidget);
-      await tester.tap(tool('queue'));
+      expect(find.text('2 playlists selecionadas'), findsOneWidget);
+      await use(tester, 'queue');
       await drainCatalog(tester);
       expect(queued, [4]);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -137,13 +144,13 @@ void main() {
       () => find.text('Song 2-1').evaluate().isNotEmpty,
     );
     await press(tester, LogicalKeyboardKey.keyA);
-    expect(find.text('3 músicas'), findsWidgets);
-    await tester.tap(tool('favorite'));
+    expect(find.text('3 músicas selecionadas'), findsOneWidget);
+    await use(tester, 'favorite');
     await tester.pump();
     expect(done, ['favorite:3']);
-    await tester.tap(find.text('Song 0-1'));
+    await tester.tap(find.text('Song 0-1'), warnIfMissed: false);
     await tester.pump();
-    await tester.tap(tool('remove'));
+    await use(tester, 'remove');
     await waitForCatalog(
       tester,
       () => find.text('Song 2-1').evaluate().isEmpty,
@@ -170,10 +177,12 @@ void main() {
         () => LibraryStore.open(':memory:'),
       ))!;
       await tester.runAsync(() => store.addTracks(tracks));
-      final downloads = DownloadManager(
+      final providers = ProviderConnections(
+        settings.preferences,
         store,
-        ProviderConnections(settings.preferences, store, vault: MemoryVault()),
+        vault: MemoryVault(),
       );
+      final downloads = DownloadManager(store, providers);
       final done = <String>[];
       Widget page(String category) => MaterialApp(
         home: Scaffold(
@@ -204,17 +213,17 @@ void main() {
         () => find.text('Album 2').evaluate().isNotEmpty,
       );
       await press(tester, LogicalKeyboardKey.keyA);
-      expect(tester.widget<SelectionBar>(bar).label, '3 álbuns');
-      await tester.tap(tool('favorite'));
+      expect(tester.widget<SelectionBar>(bar).label, '3 álbuns selecionados');
+      await use(tester, 'favorite');
       await drainCatalog(tester);
       expect(settings.collectionFavorites, hasLength(3));
-      await tester.tap(find.text('Album 1'));
+      await tester.tap(find.text('Album 1'), warnIfMissed: false);
       await tester.pump();
-      expect(tester.widget<SelectionBar>(bar).label, '2 álbuns');
-      await tester.tap(tool('queue'));
+      expect(tester.widget<SelectionBar>(bar).label, '2 álbuns selecionados');
+      await use(tester, 'queue');
       await tester.pump();
       expect(done, ['queue:4']);
-      await tester.tap(tool('clear'));
+      await use(tester, 'clear');
       await tester.pump();
       expect(bar, findsNothing);
       // Ctrl+click selects instead of opening.
@@ -222,7 +231,7 @@ void main() {
       await tester.tap(find.text('Album 0'));
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pump();
-      expect(tester.widget<SelectionBar>(bar).label, '1 álbum');
+      expect(tester.widget<SelectionBar>(bar).label, '1 álbum selecionado');
 
       await tester.pumpWidget(page('songs'));
       await waitForCatalog(
@@ -232,14 +241,15 @@ void main() {
       expect(bar, findsNothing);
       await press(tester, LogicalKeyboardKey.keyA);
       await waitForCatalog(tester, () => bar.evaluate().isNotEmpty);
-      expect(tester.widget<SelectionBar>(bar).label, '6 músicas');
-      await tester.tap(tool('favorite'));
+      expect(tester.widget<SelectionBar>(bar).label, '6 músicas selecionadas');
+      await use(tester, 'favorite');
       await tester.pump();
       expect(done.last, 'favorite:6');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await drainCatalog(tester);
       downloads.dispose();
+      providers.dispose();
       await tester.runAsync(store.close);
     });
   }

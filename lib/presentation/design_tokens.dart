@@ -44,73 +44,61 @@ class MtSegments<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final entries = items.entries.toList();
-    // Outlined segmented control of the 4.0 design: 40 px, 1 px outline,
-    // the selected segment in the tonal accent.
+    // One pill for each choice; the chosen one is filled with the text color.
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: DecoratedBox(
-        // Over the selected segment, which would hide its part of the line.
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: colors.outline),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(19),
-          child: IntrinsicHeight(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < entries.length; i++) ...[
-                  if (i > 0) VerticalDivider(width: 1, color: colors.outline),
-                  Semantics(
-                    selected: entries[i].key == value,
-                    child: TextButton(
-                      key: keyPrefix == null
-                          ? null
-                          : ValueKey('$keyPrefix.${entries[i].key}'),
-                      onPressed: () => onChanged(entries[i].key),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 38),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor: entries[i].key == value
-                            ? colors.secondaryContainer
-                            : Colors.transparent,
-                        foregroundColor: colors.onSurface,
-                        shape: const RoundedRectangleBorder(),
-                        textStyle: TextStyle(
-                              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: .1,
-                        ),
-                      ),
-                      child: icons[entries[i].key] == null
-                          ? UiText(entries[i].value)
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 8,
-                              children: [
-                                MtIcon(
-                                  icons[entries[i].key],
-                                  size: 17,
-                                  color: entries[i].key == value
-                                      ? mtAccentText(context)
-                                      : colors.onSurfaceVariant,
-                                ),
-                                UiText(entries[i].value),
-                              ],
-                            ),
-                    ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          for (final MapEntry(:key, value: label) in items.entries)
+            Semantics(
+              selected: key == value,
+              child: TextButton(
+                key: keyPrefix == null ? null : ValueKey('$keyPrefix.$key'),
+                onPressed: () => onChanged(key),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: key == value
+                      ? colors.onSurface
+                      : Colors.transparent,
+                  foregroundColor: key == value
+                      ? colors.surface
+                      : colors.onSurface,
+                  side: BorderSide(
+                    color: key == value
+                        ? colors.onSurface
+                        : colors.onSurface.withValues(alpha: .22),
                   ),
-                ],
-              ],
+                  shape: const StadiumBorder(),
+                  textStyle: TextStyle(
+                    fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: .1,
+                  ),
+                ),
+                child: icons[key] == null
+                    ? UiText(label)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 8,
+                        children: [
+                          MtIcon(
+                            icons[key],
+                            size: 17,
+                            color: key == value
+                                ? colors.surface
+                                : colors.onSurfaceVariant,
+                          ),
+                          UiText(label),
+                        ],
+                      ),
+              ),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

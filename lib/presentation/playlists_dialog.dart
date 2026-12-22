@@ -520,7 +520,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     }
 
     return SelectionBar(
-      label: uiCount(context, chosen.length, 'playlist', 'playlists'),
+      label: selectionLabel(context, chosen.length, 'playlist'),
       onClear: leaveSelection,
       actions: [
         (

@@ -631,12 +631,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         : widget.tracks.where((t) => selectedIds.contains(t.id)).toList();
     if (tracks.isEmpty) return null;
     final count = groups.isEmpty ? tracks.length : groups.length;
-    final (one, many) = groups.isEmpty
-        ? ('música', 'músicas')
+    final kind = groups.isEmpty
+        ? 'song'
         : switch (shownGroupsType) {
-            'albums' => ('álbum', 'álbuns'),
-            'artists' || 'albumArtists' => ('artista', 'artistas'),
-            _ => ('item', 'itens'),
+            'albums' => 'album',
+            'artists' || 'albumArtists' => 'artist',
+            _ => 'item',
           };
     // Albums and artists have a heart of their own; the others, their songs.
     final collections = {
@@ -648,7 +648,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         ? widget.settings.setCollectionFavorites(collections, value)
         : batch(value ? 'favorite' : 'unfavorite', tracks);
     return SelectionBar(
-      label: uiCount(context, count, one, many),
+      label: selectionLabel(context, count, kind),
       onClear: leaveSelection,
       actions: [
         (

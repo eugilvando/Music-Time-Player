@@ -57,6 +57,9 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.repository,
     this.profileUser,
     this.sourceLabel = 'Last.fm',
+    this.sources = const {},
+    this.source = '',
+    this.onSource,
     required this.settings,
     required this.store,
     required this.catalog,
@@ -75,6 +78,11 @@ class ListeningInsightsPage extends StatefulWidget {
   final ListeningInsightsRepository repository;
   final String? profileUser;
   final String sourceLabel;
+
+  /// Where the plays may be read from, by id, and the one shown.
+  final Map<String, String> sources;
+  final String source;
+  final ValueChanged<String>? onSource;
   final AppSettings settings;
   final LibraryStore store;
   final List<Track> catalog;
@@ -475,6 +483,26 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
               offset = 0;
             }),
           ),
+          if (widget.sources.length > 1)
+            SizedBox(
+              width: 170,
+              child: RoundedSelect(
+                child: DropdownButton<String>(
+                  borderRadius: BorderRadius.circular(16),
+                  isExpanded: true,
+                  key: const ValueKey('insights.source'),
+                  value: widget.source,
+                  icon: const MtIcon(Icons.expand_more, size: 20),
+                  items: [
+                    for (final item in widget.sources.entries)
+                      DropdownMenuItem(value: item.key, child: Text(item.value)),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) widget.onSource?.call(value);
+                  },
+                ),
+              ),
+            ),
           SizedBox(
             width: 190,
             child: RoundedSelect(

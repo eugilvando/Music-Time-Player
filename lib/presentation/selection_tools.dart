@@ -119,20 +119,20 @@ class SelectableItem extends StatelessWidget {
                       padding: const EdgeInsets.all(6),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: selected ? colors.primary : colors.surface,
+                          color: colors.surface,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: selected ? colors.primary : colors.outline,
+                            color: selected ? colors.surface : colors.outline,
                             width: 2,
                           ),
                         ),
                         child: SizedBox.square(
                           dimension: 24,
                           child: selected
-                              ? Icon(
-                                  Icons.check,
-                                  size: 16,
-                                  color: colors.onPrimary,
+                              ? MtIcon(
+                                  Icons.check_circle,
+                                  size: 24,
+                                  color: colors.primary,
                                 )
                               : null,
                         ),
@@ -146,6 +146,23 @@ class SelectableItem extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "3 álbuns selecionados". [kind] is one of `song`, `album`, `artist`,
+/// `playlist` or anything else for a plain item.
+String selectionLabel(BuildContext context, int count, String kind) {
+  final (one, many, en) = switch (kind) {
+    'song' => ('música selecionada', 'músicas selecionadas', 'song'),
+    'album' => ('álbum selecionado', 'álbuns selecionados', 'album'),
+    'artist' => ('artista selecionado', 'artistas selecionados', 'artist'),
+    'playlist' => ('playlist selecionada', 'playlists selecionadas', 'playlist'),
+    _ => ('item selecionado', 'itens selecionados', 'item'),
+  };
+  return uiFormat(
+    context,
+    '$count ${count == 1 ? one : many}',
+    '$count $en${count == 1 ? '' : 's'} selected',
+  );
 }
 
 typedef SelectionAction = ({
