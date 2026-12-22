@@ -30,6 +30,7 @@ jobs:
       - name: Measure
         shell: pwsh
         run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "resolution: $_" }
           $exe = (Get-ChildItem build/windows/x64/runner/Profile/*.exe | Select-Object -First 1).FullName
           $log = 'D:/probe/log.txt'
           $env:MUSIC_TIME_NULL_AUDIO = '1'

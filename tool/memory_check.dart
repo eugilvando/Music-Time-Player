@@ -18,6 +18,7 @@ import 'package:vm_service/vm_service_io.dart';
 import 'package:music_time/main.dart' as app;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/platform/background_mode.dart';
+import 'package:music_time/platform/native_memory.dart';
 import 'package:music_time/presentation/navigation.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -189,7 +190,7 @@ Future<void> check() async {
     await wait(45);
     await windowManager.setSize(const Size(1900, 1000));
     final dynamic library = stateNamed('LibraryScreen');
-    write('tracks: ${library.tracks.length}, view ${WidgetsBinding.instance.platformDispatcher.views.first.physicalSize}');
+    write('tracks: ${library.tracks.length}, view ${WidgetsBinding.instance.platformDispatcher.views.first.physicalSize.width}x${WidgetsBinding.instance.platformDispatcher.views.first.physicalSize.height}');
     await measure('Now playing');
     await heap('Now playing');
     await browse(library, AppSection.home, 4);
@@ -219,7 +220,20 @@ Future<void> check() async {
       if (now > peak) peak = now;
     });
     final clock = Stopwatch()..start();
+    var worst = 0, reads = 0, going = true;
+    unawaited(() async {
+      while (going) {
+        final one = Stopwatch()..start();
+        final id = 'onedrive:fakedrive:${((reads * 977) % 28000).toRadixString(16).padLeft(34, '0')}';
+        await library.widget.store.trackCover(id);
+        reads++;
+        if (one.elapsedMilliseconds > worst) worst = one.elapsedMilliseconds;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }());
     final dynamic report = await library.playlistFolder.sync();
+    going = false;
+    write('covers during the sync: $reads reads, slowest $worst ms');
     write('sync 1: ${clock.elapsed.inSeconds}s imported ${report?.imported} covers ${report?.covers} failed ${report?.failed.length} peak private $peak');
     await heap('Synced');
     await wait(20);
@@ -248,6 +262,8 @@ Future<void> check() async {
     await heap('Hidden 30 s');
     await wait(60);
     await heap('Hidden 90 s');
+    await releaseNativeMemory();
+    await heap('Hidden, native heaps released again');
     peak = 0;
     await library.playlistFolder.sync();
     write('sync hidden, peak $peak');
