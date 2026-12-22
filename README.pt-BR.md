@@ -29,17 +29,21 @@
 | --- | --- |
 | ![Álbuns](docs/images/albums.png) | ![Artistas](docs/images/artists.png) |
 
+| Gêneros | Um artista |
+| --- | --- |
+| ![Gêneros](docs/images/genres.png) | ![Página de um artista](docs/images/artist.png) |
+
 | Tocando agora | Letras |
 | --- | --- |
-| ![Tocando agora, estilo vinil](docs/images/now-playing.png) | ![Painel de letras](docs/images/lyrics.png) |
+| ![Tocando agora, estilo vinil](docs/images/now-playing.png) | ![Tocando agora com a letra](docs/images/lyrics.png) |
 
-| Playlists | Configurações |
+| Estatísticas | Playlists |
 | --- | --- |
-| ![Playlists](docs/images/playlists.png) | ![Configurações](docs/images/settings.png) |
+| ![Estatísticas](docs/images/statistics.png) | ![Playlists](docs/images/playlists.png) |
 
 ![Início no tema escuro](docs/images/home-dark.png)
 
-<sub>Telas da versão 4.2.0 com uma biblioteca fictícia de demonstração.</sub>
+<sub>Telas da versão 5.0.0 com uma biblioteca fictícia de demonstração.</sub>
 
 ## Recursos
 

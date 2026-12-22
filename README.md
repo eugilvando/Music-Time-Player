@@ -29,17 +29,21 @@
 | --- | --- |
 | ![Albums](docs/images/albums.png) | ![Artists](docs/images/artists.png) |
 
+| Genres | An artist |
+| --- | --- |
+| ![Genres](docs/images/genres.png) | ![Page of an artist](docs/images/artist.png) |
+
 | Now Playing | Lyrics |
 | --- | --- |
-| ![Now Playing, vinyl style](docs/images/now-playing.png) | ![Lyrics panel](docs/images/lyrics.png) |
+| ![Now Playing, vinyl style](docs/images/now-playing.png) | ![Now Playing with lyrics](docs/images/lyrics.png) |
 
-| Playlists | Settings |
+| Statistics | Playlists |
 | --- | --- |
-| ![Playlists](docs/images/playlists.png) | ![Settings](docs/images/settings.png) |
+| ![Statistics](docs/images/statistics.png) | ![Playlists](docs/images/playlists.png) |
 
 ![Home in the dark theme](docs/images/home-dark.png)
 
-<sub>Screenshots from version 4.2.0 with a fictional demonstration library.</sub>
+<sub>Screenshots from version 5.0.0 with a fictional demonstration library.</sub>
 
 ## Features
 

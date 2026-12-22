@@ -196,6 +196,9 @@ void main() {
       await tapKey('navigation.home');
       await settings.update(theme: ThemeMode.dark);
       await settings.updateVisual('background', 'cover');
+      // The background takes its time to follow the theme.
+      await settle();
+      await settle();
       await capture('home-dark');
       await tester.pumpWidget(const SizedBox());
       await settle();
