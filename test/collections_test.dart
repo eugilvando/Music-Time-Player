@@ -123,7 +123,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pump();
-    await tester.tap(find.byTooltip('Criar playlist'));
+    await tester.tap(find.text('Criar playlist').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Minha playlist');
     await tester.tap(find.text('Salvar'));

@@ -138,7 +138,7 @@ extension VividCatalog on CatalogBrowserState {
     );
     return LayoutBuilder(
       builder: (context, box) => box.maxWidth <
-              (controlsExpanded ? 1100 : favoritesPage ? 900 : 720)
+              (controlsExpanded ? 1500 : favoritesPage ? 900 : 720)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

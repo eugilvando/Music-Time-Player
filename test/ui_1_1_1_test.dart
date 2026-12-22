@@ -283,28 +283,24 @@ void main() {
             find.byKey(const ValueKey('playlists.heading')),
           );
           expect(
-            header.center.dy,
-            closeTo(
-              tester
-                  .getCenter(
-                    find.byKey(const ValueKey('playlists.controls.toggle')),
-                  )
-                  .dy,
-              1,
+            header.contains(
+              tester.getCenter(
+                find.byKey(const ValueKey('playlists.controls.toggle')),
+              ),
             ),
+            isTrue,
           );
           await tester.tap(
             find.byKey(const ValueKey('playlists.controls.toggle')),
           );
           await tester.pump();
           expect(
-            tester.getCenter(find.byKey(const ValueKey('playlists.sort'))).dy,
-            closeTo(
-              tester
-                  .getCenter(find.byKey(const ValueKey('playlists.heading')))
-                  .dy,
-              2,
-            ),
+            tester
+                .getRect(find.byKey(const ValueKey('playlists.heading')))
+                .contains(
+                  tester.getCenter(find.byKey(const ValueKey('playlists.sort'))),
+                ),
+            isTrue,
           );
         }
         if (['songs', 'artists', 'albums'].contains(section)) {
@@ -453,6 +449,8 @@ void main() {
       }))!;
       final names = <String>[];
       var unnamed = 0;
+      await tester.binding.setSurfaceSize(const Size(1400, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         app(
           PlaylistsPage(
@@ -473,7 +471,7 @@ void main() {
       );
       await tester.tap(find.widgetWithIcon(FilledButton, Icons.play_arrow));
       await tester.tap(find.text('A song'));
-      await tester.tap(find.widgetWithIcon(OutlinedButton, Icons.shuffle));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.shuffle));
       expect(names, ['Named playlist', 'Named playlist', 'Named playlist']);
       expect(unnamed, 0);
       await tester.pumpWidget(const SizedBox());

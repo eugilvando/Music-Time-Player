@@ -308,6 +308,8 @@ void main() {
   testWidgets(
     'resolving the last pending item hides repair controls and restores all tracks',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final store = (await tester.runAsync(
         () => LibraryStore.open(':memory:'),
       ))!;
@@ -356,6 +358,8 @@ void main() {
   testWidgets(
     'pending item list skips unresolved occurrences when playing and shows warning',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final store = (await tester.runAsync(
         () => LibraryStore.open(':memory:'),
       ))!;

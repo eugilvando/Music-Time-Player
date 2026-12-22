@@ -1240,7 +1240,13 @@ class PageHeading extends StatelessWidget {
               children: [
                 Expanded(flex: 2, child: words),
                 const SizedBox(width: 20),
-                Flexible(flex: 5, child: controls!),
+                Expanded(
+                  flex: 5,
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: controls,
+                  ),
+                ),
               ],
             ),
     );

@@ -1211,9 +1211,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
 
   /// The cover in front of two others of its songs.
   Widget playlistArt(BuildContext context, Size room) {
-    final front = math.min(room.height * .78, room.width * .68);
+    final front = math.min(room.height * .74, room.width * .58);
     final others = coverSamples(queue, 4).skip(1).take(2).toList();
-    final left = (room.width - front * 1.36) / 2;
+    final left = (room.width - front * 1.5) / 2;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -1466,12 +1466,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                         '${files.length} in the synced folder',
                       ),
                   ].join(' · '),
-            controls: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            controls: Wrap(
                 spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   PlayPill(
                     label: 'Criar playlist',
@@ -1531,7 +1529,6 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                         setState(() => controlsExpanded = !controlsExpanded),
                   ),
                 ],
-              ),
             ),
           ),
         if (selected == null) const SizedBox(height: 24),

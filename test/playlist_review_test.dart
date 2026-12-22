@@ -135,7 +135,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Reproduzir'));
     await tester.pump();
     expect(played.map((t) => t.id), ['a', 'b', 'a']);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Aleatório'));
+    await tester.tap(find.byTooltip('Aleatório'));
     await tester.pump();
     expect(shuffled, true);
     await tester.tap(find.byKey(const ValueKey('playlist.actions')));
