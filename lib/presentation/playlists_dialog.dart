@@ -166,11 +166,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     });
     try {
       final lists = await reads.read('playlists', widget.store.playlists);
-      final linked =
-          await widget.folder?.linked().catchError(
-            (Object _) => const <int, String>{},
-          ) ??
-          const <int, String>{};
+      final linked = widget.folder?.folder() == null
+          ? const <int, String>{}
+          : await widget.folder!.linked();
       final exists = lists.any((p) => p['id'] == playlistId);
       final rows = playlistId == null || !exists
           ? <Map<String, Object?>>[]
@@ -1227,7 +1225,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                               widget.folder!.error != null ||
                               widget.folder!.last?.failed.isNotEmpty == true,
                           smallSize: 8,
-                          child: const MtIcon(Icons.folder_shared),
+                          child: const MtIcon(Icons.folder_open),
                         ),
                       ),
                     ),

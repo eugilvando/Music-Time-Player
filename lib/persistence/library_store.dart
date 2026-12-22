@@ -1286,9 +1286,10 @@ END''');
 
   Future<int> createPlaylist(String name) {
     if (name.trim().isEmpty) throw ArgumentError('Nome obrigatório');
-    return database
-        .insert('playlists', {'name': name.trim()})
-        .then(_playlistsChanged);
+    final created = database.insert('playlists', {'name': name.trim()});
+    // Whoever follows the playlists waits before reading them.
+    playlistsVersion.value++;
+    return created;
   }
 
   Future<void> renamePlaylist(int id, String name) async {
