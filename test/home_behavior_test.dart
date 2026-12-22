@@ -216,7 +216,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Mix · Pop'));
+      await tester.tap(find.text('Mix Pop'));
       await tester.pumpAndSettle();
       expect(
         find.descendant(
@@ -283,9 +283,9 @@ void main() {
     );
     expect(find.text('Faixas favoritas'), findsOneWidget);
     expect(find.text('Álbuns favoritos'), findsOneWidget);
-    expect(find.text('Faixa B'), findsOneWidget);
-    expect(find.text('Faixa A'), findsNothing);
-    await tester.tap(find.text('Álbum A'));
+    expect(find.textContaining('Faixa B'), findsOneWidget);
+    expect(find.textContaining('Faixa A'), findsNothing);
+    await tester.tap(find.textContaining('Álbum A'));
     await tester.pump();
     expect(opened!.tracks.single.id, 'a');
     await tester.pumpWidget(const SizedBox());

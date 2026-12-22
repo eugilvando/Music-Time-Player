@@ -296,9 +296,9 @@ void main() {
       );
       await waitForCatalog(
         tester,
-        () => find.text('My favorites').evaluate().isNotEmpty,
+        () => find.textContaining('My favorites').evaluate().isNotEmpty,
       );
-      await tester.tap(find.text('My favorites'));
+      await tester.tap(find.textContaining('My favorites'));
       expect(opened, id);
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();

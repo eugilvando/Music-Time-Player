@@ -26,6 +26,7 @@ import 'package:music_time/application/player_controller.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/catalog.dart';
 import 'package:music_time/presentation/home_page.dart';
+import 'package:music_time/presentation/home_tiles.dart';
 import 'package:music_time/presentation/compact_media_card.dart';
 import 'package:music_time/presentation/media_details_table.dart';
 import 'package:music_time/presentation/now_playing_page.dart';
@@ -155,7 +156,12 @@ void main() {
           expect(find.byType(MediaDetailsTable), findsWidgets);
         }
         if (homeCompactItem(mode)) {
-          expect(find.byType(CompactMediaCard), findsWidgets);
+          expect(
+            {'carousel_3', 'carousel_5'}.contains(mode)
+                ? find.byType(HomeLine)
+                : find.byType(CompactMediaCard),
+            findsWidgets,
+          );
         }
         await tester.tap(find.byTooltip('Track actions').first);
         expect(actions, 1);

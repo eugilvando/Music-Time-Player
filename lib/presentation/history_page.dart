@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -98,7 +99,8 @@ class _HistoryPageState extends State<HistoryPage> {
       if (automatic && rows.isEmpty && days < periods.keys.last) {
         final order = periods.keys.toList();
         days = order[order.indexOf(days) + 1];
-        return load();
+        unawaited(load());
+        return;
       }
       setState(() {
         plays = decode(rows);

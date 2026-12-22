@@ -1,6 +1,5 @@
 import 'remembered_builder.dart';
 import 'album_queue_drag.dart';
-import 'cover_stack.dart';
 import 'rounded_select.dart';
 import 'design_icon.dart';
 import 'mix_artist_picker.dart';
@@ -1472,7 +1471,12 @@ class _HomePageState extends State<HomePage> {
         HomeEntry(
           title: t.title,
           subtitle: t.artistNames.join('; '),
-          picture: TrackCover(track: t, rounded: false),
+          // In "Favorite songs" the heart would be on every cover.
+          picture: TrackCover(
+            track: t,
+            rounded: false,
+            indicators: key != 'favorite_tracks',
+          ),
           menu: widget.trackActions(t),
           trailing: clock(t.duration),
           value: widget.index.plays(t),
@@ -2410,6 +2414,15 @@ class _HomePageState extends State<HomePage> {
                               ))
                             entry.key: entry.value,
                         },
+                        sampleOf: (name) => widget.tracks
+                            .where(
+                              (t) =>
+                                  t.hasArtwork &&
+                                  t.artistNames.contains(
+                                    homeMixReference(name),
+                                  ),
+                            )
+                            .firstOrNull,
                         menuOf: (name, tracks) =>
                             menu(tracks, mixName: name),
                         onPlay: configureMix,
