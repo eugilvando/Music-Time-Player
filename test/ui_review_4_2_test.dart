@@ -264,6 +264,28 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       await tapKey('navigation.playlists');
       await shot('playlists');
+      if (only.isEmpty || RegExp(only).hasMatch('playlists-folder')) {
+        final playlists = Directory('${directory.path}/OneDrive/Playlists');
+        await tester.runAsync(() async {
+          await playlists.create(recursive: true);
+          final sample = await store.loadTracks(includeCovers: false);
+          for (final name in ['Late night', 'Road trip', 'Sunday coffee']) {
+            await File('${playlists.path}/$name.m3u8').writeAsString(
+              '#EXTM3U\n${[for (final t in sample.skip(name.length * 5).take(12)) t.id].map((id) => 'musictime://track/$id').join('\n')}\n',
+            );
+          }
+          await prefs.setString('playlists.folder', playlists.path);
+        });
+        await tapKey('playlists.folder');
+        await tapKey('playlist_folder.sync');
+        await settle();
+        await settle();
+        await shot('playlists-folder');
+        await tester.tapAt(const Offset(5, 5));
+        await settle();
+        await shot('playlists-synced');
+        await tester.runAsync(() => prefs.remove('playlists.folder'));
+      }
       await tapKey('navigation.insights');
       await shot('insights');
       await tapKey('navigation.nowPlaying');
