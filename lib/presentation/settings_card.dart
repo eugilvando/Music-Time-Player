@@ -1,11 +1,23 @@
 import 'package:flutter/material.dart';
 
+import 'design_tokens.dart';
+
 abstract final class SettingsSpacing {
   static const sectionGap = 20.0;
   static const titleGap = 24.0;
   static const controlGap = 16.0;
   static double inset(double width) => width < 600 ? 20 : 32;
 }
+
+/// The name of a card of Settings.
+TextStyle settingsTitle(BuildContext context) => TextStyle(
+  fontFamily: MtDesign.headingFont,
+  fontWeight: FontWeight.w700,
+  fontSize: 25,
+  height: 1.25,
+  letterSpacing: -.4,
+  color: Theme.of(context).colorScheme.onSurface,
+);
 
 /// Shared surface for settings sections, including embedded provider pages.
 class SettingsCard extends StatelessWidget {

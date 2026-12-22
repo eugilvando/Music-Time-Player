@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'ui_language.dart';
 
 import 'dart:convert';
@@ -49,7 +50,7 @@ Future<bool> editAlbumMetadata(
   final save = await showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
-      builder: (context, update) => AlertDialog(
+      builder: (context, update) => MtDialog(
         scrollable: true,
         title: Text(ui(context, 'Revisar metadados do álbum')),
         content: SizedBox(
@@ -234,7 +235,7 @@ Future<bool> chooseAlbumCover(
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        Notice(
           content: Text(ui(context, 'Use uma imagem PNG ou JPEG de até 4 MB.')),
         ),
       );
@@ -274,11 +275,7 @@ Future<bool> editCatalogMetadata(
   final originalText = {for (final e in text.entries) e.key: e.value.text};
   final action = await showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    builder: (context) => MtDialog(
       scrollable: true,
       title: const UiText('Editar informações no Music Time'),
       content: SizedBox(
@@ -423,11 +420,7 @@ Future<bool> mergeCatalogCollection(
   final target = await showDialog<MapEntry<String, Track>>(
     context: context,
     builder: (context) => StatefulBuilder(
-      builder: (context, update) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context, update) => MtDialog(
         title: Text(
           album ? 'Mesclar com outro álbum' : 'Mesclar com outro artista',
         ),
@@ -492,11 +485,7 @@ Future<bool> mergeCatalogCollection(
   }
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    builder: (context) => MtDialog(
       title: const UiText('Mesclar na biblioteca?'),
       content: Text(
         uiFormat(

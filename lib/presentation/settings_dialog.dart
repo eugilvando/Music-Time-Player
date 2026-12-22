@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import '../library/playlist_folder.dart';
 import '../persistence/auto_backup.dart';
 import 'playlist_folder_panel.dart';
@@ -439,7 +440,7 @@ class _SettingsPageState extends State<SettingsPage> {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => MtDialog(
         title: UiText(title),
         content: UiText(message),
         actions: [
@@ -687,7 +688,7 @@ class _SettingsPageState extends State<SettingsPage> {
               collapsedShape: const Border(),
               title: UiText(
                 title,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: settingsTitle(context),
               ),
               children: ruled(children),
             )
@@ -696,7 +697,7 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 UiText(
                   title,
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: settingsTitle(context),
                 ),
                 const SizedBox(height: 10),
                 ...ruled(children),
@@ -1308,6 +1309,11 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           if (widget.controller != null)
             subsection('Timer para dormir', [
+              UiText(
+                'Pausa a reprodução depois de um tempo ou ao terminar a faixa.',
+                style: hintStyle,
+              ),
+              const SizedBox(height: 14),
               SleepTimerOptions(controller: widget.controller!),
             ]),
           subsection('Estabilidade do áudio', [
@@ -1538,14 +1544,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     return base.copyWith(
       textTheme: base.textTheme.copyWith(
-        titleLarge: TextStyle(
-          fontFamily: MtDesign.headingFont,
-          fontWeight: FontWeight.w700,
-          fontSize: 25,
-          height: 1.25,
-          letterSpacing: -.4,
-          color: colors.onSurface,
-        ),
+        titleLarge: settingsTitle(context),
         titleMedium: base.textTheme.titleMedium?.copyWith(
           fontSize: 16,
           fontWeight: FontWeight.w600,

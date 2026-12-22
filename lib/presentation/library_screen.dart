@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'artist_portrait.dart';
 import 'artwork_image.dart';
 import 'library_hub.dart';
@@ -985,8 +986,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: UiText(
+        Notice(
+          content: const UiText(
             'Backup exportado. Guarde o arquivo e a senha em um local seguro.',
           ),
         ),
@@ -1152,8 +1153,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: UiText('Não foi possível adicionar arquivos.'),
+          Notice.error(
+            content: const UiText('Não foi possível adicionar arquivos.'),
           ),
         );
       }
@@ -1344,10 +1345,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           if (!mounted) return;
           final id = await showDialog<int>(
             context: context,
-            builder: (context) => SimpleDialog(
-              insetPadding: const EdgeInsets.all(24),
-              titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            builder: (context) => MtChoices(
               title: const UiText('Adicionar à playlist'),
               children: [
                 if (lists.isEmpty)
@@ -1368,7 +1366,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: UiText('Não foi possível concluir a ação.')),
+          Notice.error(content: const UiText('Não foi possível concluir a ação.')),
         );
       }
     }
@@ -1423,11 +1421,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (!mounted) return;
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: Text(track.title),
         content: SingleChildScrollView(
           child: Column(
@@ -1501,11 +1495,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final ordered = List<Track>.of(values)..sort(compareAlbumTracks);
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: Text(title),
         content: SizedBox(
           width: 520,
@@ -1550,7 +1540,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: UiText('Não foi possível salvar favorito.')),
+          Notice.error(content: const UiText('Não foi possível salvar favorito.')),
         );
       }
     }
@@ -2229,7 +2219,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (!mounted || names.isEmpty) return;
         final chosen = await showDialog<String>(
           context: context,
-          builder: (context) => SimpleDialog(
+          builder: (context) => MtChoices(
             title: const UiText('Escolha o artista do mix'),
             children: [
               for (final name in names)
@@ -2334,10 +2324,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           if (!mounted) return;
           final id = await showDialog<int>(
             context: context,
-            builder: (context) => SimpleDialog(
-              insetPadding: const EdgeInsets.all(24),
-              titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            builder: (context) => MtChoices(
               title: const UiText('Adicionar seleção à playlist'),
               children: [
                 SimpleDialogOption(
@@ -2364,8 +2351,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: UiText('Não foi possível concluir a ação da seleção.'),
+          Notice.error(
+            content: const UiText('Não foi possível concluir a ação da seleção.'),
           ),
         );
       }
@@ -2376,11 +2363,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final input = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: const UiText('Salvar seleção como playlist manual'),
         content: TextField(
           controller: input,

@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,7 +76,7 @@ class _ConvertedFilesPanelState extends State<ConvertedFilesPanel> {
     if (pairs.isEmpty) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => MtDialog(
         title: const UiText('Vincular arquivos convertidos?'),
         content: const UiText(
           'Reproduções, favoritas, playlists, fila e ajustes passam para os novos arquivos. Antes, o app salva uma cópia do banco de dados.',

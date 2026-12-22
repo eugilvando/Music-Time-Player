@@ -307,6 +307,8 @@ void main() {
   testWidgets(
     'Global search finds metadata and links to a library item without playback',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final store = (await tester.runAsync(
         () => LibraryStore.open(':memory:'),
       ))!;

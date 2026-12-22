@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'selection_tools.dart';
 import 'cover_stack.dart';
 import 'alphabet_scrollbar.dart';
@@ -283,11 +284,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     if (id == null) return;
     final track = await showDialog<Track>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: const UiText('Adicionar música'),
         content: SizedBox(
           width: 480,
@@ -418,11 +415,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     var both = false;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: const UiText('Excluir playlist?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1681,11 +1674,7 @@ class _PlaylistNameDialogState extends State<_PlaylistNameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-    titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-    contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-    actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+  Widget build(BuildContext context) => MtDialog(
     title: Text(widget.title),
     content: TextField(
       controller: input,

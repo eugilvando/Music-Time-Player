@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'remembered_builder.dart';
 import 'album_queue_drag.dart';
 import 'rounded_select.dart';
@@ -1033,14 +1034,7 @@ class _HomePageState extends State<HomePage> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context, update) => MtDialog(
           title: const UiText('Tamanho dos mixes'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1164,14 +1158,7 @@ class _HomePageState extends State<HomePage> {
         (await showDialog<bool>(
               context: context,
               builder: (context) => StatefulBuilder(
-                builder: (context, update) => AlertDialog(
-                  insetPadding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 24,
-                  ),
-                  titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                  contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                builder: (context, update) => MtDialog(
                   title: UiText(name),
                   scrollable: true,
                   content: SizedBox(
@@ -1297,7 +1284,7 @@ class _HomePageState extends State<HomePage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          Notice.error(
             content: UiText(
               isTopMix(name)
                   ? 'Não há dados para este mix. Ouça músicas ou confira as integrações.'

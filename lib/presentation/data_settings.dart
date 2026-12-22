@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:io';
 
 import '../persistence/auto_backup.dart';
@@ -16,11 +17,7 @@ Future<bool> confirmDataChange(
   final first = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    builder: (context) => MtDialog(
       scrollable: true,
       title: UiText(reset ? 'Apagar todos os dados do Music Time?' : 'Restaurar backup?'),
       content: UiText(
@@ -51,11 +48,7 @@ Future<bool> confirmDataChange(
     context: context,
     barrierDismissible: false,
     builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context, setState) => MtDialog(
         scrollable: true,
         title: const UiText('Confirmação final'),
         content: Column(
@@ -98,11 +91,7 @@ Future<bool> confirmDataChange(
     context: context,
     barrierDismissible: false,
     builder: (context) => StatefulBuilder(
-      builder: (context, update) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context, update) => MtDialog(
         title: const UiText('Final review · 3 of 3'),
         content: CheckboxListTile(
           value: acknowledged,

@@ -469,8 +469,7 @@ ThemeData _buildTheme(
       scrolledUnderElevation: 0,
     ),
     dialogTheme: DialogThemeData(
-      // 4.0 dialogs sit on the "surface" paper with white cards inside.
-      backgroundColor: panel,
+      backgroundColor: card,
       surfaceTintColor: Colors.transparent,
       elevation: 12,
       shadowColor: const Color(0x2e000000),
@@ -481,7 +480,7 @@ ThemeData _buildTheme(
         color: scheme.onSurface,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(34),
         side: BorderSide(color: border),
       ),
     ),
@@ -497,15 +496,15 @@ ThemeData _buildTheme(
       fillColor: card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(22),
         borderSide: BorderSide(color: border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(22),
         borderSide: BorderSide(color: border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(22),
         borderSide: BorderSide(color: primary, width: 2),
       ),
     ),
@@ -513,8 +512,21 @@ ThemeData _buildTheme(
       color: paper ? card : (dark ? const Color(0xff1d2223) : Colors.white),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(26),
         side: BorderSide(color: border),
+      ),
+      menuPadding: const EdgeInsets.symmetric(vertical: 12),
+    ),
+    // Above the playback bar.
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      insetPadding: EdgeInsets.fromLTRB(16, 5, 16, 112),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: card,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -573,8 +585,8 @@ ThemeData _buildTheme(
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         visualDensity: VisualDensity.standard,
-        minimumSize: const Size(0, 36),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: const StadiumBorder(),
         textStyle: TextStyle(
@@ -588,8 +600,8 @@ ThemeData _buildTheme(
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         visualDensity: VisualDensity.standard,
-        minimumSize: const Size(0, 36),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: const StadiumBorder(),
         foregroundColor: scheme.onSurface,
@@ -627,8 +639,21 @@ ThemeData _buildTheme(
     ),
     chipTheme: ChipThemeData(
       backgroundColor: card,
-      selectedColor: scheme.primaryContainer,
+      selectedColor: onSurface,
       side: BorderSide(color: border),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      labelStyle: TextStyle(
+        fontFamily: settings?.secondaryFont ?? 'Inter',
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? onSurface.withValues(alpha: .38)
+              : states.contains(WidgetState.selected)
+              ? surface
+              : onSurface,
+        ),
+      ),
       shape: const StadiumBorder(),
       showCheckmark: false,
     ),
@@ -636,8 +661,8 @@ ThemeData _buildTheme(
       style: TextButton.styleFrom(
         foregroundColor: readableAccent(primary, surface),
         visualDensity: VisualDensity.standard,
-        minimumSize: const Size(0, 36),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: const StadiumBorder(),
       ),

@@ -1,3 +1,5 @@
+import 'vivid.dart';
+import 'vivid_dialog.dart';
 import 'rounded_select.dart';
 import 'design_icon.dart';
 import 'media_card_size.dart';
@@ -29,91 +31,54 @@ class ViewStyleButton extends StatelessWidget {
       final sizes = sizeScope ?? MediaCardSizeScope.of(context);
       final result = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context) => MtDialog(
           title: const UiText('Visualização'),
+          tone: roseTone,
           content: SizedBox(
-            width: 360,
+            width: 420,
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final family in families.entries)
+                  for (final (i, family) in families.entries.indexed) ...[
+                    if (i > 0) const SizedBox(height: 20),
                     Row(
+                      spacing: 10,
                       children: [
-                        Expanded(
-                          child: TextButton.icon(
-                            style: TextButton.styleFrom(
-                              backgroundColor: family.value.containsKey(value)
-                                  ? Theme.of(context)
-                                        .colorScheme
-                                        .secondaryContainer
-                                  : null,
-                              foregroundColor: family.value.containsKey(value)
-                                  ? Theme.of(context)
-                                        .colorScheme
-                                        .onSecondaryContainer
-                                  : null,
-                            ),
-                            onPressed: () => Navigator.pop(
-                              context,
-                              family.value.containsKey(value)
-                                  ? value
-                                  : family.value.keys.first,
-                            ),
-                            icon: MtIcon(ViewStyleSelector.icons[family.key]),
-                            label: UiText(
-                              ViewStyleSelector.labels[family.key] ??
-                                  family.key,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          width: 160,
-                          child: RoundedSelect(
-                            child: DropdownButton<String>(
-                              borderRadius: BorderRadius.circular(16),
-                              style: Theme.of(context).textTheme.bodyMedium,
-                              key: ValueKey('view.style.${family.key}'),
-                              isExpanded: true,
-                              value: family.value.containsKey(value)
-                                  ? value
-                                  : family.value.keys.first,
-                              items: [
-                                for (final style in family.value.entries)
-                                  DropdownMenuItem(
-                                    value: style.key,
-                                    child: UiText(
-                                      style.value,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (style) {
-                                if (style != null) {
-                                  Navigator.pop(context, style);
-                                }
-                              },
-                            ),
+                        MtIcon(ViewStyleSelector.icons[family.key], size: 20),
+                        UiText(
+                          ViewStyleSelector.labels[family.key] ?? family.key,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final style in family.value.entries)
+                          ChoiceChip(
+                            key: ValueKey('view.style.${style.key}'),
+                            label: UiText(style.value),
+                            selected: style.key == value,
+                            onSelected: (_) =>
+                                Navigator.pop(context, style.key),
+                          ),
+                      ],
+                    ),
+                  ],
                   // Lists have no card size.
                   if (sizes != null &&
                       (value.startsWith('grid') || value == 'compact_card')) ...[
-                    const Divider(),
+                    const Divider(height: 36),
                     MediaCardSizePicker(scope: sizes),
                   ],
-                  if (actions.isNotEmpty) const Divider(),
+                  if (actions.isNotEmpty) const Divider(height: 36),
                   for (final action in actions.entries)
                     TextButton(
                       onPressed: () => Navigator.pop(context, action.key),

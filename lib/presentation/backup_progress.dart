@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import 'ui_language.dart';
@@ -13,7 +14,8 @@ Future<T> runBackupProgress<T>(
     barrierDismissible: false,
     builder: (context) => PopScope(
       canPop: false,
-      child: AlertDialog(
+      child: MtDialog(
+        closable: false,
         title: const UiText('Backup'),
         content: ValueListenableBuilder<String>(
           valueListenable: status,

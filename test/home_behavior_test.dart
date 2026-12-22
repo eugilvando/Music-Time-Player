@@ -180,6 +180,8 @@ void main() {
   testWidgets(
     'gênero e período selecionam antes de tocar; Last.fm respeita visibilidade',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues({
         'visual.home_sections': ['mixes'],
         'visual.home_mix_types': ['genres', 'decades', 'lastfm_overall'],

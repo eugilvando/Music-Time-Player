@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../sources/additional_sources.dart' show additionalSourceTypes;
@@ -42,8 +43,8 @@ class _SourceVisibilitySettingsState extends State<SourceVisibilitySettings> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: UiText('Não foi possível atualizar a fonte.'),
+          Notice.error(
+            content: const UiText('Não foi possível atualizar a fonte.'),
           ),
         );
       }

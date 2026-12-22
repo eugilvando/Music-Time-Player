@@ -6,6 +6,8 @@ import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'settings_controls.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_dialog.dart';
 
 /// Filters of a library list (4.1 design): quick toggles first, then what is
 /// played (artist, album, genre, year, format), where it comes from and the
@@ -200,40 +202,34 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final total = matching;
-    return Dialog(
+    return Theme(
+      data: dialogContentTheme(context),
+      child: Dialog(
+      backgroundColor: Theme.of(context).cardColor,
+      clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.all(24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: dialogShape(context),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 720),
+        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 760),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 12, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${tr('Filtros')} · ${tr(widget.categoryLabel)}',
-                      style: TextStyle(
-                        fontFamily: MtDesign.headingFont,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: tr('Fechar'),
-                    onPressed: () => Navigator.pop(context),
-                    icon: const MtIcon(Icons.close),
-                  ),
-                ],
+            DialogHeading(
+              tone: violetTone,
+              title: Text('${tr('Filtros')} · ${tr(widget.categoryLabel)}'),
+              detail: Text(
+                uiFormat(
+                  context,
+                  '$total ${total == 1 ? 'música' : 'músicas'} com estes filtros',
+                  '$total ${total == 1 ? 'song' : 'songs'} with these filters',
+                ),
+                key: const ValueKey('filters.count'),
               ),
             ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                padding: const EdgeInsets.fromLTRB(30, 8, 30, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -348,22 +344,13 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              padding: const EdgeInsets.fromLTRB(30, 14, 30, 26),
               child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
+                alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  Text(
-                    uiFormat(
-                      context,
-                      '$total ${total == 1 ? 'música' : 'músicas'} com estes filtros',
-                      '$total ${total == 1 ? 'song' : 'songs'} with these filters',
-                    ),
-                    key: const ValueKey('filters.count'),
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
                   Wrap(
                     spacing: 12,
                     children: [
@@ -405,6 +392,7 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -432,39 +420,22 @@ class _SearchPickerState extends State<_SearchPicker> {
       for (final e in widget.options.entries)
         if (query.isEmpty || keys[e.key]!.contains(query)) e,
     ];
-    return Dialog(
+    return Theme(
+      data: dialogContentTheme(context),
+      child: Dialog(
+      backgroundColor: Theme.of(context).cardColor,
+      clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.all(24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: dialogShape(context),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 620),
+        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 640),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            DialogHeading(tone: violetTone, title: Text(widget.title)),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: TextStyle(
-                        fontFamily: MtDesign.headingFont,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: ui(context, 'Fechar'),
-                    onPressed: () => Navigator.pop(context),
-                    icon: const MtIcon(Icons.close),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
               child: TextField(
                 key: const ValueKey('filters.search'),
                 autofocus: true,
@@ -478,7 +449,7 @@ class _SearchPickerState extends State<_SearchPicker> {
             Flexible(
               child: ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 children: [
                   if (query.isEmpty)
                     ListTile(
@@ -516,6 +487,7 @@ class _SearchPickerState extends State<_SearchPicker> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

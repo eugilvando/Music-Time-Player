@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import 'ui_language.dart';
@@ -10,14 +11,7 @@ Future<bool> showExitConfirmation(
   return await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context) => MtDialog(
           title: UiText(
             unsaved
                 ? 'Não foi possível concluir o salvamento'

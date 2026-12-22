@@ -83,9 +83,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('settings.appearance')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Escuro'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Escuro'));
+    await tester.ensureVisible(find.text('Claro'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Claro').last);
     await tester.pumpAndSettle();

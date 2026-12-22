@@ -1,4 +1,5 @@
 import 'ui_language.dart';
+import 'vivid.dart';
 
 import 'package:flutter/material.dart';
 
@@ -15,7 +16,7 @@ class InformationCards extends StatelessWidget {
           spacing: 12,
           runSpacing: 12,
           children: [
-            for (final item in values.entries)
+            for (final (i, item) in values.entries.indexed)
               SizedBox(
                 width:
                     (constraints.maxWidth.clamp(640.0, double.infinity) - 36) /
@@ -23,15 +24,12 @@ class InformationCards extends StatelessWidget {
                 child: Card(
                   margin: EdgeInsets.zero,
                   elevation: 0,
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  color: toneAt(context, i + 1).paper,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
+                    borderRadius: BorderRadius.circular(24),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -39,22 +37,20 @@ class InformationCards extends StatelessWidget {
                           item.value,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
+                          style: displayStyle(
+                            30,
+                            color: toneAt(context, i + 1).ink,
+                            height: 1.15,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Tooltip(
                           message: ui(context, item.key),
                           child: UiText(
                             item.key,
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: toneAt(context, i + 1).ink,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

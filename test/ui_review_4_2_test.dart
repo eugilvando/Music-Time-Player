@@ -330,6 +330,11 @@ void main() {
       await shot('search-songs');
       tester.view.physicalSize = const Size(1440, 900);
       await tapKey('search.close');
+      await tapKey('navigation.home');
+      await tapKey('navigation.filters');
+      await shot('dialog-filters');
+      await tester.tap(find.byTooltip('Fechar').last);
+      await settle();
       await tapKey('navigation.playlists');
       await shot('playlists');
       tester.view.physicalSize = const Size(1440, 1700);

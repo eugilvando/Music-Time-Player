@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../application/player_controller.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_dialog.dart';
 
 /// Choices that pause playback after a while or when the track ends.
 class SleepTimerOptions extends StatelessWidget {
@@ -18,11 +22,14 @@ class SleepTimerOptions extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const UiText(
-            'Pausa a reprodução depois de um tempo ou ao terminar a faixa.',
-          ),
-          const SizedBox(height: 12),
-          // 4.0 design: a short list, the chosen option tinted with a check.
+          if (at != null) ...[
+            Center(child: SleepCountdown(until: at)),
+            const SizedBox(height: 20),
+          ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
           for (final (key, label, selected, choose) in <(
             String,
             String,
@@ -51,39 +58,14 @@ class SleepTimerOptions extends StatelessWidget {
               () => controller.setSleepTimer(afterTrack: true),
             ),
           ])
-            Material(
-              color: selected
-                  ? Theme.of(context).colorScheme.secondaryContainer
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              child: InkWell(
-                key: ValueKey(key),
-                borderRadius: BorderRadius.circular(10),
-                onTap: choose,
-                child: SizedBox(
-                  height: 40,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                        if (selected) const MtIcon(Icons.check_circle, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            ChoiceChip(
+              key: ValueKey(key),
+              label: Text(label),
+              selected: selected,
+              onSelected: (_) => choose(),
             ),
+            ],
+          ),
           if (at != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -98,6 +80,54 @@ class SleepTimerOptions extends StatelessWidget {
       );
     },
   );
+}
+
+/// What is left before playback pauses.
+class SleepCountdown extends StatefulWidget {
+  const SleepCountdown({super.key, required this.until});
+  final DateTime until;
+  @override
+  State<SleepCountdown> createState() => _SleepCountdownState();
+}
+
+class _SleepCountdownState extends State<SleepCountdown> {
+  late final Timer timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = widget.until.difference(DateTime.now());
+    final seconds = left.isNegative ? 0 : left.inSeconds;
+    return Column(
+      children: [
+        ExcludeSemantics(
+          child: BigNumber(
+            '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+            84,
+            Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+        UiText(
+          uiFormat(context, 'para pausar', 'to pause'),
+          style: TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class SleepTimerButton extends StatelessWidget {
@@ -117,10 +147,14 @@ class SleepTimerButton extends StatelessWidget {
       icon: const MtIcon(Icons.history),
       onPressed: () => showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => MtDialog(
+          tone: blueTone,
           title: const UiText('Timer para dormir'),
+          detail: const UiText(
+            'Pausa a reprodução depois de um tempo ou ao terminar a faixa.',
+          ),
           content: SizedBox(
-            width: 320,
+            width: 380,
             child: SleepTimerOptions(controller: controller),
           ),
           actions: [

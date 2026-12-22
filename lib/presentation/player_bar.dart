@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:ui' show ImageFilter;
 import 'playback_transition_settings.dart';
 import '../domain/track.dart';
@@ -388,7 +389,7 @@ class PlayerBar extends StatelessWidget {
       ),
       onPressed: () => showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => MtDialog(
           title: const UiText('Play contínuo'),
           content: SizedBox(
             width: 520,

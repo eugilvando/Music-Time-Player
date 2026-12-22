@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'design_icon.dart';
 
 import 'package:flutter/material.dart';
@@ -70,11 +71,7 @@ class _PlaylistImportReviewState extends State<PlaylistImportReview> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-    titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-    contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-    actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+  Widget build(BuildContext context) => MtDialog(
     title: const UiText('Revisar importação'),
     content: SizedBox(
       width: 760,
@@ -255,11 +252,7 @@ class _TrackPickerState extends State<_TrackPicker> {
         .take(100)
         .map((e) => e.$1)
         .toList();
-    return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    return MtDialog(
       title: const UiText('Localizar faixa'),
       content: SizedBox(
         width: 680,

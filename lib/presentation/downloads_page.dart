@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -373,7 +374,7 @@ class _DownloadsPageState extends State<DownloadsPage>
   Future<bool> confirm(String title, String message) async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => MtDialog(
           title: Text(title),
           content: SizedBox(width: 420, child: UiText(message)),
           actions: [

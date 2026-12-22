@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../persistence/backup_archive.dart';
@@ -27,11 +28,7 @@ Future<BackupOptions?> showBackupOptions(
   final result = await showDialog<BackupOptions>(
     context: context,
     builder: (dialog) => StatefulBuilder(
-      builder: (dialog, update) => AlertDialog(
-        insetPadding: const EdgeInsets.all(24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (dialog, update) => MtDialog(
         title: UiText(
           passwordOnly
               ? 'Senha do backup'

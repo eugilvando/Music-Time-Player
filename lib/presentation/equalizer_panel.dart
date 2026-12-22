@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import '../platform/output_equalizer.dart';
 import 'playback_transition_settings.dart';
 
@@ -158,7 +159,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
       final chosen = await showDialog<String>(
         context: context,
         builder: (context) => StatefulBuilder(
-          builder: (context, update) => AlertDialog(
+          builder: (context, update) => MtDialog(
             title: const UiText('Importar perfil AutoEQ'),
             content: SizedBox(
               width: 480,
@@ -250,14 +251,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context, update) => MtDialog(
           title: const UiText('Salvar preset'),
           content: TextField(
             controller: field,

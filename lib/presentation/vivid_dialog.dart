@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+
+import 'design_icon.dart';
+import 'ui_language.dart';
+import 'vivid.dart';
+
+// Every window of the app: a colored top with its name, the content on the
+// paper of the cards and one strong button at the end.
+
+/// The color of what deletes or of what went wrong.
+const coralTone = Tone(Color(0xffff5b4a), mtInk, Color(0xffe0402f));
+
+/// The color of the window named [title]: coral when it takes something away,
+/// otherwise always the same one for each name.
+Tone dialogTone(BuildContext context, Widget? title) {
+  final text = switch (title) {
+    UiText(:final data) => data,
+    Text(:final data) => data ?? '',
+    _ => '',
+  };
+  if (RegExp(
+    r'^(Excluir|Apagar|Remover|Limpar|Restaurar|Não foi|Delete|Remove|Disconnect|Clear|Discard|Descartar|Arquivar)',
+  ).hasMatch(text)) {
+    return coralTone;
+  }
+  var sum = 0;
+  for (final unit in text.codeUnits) {
+    sum = (sum * 31 + unit) & 0xffff;
+  }
+  return const [
+    violetTone,
+    limeTone,
+    blueTone,
+    amberTone,
+    tealTone,
+    roseTone,
+    plumTone,
+  ][sum % 7];
+}
+
+/// Fields and buttons as they are inside a window.
+ThemeData dialogContentTheme(BuildContext context, {bool deletes = false}) {
+  final theme = Theme.of(context);
+  final colors = theme.colorScheme;
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(24),
+        borderSide: BorderSide(color: color, width: width),
+      );
+  const height = Size(0, 46);
+  const inset = EdgeInsets.symmetric(horizontal: 22, vertical: 10);
+  return theme.copyWith(
+    inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+      fillColor: colors.surfaceContainerLow,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+      border: border(colors.outlineVariant),
+      enabledBorder: border(colors.outlineVariant),
+      focusedBorder: border(colors.primary, 2),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: deletes ? coralTone.paper : colors.onSurface,
+        foregroundColor: deletes ? coralTone.ink : colors.surface,
+        minimumSize: height,
+        padding: inset,
+      ).merge(theme.filledButtonTheme.style),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: colors.onSurface,
+        minimumSize: height,
+        padding: inset,
+        shape: const StadiumBorder(),
+        side: BorderSide(color: colors.onSurface.withValues(alpha: .22)),
+      ).merge(theme.textButtonTheme.style),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: colors.onSurface,
+        minimumSize: height,
+        padding: inset,
+        shape: const StadiumBorder(),
+        side: BorderSide(color: colors.onSurface.withValues(alpha: .22)),
+      ).merge(theme.outlinedButtonTheme.style),
+    ),
+  );
+}
+
+/// The colored top of a window or of a panel.
+class DialogHeading extends StatelessWidget {
+  const DialogHeading({
+    super.key,
+    required this.title,
+    required this.tone,
+    this.detail,
+    this.onClose,
+    this.closable = true,
+    this.size = 28,
+  });
+  final Widget title;
+  final Widget? detail;
+  final Tone tone;
+  final bool closable;
+  final double size;
+
+  /// Closes the window when it is null.
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: tone.paper,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(30, 24, 22, 22),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DefaultTextStyle.merge(
+                    style: displayStyle(size, color: tone.ink, height: 1.1),
+                    child: Semantics(header: true, child: title),
+                  ),
+                  if (detail != null) ...[
+                    const SizedBox(height: 6),
+                    DefaultTextStyle.merge(
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        height: 1.4,
+                        fontWeight: FontWeight.w400,
+                        color: tone.ink,
+                      ),
+                      child: detail!,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (closable) ...[
+            const SizedBox(width: 16),
+            IconButton(
+              tooltip: ui(context, 'Fechar'),
+              style: IconButton.styleFrom(
+                foregroundColor: tone.ink,
+                minimumSize: const Size.square(42),
+                side: BorderSide(color: tone.ink, width: 1.4),
+              ),
+              onPressed: onClose ?? () => Navigator.maybePop(context),
+              icon: MtIcon(Icons.close, size: 19, color: tone.ink),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+RoundedRectangleBorder dialogShape(BuildContext context) =>
+    RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(34),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    );
+
+/// An [AlertDialog] in the design of the app.
+class MtDialog extends StatelessWidget {
+  const MtDialog({
+    super.key,
+    required this.title,
+    this.detail,
+    this.content,
+    this.actions,
+    this.scrollable = false,
+    this.closable = true,
+    this.tone,
+  });
+  final Widget title;
+  final Widget? detail, content;
+  final List<Widget>? actions;
+  final bool scrollable, closable;
+  final Tone? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = this.tone ?? dialogTone(context, title);
+    return Theme(
+      data: dialogContentTheme(context, deletes: identical(tone, coralTone)),
+      child: AlertDialog(
+        backgroundColor: Theme.of(context).cardColor,
+        clipBehavior: Clip.antiAlias,
+        shape: dialogShape(context),
+        insetPadding: const EdgeInsets.all(24),
+        titlePadding: EdgeInsets.zero,
+        contentPadding: const EdgeInsets.fromLTRB(30, 24, 30, 24),
+        actionsPadding: const EdgeInsets.fromLTRB(30, 0, 30, 28),
+        scrollable: scrollable,
+        title: DialogHeading(
+          title: title,
+          detail: detail,
+          tone: tone,
+          closable: closable,
+        ),
+        content: content,
+        actions: actions,
+      ),
+    );
+  }
+}
+
+/// A [SimpleDialog], for a short list of choices, in the design of the app.
+class MtChoices extends StatelessWidget {
+  const MtChoices({
+    super.key,
+    required this.title,
+    required this.children,
+    this.tone,
+  });
+  final Widget title;
+  final List<Widget> children;
+  final Tone? tone;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: dialogContentTheme(context),
+    child: SimpleDialog(
+      backgroundColor: Theme.of(context).cardColor,
+      clipBehavior: Clip.antiAlias,
+      shape: dialogShape(context),
+      insetPadding: const EdgeInsets.all(24),
+      titlePadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.fromLTRB(8, 14, 8, 20),
+      title: DialogHeading(
+        title: title,
+        tone: tone ?? dialogTone(context, title),
+      ),
+      children: children,
+    ),
+  );
+}
+
+/// A short message over the page: what it is about in a circle, the text on
+/// its color. [Notice.error] for what did not work.
+class Notice extends SnackBar {
+  Notice({
+    super.key,
+    required Widget content,
+    super.duration,
+    Tone tone = tealTone,
+    IconData icon = Icons.check,
+  }) : super(
+         behavior: SnackBarBehavior.floating,
+         backgroundColor: tone.paper,
+         elevation: 8,
+         width: 640,
+         shape: const StadiumBorder(),
+         padding: const EdgeInsets.fromLTRB(12, 11, 24, 11),
+         content: Row(
+           children: [
+             DecoratedBox(
+               decoration: BoxDecoration(
+                 color: tone.ink,
+                 shape: BoxShape.circle,
+               ),
+               child: SizedBox.square(
+                 dimension: 40,
+                 child: Center(
+                   child: MtIcon(icon, size: 20, color: tone.paper),
+                 ),
+               ),
+             ),
+             const SizedBox(width: 14),
+             Expanded(
+               child: DefaultTextStyle.merge(
+                 style: TextStyle(
+                   fontSize: 14.5,
+                   fontWeight: FontWeight.w600,
+                   color: tone.ink,
+                 ),
+                 child: content,
+               ),
+             ),
+           ],
+         ),
+       );
+
+  Notice.error({Key? key, required Widget content})
+    : this(
+        key: key,
+        content: content,
+        tone: coralTone,
+        icon: Icons.info_outline,
+      );
+}

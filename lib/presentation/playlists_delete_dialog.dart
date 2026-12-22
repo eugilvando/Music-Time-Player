@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import 'design_icon.dart';
@@ -40,11 +41,7 @@ class _DeletePlaylistsDialogState extends State<_DeletePlaylistsDialog> {
     final all =
         shown.isNotEmpty && shown.every((list) => chosen.contains(list['id']));
     final some = shown.any((list) => chosen.contains(list['id']));
-    return AlertDialog(
-      insetPadding: const EdgeInsets.all(24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    return MtDialog(
       title: const UiText('Excluir várias playlists'),
       content: SizedBox(
         width: 520,

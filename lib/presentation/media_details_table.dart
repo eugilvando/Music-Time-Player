@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'media_card_size.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
@@ -49,12 +50,8 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => StatefulBuilder(
-        builder: (dialog, update) => AlertDialog(
-          insetPadding: const EdgeInsets.all(24),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        builder: (dialog, update) => MtDialog(
           title: const UiText('Escolher colunas'),
-          contentPadding: const EdgeInsets.all(24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           content: SizedBox(
             width: 360,
             child: SingleChildScrollView(

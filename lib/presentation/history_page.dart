@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -189,7 +190,7 @@ class _HistoryPageState extends State<HistoryPage> {
     );
     final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => MtDialog(
         title: const UiText('Criar playlist'),
         content: SizedBox(
           width: 420,
@@ -228,7 +229,7 @@ class _HistoryPageState extends State<HistoryPage> {
     );
     final id = await widget.store.createPlaylist(name);
     await widget.store.appendTracksToPlaylist(id, ids.toList());
-    messenger?.showSnackBar(SnackBar(content: Text(done)));
+    messenger?.showSnackBar(Notice(content: Text(done)));
   }
 
   @override

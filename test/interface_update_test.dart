@@ -160,23 +160,19 @@ void main() {
     final viewButton = find.byKey(const ValueKey('catalog.view'));
     await tester.tap(viewButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('view.style.grid')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Small').last);
+    await tester.tap(find.byKey(const ValueKey('view.style.grid:144')));
     await tester.pumpAndSettle();
     expect(settings.visualBool('albums_grid'), true);
     expect(settings.visualNumber('catalog_cover_size', 180), 144);
     await tester.tap(viewButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('view.style.list')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lista detalhada').last);
+    await tester.tap(find.byKey(const ValueKey('view.style.detailed')));
     await tester.pumpAndSettle();
     expect(settings.visualChoice('albums_view', ''), 'detailed');
     expect(settings.visualBool('albums_grid'), false);
     await tester.tap(viewButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Cards'));
+    await tester.tap(find.byKey(const ValueKey('view.style.compact_card')));
     await tester.pumpAndSettle();
     expect(settings.visualChoice('albums_view', ''), 'compact_card');
     await tester.tap(toggle);
@@ -198,7 +194,7 @@ void main() {
     );
     expect(actions.last, 'play');
     expect(acted.map((t) => t.id), ['1', '2']);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Aleatório'));
+    await tester.tap(find.byTooltip('Aleatório'));
     await tester.pump();
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),

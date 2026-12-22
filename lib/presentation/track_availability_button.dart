@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'design_icon.dart';
 
 import 'dart:async';
@@ -136,14 +137,7 @@ class _TrackAvailabilityButtonState extends State<TrackAvailabilityButton> {
             if (!context.mounted) return;
             await showDialog<void>(
               context: context,
-              builder: (dialog) => AlertDialog(
-                insetPadding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 24,
-                ),
-                titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              builder: (dialog) => MtDialog(
                 title: const UiText('Disponibilidade da faixa'),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,

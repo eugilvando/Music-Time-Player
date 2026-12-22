@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'settings_card.dart';
 import 'design_icon.dart';
 import '../domain/ports.dart';
@@ -147,11 +148,7 @@ class _SourceFormState extends State<_SourceForm> {
     ),
   );
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-    titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-    contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-    actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+  Widget build(BuildContext context) => MtDialog(
     title: Text(
       '${ui(context, widget.connection == null ? 'Adicionar' : 'Reconnect')} ${additionalSourceTypes[widget.type]}',
     ),
@@ -272,7 +269,7 @@ class AdditionalSourceSettings extends StatelessWidget {
     } catch (failure) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          Notice.error(
             content: UiText(
               failure is StateError
                   ? failure.message.toString()
@@ -417,32 +414,7 @@ class AdditionalSourceSettings extends StatelessWidget {
                                 : () async {
                                     final confirmed = await showDialog<bool>(
                                       context: context,
-                                      builder: (context) => AlertDialog(
-                                        insetPadding:
-                                            const EdgeInsets.symmetric(
-                                              horizontal: 24,
-                                              vertical: 24,
-                                            ),
-                                        titlePadding: const EdgeInsets.fromLTRB(
-                                          24,
-                                          24,
-                                          24,
-                                          16,
-                                        ),
-                                        contentPadding:
-                                            const EdgeInsets.fromLTRB(
-                                              24,
-                                              8,
-                                              24,
-                                              24,
-                                            ),
-                                        actionsPadding:
-                                            const EdgeInsets.fromLTRB(
-                                              24,
-                                              0,
-                                              24,
-                                              24,
-                                            ),
+                                      builder: (context) => MtDialog(
                                         title: const UiText(
                                           'Disconnect this source?',
                                         ),
@@ -505,11 +477,7 @@ const sourceRemovalWarning =
 Future<bool> confirmSourceRemoval(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: const UiText('Remove this source?'),
         content: const UiText(sourceRemovalWarning),
         actions: [
@@ -583,11 +551,7 @@ class _GoogleFolderPickerState extends State<_GoogleFolderPicker> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-    titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-    contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-    actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+  Widget build(BuildContext context) => MtDialog(
     title: const UiText('Selecionar pasta musical'),
     content: SizedBox(
       width: 520,

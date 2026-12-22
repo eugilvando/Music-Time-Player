@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -134,7 +135,7 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
 
 Future<void> showKeyboardShortcuts(BuildContext context) => showDialog<void>(
   context: context,
-  builder: (context) => AlertDialog(
+  builder: (context) => MtDialog(
     title: const UiText('Atalhos de teclado'),
     content: const SizedBox(
       width: 420,

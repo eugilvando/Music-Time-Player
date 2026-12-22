@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'cover_grid.dart';
 import '../platform/background_mode.dart';
 import 'dart:math' as math;
@@ -2389,14 +2390,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     final value = await showDialog<List<String>>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context, update) => MtDialog(
           title: const UiText('Colunas da lista detalhada'),
           content: SizedBox(
             width: 420,
@@ -2882,29 +2876,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       onSources: widget.downloads.remote is ProviderConnections
                           ? () => showDialog<void>(
                               context: context,
-                              builder: (context) => AlertDialog(
-                                insetPadding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 24,
-                                ),
-                                titlePadding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  24,
-                                  24,
-                                  16,
-                                ),
-                                contentPadding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  8,
-                                  24,
-                                  24,
-                                ),
-                                actionsPadding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  0,
-                                  24,
-                                  24,
-                                ),
+                              builder: (context) => MtDialog(
                                 title: const UiText('Fontes'),
                                 content: SizedBox(
                                   width: 520,

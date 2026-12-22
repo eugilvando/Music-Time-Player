@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 
@@ -244,29 +245,7 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
           } else if (action == 'playlist_reference') {
             await showDialog<void>(
               context: context,
-              builder: (context) => AlertDialog(
-                insetPadding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 24,
-                ),
-                titlePadding: const EdgeInsets.fromLTRB(
-                  24,
-                  24,
-                  24,
-                  16,
-                ),
-                contentPadding: const EdgeInsets.fromLTRB(
-                  24,
-                  8,
-                  24,
-                  24,
-                ),
-                actionsPadding: const EdgeInsets.fromLTRB(
-                  24,
-                  0,
-                  24,
-                  24,
-                ),
+              builder: (context) => MtDialog(
                 title: const UiText('Original reference'),
                 content: SelectableText(
                   '${row['original_reference'] ?? ''}',

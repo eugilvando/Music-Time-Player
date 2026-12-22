@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -94,7 +95,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: UiText('Não foi possível abrir o navegador.')),
+        Notice.error(content: UiText('Não foi possível abrir o navegador.')),
       );
     }
   }

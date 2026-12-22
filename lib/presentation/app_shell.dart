@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'media_card_size.dart';
@@ -48,7 +49,7 @@ class _AppShellState extends State<AppShell> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            Notice(
               content: Text(widget.startupNotice!),
               duration: const Duration(seconds: 12),
             ),

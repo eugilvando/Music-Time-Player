@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../library/catalog.dart';
@@ -23,11 +24,7 @@ class _MixArtistPickerState extends State<_MixArtistPicker> {
     final values = widget.artists
         .where((a) => searchKey(a).contains(searchKey(query)))
         .toList();
-    return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    return MtDialog(
       title: const UiText('Choose an artist'),
       content: SizedBox(
         width: 480,

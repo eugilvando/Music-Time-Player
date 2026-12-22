@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -138,11 +139,7 @@ class _StorageSettingsState extends State<StorageSettings> {
     if (busy || widget.manager.running) return;
     final accepted = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: UiText(
           photos
               ? 'Limpar fotos de artistas?'
@@ -246,29 +243,7 @@ class _StorageSettingsState extends State<StorageSettings> {
                     : () async {
                         final accepted = await showDialog<bool>(
                           context: context,
-                          builder: (context) => AlertDialog(
-                            insetPadding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 24,
-                            ),
-                            titlePadding: const EdgeInsets.fromLTRB(
-                              24,
-                              24,
-                              24,
-                              16,
-                            ),
-                            contentPadding: const EdgeInsets.fromLTRB(
-                              24,
-                              8,
-                              24,
-                              24,
-                            ),
-                            actionsPadding: const EdgeInsets.fromLTRB(
-                              24,
-                              0,
-                              24,
-                              24,
-                            ),
+                          builder: (context) => MtDialog(
                             title: const UiText('Limpar cache de áudio?'),
                             content: const UiText(
                               'Os downloads permanentes, as músicas originais e a faixa que está tocando não são apagados.',

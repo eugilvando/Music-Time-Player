@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -112,7 +113,7 @@ class _Recorder extends StatelessWidget {
       Navigator.pop(context, _Choice(combo));
       return KeyEventResult.handled;
     },
-    child: AlertDialog(
+    child: MtDialog(
       title: UiText(action.label),
       content: const UiText(
         'Pressione a nova combinação com Ctrl ou Alt. Esc cancela.',

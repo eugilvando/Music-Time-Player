@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -99,11 +100,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     }
     final result = await showDialog<Object>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: const UiText('Selecionar pasta musical'),
         content: SizedBox(
           width: 480,
@@ -216,11 +213,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     if (!mounted) return;
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: const UiText('Envios Last.fm'),
         content: SizedBox(
           width: 520,
@@ -263,11 +256,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     );
     final value = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      builder: (context) => MtDialog(
         title: const UiText('Nome da fonte OneDrive'),
         content: TextField(
           controller: controller,
@@ -433,7 +422,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                       } catch (failure) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
+                            Notice.error(
                               content: UiText(
                                 failure is StateError
                                     ? failure.message.toString()
@@ -752,14 +741,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
       if (report.ids.isEmpty) return;
       final accepted = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context) => MtDialog(
           title: const UiText('Importar dados do Last.fm?'),
           content: Text(
             loved
@@ -914,7 +896,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     });
     if (mounted && message != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: UiText(message!)),
+        Notice(content: UiText(message!)),
       );
     }
   }

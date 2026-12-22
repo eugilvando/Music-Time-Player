@@ -13,6 +13,8 @@ import 'design_tokens.dart';
 import 'settings_controls.dart';
 import 'playlist_import_review.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_dialog.dart';
 
 String insightText(BuildContext context, String en, String pt) =>
     Localizations.of<UiLanguage>(context, UiLanguage)?.code == 'pt' ? pt : en;
@@ -683,46 +685,25 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
 
     final ready =
         !busy && !preparing && selected.isNotEmpty && name.text.trim().isNotEmpty;
-    return Dialog(
+    return Theme(
+      data: dialogContentTheme(context),
+      child: Dialog(
+      backgroundColor: Theme.of(context).cardColor,
+      clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.all(24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: dialogShape(context),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1000, maxHeight: 720),
+        constraints: const BoxConstraints(maxWidth: 1000, maxHeight: 760),
         child: LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth >= 820;
-            final header = Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 12, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t('Create a playlist', 'Criar playlist'),
-                          style: TextStyle(
-                            fontFamily: MtDesign.headingFont,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${t('From', 'A partir de')} ${widget.sourceLabel} · ${day(widget.report.from)} – ${day(widget.report.until)} · ${t('only music in your library', 'somente músicas da sua biblioteca')}',
-                          style: TextStyle(color: colors.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: t('Close', 'Fechar'),
-                    onPressed: busy ? null : () => Navigator.pop(context),
-                    icon: const MtIcon(Icons.close),
-                  ),
-                ],
+            final header = DialogHeading(
+              tone: limeTone,
+              title: Text(t('Create a playlist', 'Criar playlist')),
+              detail: Text(
+                '${t('From', 'A partir de')} ${widget.sourceLabel} · ${day(widget.report.from)} – ${day(widget.report.until)} · ${t('only music in your library', 'somente músicas da sua biblioteca')}',
               ),
+              closable: !busy,
             );
             final actions = Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
@@ -793,12 +774,14 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 header,
+                const SizedBox(height: 20),
                 Flexible(child: body),
                 actions,
               ],
             );
           },
         ),
+      ),
       ),
     );
   }

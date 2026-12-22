@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'design_icon.dart';
 
 import 'package:flutter/material.dart';
@@ -10,11 +11,7 @@ Future<void> showPlaylistBatchSummary(
   List<PlaylistImportResult> results,
 ) => showDialog<void>(
   context: context,
-  builder: (context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-    titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-    contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-    actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+  builder: (context) => MtDialog(
     title: const UiText('Import summary'),
     content: SizedBox(
       width: 600,

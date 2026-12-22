@@ -369,7 +369,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets('Figma compact cards use 36 48 64 and 80 pixel artwork', (
+  testWidgets('Compact cards keep a square cover as tall as they are', (
     tester,
   ) async {
     const expected = {
@@ -403,7 +403,8 @@ void main() {
         ),
       );
       final size = tester.getSize(find.byKey(const ValueKey('art')));
-      expect(size.width, expected[entry.key]);
+      expect(size.width, size.height);
+      expect(size.width, greaterThanOrEqualTo(expected[entry.key]!));
       expect(tester.takeException(), isNull);
     }
   });

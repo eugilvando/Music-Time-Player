@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../settings/app_settings.dart';
@@ -27,7 +28,7 @@ class SidebarSettings extends StatelessWidget {
     final field = TextEditingController(text: initial);
     return showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => MtDialog(
         title: UiText(initial.isEmpty ? 'Novo grupo' : 'Renomear grupo'),
         content: TextField(
           key: const ValueKey('sidebar.group.name'),

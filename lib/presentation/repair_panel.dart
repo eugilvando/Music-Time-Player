@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -58,7 +59,7 @@ class _RepairPanelState extends State<RepairPanel> {
   Future<String> fullSync() async {
     final sure = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => MtDialog(
         title: const UiText('Sincronização completa'),
         content: const UiText(
           'Na próxima sincronização o app confere todas as pastas das fontes de novo. Pode demorar em bibliotecas grandes. Reproduções, favoritas e playlists não mudam.',
@@ -85,7 +86,7 @@ class _RepairPanelState extends State<RepairPanel> {
   Future<bool> confirm(String title, String body, String action) async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => MtDialog(
           title: Text(title),
           content: Text(body),
           actions: [
@@ -113,7 +114,7 @@ class _RepairPanelState extends State<RepairPanel> {
     }
     final chosen = await showDialog<RepairSource>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (context) => MtChoices(
         title: Text(
           uiFormat(context, 'Qual fonte arquivar?', 'Which source to archive?'),
         ),
@@ -175,7 +176,7 @@ class _RepairPanelState extends State<RepairPanel> {
     ].join('\n');
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => MtDialog(
         title: const UiText('Faixas indisponíveis'),
         content: SizedBox(
           width: 560,

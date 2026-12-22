@@ -201,12 +201,12 @@ class BarStylePreview extends StatelessWidget {
             left: edge
                 ? 0
                 : style == 'compact'
-                ? 26
+                ? 14
                 : 8,
             right: edge
                 ? 0
                 : style == 'compact'
-                ? 26
+                ? 14
                 : 8,
             bottom: edge ? 0 : 7,
             child: look.edgeProgress

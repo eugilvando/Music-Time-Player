@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../offline/download_manager.dart';
@@ -46,7 +47,7 @@ class _StaleFilesPanelState extends State<StaleFilesPanel> {
     if (files == null || files.isEmpty) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => MtDialog(
         title: const UiText('Limpar arquivos antigos?'),
         content: const UiText(
           'Remove o cache e os downloads de faixas que saíram da fonte ou foram vinculadas a outro arquivo. Reproduções, favoritas e playlists não mudam.',

@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -133,7 +134,7 @@ class LibraryHub extends StatelessWidget {
     context: context,
     builder: (context) => AnimatedBuilder(
       animation: settings,
-      builder: (context, _) => AlertDialog(
+      builder: (context, _) => MtDialog(
         title: Text(
           uiFormat(context, 'Organizar biblioteca', 'Organize library'),
         ),
@@ -615,11 +616,11 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
       await widget.store.appendTracksToPlaylist(id, [
         for (final t in values.take(500)) t.id,
       ]);
-      messenger?.showSnackBar(SnackBar(content: Text('$created: $label')));
+      messenger?.showSnackBar(Notice(content: Text('$created: $label')));
       widget.onPlaylist?.call(id);
     } catch (_) {
       messenger?.showSnackBar(
-        SnackBar(content: UiText('Não foi possível criar a playlist.')),
+        Notice.error(content: UiText('Não foi possível criar a playlist.')),
       );
     }
   }

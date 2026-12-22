@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -75,7 +76,7 @@ class _CleanupPanelState extends State<CleanupPanel> {
   Future<bool> confirm(String title, String body, String action) async =>
       await showDialog<bool>(
         context: context,
-        builder: (dialog) => AlertDialog(
+        builder: (dialog) => MtDialog(
           title: Text(title),
           content: Text(body),
           actions: [

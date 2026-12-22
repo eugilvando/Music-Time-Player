@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
@@ -131,7 +132,7 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
   Future<void> remove(SmartPlaylist playlist) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => MtDialog(
         title: const UiText('Excluir playlist inteligente?'),
         content: Text(playlist.name),
         actions: [
@@ -231,7 +232,7 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => MtDialog(
     title: const UiText('Playlists inteligentes'),
     content: SizedBox(
       width: 520,
@@ -407,7 +408,7 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => MtDialog(
     title: const UiText('Regras da playlist'),
     content: SizedBox(
       width: 640,

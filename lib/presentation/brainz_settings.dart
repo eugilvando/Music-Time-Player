@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -123,7 +124,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
       final count = report.ids.toSet().length;
       final accepted = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => MtDialog(
           title: const UiText('Importar favoritos do ListenBrainz?'),
           content: Text(
             uiFormat(
@@ -326,7 +327,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                     };
                     await showDialog<void>(
                       context: context,
-                      builder: (context) => AlertDialog(
+                      builder: (context) => MtDialog(
                         title: const UiText('Envios ListenBrainz'),
                         content: Text(
                           rows.isEmpty

@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as image_ui;
@@ -303,11 +304,7 @@ class _FolderPreviewDialogState extends State<_FolderPreviewDialog> {
         ],
       ),
     );
-    return AlertDialog(
-      insetPadding: const EdgeInsets.all(24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    return MtDialog(
       title: const UiText('Usar esta pasta?'),
       content: SizedBox(
         width: 460,
@@ -408,11 +405,7 @@ Future<void> showPlaylistFolder(
   SharedPreferences preferences,
 ) => showDialog<void>(
   context: context,
-  builder: (context) => AlertDialog(
-    insetPadding: const EdgeInsets.all(24),
-    titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-    contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-    actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+  builder: (context) => MtDialog(
     title: const UiText('Pasta de playlists'),
     content: SizedBox(
       width: 560,

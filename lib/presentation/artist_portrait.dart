@@ -1,3 +1,4 @@
+import 'vivid_dialog.dart';
 import 'media_indicators.dart';
 import 'artwork_placeholder.dart';
 import 'ui_language.dart';
@@ -224,10 +225,7 @@ class ArtistPortrait extends StatelessWidget {
 Future<bool> customizeArtistImage(BuildContext context, String artist) async {
   final source = await showDialog<String>(
     context: context,
-    builder: (context) => SimpleDialog(
-      insetPadding: const EdgeInsets.all(24),
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+    builder: (context) => MtChoices(
       title: const UiText('Imagem do artista'),
       children: [
         SimpleDialogOption(
@@ -278,14 +276,7 @@ Future<bool> customizeArtistImage(BuildContext context, String artist) async {
       final input = TextEditingController();
       final value = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context) => MtDialog(
           title: const UiText('Link da imagem'),
           content: TextField(
             controller: input,
@@ -370,8 +361,8 @@ Future<bool> customizeArtistImage(BuildContext context, String artist) async {
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: UiText(
+        Notice.error(
+          content: const UiText(
             'Não foi possível usar esta imagem. Use PNG, JPEG ou WebP de até 5 MB e link HTTPS acessível.',
           ),
         ),
