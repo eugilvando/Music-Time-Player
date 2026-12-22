@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/app_data.dart';
@@ -295,6 +296,46 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the intensity changes the blurred cover on screen', (
+    tester,
+  ) async {
+    final picture = (await tester.runAsync(
+      () => toneImage(Colors.red, .6, Colors.white, 1),
+    ))!;
+    Future<int> green(double opacity) async {
+      await tester.pumpWidget(
+        ColoredBox(
+          color: Colors.white,
+          child: RepaintBoundary(
+            key: const ValueKey('area'),
+            child: ColoredBox(
+              color: Colors.white,
+              child: SoftPicture(
+                picture: ('cover', picture),
+                opacity: opacity,
+                duration: Duration.zero,
+              ),
+            ),
+          ),
+        ),
+      );
+      final area = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('area')),
+      );
+      final pixel = await tester.runAsync(() async {
+        final image = await area.toImage(pixelRatio: .1);
+        final bytes = (await image.toByteData())!;
+        image.dispose();
+        return bytes.getUint8(1);
+      });
+      return pixel!;
+    }
+
+    final soft = await green(.1), strong = await green(.45);
+    expect(strong, lessThan(soft - 15));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the top bar is glass only with the blur on', (tester) async {

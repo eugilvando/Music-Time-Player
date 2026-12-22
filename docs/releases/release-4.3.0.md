@@ -44,6 +44,8 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 
 - Covers have their own connection to the database: they appear at once even while the library is being synchronized, saved or prepared. Before, they waited for everything in front of them.
 - Many playlists of the folder are read together. The library used to be prepared again for each file.
+- The *Cover colors* background is drawn once per cover as a small picture. It used to be worked out for the whole window on every frame, and took hundreds of megabytes in a large one.
+- The intensity of the blurred cover changes on screen at once. Before, it only showed with the next cover.
 - With the window hidden, the app also gives back the full-window layers of blur and background, which grow with the size of the window, and repeats the cleanup from time to time.
 
 ## Updating
