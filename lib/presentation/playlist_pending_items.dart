@@ -12,6 +12,7 @@ import '../library/playlist_batch_import.dart';
 import '../persistence/library_store.dart';
 import 'item_action_region.dart';
 import 'playlist_import_review.dart';
+import 'selection_tools.dart';
 import 'ui_language.dart';
 
 class PlaylistPendingItems extends StatefulWidget {
@@ -25,7 +26,9 @@ class PlaylistPendingItems extends StatefulWidget {
     required this.onChanged,
     required this.onPlay,
     this.trackActions,
+    this.onAction,
   });
+  final Future<void> Function(String action, List<Track> tracks)? onAction;
   final LibraryStore store;
   final int id;
   final List<Map<String, Object?>> rows;
@@ -40,6 +43,84 @@ class PlaylistPendingItems extends StatefulWidget {
 
 class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
   bool missingOnly = false;
+
+  /// Lines selected with Ctrl+A or Ctrl+click.
+  Set<int> picked = {};
+
+  @override
+  void didUpdateWidget(PlaylistPendingItems old) {
+    super.didUpdateWidget(old);
+    if (old.id != widget.id) {
+      picked = {};
+    } else if (picked.isNotEmpty) {
+      picked = picked.intersection({
+        for (final row in widget.rows) row['id'] as int,
+      });
+    }
+  }
+
+  void pick(int id) => setState(() {
+    if (!picked.remove(id)) picked.add(id);
+  });
+
+  bool leaveSelection() {
+    if (picked.isEmpty) return false;
+    setState(() => picked = {});
+    return true;
+  }
+
+  Widget? selectionBar(Map<String, Track> byId) {
+    if (picked.isEmpty) return null;
+    final tracks = [
+      for (final row in widget.rows)
+        if (picked.contains(row['id'])) ?byId[row['track_id']],
+    ];
+    final act = widget.onAction;
+    return SelectionBar(
+      label: uiCount(context, picked.length, 'música', 'músicas'),
+      onClear: leaveSelection,
+      actions: [
+        if (tracks.isNotEmpty) ...[
+          (
+            id: 'play',
+            icon: Icons.play_arrow,
+            label: 'Reproduzir',
+            onPressed: () => widget.onPlay(tracks, 0),
+          ),
+          if (act != null) ...[
+            (
+              id: 'queue',
+              icon: Icons.queue_music,
+              label: 'Adicionar à fila',
+              onPressed: () => act('queue', tracks),
+            ),
+            (
+              id: 'favorite',
+              icon: Icons.favorite,
+              label: 'Favoritar',
+              onPressed: () => act('favorite', tracks),
+            ),
+            (
+              id: 'unfavorite',
+              icon: Icons.favorite_border,
+              label: 'Remover favorito',
+              onPressed: () => act('unfavorite', tracks),
+            ),
+          ],
+        ],
+        (
+          id: 'remove',
+          icon: Icons.delete_outline,
+          label: 'Remover da playlist',
+          onPressed: () {
+            final ids = {...picked};
+            widget.onChanged(() => widget.store.removePlaylistEntries(ids));
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasPending = widget.rows.any((r) => r['track_id'] == null);
@@ -62,8 +143,14 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
       final trackMenu = track == null ? null : widget.trackActions?.call(track);
       final general = trackMenu is PopupMenuButton<String> ? trackMenu : null;
       final title = row['import_title'] as String? ?? '';
-      return ItemActionRegion(
-        key: ValueKey(row['id']),
+      final id = row['id'] as int;
+      return SelectableItem(
+        key: ValueKey(id),
+        active: picked.isNotEmpty,
+        selected: picked.contains(id),
+        onToggle: () => pick(id),
+        radius: 12,
+        child: ItemActionRegion(
         child: ListTile(
           dense: true,
           leading: MtIcon(
@@ -85,6 +172,7 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
           onTap: track == null || widget.busy
               ? null
               : () {
+                  if (selectionClick) return pick(id);
                   final ordinal = widget.rows.indexWhere(
                     (r) => r['id'] == row['id'],
                   );
@@ -227,10 +315,20 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
             ),
           ),
         ),
+        ),
       );
     }
 
-    return Column(
+    return SelectionKeys(
+      onSelectAll: () {
+        if (values.isEmpty || widget.busy) return false;
+        setState(() => picked = {for (final row in values) row['id'] as int});
+        return true;
+      },
+      onClear: leaveSelection,
+      child: SelectionPage(
+        bar: selectionBar(byId),
+        child: Column(
       children: [
         if (hasPending)
           Wrap(
@@ -300,6 +398,8 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
                 ),
         ),
       ],
+        ),
+      ),
     );
   }
 }

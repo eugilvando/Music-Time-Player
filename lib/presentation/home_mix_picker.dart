@@ -23,6 +23,15 @@ const homeMixTypes = <String, String>{
 bool isHomeRadio(String type) =>
     type == 'artist_radio' || homeRadioPrefixes.containsKey(type);
 
+/// Icons of the filter of "Made for you", on Home and in Discover.
+const mixGroupIcons = <String, IconData>{
+  'all': Icons.grid_view,
+  'mixes': Icons.queue_music,
+  'radios': Icons.graphic_eq,
+  'smart': Icons.auto_awesome,
+  'lastfm': Icons.bar_chart,
+};
+
 /// Whether a mix belongs to a group of the filter of "Made for you".
 bool mixInGroup(String name, String group) {
   final type = homeMixType(name);

@@ -1354,6 +1354,15 @@ END''');
         [id],
       )).map((row) => row['track_id'] as String).toList();
 
+  Future<void> removePlaylistEntries(Iterable<int> entryIds) async {
+    await database.transaction((txn) async {
+      for (final id in entryIds) {
+        await txn.delete('playlist_entries', where: 'id = ?', whereArgs: [id]);
+      }
+    });
+    playlistsVersion.value++;
+  }
+
   Future<void> removePlaylistEntry(int entryId) async {
     await database.delete(
       'playlist_entries',

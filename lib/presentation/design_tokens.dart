@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'design_icon.dart';
+
 import 'ui_language.dart';
 
 /// Shared geometry from MT Design. Text scaling remains controlled by Flutter.
@@ -29,9 +31,13 @@ class MtSegments<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.keyPrefix,
+    this.icons = const {},
   });
   final T value;
   final Map<T, String> items;
+
+  /// Drawn before the texts.
+  final Map<T, IconData> icons;
   final ValueChanged<T> onChanged;
   final String? keyPrefix;
 
@@ -44,6 +50,8 @@ class MtSegments<T> extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DecoratedBox(
+        // Over the selected segment, which would hide its part of the line.
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: colors.outline),
@@ -80,7 +88,22 @@ class MtSegments<T> extends StatelessWidget {
                           letterSpacing: .1,
                         ),
                       ),
-                      child: UiText(entries[i].value),
+                      child: icons[entries[i].key] == null
+                          ? UiText(entries[i].value)
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 8,
+                              children: [
+                                MtIcon(
+                                  icons[entries[i].key],
+                                  size: 17,
+                                  color: entries[i].key == value
+                                      ? mtAccentText(context)
+                                      : colors.onSurfaceVariant,
+                                ),
+                                UiText(entries[i].value),
+                              ],
+                            ),
                     ),
                   ),
                 ],

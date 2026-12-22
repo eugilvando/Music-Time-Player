@@ -895,6 +895,7 @@ class _DiscoverPageState extends State<DiscoverPage>
               : MtSegments<String>(
                   key: const ValueKey('discover.made.filter'),
                   keyPrefix: 'discover.made.filter',
+                  icons: mixGroupIcons,
                   value: group,
                   items: groups,
                   onChanged: (value) => setState(() => madeGroup = value),
@@ -927,6 +928,10 @@ class _DiscoverPageState extends State<DiscoverPage>
               : MtSegments<bool>(
                   key: const ValueKey('discover.selections.filter'),
                   keyPrefix: 'discover.selections.auto',
+                  icons: const {
+                    false: Icons.queue_music,
+                    true: Icons.auto_awesome,
+                  },
                   value: auto,
                   items: const {
                     false: 'Suas playlists',

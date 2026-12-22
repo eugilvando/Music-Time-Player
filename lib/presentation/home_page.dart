@@ -2557,6 +2557,7 @@ class _HomePageState extends State<HomePage> {
                             final filter = MtSegments<String>(
                               key: const ValueKey('home.mixes.filter'),
                               keyPrefix: 'home.mixes.filter',
+                              icons: mixGroupIcons,
                               value: mixFilter,
                               items: const {
                                 'all': 'Todos',

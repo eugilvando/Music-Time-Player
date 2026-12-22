@@ -49,6 +49,7 @@ import 'collection_browser.dart';
 import 'now_playing_artwork.dart';
 import 'home_page.dart';
 import 'media_indicators.dart';
+import 'selection_tools.dart';
 
 class CatalogPageSnapshot {
   CatalogPageSnapshot(this.tracks, this.total, this.offset);
@@ -548,6 +549,143 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     widget.settings.updateVisual('descending_$sortList', descending);
   }
   bool showSelection = false;
+
+  /// Albums, artists, genres or years selected on a page of them, and what
+  /// that page shows now.
+  Set<String> pickedGroups = {};
+  List<CatalogGroup> shownGroups = const [];
+  String shownGroupsType = '';
+
+  void clearSelection() {
+    selectedIds.clear();
+    pickedGroups.clear();
+  }
+
+  bool get picking => pickedGroups.isNotEmpty;
+
+  /// Opens a group or, with Ctrl held, selects it.
+  void tapGroup(CatalogGroup group, String type) {
+    if (selectedGroup == null && selectionClick) {
+      pickGroup(group);
+    } else {
+      openGroup(group, type: type);
+    }
+  }
+
+  void pickGroup(CatalogGroup group) => setState(() {
+    if (!pickedGroups.remove(group.id)) pickedGroups.add(group.id);
+  });
+
+  Widget pickable(CatalogGroup group, Widget child, {double radius = 16}) =>
+      SelectableItem(
+        active: picking,
+        selected: pickedGroups.contains(group.id),
+        onToggle: () => pickGroup(group),
+        radius: radius,
+        child: child,
+      );
+
+  /// Ctrl+A: everything this page lists.
+  bool selectEverything() {
+    if (widget.home || widget.tracks.isEmpty) return false;
+    if (shownGroups.isNotEmpty) {
+      setState(() => pickedGroups = {for (final g in shownGroups) g.id});
+      return true;
+    }
+    if (!favoritesPage &&
+        selectedGroup == null &&
+        {'songs', 'favorites', 'offline'}.contains(category)) {
+      unawaited(selectAllPaged());
+      return true;
+    }
+    final songs = selectedGroup != null
+        ? selectedGroup!.tracks
+        : favoritesPage
+        ? favoriteData.tracks
+        : const <Track>[];
+    if (songs.isEmpty) return false;
+    setState(() => selectedIds = {for (final t in songs) t.id});
+    return true;
+  }
+
+  bool leaveSelection() {
+    if (selectedIds.isEmpty && !picking) return false;
+    setState(clearSelection);
+    return true;
+  }
+
+  /// What can be done with everything selected, over the end of the page.
+  Widget? selectionBar() {
+    final groups = !picking
+        ? const <CatalogGroup>[]
+        : shownGroups.where((g) => pickedGroups.contains(g.id)).toList();
+    final tracks = groups.isNotEmpty
+        ? [
+            for (final g in groups)
+              ...(shownGroupsType == 'albums'
+                  ? (List.of(g.tracks)..sort(compareAlbumTracks))
+                  : g.tracks),
+          ]
+        : selectedIds.isEmpty
+        ? const <Track>[]
+        : widget.tracks.where((t) => selectedIds.contains(t.id)).toList();
+    if (tracks.isEmpty) return null;
+    final count = groups.isEmpty ? tracks.length : groups.length;
+    final (one, many) = groups.isEmpty
+        ? ('música', 'músicas')
+        : switch (shownGroupsType) {
+            'albums' => ('álbum', 'álbuns'),
+            'artists' || 'albumArtists' => ('artista', 'artistas'),
+            _ => ('item', 'itens'),
+          };
+    // Albums and artists have a heart of their own; the others, their songs.
+    final collections = {
+      for (final g in groups)
+        if (collectionKey(g, shownGroupsType) case final key?)
+          key: collectionAliases(key, g.tracks).toList(),
+    };
+    Future<void> favorite(bool value) => collections.isNotEmpty
+        ? widget.settings.setCollectionFavorites(collections, value)
+        : batch(value ? 'favorite' : 'unfavorite', tracks);
+    return SelectionBar(
+      label: uiCount(context, count, one, many),
+      onClear: leaveSelection,
+      actions: [
+        (
+          id: 'play',
+          icon: Icons.play_arrow,
+          label: 'Reproduzir',
+          onPressed: () => batch('play', tracks),
+        ),
+        (
+          id: 'queue',
+          icon: Icons.queue_music,
+          label: 'Adicionar à fila',
+          onPressed: () => batch('queue', tracks),
+        ),
+        (
+          id: 'favorite',
+          icon: Icons.favorite,
+          label: 'Favoritar',
+          onPressed: () => favorite(true),
+        ),
+        (
+          id: 'unfavorite',
+          icon: Icons.favorite_border,
+          label: 'Remover favorito',
+          onPressed: () => favorite(false),
+        ),
+        (
+          id: 'playlist',
+          icon: Icons.playlist_add,
+          label: 'Adicionar à playlist',
+          onPressed: () => batch('playlist', tracks),
+        ),
+      ],
+      menu: actions(tracks),
+    );
+  }
+
   bool controlsExpanded = false;
   bool refreshingData = false, refreshAgain = false;
   CatalogIndex? cachedIndex;
@@ -641,7 +779,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   void setQuickFavorites(bool value) {
     setState(() {
       filters.favorites = value;
-      selectedIds.clear();
+      clearSelection();
     });
     saveFilters();
   }
@@ -859,7 +997,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             .toList();
       }
       pageTotal = saved?.total ?? pageTotal;
-      selectedIds.clear();
+      clearSelection();
       anchor = null;
     } else {
       selectedIds.retainAll(widget.tracks.map((t) => t.id));
@@ -1019,7 +1157,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       selectedGroup = null;
       groupHistory.clear();
       loadSort();
-      selectedIds.clear();
+      clearSelection();
       controlsExpanded = false;
       try {
         filters = CatalogFilters.fromJson(
@@ -1391,7 +1529,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         filters = CatalogFilters();
       }
       selectedGroup = null;
-      selectedIds.clear();
+      clearSelection();
       anchor = null;
       loadSort();
       quick = widget.settings.visualChoice('quick_$value', '');
@@ -1806,9 +1944,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         itemBuilder: (_, i) => compactTrack(values, i, paged: paged),
       );
     }
-    final selection = (paged ? widget.tracks : values)
-        .where((t) => selectedIds.contains(t.id))
-        .toList();
     Widget check(Track t) => !showSelection && selectedIds.isEmpty
         ? const SizedBox.shrink()
         : Checkbox(
@@ -1898,8 +2033,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 Text(
                   uiFormat(
                     context,
-                    '${paged ? pageTotal : values.length} músicas · ${selection.length} selecionadas',
-                    '${paged ? pageTotal : values.length} tracks · ${selection.length} selected',
+                    '${paged ? pageTotal : values.length} músicas · ${selectedIds.length} selecionadas',
+                    '${paged ? pageTotal : values.length} tracks · ${selectedIds.length} selected',
                   ),
                 ),
                 OutlinedButton(
@@ -1918,13 +2053,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                         ),
                   child: const UiText('Selecionar todas'),
                 ),
-                if (selection.isNotEmpty) ...[
-                  TextButton(
-                    onPressed: () => setState(selectedIds.clear),
-                    child: const UiText('Limpar seleção'),
-                  ),
-                  actions(selection),
-                ],
               ],
             ),
           ),
@@ -1993,7 +2121,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     }
     if (type != null) category = type;
     selectedGroup = g;
-    selectedIds.clear();
+    clearSelection();
     artistTab = 'albums';
     detailSortChoice = null;
     detailDescending = false;
@@ -2090,7 +2218,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               ),
             ),
             child: InkWell(
-              onTap: () => openGroup(group, type: type),
+              onTap: () => tapGroup(group, type),
               child: Stack(
                 children: [
                   if (!year)
@@ -2158,7 +2286,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     title: group.name,
     subtitle: uiCount(context, group.tracks.length, 'faixa', 'faixas'),
     actions: groupActions(group, type),
-    onTap: () => openGroup(group, type: type),
+    onTap: () => tapGroup(group, type),
   );
   Widget groupDetails(List<CatalogGroup> values, String type) =>
       MediaDetailsTable(
@@ -2180,9 +2308,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               g,
               type,
               InkWell(
-                onTap: () => openGroup(g, type: type),
+                onTap: () => picking ? pickGroup(g) : tapGroup(g, type),
                 child: Row(
                   children: [
+                    if (picking)
+                      Checkbox(
+                        value: pickedGroups.contains(g.id),
+                        onChanged: (_) => pickGroup(g),
+                      ),
                     SizedBox.square(dimension: 32, child: groupImage(g, type)),
                     const SizedBox(width: 8),
                     Expanded(child: Text(g.name)),
@@ -2203,6 +2336,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       );
   Widget groups(List<CatalogGroup> values, String type) {
     if (values.isEmpty) return empty();
+    shownGroups = values;
+    shownGroupsType = type;
     final smallCards =
         widget.settings.visualChoice('${type}_view', '') == 'compact_card';
     if (!smallCards &&
@@ -2226,7 +2361,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           crossAxisSpacing: 20,
         ),
         itemCount: values.length,
-        itemBuilder: (_, i) => pastelGroup(values[i], type, i),
+        itemBuilder: (_, i) =>
+            pickable(values[i], pastelGroup(values[i], type, i), radius: 24),
       );
     }
     if (smallCards) {
@@ -2240,7 +2376,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           crossAxisSpacing: 12,
         ),
         itemCount: values.length,
-        itemBuilder: (_, i) => compactGroup(values[i], type),
+        itemBuilder: (_, i) =>
+            pickable(values[i], compactGroup(values[i], type)),
       );
     }
     final grid = widget.settings.visualBool('${type}_grid');
@@ -2253,7 +2390,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         itemCount: values.length,
         itemBuilder: (context, i) {
           final g = values[i];
-          return dragAlbum(
+          return pickable(
+            g,
+            dragAlbum(
             g,
             type,
             ItemActionRegion(
@@ -2274,9 +2413,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       : uiCount(context, g.tracks.length, 'música', 'músicas'),
                 ),
                 trailing: actions(g.tracks, collection: collectionKey(g, type)),
-                onTap: () => openGroup(g, type: type),
+                onTap: () => tapGroup(g, type),
               ),
             ),
+          ),
+            radius: 12,
           );
         },
       );
@@ -2293,7 +2434,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       itemCount: values.length,
       itemBuilder: (context, i) {
         final g = values[i];
-        return dragAlbum(
+        return pickable(
+          g,
+          dragAlbum(
           g,
           type,
           ItemActionRegion(
@@ -2302,7 +2445,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               hoverColor: Colors.transparent,
               highlightColor: Colors.transparent,
               splashFactory: NoSplash.splashFactory,
-              onTap: () => openGroup(g, type: type),
+              onTap: () => tapGroup(g, type),
               borderRadius: BorderRadius.circular(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2361,6 +2504,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 ],
               ),
             ),
+          ),
           ),
         );
       },
@@ -2761,17 +2905,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 ),
                 child: const UiText('Selecionar todas'),
               ),
-              if (selectedIds.isNotEmpty) ...[
-                TextButton(
-                  onPressed: () => setState(selectedIds.clear),
-                  child: const UiText('Limpar seleção'),
-                ),
-                actions(
-                  (queue ?? values)
-                      .where((t) => selectedIds.contains(t.id))
-                      .toList(),
-                ),
-              ],
             ],
           ),
         ),
@@ -2931,7 +3064,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                   } else {
                     selectedGroup = null;
                   }
-                  selectedIds.clear();
+                  clearSelection();
                 }),
               ),
               SizedBox.square(
@@ -3598,7 +3731,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (result != null) {
       setState(() {
         filters = result;
-        selectedIds.clear();
+        clearSelection();
       });
       await saveFilters();
     }
@@ -3783,7 +3916,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           onSelected: (v) {
             setState(() {
               filters.favorites = v;
-              selectedIds.clear();
+              clearSelection();
             });
             saveFilters();
           },
@@ -3795,7 +3928,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             onSelected: (v) {
               setState(() {
                 filters.offline = v;
-                selectedIds.clear();
+                clearSelection();
               });
               saveFilters();
             },
@@ -3833,7 +3966,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               data[e.key] = e.key == 'heard' ? 'all' : '';
               setState(() {
                 filters = CatalogFilters.fromJson(data);
-                selectedIds.clear();
+                clearSelection();
               });
               saveFilters();
             },
@@ -3845,7 +3978,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 filters = CatalogFilters();
                 quick = '';
                 quickInput.clear();
-                selectedIds.clear();
+                clearSelection();
               });
               await saveFilters();
               await widget.settings.updateVisual('quick_$category', '');
@@ -3991,12 +4124,18 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                     SizedBox(
                       width: trackWidth,
                       height: 64,
-                      child: CompactMediaCard(
-                        artwork: TrackCover(track: songs[i]),
-                        title: songs[i].title,
-                        subtitle: songs[i].artist,
-                        actions: actions([songs[i]]),
-                        onTap: () => widget.onPlay(songs, i),
+                      child: SelectableItem(
+                        active: selectedIds.isNotEmpty,
+                        selected: selectedIds.contains(songs[i].id),
+                        onToggle: () =>
+                            select(songs[i], songs, checkbox: true),
+                        child: CompactMediaCard(
+                          artwork: TrackCover(track: songs[i]),
+                          title: songs[i].title,
+                          subtitle: songs[i].artist,
+                          actions: actions([songs[i]]),
+                          onTap: () => select(songs[i], songs),
+                        ),
                       ),
                     ),
                 ],
@@ -4062,6 +4201,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         widget.query.trim().isEmpty &&
         !filters.active &&
         !widget.settings.visualBool('offline_only', fallback: false);
+    shownGroups = const [];
     // The favorites page prepares its own small list (prepareFavorites).
     final values = paged || (favoritesPage && selectedGroup == null)
         ? <Track>[]
@@ -4128,7 +4268,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     // pages keep their heading fixed below it.
     final under = widget.home || selectedGroup != null;
     final inset = TopInset.of(context);
-    return Padding(
+    return SelectionKeys(
+      onSelectAll: selectEverything,
+      onClear: leaveSelection,
+      child: SelectionPage(
+        bar: widget.home ? null : selectionBar(),
+        child: Padding(
       padding: EdgeInsets.fromLTRB(24, under ? 0 : inset + 12, 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4178,6 +4323,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                           keyPrefix: 'favorites',
                           onChanged: (value) => setState(() {
                             favoriteTab = value;
+                            clearSelection();
                             loadSort();
                           }),
                         ),
@@ -4348,6 +4494,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           else
             Expanded(child: body),
         ],
+      ),
+        ),
       ),
     );
   }

@@ -169,8 +169,10 @@ class KeyboardShortcutList extends StatelessWidget {
           ('Aumentar o volume', '$command + ↑'),
           ('Diminuir o volume', '$command + ↓'),
           ('Buscar', '$command + F'),
+          ('Selecionar tudo na página', '$command + A'),
+          ('Selecionar um item', '$command + ${ui(context, 'clique')}'),
           ('Abrir as configurações', '$command + .'),
-          ('Limpar a busca ou sair da tela cheia', 'Esc'),
+          ('Limpar a seleção ou a busca, sair da tela cheia', 'Esc'),
           ('Mostrar esta lista', 'F1'),
         ])
           // 4.0 design: 48 px rows with each key drawn as a keycap.

@@ -414,68 +414,39 @@ class LibraryHub extends StatelessWidget {
                 final items = [
                   for (final t in data ?? const <Track>[])
                     if (seen.add(t.id)) t,
-                ].take(8).toList();
-                return Wrap(
+                ];
+                // A glimpse of the history: three rows, from top to bottom.
+                return LayoutBuilder(
                   key: const ValueKey('library.recent'),
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      SizedBox(
-                        width: 280,
-                        child: Material(
-                          color: theme.cardColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(
-                              color: theme.colorScheme.outlineVariant,
+                  builder: (context, box) {
+                    const rows = 3, gap = 24.0;
+                    final columns = ((box.maxWidth + gap) / (300 + gap))
+                        .floor()
+                        .clamp(1, 5);
+                    final shown = items.take(rows * columns).toList();
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: gap,
+                      children: [
+                        for (var column = 0; column < columns; column++)
+                          Expanded(
+                            child: Column(
+                              children: [
+                                for (
+                                  var i = column * rows;
+                                  i < (column + 1) * rows && i < shown.length;
+                                  i++
+                                )
+                                  _RecentRow(
+                                    track: shown[i],
+                                    onTap: () => onPlay?.call(shown, i),
+                                  ),
+                              ],
                             ),
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => onPlay?.call(items, i),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: SizedBox.square(
-                                      dimension: 60,
-                                      child: TrackCover(track: items[i]),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          items[i].title,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                        Text(
-                                          items[i].artist,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodySmall,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    );
+                  },
                 );
               },
             ),
@@ -497,6 +468,57 @@ class LibraryHub extends StatelessWidget {
   );
 }
 
+
+/// A song of the history in one line.
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({required this.track, required this.onTap});
+  final Track track;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox.square(
+                dimension: 34,
+                child: TrackCover(track: track),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  text: track.title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  children: [
+                    TextSpan(
+                      text: '  ${track.artist}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w400,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 typedef LibraryCounts = ({
   int artists,

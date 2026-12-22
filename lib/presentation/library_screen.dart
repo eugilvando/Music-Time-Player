@@ -3018,6 +3018,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                       selection,
                                                                       values,
                                                                     ),
+                                                            onAction: catalogAction,
                                                             onShuffle: (values) =>
                                                                 catalogAction(
                                                                   'shuffle',

@@ -331,6 +331,23 @@ class AppSettings extends ChangeNotifier {
     await persist('collections.favorites', values.toList());
   }
 
+  /// Marks or unmarks several collections at once, each with its other names.
+  Future<void> setCollectionFavorites(
+    Map<String, Iterable<String>> collections,
+    bool favorite,
+  ) async {
+    final values = collectionFavorites;
+    for (final MapEntry(:key, value: aliases) in collections.entries) {
+      if (!favorite) {
+        values.remove(key);
+        values.removeAll(aliases);
+      } else if (!aliases.any(values.contains)) {
+        values.add(key);
+      }
+    }
+    await persist('collections.favorites', values.toList());
+  }
+
   Future<bool> write(String key, Object value) => switch (value) {
     bool value => preferences.setBool(key, value),
     String value => preferences.setString(key, value),

@@ -1,3 +1,4 @@
+import 'selection_tools.dart';
 import 'alphabet_scrollbar.dart';
 import 'rounded_select.dart';
 import 'auto_playlists.dart';
@@ -51,8 +52,12 @@ class PlaylistsPage extends StatefulWidget {
     this.query = '',
     this.settings,
     this.onChanged,
+    this.onAction,
     this.folder,
   });
+
+  /// Play, queue and favorites for several songs at once.
+  final Future<void> Function(String action, List<Track> tracks)? onAction;
 
   /// Keeps the playlists equal to the files of a folder.
   final PlaylistFolder? folder;
@@ -455,13 +460,121 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     }
   }
 
-  Future<void> deleteSeveral() async {
+  /// Playlists selected with Ctrl+A or Ctrl+click.
+  Set<int> picked = {};
+
+  void pick(int id) => setState(() {
+    if (!picked.remove(id)) picked.add(id);
+  });
+
+  /// Opens a playlist or, with Ctrl held, selects it.
+  void tapPlaylist(int id) {
+    if (busy) return;
+    if (picked.isNotEmpty || selectionClick) {
+      pick(id);
+    } else {
+      openPlaylist(id);
+    }
+  }
+
+  Widget pickable(int id, Widget child, {double radius = 16}) => SelectableItem(
+    active: picked.isNotEmpty,
+    selected: picked.contains(id),
+    onToggle: () => pick(id),
+    radius: radius,
+    child: child,
+  );
+
+  bool selectEverything() {
+    // An opened playlist selects its own songs.
+    if (selected != null || busy || playlists.isEmpty) return false;
+    setState(
+      () => picked = {for (final list in sortedPlaylists) list['id'] as int},
+    );
+    return true;
+  }
+
+  bool leaveSelection() {
+    if (picked.isEmpty || selected != null) return false;
+    setState(picked.clear);
+    return true;
+  }
+
+  Widget? selectionBar() {
+    if (selected != null || picked.isEmpty) return null;
+    final chosen = [
+      for (final list in sortedPlaylists)
+        if (picked.contains(list['id'])) list['id'] as int,
+    ];
+    if (chosen.isEmpty) return null;
+    Future<List<Track>> tracks() async => [
+      for (final id in chosen)
+        for (final row in await widget.store.playlistEntries(id))
+          widget.store.trackFromRow(row),
+    ];
+    Future<void> favorite(bool value) async {
+      await widget.settings?.setCollectionFavorites({
+        for (final id in chosen) 'playlist:$id': const [],
+      }, value);
+      if (mounted) setState(() {});
+    }
+
+    return SelectionBar(
+      label: uiCount(context, chosen.length, 'playlist', 'playlists'),
+      onClear: leaveSelection,
+      actions: [
+        (
+          id: 'play',
+          icon: Icons.play_arrow,
+          label: 'Reproduzir',
+          onPressed: () async {
+            final values = await tracks();
+            if (values.isNotEmpty) widget.onPlay(values, 0);
+          },
+        ),
+        if (widget.onQueue != null)
+          (
+            id: 'queue',
+            icon: Icons.queue_music,
+            label: 'Adicionar à fila',
+            onPressed: () async {
+              final values = await tracks();
+              if (values.isNotEmpty) widget.onQueue!(values);
+            },
+          ),
+        if (widget.settings != null) ...[
+          (
+            id: 'favorite',
+            icon: Icons.favorite,
+            label: 'Favoritar',
+            onPressed: () => favorite(true),
+          ),
+          (
+            id: 'unfavorite',
+            icon: Icons.favorite_border,
+            label: 'Remover favorito',
+            onPressed: () => favorite(false),
+          ),
+        ],
+        (
+          id: 'delete',
+          icon: Icons.delete_outline,
+          label: 'Excluir',
+          onPressed: () => deleteSeveral({...chosen}),
+        ),
+      ],
+    );
+  }
+
+  Future<void> deleteSeveral([Set<int> initial = const {}]) async {
     final choice = await choosePlaylistsToDelete(
       context,
+      initial: initial,
       playlists: playlists,
       inFolder: files.keys.toSet(),
     );
     if (choice == null || !mounted) return;
+    picked.removeAll(choice.ids);
     await run(() async {
       if (choice.files) {
         for (final id in choice.ids) {
@@ -567,6 +680,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
 
   void openPlaylist(int id) {
     setState(() {
+      picked.clear();
       selected = id;
       entries = [];
       playlistQueue = [];
@@ -761,24 +875,29 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 final item = values[index];
                 final id = item['id'] as int;
                 if (compact) {
-                  return CompactMediaCard(
-                    artwork: artwork(item),
-                    title: item['name'] as String,
-                    subtitle:
-                        uiCount(context, item['track_count'], 'música', 'músicas'),
-                    actions: playlistActions(item),
-                    onTap: () {
-                      if (!busy) openPlaylist(id);
-                    },
+                  return pickable(
+                    id,
+                    CompactMediaCard(
+                      artwork: artwork(item),
+                      title: item['name'] as String,
+                      subtitle: uiCount(
+                        context,
+                        item['track_count'],
+                        'música',
+                        'músicas',
+                      ),
+                      actions: playlistActions(item),
+                      onTap: () => tapPlaylist(id),
+                    ),
                   );
                 }
-                return ItemActionRegion(
+                return pickable(id, ItemActionRegion(
                   child: InkWell(
                     // Cards react to hover on the artwork (CoverStack), not with a box.
                     hoverColor: Colors.transparent,
                     highlightColor: Colors.transparent,
                     splashFactory: NoSplash.splashFactory,
-                    onTap: busy ? null : () => openPlaylist(id),
+                    onTap: busy ? null : () => tapPlaylist(id),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -825,7 +944,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                       ],
                     ),
                   ),
-                );
+                ));
               },
             ),
  SliverToBoxAdapter(child: SizedBox(height: DockInset.of(context) + 24)),
@@ -850,9 +969,14 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             final item = values[i];
             return [
               InkWell(
-                onTap: busy ? null : () => openPlaylist(item['id'] as int),
+                onTap: busy ? null : () => tapPlaylist(item['id'] as int),
                 child: Row(
                   children: [
+                    if (picked.isNotEmpty)
+                      Checkbox(
+                        value: picked.contains(item['id']),
+                        onChanged: (_) => pick(item['id'] as int),
+                      ),
                     SizedBox.square(dimension: 36, child: artwork(item)),
                     const SizedBox(width: 8),
                     Expanded(child: Text(item['name'] as String)),
@@ -879,7 +1003,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
  SliverList.builder(
         
         itemCount: values.length,
-        itemBuilder: (context, index) => ItemActionRegion(
+        itemBuilder: (context, index) => pickable(
+          values[index]['id'] as int,
+          radius: 12,
+          ItemActionRegion(
           child: ListTile(
             tileColor: index.isOdd
                 ? Theme.of(context).colorScheme.onSurface
@@ -910,9 +1037,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             onTap: busy
                 ? null
                 : () {
-                    openPlaylist(values[index]['id'] as int);
+                    tapPlaylist(values[index]['id'] as int);
                   },
           ),
+        ),
         ),
       ),
  SliverToBoxAdapter(child: SizedBox(height: DockInset.of(context) + 24)),
@@ -928,6 +1056,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       onChanged: run,
       onPlay: playPlaylist,
       trackActions: widget.trackActions,
+      onAction: widget.onAction,
     );
   }
 
@@ -1170,7 +1299,13 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SelectionKeys(
+    onSelectAll: selectEverything,
+    onClear: leaveSelection,
+    child: SelectionPage(bar: selectionBar(), child: page(context)),
+  );
+
+  Widget page(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1264,7 +1399,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                     IconButton(
                       key: const ValueKey('playlists.delete_several'),
                       tooltip: ui(context, 'Excluir várias playlists'),
-                      onPressed: busy ? null : deleteSeveral,
+                      onPressed: busy ? null : () => deleteSeveral({...picked}),
                       icon: const MtIcon(Icons.checklist),
                     ),
                   if (controlsExpanded)

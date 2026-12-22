@@ -10,21 +10,22 @@ Future<PlaylistsDeletion?> choosePlaylistsToDelete(
   BuildContext context, {
   required List<Map<String, Object?>> playlists,
   Set<int> inFolder = const {},
+  Set<int> initial = const {},
 }) => showDialog<PlaylistsDeletion>(
   context: context,
-  builder: (_) => _DeletePlaylistsDialog(playlists, inFolder),
+  builder: (_) => _DeletePlaylistsDialog(playlists, inFolder, initial),
 );
 
 class _DeletePlaylistsDialog extends StatefulWidget {
-  const _DeletePlaylistsDialog(this.playlists, this.inFolder);
+  const _DeletePlaylistsDialog(this.playlists, this.inFolder, this.initial);
   final List<Map<String, Object?>> playlists;
-  final Set<int> inFolder;
+  final Set<int> inFolder, initial;
   @override
   State<_DeletePlaylistsDialog> createState() => _DeletePlaylistsDialogState();
 }
 
 class _DeletePlaylistsDialogState extends State<_DeletePlaylistsDialog> {
-  final chosen = <int>{};
+  late final chosen = {...widget.initial};
   String query = '';
   bool files = false;
 

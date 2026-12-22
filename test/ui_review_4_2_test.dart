@@ -228,6 +228,15 @@ void main() {
       ]) {
         await openLibrary(section);
         await shot(section);
+        if (const {'songs', 'albums'}.contains(section)) {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          await settle();
+          await shot('$section-selected');
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await settle();
+        }
         if (section == 'downloads') {
           await tapKey('downloads.group.albums');
           await shot('downloads-albums');
@@ -288,6 +297,13 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       await tapKey('navigation.playlists');
       await shot('playlists');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await settle();
+      await shot('playlists-selected');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle();
       if (only.isEmpty || RegExp(only).hasMatch('playlists-folder')) {
         final playlists = Directory('${directory.path}/OneDrive/Playlists');
         await tester.runAsync(() async {
