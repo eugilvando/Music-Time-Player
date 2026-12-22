@@ -1276,14 +1276,16 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                     ? const LinearProgressIndicator()
                     : null,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: UiText(
-                  widget.providers.error ?? '',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+              if (widget.providers.error case final error?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 24),
+                  child: UiText(
+                    error,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
               if (widget.onlyMicrosoft)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 20),

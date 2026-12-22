@@ -61,6 +61,7 @@ class _CollectionSummaryState extends State<CollectionSummary> {
           const LinearProgressIndicator(),
         if (snapshot.hasError)
           const UiText('Could not calculate collection summary.'),
+        const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

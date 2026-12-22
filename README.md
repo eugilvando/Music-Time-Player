@@ -48,7 +48,7 @@
 - **Playlists:** manual and rule-based smart playlists, M3U8 import and export, automatic playlists, artist mixes, radios built from your library (genre, decade, track, album, favorites and discovery) and playlists from your listening (most played, on the rise, new this period, albums of the period, deep cuts and more).
 - **Offline:** downloads, automatic cache and an offline-only mode.
 - **Lyrics:** local, embedded and online, with synchronized scrolling.
-- **Extras:** Listening Insights, weekly and library numbers, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and selective backups.
+- **Extras:** Statistics, weekly and library numbers, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and selective backups.
 - **Desktop:** system media controls, tray, keyboard shortcuts (`F1`), global shortcuts on Windows and a mini player on Windows and Linux.
 - **Appearance:** light, dark or system theme, seven accent colors or the color of the album playing, 18 bundled Google Fonts, three icon packs with adjustable size, English and Brazilian Portuguese.
 
@@ -78,7 +78,7 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Documentation
 
-[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Listening Insights](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-4.1.0.md#going-back)
+[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Statistics](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-4.1.0.md#going-back)
 
 ## License
 

@@ -306,15 +306,21 @@ class _DiscoverPageState extends State<DiscoverPage>
     ),
   );
 
-  /// Cards side by side, as many as fit with at least [least] each.
-  Widget _row(double width, double least, List<Widget> cards) {
+  /// Cards side by side, as many as fit with at least [least] each
+  /// and at most [most], so one or two do not stretch over the page.
+  Widget _row(
+    double width,
+    double least,
+    List<Widget> cards, {
+    double most = double.infinity,
+  }) {
     final columns = math.max(
       1,
       math.min(cards.length, ((width + 20) / (least + 20)).floor()),
     );
     // Four cards in three columns would leave one alone in its row.
     final even = cards.length == 4 && columns == 3 ? 2 : columns;
-    final each = (width - 20 * (even - 1)) / even;
+    final each = math.min(most, (width - 20 * (even - 1)) / even);
     return Wrap(
       spacing: 20,
       runSpacing: 20,
@@ -656,7 +662,7 @@ class _DiscoverPageState extends State<DiscoverPage>
     if (cards.isEmpty) return const [];
     return [
       _heading('Perto do que você tem ouvido'),
-      _row(width, 236, cards),
+      _row(width, 236, cards, most: 460),
     ];
   }
 
@@ -719,7 +725,7 @@ class _DiscoverPageState extends State<DiscoverPage>
       for (final album in all)
         if (shown.contains(album)) album,
     ];
-    final wide = width >= 860;
+    final wide = width >= 980;
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -763,11 +769,10 @@ class _DiscoverPageState extends State<DiscoverPage>
     );
     final grid = LayoutBuilder(
       builder: (context, box) {
-        final columns = box.maxWidth >= 720 && covers.length > 8
+        final fits = ((box.maxWidth + 16) / 160).floor();
+        final columns = covers.length > 8 && fits >= 6
             ? 6
-            : box.maxWidth >= 440
-            ? 4
-            : 2;
+            : fits.clamp(2, 4);
         final side = ((box.maxWidth - 16 * (columns - 1)) / columns)
             .floorToDouble();
         return Wrap(

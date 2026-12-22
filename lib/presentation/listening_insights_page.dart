@@ -21,6 +21,7 @@ import 'rounded_select.dart';
 import 'listening_playlist_dialog.dart';
 import 'now_playing_artwork.dart';
 import 'artist_portrait.dart';
+import 'ui_language.dart' show uiDecimal;
 import '../library/insight_artist_templates.dart';
 
 String listeningCsvCell(String text) {
@@ -616,7 +617,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         '${report.scrobbles}',
         previous == null
             ? t('in this period', 'neste período')
-            : '${previous >= 0 ? '+' : ''}${previous.toStringAsFixed(1)}% ${t('vs previous period', 'vs período anterior')}',
+            : '${previous >= 0 ? '+' : ''}${uiDecimal(context, previous)}% ${t('vs previous period', 'vs período anterior')}',
         Theme.of(context).cardColor,
         colors.onSurface,
         true,
@@ -1238,7 +1239,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    t('Listening stats', 'Estatísticas de escuta'),
+                    t('Statistics', 'Estatísticas'),
                     style: TextStyle(
                       fontFamily: MtDesign.headingFont,
                       fontWeight: FontWeight.w700,

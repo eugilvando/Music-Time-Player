@@ -181,8 +181,10 @@ class _DataSettingsState extends State<DataSettings> {
             ),
             if (busy) const LinearProgressIndicator(),
             if (message != null) UiText(message!),
+            const SizedBox(height: 16),
             Wrap(
               spacing: 12,
+              runSpacing: 8,
               children: [
                 FilledButton.icon(
                   onPressed: busy ? null : () => run(widget.onBackup),

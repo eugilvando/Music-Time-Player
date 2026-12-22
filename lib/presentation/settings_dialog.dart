@@ -843,9 +843,9 @@ class _SettingsPageState extends State<SettingsPage> {
               keyPrefix: 'cover_position',
               value: settings.visualChoice('cover_position', 'left'),
               items: const {
-                'left': 'À esquerda',
-                'center': 'Centralizada',
-                'right': 'À direita',
+                'left': 'Esquerda',
+                'center': 'Centro',
+                'right': 'Direita',
                 'above': 'Acima',
               },
               onChanged: (value) =>

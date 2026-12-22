@@ -144,7 +144,7 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
                   )
                 else
                   UiText(
-                    'Insights locais',
+                    'Dados locais',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 const Spacer(),

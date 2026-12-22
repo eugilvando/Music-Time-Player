@@ -634,7 +634,7 @@ class _DownloadsPageState extends State<DownloadsPage>
 
     final rows = [...active, ...stopped];
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.fromLTRB(8, 0, 8, 20),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       decoration: BoxDecoration(
         color: colors.onSurface.withValues(alpha: .05),

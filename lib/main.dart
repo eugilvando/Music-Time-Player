@@ -573,6 +573,8 @@ ThemeData _buildTheme(
         textStyle: TextStyle(
           fontFamily: settings?.secondaryFont ?? 'Inter',
           fontSize: 14,
+          // Dark letters over the accent look thinner than light ones.
+          fontWeight: FontWeight.w600,
         ),
       ),
     ),

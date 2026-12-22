@@ -3162,7 +3162,7 @@ class _WeekNumbersState extends State<WeekNumbers> {
                     for (final t in tiles)
                       SizedBox(
                         width: width,
-                        // Every tile leads to Listening Insights.
+                        // Every tile leads to Statistics.
                         child: widget.onStats == null
                             ? t
                             : MouseRegion(

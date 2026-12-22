@@ -1,11 +1,11 @@
-# Listening Insights
+# Statistics
 
 > Free Last.fm accounts can only open previously saved Last.fm reports. Choose ListenBrainz or local data for new periods.
 
 [README](../README.md) · [Release notes](releases/release-2.2.0.md)
 
 1. In **Settings → Integrations → Last.fm**, configure your API key and public profile username. Do not share keys or passwords in issues. Public reading does not require authorizing a scrobbling session.
-2. Open **Listening Insights** below History. Choose an exact 7/30/90/180/365-day window, all time or custom dates.
+2. Open **Statistics** below History. Choose an exact 7/30/90/180/365-day window, all time or custom dates.
 3. Review Overview, Artists, Albums, Tracks and Reports. Rankings and counts belong to Last.fm, including scrobbles from other apps; local history/counts remain separate.
 4. Use **Create playlist** to select most-played, balanced artists or previous-period rediscovery. Set a track count, per-artist limit and optional offline restriction. Review missing and ambiguous tracks against your own library.
 5. **Save playlist** saves a manual snapshot without playback. **Play now** starts only a queue. Unresolved items are explicitly excluded; nothing is downloaded from Last.fm.
@@ -19,6 +19,6 @@ No PDF export, recurring playlist refresh or smart-playlist rule engine is inclu
 
 ## Português brasileiro
 
-Em **Configurações → Integrações → Last.fm**, informe a chave e o usuário do perfil. Abra **Estatísticas de escuta** abaixo de Histórico, escolha o intervalo e consulte rankings, atividade e relatórios. Os dados são do Last.fm, sem incrementar contagens locais.
+Em **Configurações → Integrações → Last.fm**, informe a chave e o usuário do perfil. Abra **Estatísticas** abaixo de Histórico, escolha o intervalo e consulte rankings, atividade e relatórios. Os dados são do Last.fm, sem incrementar contagens locais.
 
 **Criar playlist** abre a prévia para ajustar quantidade, limite por artista e faixas disponíveis offline. Revise as pendências: **Salvar playlist** grava uma lista manual; **Reproduzir agora** inicia somente uma fila. CSV exporta os dados carregados com indicação de cobertura. Leituras parciais podem continuar pelo botão de carregar mais histórico. Cache offline, limites de leitura e aceite real seguem as condições acima.

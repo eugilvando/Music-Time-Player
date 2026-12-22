@@ -58,6 +58,7 @@ Values on a real computer are different, and a cloud track adds its buffer. An a
 - Favorite playlists on Home come in random order each time the app opens.
 - Downloads has its own page in the library, with search, order and albums. Settings keeps only the summary and the limits.
 - Pages that did not change open at once with what was already read, instead of loading again.
+- Listening stats is now called **Statistics**, in the menu and on the page.
 
 ## Equalizer
 

@@ -285,12 +285,18 @@ class NowPlayingPage extends StatelessWidget {
             : [cover, SizedBox(width: gap), details],
       );
     }
+    // In a wide window the texts get their own room and line up with the
+    // cover, instead of breaking at the width of a small one.
+    final roomy = width >= 740;
     return Column(
+      crossAxisAlignment: roomy
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         cover,
         const SizedBox(height: 24),
         SizedBox(
-          width: math.max(size, math.min(width, 240)),
+          width: math.max(size, math.min(width, roomy ? 520 : 240)),
           child: information(context),
         ),
       ],
@@ -699,9 +705,9 @@ class NowPlayingCustomize extends StatelessWidget {
                   keyPrefix: 'nowPlaying.customize.position',
                   value: settings.visualChoice('cover_position', 'left'),
                   items: const {
-                    'left': 'À esquerda',
-                    'center': 'Centralizada',
-                    'right': 'À direita',
+                    'left': 'Esquerda',
+                    'center': 'Centro',
+                    'right': 'Direita',
                     'above': 'Acima',
                   },
                   onChanged: (value) =>
