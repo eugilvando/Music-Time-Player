@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../library/artwork.dart';
 import '../library/playlist_folder.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
@@ -21,11 +22,19 @@ class PlaylistFolderChoice {
   bool get sendNew => preferences.getBool(sendKey) ?? true;
 }
 
-/// A cover of up to 600 px, in PNG, from any picture the system reads.
+/// The picture itself when it is light, or up to 600 px in PNG, from any
+/// format the system reads.
 /// Null when it is not a picture.
 Future<Uint8List?> playlistCoverFrom(Uint8List bytes) async {
   image_ui.Codec? codec;
   try {
+    // A light JPEG or PNG is kept as it is: written again as PNG it would
+    // take twice the space.
+    if (bytes.length <= 600 * 1024 && validatedArtwork(bytes) != null) {
+      codec = await image_ui.instantiateImageCodec(bytes, targetWidth: 32);
+      (await codec.getNextFrame()).image.dispose();
+      return bytes;
+    }
     codec = await image_ui.instantiateImageCodec(
       bytes,
       targetWidth: 600,

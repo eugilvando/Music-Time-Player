@@ -29,6 +29,7 @@ import 'track_availability_button.dart';
 import 'metadata_editor.dart';
 import '../offline/media_cache.dart';
 import '../platform/background_mode.dart';
+import '../platform/native_memory.dart';
 import '../lyrics/library_lyrics.dart';
 import '../library/intelligent_queue.dart';
 import '../library/catalog.dart' show artistNameKey;
@@ -61,6 +62,7 @@ import '../library/local_source_sync.dart';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../application/auto_sync.dart';
@@ -282,7 +284,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
-    BackgroundMode.instance.addTrim(trimMemory);
+    BackgroundMode.instance
+      ..addTrim(trimMemory)
+      ..addListener(backgroundChanged);
     localSync = LocalSourceSync(widget.store);
     coverCache = CatalogCoverCache(widget.store);
     coverAccent = CoverAccent(widget.settings, coverCache.load);
@@ -453,8 +457,37 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ..clearLiveImages();
     coverCache.clear();
     ArtistPhotos.instance.clearMemory();
+    widget.store.remembered.clear();
+    drawingCache(hidden: true);
     if (shutdownRequested || importingBackup) return;
     await widget.store.database.rawQuery('PRAGMA shrink_memory');
+    await releaseNativeMemory();
+  }
+
+  /// Textures kept by the graphics card. The engine reserves up to twelve
+  /// screens for them, about 200 MB in a large window, and never gives them
+  /// back. On computers without memory of their own for graphics, it comes from
+  /// the same memory as everything else.
+  void drawingCache({required bool hidden}) {
+    final view = View.of(context);
+    final screens = (view.physicalSize.width * view.physicalSize.height * 4)
+        .round();
+    unawaited(
+      SystemChannels.skia
+          .invokeMethod<Object?>(
+            'Skia.setResourceCacheMaxBytes',
+            hidden
+                ? 1024 * 1024
+                : (screens * 8).clamp(48 * 1024 * 1024, 160 * 1024 * 1024),
+          )
+          .catchError((Object _) => null),
+    );
+  }
+
+  void backgroundChanged() {
+    if (mounted && !BackgroundMode.instance.active) {
+      drawingCache(hidden: false);
+    }
   }
 
   void markCatalogDirty() {
@@ -1753,7 +1786,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   void dispose() {
-    BackgroundMode.instance.removeTrim(trimMemory);
+    BackgroundMode.instance
+      ..removeTrim(trimMemory)
+      ..removeListener(backgroundChanged);
     playlistFolder.dispose();
     backupTimer?.cancel();
     autoBackup.dispose();

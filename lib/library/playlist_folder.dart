@@ -6,7 +6,6 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import 'm3u8.dart';
 
@@ -69,7 +68,7 @@ class _Playlist {
   final int id;
   final String name;
 
-  /// Size and last bytes of the cover, enough to know that it changed.
+  /// Changes with the cover; empty without one.
   final String cover;
   final items = <String>[];
   String get digest => _digest(name, items);
@@ -179,21 +178,35 @@ class PlaylistFolder extends ChangeNotifier {
   Future<void> _table() => store.database.execute(
     'CREATE TABLE IF NOT EXISTS playlist_files(file TEXT PRIMARY KEY,path TEXT NOT NULL,playlist_id INTEGER,name TEXT NOT NULL DEFAULT \'\',stamp TEXT NOT NULL DEFAULT \'\',digest TEXT NOT NULL DEFAULT \'\',cover_stamp TEXT NOT NULL DEFAULT \'\',cover_app TEXT NOT NULL DEFAULT \'\',cover_ours INTEGER NOT NULL DEFAULT 0)',
   );
+  /// Counts the changes of each cover. Comparing the pictures themselves read
+  /// all of them from the disk, several times in each synchronization.
+  Future<void> _marks() async {
+    await store.database.execute(
+      'CREATE TABLE IF NOT EXISTS playlist_cover_marks(playlist_id INTEGER PRIMARY KEY,n INTEGER NOT NULL)',
+    );
+    await store.database.execute(
+      'CREATE TRIGGER IF NOT EXISTS playlist_cover_changed AFTER UPDATE OF cover ON playlists BEGIN '
+      'INSERT OR REPLACE INTO playlist_cover_marks VALUES(new.id,COALESCE((SELECT n FROM playlist_cover_marks WHERE playlist_id=new.id),0)+1); END',
+    );
+  }
+
+  static const _markColumn =
+      "CASE WHEN p.cover IS NULL THEN '' ELSE 'v'||COALESCE(m.n,0)||':'||length(p.cover) END AS mark";
+  static const _markFrom =
+      'FROM playlists p LEFT JOIN playlist_cover_marks m ON m.playlist_id=p.id';
+
   Future<void> _skipTable() => store.database.execute(
     'CREATE TABLE IF NOT EXISTS playlist_files_skip(playlist_id INTEGER PRIMARY KEY)',
   );
 
   Future<List<_Playlist>> _playlists() async {
+    await _marks();
     final result = <int, _Playlist>{};
     for (final row in await store.database.rawQuery(
-      'SELECT id,name,length(cover) AS size,hex(substr(cover,-32)) AS tail FROM playlists ORDER BY id',
+      'SELECT p.id,p.name,$_markColumn $_markFrom ORDER BY p.id',
     )) {
       final id = row['id'] as int;
-      result[id] = _Playlist(
-        id,
-        row['name'] as String,
-        row['size'] == null ? '' : '${row['size']}:${row['tail']}',
-      );
+      result[id] = _Playlist(id, row['name'] as String, row['mark'] as String);
     }
     for (final row in await store.database.rawQuery(
       "SELECT playlist_id,COALESCE(track_id,'?'||original_reference) AS item FROM playlist_entries ORDER BY playlist_id,ordinal,id",
@@ -409,34 +422,57 @@ class PlaylistFolder extends ChangeNotifier {
             lists.containsKey(row['playlist_id']))
           row['playlist_id'] as int,
     };
-    List<Track>? catalog;
-    String? drive;
-    Future<PlaylistImportReport> read(_FolderFile file) async {
-      final bytes = await File(file.path).readAsBytes();
-      if (bytes.length > 16 * 1024 * 1024) {
-        throw const FormatException('Invalid or unsupported playlist');
+    /// What is new or changed is read together: preparing the library for
+    /// each file took the memory of the whole library every time.
+    final ready = <String, PlaylistImportReport>{};
+    Future<void> prepare(Iterable<_FolderFile> wanted) async {
+      final texts = <({String key, String content, String filePath})>[];
+      for (final file in wanted) {
+        try {
+          final bytes = await File(file.path).readAsBytes();
+          if (bytes.length > 16 * 1024 * 1024) continue;
+          final text = p.extension(file.path).toLowerCase() == '.m3u'
+              ? _decode(bytes)
+              : utf8.decode(bytes, allowMalformed: true);
+          if (_noEntries(text)) {
+            ready[file.key] = PlaylistImportReport([], name: _label(text));
+          } else {
+            texts.add((key: file.key, content: text, filePath: file.path));
+          }
+        } on FileSystemException {
+          // Still being downloaded or in use: reported when its turn comes.
+        }
       }
-      final text = p.extension(file.path).toLowerCase() == '.m3u'
-          ? _decode(bytes)
-          : utf8.decode(bytes, allowMalformed: true);
-      if (_noEntries(text)) return PlaylistImportReport([], name: _label(text));
-      if (catalog == null) {
-        catalog = await store.loadTracks(
-          includeCovers: false,
-          includeHidden: true,
-        );
-        final drives = {
-          for (final track in catalog!)
-            if (track.provider == 'onedrive') ?track.driveId,
-        };
-        drive = drives.length == 1 ? drives.single : null;
-      }
-      return compute(parsePlaylistInBackground, (
-        content: text,
-        filePath: file.path,
-        tracks: catalog!,
-        drive: drive,
+      if (texts.isEmpty) return;
+      final catalog = await store.loadTracks(
+        includeCovers: false,
+        includeHidden: true,
+      );
+      final drives = {
+        for (final track in catalog)
+          if (track.provider == 'onedrive') ?track.driveId,
+      };
+      final reports = await compute(parsePlaylistsInBackground, (
+        files: [
+          for (final t in texts) (content: t.content, filePath: t.filePath),
+        ],
+        tracks: catalog,
+        drive: drives.length == 1 ? drives.single : null,
       ));
+      for (var i = 0; i < texts.length; i++) {
+        final report = reports[i];
+        if (report != null) ready[texts[i].key] = report;
+      }
+    }
+
+    await prepare([
+      for (final file in files)
+        if (rows[file.key]?['stamp'] != file.stamp) file,
+    ]);
+    Future<PlaylistImportReport> read(_FolderFile file) async {
+      if (!ready.containsKey(file.key)) await prepare([file]);
+      return ready[file.key] ??
+          (throw const FormatException('Invalid or unsupported playlist'));
     }
 
     /// The name inside the file only wins when the file name is that same
@@ -828,7 +864,11 @@ class PlaylistFolder extends ChangeNotifier {
   }
 
   Future<String> _coverMark(int id) async =>
-      (await _playlists()).firstWhere((list) => list.id == id).cover;
+      (await store.database.rawQuery(
+            'SELECT $_markColumn $_markFrom WHERE p.id=?',
+            [id],
+          )).single['mark']
+          as String;
 
   /// Old .m3u files are often in Latin-1.
   static String _decode(List<int> bytes) {
