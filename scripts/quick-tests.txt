@@ -101,3 +101,4 @@ test/backup_4_3_test.dart
 test/backup_file_test.dart
 test/data_settings_test.dart
 test/player_bar_layout_test.dart
+test/cover_reader_4_3_test.dart

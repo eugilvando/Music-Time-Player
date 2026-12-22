@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'artwork_storage.dart';
+import 'cover_reader.dart';
 import 'remembered_reads.dart';
 
 import 'package:flutter/foundation.dart';
@@ -48,6 +49,15 @@ class LibraryStore {
   LibraryStore._(this.database);
   final Database database;
   late final artwork = ArtworkStorage(database);
+  late final covers = CoverReader(database.path);
+
+  /// A picture that does not wait for what else the database is doing.
+  Future<Uint8List?> _picture(String sql, Object id) async {
+    final (usable, found) = await covers.read(sql, id);
+    if (usable) return found;
+    return (await database.rawQuery(sql, [id])).firstOrNull?.values.first
+        as Uint8List?;
+  }
 
   /// Last results shown by each page (see [RememberedReads]).
   final remembered = RememberedReads();
@@ -716,12 +726,10 @@ END''');
     'SELECT ${metadataColumns.map((c) => 't.$c').join(',')}, ${ArtworkStorage.hasCover('t')} AS has_cover ${CatalogSqlQuery.from} WHERE ${query.where} ORDER BY ${query.order}',
     query.arguments,
   )).map(trackFromRow).toList();
-  Future<Uint8List?> trackCover(String id) async =>
-      (await database.rawQuery(
-            'SELECT ${ArtworkStorage.cover('t')} AS cover FROM tracks t WHERE id=?',
-            [id],
-          )).firstOrNull?['cover']
-          as Uint8List?;
+  Future<Uint8List?> trackCover(String id) => _picture(
+    'SELECT ${ArtworkStorage.cover('t')} AS cover FROM tracks t WHERE id=?',
+    id,
+  );
 
   Future<void> setMissingFolderCover(
     String drive,
@@ -1260,15 +1268,8 @@ END''');
     'SELECT p.id,p.name,(p.cover IS NOT NULL) AS has_cover,COUNT(e.id) AS track_count,COUNT(e.track_id) AS resolved_count,SUM(CASE WHEN e.id IS NOT NULL AND e.track_id IS NULL THEN 1 ELSE 0 END) AS pending_count FROM playlists p LEFT JOIN playlist_entries e ON e.playlist_id=p.id GROUP BY p.id ORDER BY p.name COLLATE NOCASE,p.id',
   );
 
-  Future<Uint8List?> playlistCover(int id) async {
-    final rows = await database.query(
-      'playlists',
-      columns: ['cover'],
-      where: 'id=?',
-      whereArgs: [id],
-    );
-    return rows.firstOrNull?['cover'] as Uint8List?;
-  }
+  Future<Uint8List?> playlistCover(int id) =>
+      _picture('SELECT cover FROM playlists WHERE id=?', id);
 
   Future<void> setPlaylistCover(int id, Uint8List? cover) async {
     if (cover != null && validatedArtwork(cover) == null) {
@@ -1958,6 +1959,7 @@ END''');
   /// Writes the WAL back into the main file before closing, so the folder
   /// holds a complete music_time.db when the app is not running.
   Future<void> close() async {
+    await covers.close();
     try {
       await database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
     } catch (_) {

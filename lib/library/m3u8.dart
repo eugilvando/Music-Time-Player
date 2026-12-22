@@ -157,12 +157,16 @@ String? _syncedCloudPath(String value) {
   return index < 0 ? null : '/${parts.skip(index + 1).join('/')}';
 }
 
-PlaylistImportReport reviewM3u8(
-  String content,
-  String playlistPath,
-  List<Track> tracks, {
-  String? oneDriveId,
-}) {
+/// The library by path, name and id, made once for any number of playlists.
+typedef _SongIndex = ({
+  Map<String, List<Track>> cloud,
+  Map<String, List<Track>> local,
+  Map<String, List<Track>> filenames,
+  Map<String, List<Track>> stems,
+  Map<String, Track> byId,
+});
+
+_SongIndex _songIndex(List<Track> tracks) {
   final cloud = <String, List<Track>>{},
       local = <String, List<Track>>{},
       filenames = <String, List<Track>>{},
@@ -186,6 +190,29 @@ PlaylistImportReport reviewM3u8(
         : path.windows.basename(t.localPath!);
     if (name.isNotEmpty) (filenames[name.toLowerCase()] ??= []).add(t);
   }
+  return (
+    cloud: cloud,
+    local: local,
+    filenames: filenames,
+    stems: stems,
+    byId: byId,
+  );
+}
+
+PlaylistImportReport reviewM3u8(
+  String content,
+  String playlistPath,
+  List<Track> tracks, {
+  String? oneDriveId,
+}) => _review(content, playlistPath, _songIndex(tracks), oneDriveId);
+
+PlaylistImportReport _review(
+  String content,
+  String playlistPath,
+  _SongIndex songs,
+  String? oneDriveId,
+) {
+  final (:cloud, :local, :filenames, :stems, :byId) = songs;
   final syncedPlaylist = _syncedCloudPath(playlistPath);
   final cloudBase = syncedPlaylist == null
       ? '/'
@@ -322,3 +349,26 @@ PlaylistImportReport parsePlaylistInBackground(
   input.tracks,
   oneDriveId: input.drive,
 );
+
+/// Several playlists at once: the library goes to the background and is
+/// indexed a single time. Null is a file that is not a playlist.
+List<PlaylistImportReport?> parsePlaylistsInBackground(
+  ({
+    List<({String content, String filePath})> files,
+    List<Track> tracks,
+    String? drive,
+  })
+  input,
+) {
+  final songs = _songIndex(input.tracks);
+  return [
+    for (final file in input.files)
+      () {
+        try {
+          return _review(file.content, file.filePath, songs, input.drive);
+        } on FormatException {
+          return null;
+        }
+      }(),
+  ];
+}
