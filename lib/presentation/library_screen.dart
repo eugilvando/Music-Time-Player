@@ -85,6 +85,8 @@ import 'package:window_manager/window_manager.dart';
 import '../sources/provider_connections.dart';
 import '../offline/download_manager.dart';
 import 'discover_page.dart';
+import 'playlist_folder_panel.dart';
+import '../library/playlist_folder.dart';
 import 'downloads_page.dart';
 import 'search_launcher.dart';
 import 'history_page.dart';
@@ -185,6 +187,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         : Duration.zero,
   );
   Timer? cacheTimer, autoSyncTimer;
+  late final PlaylistFolder playlistFolder;
+  PlaylistFolderChoice get folderChoice =>
+      PlaylistFolderChoice(widget.settings.preferences);
   late final AutoSync autoSync = AutoSync(
     preferences: widget.settings.preferences,
     interval: () {
@@ -316,7 +321,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
     downloads.addListener(scheduleAvailability);
     mediaCache.addListener(cacheChanged);
     widget.settings.addListener(configurePlayback);
+    playlistFolder = PlaylistFolder(
+      store: widget.store,
+      folder: () => folderChoice.folder,
+      sendNew: () => folderChoice.sendNew,
+      shrinkCover: playlistCoverFrom,
+      // The songs must be in the library before their playlists are read.
+      canRun: () =>
+          mounted &&
+          !loading &&
+          !importingBackup &&
+          !shutdownRequested &&
+          tracks.isNotEmpty,
+      onChanged: () {
+        if (mounted) setState(markCatalogDirty);
+      },
+    );
     if (!widget.validation && !widget.designPreview) {
+      playlistFolder.start();
       autoSyncTimer = Timer.periodic(
         const Duration(minutes: 5),
         (_) => unawaited(runAutoSync()),
@@ -1674,6 +1696,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void dispose() {
     BackgroundMode.instance.removeTrim(trimMemory);
+    playlistFolder.dispose();
     widget.store.beforeSourceRemoval = null;
     availabilityTimer?.cancel();
     saveTimer?.cancel();
@@ -1731,6 +1754,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       favorites = await widget.store.favoriteIds();
       await reloadCatalog();
       await load(registerSources: false);
+      // The files point to the converted songs too.
+      playlistFolder.schedule();
     } finally {
       importingBackup = false;
     }
@@ -2839,6 +2864,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           ),
                                                         AppSection.playlists =>
                                                           PlaylistsPage(
+                                                            folder:
+                                                                playlistFolder,
                                                             key: ValueKey(
                                                               'playlists.root.${widget.navigationReset}',
                                                             ),
@@ -2974,6 +3001,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 trackActions,
                                                           ),
                                                         AppSection.settings => SettingsPage(
+                                                          playlistFolder:
+                                                              playlistFolder,
                                                           outputEqualizer:
                                                               outputEqualizer,
                                                           initialCategory:

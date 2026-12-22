@@ -1,0 +1,305 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_time/domain/track.dart';
+import 'package:music_time/library/playlist_folder.dart';
+import 'package:music_time/persistence/library_store.dart';
+import 'package:music_time/presentation/playlist_folder_panel.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A 1x1 PNG: enough for the validation of covers.
+final picture = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+);
+
+Track song(int i) => Track(
+  id: 'onedrive:d:$i',
+  title: 'Música $i',
+  artist: 'Banda',
+  driveId: 'd',
+  itemId: '$i',
+  sourceProvider: 'onedrive',
+  sourcePath: '/drive/root:/Música/My Music/Banda',
+  fileName: '0$i - Música $i.opus',
+  duration: const Duration(minutes: 3),
+);
+
+String line(int i) => '/Música/My Music/Banda/0$i - Música $i.opus';
+
+void main() {
+  late Directory root;
+  late String folder;
+  late LibraryStore store;
+  late PlaylistFolder sync;
+  var sendNew = true;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('mt-playlists-');
+    folder = p.join(root.path, 'OneDrive', 'Música', 'Playlists');
+    await Directory(folder).create(recursive: true);
+    store = await LibraryStore.open(':memory:');
+    await store.addTracks([for (var i = 1; i <= 6; i++) song(i)]);
+    sendNew = true;
+    sync = PlaylistFolder(
+      store: store,
+      folder: () => folder,
+      sendNew: () => sendNew,
+      shrinkCover: (bytes) async => bytes,
+    );
+  });
+  tearDown(() async {
+    sync.dispose();
+    await store.close();
+    await root.delete(recursive: true);
+  });
+
+  File file(String name) => File(p.join(folder, name));
+  Future<void> put(String name, List<int> songs) => file(name).writeAsString(
+    '#EXTM3U\n${songs.map(line).join('\n')}\n',
+  );
+  Future<Map<String, int>> names() async => {
+    for (final row in await store.playlists())
+      row['name'] as String: row['id'] as int,
+  };
+  Future<List<String>> songs(int id) async => [
+    for (final track in await store.playlistTrackIds(id)) track.split(':').last,
+  ];
+
+  test('files of the folder become playlists, with the cover beside', () async {
+    await put('Viagem.m3u8', [1, 2]);
+    await file('Viagem.png').writeAsBytes(picture);
+    await file('Sem relação.jpg').writeAsBytes(picture);
+    final report = (await sync.sync())!;
+    expect((report.imported, report.covers, report.sent), (1, 1, 0));
+    final id = (await names())['Viagem']!;
+    expect(await songs(id), ['1', '2']);
+    expect(await store.playlistCover(id), picture);
+    expect((await sync.sync())!.empty, isTrue);
+  });
+
+  test('a playlist created in the app goes to the folder and back', () async {
+    final id = await store.createPlaylist('Treino: 100%?');
+    await store.appendToPlaylist(id, song(3).id);
+    await store.setPlaylistCover(id, picture);
+    expect((await sync.sync())!.sent, 1);
+    final target = file('Treino_ 100%_.m3u8');
+    final text = await target.readAsString();
+    // The path that Symfonium uses, and the real name inside.
+    expect(text, contains('\n${line(3)}\n'));
+    expect(text, contains('#PLAYLIST:Treino: 100%?'));
+    expect(await file('Treino_ 100%_.png').readAsBytes(), picture);
+    expect((await sync.sync())!.empty, isTrue);
+
+    // Edited on the phone: the same playlist, not a second one.
+    await put('Treino_ 100%_.m3u8', [3, 4, 5]);
+    final report = (await sync.sync())!;
+    expect((report.updated, report.imported, report.kept), (1, 0, 0));
+    expect(await songs(id), ['3', '4', '5']);
+    // Edited in the app: the file follows.
+    await store.appendToPlaylist(id, song(6).id);
+    expect((await sync.sync())!.sent, 1);
+    expect(await target.readAsString(), contains(line(6)));
+    expect((await sync.sync())!.empty, isTrue);
+  });
+
+  test('changed on both sides, the version of the app is kept as a copy', () async {
+    await put('Rock.m3u8', [1]);
+    await sync.sync();
+    final id = (await names())['Rock']!;
+    await store.appendToPlaylist(id, song(2).id);
+    await put('Rock.m3u8', [1, 5]);
+    final report = (await sync.sync())!;
+    expect((report.updated, report.kept), (1, 1));
+    expect(await songs(id), ['1', '5']);
+    expect(await songs((await names())['Rock (app)']!), ['1', '2']);
+    // The copy stays only in the app.
+    expect((await sync.sync())!.empty, isTrue);
+    expect(await file('Rock (app).m3u8').exists(), isFalse);
+  });
+
+  test('a playlist already imported before is linked, not duplicated', () async {
+    final same = await store.createPlaylist('Igual');
+    await store.appendToPlaylist(same, song(1).id);
+    final other = await store.createPlaylist('Outra');
+    await store.appendToPlaylist(other, song(2).id);
+    await put('Igual.m3u8', [1]);
+    await put('Outra.m3u8', [4]);
+    final preview = await sync.preview(folder);
+    expect((preview.files, preview.alreadyHere, preview.onlyInApp), (2, 2, 0));
+    final report = (await sync.sync())!;
+    expect((report.imported, report.updated, report.kept), (0, 1, 1));
+    expect((await names()).keys.toSet(), {'Igual', 'Outra', 'Outra (app)'});
+    expect(await songs(other), ['4']);
+  });
+
+  test('renaming works in both directions', () async {
+    await put('Um.m3u8', [1, 2]);
+    await file('Um.png').writeAsBytes(picture);
+    await sync.sync();
+    final id = (await names())['Um']!;
+    await file('Um.m3u8').rename(file('Dois.m3u8').path);
+    await sync.sync();
+    expect(await names(), {'Dois': id});
+    await file('Um.png').rename(file('Dois.png').path);
+    await sync.sync();
+    await store.renamePlaylist(id, 'Três');
+    await sync.sync();
+    expect(await names(), {'Três': id});
+    final left = [
+      for (final entity in Directory(folder).listSync())
+        p.basename(entity.path),
+    ]..sort();
+    expect(left, ['Três.m3u8', 'Três.png']);
+    expect((await sync.sync())!.empty, isTrue);
+  });
+
+  test('nothing is deleted by itself', () async {
+    await put('A.m3u8', [1]);
+    await put('B.m3u8', [2]);
+    await put('C.m3u8', [3]);
+    await sync.sync();
+    final before = await names();
+    // Removed from the folder: stays in the app, and is not sent again.
+    await file('A.m3u8').delete();
+    expect((await sync.sync())!.detached, 1);
+    expect(await names(), before);
+    expect((await sync.sync())!.empty, isTrue);
+    expect(await file('A.m3u8').exists(), isFalse);
+    await sync.send(before['A']!);
+    expect(await file('A.m3u8').exists(), isTrue);
+    // Removed from the app: the file stays, and does not come back.
+    await store.deletePlaylist(before['B']!);
+    await sync.sync();
+    expect((await sync.sync())!.empty, isTrue);
+    expect((await names()).containsKey('B'), isFalse);
+    expect(await file('B.m3u8').exists(), isTrue);
+    // Until it changes there.
+    await put('B.m3u8', [2, 6]);
+    expect((await sync.sync())!.imported, 1);
+    // An empty folder is a drive that is not ready.
+    for (final entity in Directory(folder).listSync()) {
+      entity.deleteSync();
+    }
+    expect(await sync.sync(), isNull);
+    expect(sync.error, contains('vazia'));
+    expect((await names()).length, 3);
+  });
+
+  test('playlists restored from a backup find their files again', () async {
+    await put('Festa.m3u8', [1, 2]);
+    await sync.sync();
+    final id = (await names())['Festa']!;
+    await store.copyPlaylist(id, 'x');
+    await store.deletePlaylist(id);
+    final restored = (await names())['x']!;
+    await store.renamePlaylist(restored, 'Festa');
+    final report = (await sync.sync())!;
+    expect((report.imported, report.kept, report.sent), (0, 0, 0));
+    expect(await names(), {'Festa': restored});
+    expect((await sync.linked()).keys, [restored]);
+  });
+
+  test('songs not found stay in the file when the app writes it', () async {
+    await file('Faltando.m3u8').writeAsString(
+      '#EXTM3U\n#EXTINF:10,Alguém - Sumida\n/Música/Fora/99 - Sumida.opus\n${line(1)}\n',
+    );
+    await sync.sync();
+    final id = (await names())['Faltando']!;
+    await store.appendToPlaylist(id, song(2).id);
+    await sync.sync();
+    final text = await file('Faltando.m3u8').readAsString();
+    expect(text, contains('/Música/Fora/99 - Sumida.opus'));
+    expect(text, contains(line(2)));
+  });
+
+  test('without sending by itself, only the chosen playlist goes', () async {
+    sendNew = false;
+    final a = await store.createPlaylist('Aqui');
+    await store.createPlaylist('Também aqui');
+    expect((await sync.sync())!.empty, isTrue);
+    await sync.send(a);
+    expect(
+      [for (final f in Directory(folder).listSync()) p.basename(f.path)],
+      ['Aqui.m3u8'],
+    );
+    // An empty playlist is still the same after being read.
+    expect((await sync.sync())!.empty, isTrue);
+  });
+
+  testWidgets('choosing the folder shows what will happen first', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await put('Viagem.m3u8', [1, 2]);
+      await store.createPlaylist('Só no app');
+    });
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final chosen = PlaylistFolderChoice(preferences);
+    final live = PlaylistFolder(
+      store: store,
+      folder: () => chosen.folder,
+      sendNew: () => chosen.sendNew,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PlaylistFolderPanel(
+              folder: live,
+              preferences: preferences,
+              pickFolder: () async => folder,
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> work() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 60)),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await tester.tap(find.byKey(const ValueKey('playlist_folder.choose')));
+    await work();
+    expect(find.text('1 playlist na pasta'), findsOneWidget);
+    expect(find.text('1 entra no app'), findsOneWidget);
+    expect(chosen.folder, isNull);
+    await tester.tap(
+      find.byKey(const ValueKey('playlist_folder.send_existing')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('playlist_folder.confirm')));
+    await work();
+    await work();
+    expect(chosen.folder, folder);
+    expect(find.textContaining('1 nova no app'), findsOneWidget);
+    expect(await tester.runAsync(() => file('Só no app.m3u8').exists()), false);
+    await tester.tap(find.byKey(const ValueKey('playlist_folder.stop')));
+    await work();
+    expect(chosen.folder, isNull);
+    expect((await tester.runAsync(names))!.length, 2);
+    await tester.pumpWidget(const SizedBox());
+    live.dispose();
+  });
+
+  testWidgets('a picture of any size becomes a small cover', (tester) async {
+    final cover = await tester.runAsync(
+      () => playlistCoverFrom(Uint8List.fromList(picture)),
+    );
+    expect(cover, isNotNull);
+    expect(
+      await tester.runAsync(
+        () => playlistCoverFrom(Uint8List.fromList([1, 2, 3])),
+      ),
+      isNull,
+    );
+  });
+}

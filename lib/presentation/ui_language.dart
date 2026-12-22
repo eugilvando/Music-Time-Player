@@ -2200,6 +2200,28 @@ const englishLabels = <String, String>{
   'Reconecte a conta Microsoft pelo navegador.':
       'Reconnect the Microsoft account in the browser.',
   'Artista desconhecido': 'Unknown artist',
+  'As playlists do app e os arquivos M3U8 desta pasta ficam iguais. Dentro do OneDrive, elas chegam ao Symfonium no celular, e o que mudar lá volta para cá.':
+      'The playlists of the app and the M3U8 files of this folder stay equal. Inside OneDrive, they reach Symfonium on the phone, and what changes there comes back here.',
+  'A imagem com o mesmo nome da playlist, ao lado do arquivo, vira a capa.':
+      'A picture with the same name as the playlist, beside its file, becomes the cover.',
+  'Salvar na pasta as playlists criadas no app':
+      'Save playlists created in the app to the folder',
+  'Sincronizando…': 'Syncing…',
+  'Mudar pasta': 'Change folder',
+  'Parar de sincronizar': 'Stop syncing',
+  'Usar esta pasta?': 'Use this folder?',
+  'Usar pasta': 'Use folder',
+  'Pasta de playlists': 'Playlist folder',
+  'Salvar na pasta de playlists': 'Save to the playlist folder',
+  'Apagar também o arquivo da pasta de playlists':
+      'Also delete the file in the playlist folder',
+  'A pasta de playlists não foi encontrada.':
+      'The playlist folder was not found.',
+  'A pasta de playlists está vazia. Confira se o OneDrive terminou de carregar.':
+      'The playlist folder is empty. Check whether OneDrive finished loading.',
+  'Não foi possível sincronizar as playlists.':
+      'Could not sync the playlists.',
+  'Não foi possível abrir esta pasta.': 'Could not open this folder.',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

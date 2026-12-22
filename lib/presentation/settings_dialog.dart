@@ -1,3 +1,5 @@
+import '../library/playlist_folder.dart';
+import 'playlist_folder_panel.dart';
 import '../platform/output_equalizer.dart';
 import 'playback_transition_settings.dart';
 import 'design_icon.dart';
@@ -79,8 +81,10 @@ class SettingsPage extends StatefulWidget {
     this.onRestore,
     this.onReset,
     this.canOptimizeArtwork,
+    this.playlistFolder,
     this.initialCategory = SettingsCategory.appearance,
   });
+  final PlaylistFolder? playlistFolder;
   final SettingsCategory initialCategory;
   final PlayerController? controller;
   final OutputEqualizer? outputEqualizer;
@@ -129,6 +133,7 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.library: [
       'Fontes conectadas',
       'Sincronização automática',
+      'Pasta de playlists',
       'Manutenção da biblioteca',
       'Saúde da biblioteca',
       'Arquivos convertidos',
@@ -196,6 +201,8 @@ class SettingsPage extends StatefulWidget {
         'maintenance repair health converted moved duplicates reparar saúde convertidos movidos duplicadas',
     'Sincronização automática':
         'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
+    'Pasta de playlists':
+        'playlists folder m3u8 onedrive symfonium sync pasta capas covers celular phone',
     'Arquivos convertidos':
         'converted convert opus mp3 flac relink vincular conversão formato format plays reproduções',
     'Reparar a biblioteca':
@@ -1317,6 +1324,13 @@ class _SettingsPageState extends State<SettingsPage> {
               }, '0'),
               const UiText(
                 'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.',
+              ),
+            ]),
+          if (widget.playlistFolder != null)
+            subsection('Pasta de playlists', [
+              PlaylistFolderPanel(
+                folder: widget.playlistFolder!,
+                preferences: widget.settings.preferences,
               ),
             ]),
           if (widget.downloads != null)

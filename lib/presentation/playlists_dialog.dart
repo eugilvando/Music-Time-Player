@@ -17,12 +17,13 @@ import '../library/catalog.dart';
 import 'playlist_batch_summary.dart';
 import 'playlist_pending_items.dart';
 import '../library/playlist_batch_import.dart';
+import '../library/playlist_folder.dart';
+import 'playlist_folder_panel.dart';
 import 'now_playing_artwork.dart';
 
 import 'package:flutter/foundation.dart';
 
 import 'dart:convert';
-import 'dart:ui' as image_ui;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as path;
@@ -49,7 +50,11 @@ class PlaylistsPage extends StatefulWidget {
     this.query = '',
     this.settings,
     this.onChanged,
+    this.folder,
   });
+
+  /// Keeps the playlists equal to the files of a folder.
+  final PlaylistFolder? folder;
   final Future<void> Function(List<Track>, int, String)? onPlayNamed;
   final Widget Function(Track)? trackActions;
   final int? initialPlaylist;
@@ -86,9 +91,36 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   String importingPhase = 'Reading file';
   int importingFound = 0, importingPending = 0;
   List<Map<String, Object?>> occurrences = [];
+
+  /// File of each playlist kept in the folder.
+  Map<int, String> files = const {};
+  PlaylistFolderReport? seen;
+
+  /// Shows what came from the folder while the page is open.
+  void folderChanged() {
+    final report = widget.folder?.last;
+    if (!mounted || identical(report, seen)) return;
+    seen = report;
+    if (report == null || !report.empty) {
+      coverRevision++;
+      refresh();
+    }
+  }
+
+  Future<void> openFolder() async {
+    await showPlaylistFolder(
+      context,
+      widget.folder!,
+      widget.settings!.preferences,
+    );
+    if (mounted) await refresh();
+  }
+
   @override
   void initState() {
     super.initState();
+    seen = widget.folder?.last;
+    widget.folder?.addListener(folderChanged);
     selected = widget.initialPlaylist;
     view =
         widget.settings?.visualChoice('playlists_view', 'compact') ?? 'compact';
@@ -134,6 +166,11 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     });
     try {
       final lists = await reads.read('playlists', widget.store.playlists);
+      final linked =
+          await widget.folder?.linked().catchError(
+            (Object _) => const <int, String>{},
+          ) ??
+          const <int, String>{};
       final exists = lists.any((p) => p['id'] == playlistId);
       final rows = playlistId == null || !exists
           ? <Map<String, Object?>>[]
@@ -151,6 +188,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         setState(() {
           if (playlistId != null && !exists) selected = null;
           playlists = lists;
+          files = linked;
           entries = rows;
           occurrences = allEntries;
           playlistQueue = decoded;
@@ -361,6 +399,8 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   Future<void> delete() async {
     final id = selected;
     if (id == null) return;
+    final inFolder = files.containsKey(id);
+    var both = false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -369,8 +409,27 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         title: const UiText('Excluir playlist?'),
-        content: const UiText(
-          'As músicas e os arquivos originais serão preservados.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const UiText(
+              'As músicas e os arquivos originais serão preservados.',
+            ),
+            if (inFolder)
+              StatefulBuilder(
+                builder: (context, update) => CheckboxListTile(
+                  key: const ValueKey('playlist.delete.file'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: both,
+                  onChanged: (value) => update(() => both = value ?? false),
+                  title: const UiText(
+                    'Apagar também o arquivo da pasta de playlists',
+                  ),
+                ),
+              ),
+          ],
         ),
         actions: [
           TextButton(
@@ -386,6 +445,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     );
     if (confirmed == true && mounted) {
       await run(() async {
+        if (both) await widget.folder?.removeFile(id);
         await widget.store.deletePlaylist(id);
         if (widget.settings?.collectionFavorites.contains('playlist:$id') ==
             true) {
@@ -417,28 +477,12 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     if (validatedArtwork(bytes) == null) {
       throw const FormatException('Use uma imagem PNG ou JPEG de até 4 MB.');
     }
-    final codec = await image_ui.instantiateImageCodec(
-      bytes,
-      targetWidth: 600,
-      allowUpscaling: false,
-    );
-    try {
-      final frame = await codec.getNextFrame();
-      try {
-        final data = await frame.image.toByteData(
-          format: image_ui.ImageByteFormat.png,
-        );
-        if (data == null) {
-          throw const FormatException('Não foi possível ler a imagem.');
-        }
-        await widget.store.setPlaylistCover(id, data.buffer.asUint8List());
-        coverRevision++;
-      } finally {
-        frame.image.dispose();
-      }
-    } finally {
-      codec.dispose();
+    final cover = await playlistCoverFrom(bytes);
+    if (cover == null) {
+      throw const FormatException('Não foi possível ler a imagem.');
     }
+    await widget.store.setPlaylistCover(id, cover);
+    coverRevision++;
   });
 
   Widget favoriteButton(int id) => IconButton(
@@ -944,6 +988,35 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 Text(
                   '${occurrences.length} ${ui(context, 'total')} - ${queue.length} ${ui(context, 'resolved')}',
                 ),
+                if (files[selected] case final file?)
+                  Padding(
+                    key: const ValueKey('playlist.file'),
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        MtIcon(
+                          Icons.folder,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            path.basename(file),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (occurrences.length > queue.length)
                   playlistPendingBadge(
                     context,
@@ -1007,6 +1080,8 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                             exportPlaylist();
                           case 'delete':
                             delete();
+                          case 'folder':
+                            run(() => widget.folder!.send(selected!));
                           case 'cover':
                             chooseCover();
                           case 'remove_cover':
@@ -1046,6 +1121,12 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                           value: 'rename',
                           child: UiText('Renomear'),
                         ),
+                        if (widget.folder?.folder() != null &&
+                            !files.containsKey(selected))
+                          const PopupMenuItem(
+                            value: 'folder',
+                            child: UiText('Salvar na pasta de playlists'),
+                          ),
                         const PopupMenuItem(
                           value: 'export',
                           child: UiText('Exportar playlist'),
@@ -1134,6 +1215,22 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                       label: const UiText('Importar playlist'),
                     ),
                   ],
+                  if (widget.folder != null && widget.settings != null)
+                    AnimatedBuilder(
+                      animation: widget.folder!,
+                      builder: (context, _) => IconButton(
+                        key: const ValueKey('playlists.folder'),
+                        tooltip: ui(context, 'Pasta de playlists'),
+                        onPressed: openFolder,
+                        icon: Badge(
+                          isLabelVisible:
+                              widget.folder!.error != null ||
+                              widget.folder!.last?.failed.isNotEmpty == true,
+                          smallSize: 8,
+                          child: const MtIcon(Icons.folder_shared),
+                        ),
+                      ),
+                    ),
                   if (widget.settings != null)
                     IconButton(
                       key: const ValueKey('playlists.smart'),
@@ -1167,6 +1264,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   );
   @override
   void dispose() {
+    widget.folder?.removeListener(folderChanged);
     alphabetScroll.dispose();
     super.dispose();
   }
