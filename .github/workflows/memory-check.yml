@@ -41,7 +41,7 @@ jobs:
           $p = Start-Process $exe -ArgumentList @('--validation-profile','--smoke-audio=D:/probe/song.wav') -PassThru
           for ($i = 0; $i -lt 120; $i++) {
             Start-Sleep 5
-            if ($p.HasExited) { break }
+            if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
             if ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED') { break }
           }
           if (-not $p.HasExited) { $p.Kill() }

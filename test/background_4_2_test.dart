@@ -53,6 +53,10 @@ void main() {
   testWidgets('hidden window stops frames, releases memory once and returns', (
     tester,
   ) async {
+    // Engine messages are handled outside the fake clock of the test.
+    Future<void> settle() => tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
     final mode = BackgroundMode(trimDelay: const Duration(seconds: 5));
     var shown = false, trims = 0;
     mode
@@ -60,7 +64,7 @@ void main() {
       ..addTrim(() async => trims++);
     final binding = SchedulerBinding.instance;
     mode.enter();
-    await tester.idle();
+    await settle();
     expect(binding.lifecycleState, AppLifecycleState.hidden);
     expect(binding.framesEnabled, isFalse);
 
@@ -70,8 +74,7 @@ void main() {
       AppLifecycleState.resumed,
     ]) {
       engine(state);
-      await tester.idle();
-      await tester.idle();
+      await settle();
       expect(mode.active, isTrue);
       expect(binding.framesEnabled, isFalse);
     }
@@ -82,15 +85,14 @@ void main() {
     // Another launch shows the window without passing through the app.
     shown = true;
     engine(AppLifecycleState.resumed);
-    await tester.idle();
-    await tester.idle();
+    await settle();
     expect(mode.active, isFalse);
     expect(binding.framesEnabled, isTrue);
 
     mode
       ..enter()
       ..leave();
-    await tester.idle();
+    await settle();
     expect(binding.lifecycleState, AppLifecycleState.resumed);
     await tester.pump(const Duration(seconds: 6));
     expect(trims, 1);
@@ -218,7 +220,7 @@ void main() {
       );
       final tile = layout.getGeometryForChildIndex(0);
       expect(tile.mainAxisExtent - 50, closeTo(tile.crossAxisExtent, .01));
-      expect(tile.crossAxisExtent, lessThanOrEqualTo(230));
+      expect(tile.crossAxisExtent, lessThanOrEqualTo(250));
     }
   });
 

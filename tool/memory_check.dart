@@ -11,7 +11,6 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:music_time/main.dart' as app;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/platform/background_mode.dart';
@@ -284,11 +283,10 @@ Future<void> main(List<String> arguments) async {
     await seed(covers);
     exit(0);
   }
-  WidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setPrefix('flutter.music_time.validation.');
+  // The app chooses the preferences of the validation profile.
+  await app.main(arguments);
   final preferences = await SharedPreferences.getInstance();
   await preferences.setBool('integrations.local_only', true);
   await preferences.setBool('visual.artist_photos', false);
-  await app.main(arguments);
   unawaited(check());
 }
