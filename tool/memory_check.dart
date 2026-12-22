@@ -203,16 +203,11 @@ Future<void> check() async {
     await stage('Now playing 1900x1000');
     await browse(library, AppSection.home, 1);
     await stage('Home');
+    await stage('Home again');
     await visual('top_blur', false);
     await stage('Home, no top blur');
     await visual('dock_blur', false);
     await stage('Home, no blur at all');
-    await visual('background', 'solid');
-    await stage('Home, plain background');
-    await visual('background', 'gradient');
-    await stage('Home, gradient background');
-    await visual('background', 'blur');
-    await stage('Home, blurred cover');
     await visual('top_blur', true);
     await visual('dock_blur', true);
     await stage('Home, everything on');
