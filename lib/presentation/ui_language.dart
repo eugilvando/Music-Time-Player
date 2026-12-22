@@ -2258,6 +2258,7 @@ const englishLabels = <String, String>{
   'Excluir várias playlists': 'Delete several playlists',
   'Buscar playlists': 'Search playlists',
   'Apagar também os arquivos da pasta de playlists': 'Also delete the files in the playlist folder',
+  'As músicas não são apagadas.': 'Songs are not deleted.',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

@@ -51,9 +51,7 @@ class _DeletePlaylistsDialogState extends State<_DeletePlaylistsDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const UiText(
-              'As músicas e os arquivos originais serão preservados.',
-            ),
+            const UiText('As músicas não são apagadas.'),
             const SizedBox(height: 16),
             TextField(
               key: const ValueKey('playlists.delete.search'),
