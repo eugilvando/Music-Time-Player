@@ -152,6 +152,9 @@ Future<void> check() async {
     await wait(45);
     final dynamic library = stateNamed('LibraryScreen');
     write('tracks: ${library.tracks.length}');
+    // The heaviest look: background with the colors of the cover, and the
+    // transparent bars, which are on by default.
+    await library.widget.settings.updateVisual('background', 'cover');
     await measure('Now playing');
     await browse(library, AppSection.home, 4);
     await browse(library, AppSection.albums, 40);
