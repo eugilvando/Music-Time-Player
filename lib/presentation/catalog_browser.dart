@@ -576,12 +576,18 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (!pickedGroups.remove(group.id)) pickedGroups.add(group.id);
   });
 
-  Widget pickable(CatalogGroup group, Widget child, {double radius = 16}) =>
+  Widget pickable(
+    CatalogGroup group,
+    Widget child, {
+    double radius = 16,
+    double outset = 0,
+  }) =>
       SelectableItem(
         active: picking,
         selected: pickedGroups.contains(group.id),
         onToggle: () => pickGroup(group),
         radius: radius,
+        outset: outset,
         child: child,
       );
 
@@ -2438,6 +2444,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       itemBuilder: (context, i) {
         final g = values[i];
         return pickable(
+          outset: 5,
           g,
           dragAlbum(
           g,

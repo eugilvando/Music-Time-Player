@@ -477,11 +477,17 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     }
   }
 
-  Widget pickable(int id, Widget child, {double radius = 16}) => SelectableItem(
+  Widget pickable(
+    int id,
+    Widget child, {
+    double radius = 16,
+    double outset = 0,
+  }) => SelectableItem(
     active: picked.isNotEmpty,
     selected: picked.contains(id),
     onToggle: () => pick(id),
     radius: radius,
+    outset: outset,
     child: child,
   );
 
@@ -891,7 +897,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                     ),
                   );
                 }
-                return pickable(id, ItemActionRegion(
+                return pickable(id, outset: 5, ItemActionRegion(
                   child: InkWell(
                     // Cards react to hover on the artwork (CoverStack), not with a box.
                     hoverColor: Colors.transparent,

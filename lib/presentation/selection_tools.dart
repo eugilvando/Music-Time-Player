@@ -82,11 +82,16 @@ class SelectableItem extends StatelessWidget {
     required this.onToggle,
     required this.child,
     this.radius = 16,
+    this.outset = 0,
   });
   final bool active, selected;
   final VoidCallback onToggle;
   final Widget child;
   final double radius;
+
+  /// Room between the item and its outline, for items without a margin of
+  /// their own: a caption under a cover would touch the line.
+  final double outset;
 
   @override
   Widget build(BuildContext context) {
@@ -94,10 +99,15 @@ class SelectableItem extends StatelessWidget {
     // Always the same tree, so the covers are not loaded again.
     return Stack(
       fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
       children: [
         child,
         if (active)
           Positioned.fill(
+            left: -outset,
+            top: -outset,
+            right: -outset,
+            bottom: -outset,
             child: Semantics(
               checked: selected,
               child: Material(
@@ -116,7 +126,7 @@ class SelectableItem extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.topLeft,
                     child: Padding(
-                      padding: const EdgeInsets.all(6),
+                      padding: EdgeInsets.all(6 + outset),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: colors.surface,
