@@ -7,7 +7,7 @@ import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import '../persistence/scrobble_archive.dart';
 import 'catalog.dart';
-import 'local_metadata.dart' show albumKey;
+import 'local_metadata.dart' show albumKey, compareAlbumTracks;
 import 'scrobble_match.dart';
 
 /// Plays of a track: in the app and in the listening service, whichever saw

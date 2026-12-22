@@ -1,6 +1,22 @@
 # Music Time 4.2.0
 
-Less memory, almost no processor use in the background, and colors that are easier to read.
+A page to explore the part of the library you never played, a new Vinyl style, an equalizer with preamp, less memory and almost no processor use in the background.
+
+## Discover
+
+A new page in the menu, next to the library, made of big cards:
+
+- **Album of the day**: a whole album never played, with another draw one tap away, beside how much of the library you already heard.
+- **Leave it to chance**: a decade, a blind album whose cover only shows once it plays, and an hour of songs never played.
+- **Map of your collection**: genres by decade. Bigger discs have more songs and the ring shows how much you heard; tap one to play the rest.
+- **Close to what you have been playing**, **Loved and forgotten** and **Finish the discography**.
+
+Heard means played here or reported by ListenBrainz or Last.fm from another player, matched with your files. The page is prepared once a day and stays the same until the next day, or until you shuffle it.
+
+## Listening from other players
+
+- ListenBrainz: what was already read is kept, and only new listens are asked for.
+- Plays are matched with the library even with edition notes, guest artists or another spelling of the artist.
 
 ## In the background
 
@@ -30,6 +46,29 @@ Values on a real computer are different, and a cloud track adds its buffer. An a
 - The player bar is darker, so its icons stay readable over light pages and covers.
 - Album and artist covers are always square: before, wide columns cropped their sides.
 - The progress bar and lyrics update 5 times per second instead of about 12.
+- **Vinyl style**: the cover as a tilted sleeve with the record coming out of it, and the cover on its turning label. Paused, the sleeve straightens and moves next to the texts.
+- **Background**: plain color, soft gradients with the colors of the cover, or the blurred cover, with adjustable intensity.
+- **Player bar**: six styles (floating, full width, compact, card, accent and minimalist), shown as pictures in Settings.
+- The top bar is translucent and blurred over the page. This and the other effects can be turned off in *Movement and transparency*.
+- Icons and font sizes were reviewed. Titles, texts, details and menus have their own size.
+
+## Library and Home
+
+- Every list has its own order and view, and options that did nothing in a page are no longer shown.
+- Favorite playlists on Home come in random order each time the app opens.
+- Downloads has its own page in the library, with search, order and albums. Settings keeps only the summary and the limits.
+- Pages that did not change open at once with what was already read, instead of loading again.
+
+## Equalizer
+
+- Preamp for each profile and output, with a warning when the sound may distort.
+- New profiles for computer speakers, notebook speakers and low volume.
+- The volume is lowered only by what the curve really needs, so profiles no longer sound quieter than necessary.
+- The curve is drawn as you change the bands.
+
+## Language
+
+- Texts in Portuguese and English were reviewed across the whole interface.
 
 ## Updating
 
