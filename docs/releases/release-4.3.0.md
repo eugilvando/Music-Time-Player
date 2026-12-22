@@ -48,6 +48,10 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 - The intensity of the blurred cover changes on screen at once. Before, it only showed with the next cover.
 - With the window hidden, the app also gives back the full-window layers of blur and background, which grow with the size of the window, and repeats the cleanup from time to time.
 
+## Discover
+
+- The map of your collection is now the last part of the page, and long genre names are not cut in the middle of a word.
+
 ## Updating
 
 Install over the previous version. The database did not change. To go back, install 4.2.0 over it.

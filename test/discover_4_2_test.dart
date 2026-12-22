@@ -231,6 +231,17 @@ void main() {
       }
 
       expect(find.text('33%'), findsOneWidget);
+      // The map closes the page.
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('discover.map'))).dy,
+        greaterThan(
+          tester
+              .getTopLeft(
+                find.byKey(const ValueKey('discover.discography.play')),
+              )
+              .dy,
+        ),
+      );
       String title() => tester
           .widget<Text>(
             find.descendant(

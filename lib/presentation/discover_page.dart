@@ -250,10 +250,10 @@ class _DiscoverPageState extends State<DiscoverPage>
             width: width,
           ),
           ..._chance(value, width),
-          ..._map(value, width),
           ..._nearby(value, width),
           ..._forgotten(value, width),
           ..._discography(value, width),
+          ..._map(value, width),
           const SizedBox(height: 40),
           Center(
             child: TextButton.icon(
@@ -504,12 +504,6 @@ class _DiscoverPageState extends State<DiscoverPage>
           (a, b) => b.total - b.heard > a.total - a.heard ? b : a,
         );
     final most = value.cells.fold(1, (m, c) => math.max(m, c.total));
-    const head = 124.0;
-    final inner = width - 56;
-    final column = math.max(100.0, (inner - head) / value.decades.length);
-    final biggest = math.min(140.0, column - 10);
-    double size(DiscoverCell c) =>
-        52 + (biggest - 52) * math.sqrt(c.total / most);
     final label = TextStyle(
       fontFamily: MtDesign.headingFont,
       fontWeight: FontWeight.w700,
@@ -517,6 +511,15 @@ class _DiscoverPageState extends State<DiscoverPage>
       height: 1.1,
       color: colors.onSurface,
     );
+    // As wide as the longest word: a genre is never cut in the middle of one.
+    final head = [
+      for (final genre in value.genres) ...genre.split(' '),
+    ].fold(112.0, (most, word) => math.max(most, _wordWidth(word, label))) + 12;
+    final inner = width - 56;
+    final column = math.max(100.0, (inner - head) / value.decades.length);
+    final biggest = math.min(140.0, column - 10);
+    double size(DiscoverCell c) =>
+        52 + (biggest - 52) * math.sqrt(c.total / most);
     final left = cell.total - cell.heard;
     return [
       _heading(
@@ -539,7 +542,7 @@ class _DiscoverPageState extends State<DiscoverPage>
             children: [
               Row(
                 children: [
-                  const SizedBox(width: head),
+                  SizedBox(width: head),
                   for (final decade in value.decades)
                     SizedBox(
                       width: column,
@@ -643,6 +646,21 @@ class _DiscoverPageState extends State<DiscoverPage>
         ),
       ),
     ];
+  }
+
+  double _wordWidth(String word, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: word,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width.ceilToDouble();
+    painter.dispose();
+    return width;
   }
 
   List<Widget> _nearby(DiscoverResult value, double width) {
