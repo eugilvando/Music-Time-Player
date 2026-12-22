@@ -15,7 +15,7 @@ void main() {
       MediaKit.ensureInitialized(
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
       );
-      SharedPreferences.setMockInitialValues({'visual.classic_navigation': true});
+      SharedPreferences.setMockInitialValues({'visual.bar_style': 'full'});
       final settings = AppSettings(await SharedPreferences.getInstance());
       final controller = PlayerController();
       tester.view.physicalSize = const Size(1600, 800);
@@ -82,15 +82,13 @@ void main() {
       );
       expect(
         tester.getSize(find.byKey(const ValueKey('player.single-line'))).width,
-        1968,
+        1952,
       );
       tester.view.physicalSize = const Size(480, 600);
       await tester.pump();
-      expect(tester.getSize(seekbar).width, greaterThanOrEqualTo(140));
-      expect(
-        tester.getCenter(find.byIcon(Icons.lyrics)).dy,
-        tester.getCenter(find.byIcon(Icons.offline_pin)).dy,
-      );
+      // In one line, without the controls that matter less.
+      expect(tester.getSize(seekbar).width, greaterThanOrEqualTo(100));
+      expect(find.byIcon(Icons.offline_pin), findsNothing);
       expect(tester.takeException(), isNull);
       await settings.updateVisual('bar_item_order', [
         'play',

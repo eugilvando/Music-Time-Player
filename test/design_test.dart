@@ -378,7 +378,7 @@ void main() {
       await tester.tap(find.byTooltip('Recolher barra lateral'));
       await settle();
       expect(find.byKey(const ValueKey('navigation.sidebar')), findsOneWidget);
-      expect(find.byKey(const ValueKey('navigation.downloads')), findsNothing);
+      expect(find.byKey(const ValueKey('navigation.downloads')), findsOneWidget);
       expect(find.byKey(const ValueKey('navigation.history')), findsOneWidget);
       expect(find.byTooltip('Expandir barra lateral'), findsOneWidget);
       expect(settings.preferences.getBool('visual.sidebar_collapsed'), isTrue);

@@ -43,11 +43,8 @@ String playbackTime(Duration value) =>
   final info = (width * .20).clamp(100.0, 300.0);
   final spacing = settings.visualNumber('bar_icon_spacing', 4).clamp(0.0, 24.0);
   var used = 0.0, rows = 1;
-  final floating = !settings.visualBool('classic_navigation', fallback: false);
   final ids = playerBarOrder(settings).where(visible.contains).toList();
-  for (final id in floating
-      ? fittedBarItems(context, settings, width, ids)
-      : ids) {
+  for (final id in fittedBarItems(context, settings, width, ids)) {
     final itemWidth = barItemWidth(context, settings, id, info);
     if (used > 0 && used + spacing + itemWidth > width) {
       rows++;
@@ -629,8 +626,6 @@ class PlayerBar extends StatelessWidget {
     ),
   );
 
-  bool get floating => !settings.visualBool('classic_navigation', fallback: false);
-
   @override
   Widget build(BuildContext context) {
     final look = BarLook.of(context, settings);
@@ -726,15 +721,13 @@ class PlayerBar extends StatelessWidget {
         final layout = barMetrics(context, settings, constraints.maxWidth);
         final visible = playerBarVisible(settings);
         var order = playerBarOrder(settings).where(visible.contains).toList();
-        if (floating) {
-          order = fittedBarItems(
-            context,
-            settings,
-            // The three groups of this look keep a gap between them.
-            constraints.maxWidth - (look.edgeProgress ? _CenteredBar.gap * 2 : 0),
-            order,
-          );
-        }
+        order = fittedBarItems(
+          context,
+          settings,
+          // The three groups of this look keep a gap between them.
+          constraints.maxWidth - (look.edgeProgress ? _CenteredBar.gap * 2 : 0),
+          order,
+        );
         if (layout.rows > 1) {
           return SizedBox(
             height: playerBarHeight(context, settings) - 24,
@@ -824,11 +817,8 @@ const barStyles = {
   'minimal': 'Minimalista',
 };
 
-/// Look in use; the classic layout keeps its own bar.
+/// Look in use.
 String barStyle(AppSettings settings) {
-  if (settings.visualBool('classic_navigation', fallback: false)) {
-    return 'classic';
-  }
   final value = settings.visualChoice('bar_style', 'floating');
   return barStyles.containsKey(value) ? value : 'floating';
 }
@@ -881,15 +871,11 @@ class BarLook {
     final paper = const Color(
       0xff16140f,
     ).withValues(alpha: !blur ? 1 : (dark ? .72 : .76));
+    // Beside the side menu the bar is as wide as what the page shows.
+    final beside = settings.visualBool('classic_navigation', fallback: false);
+    final side = beside ? 24.0 : 64.0;
     ThemeData night() => musicTimeTheme(Brightness.dark, accent, settings);
     switch (style) {
-      case 'classic':
-        return BarLook(
-          style: style,
-          color: page.colorScheme.surface.withValues(alpha: .78),
-          border: Border(top: BorderSide(color: page.dividerColor)),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        );
       case 'full':
         return BarLook(
           style: style,
@@ -908,7 +894,7 @@ class BarLook {
           shadow: true,
           radius: 40,
           maxWidth: 960,
-          margin: const EdgeInsets.fromLTRB(64, 0, 64, 16),
+          margin: EdgeInsets.fromLTRB(side, 0, side, 16),
           padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
           theme: night(),
           ink: _paperInk,
@@ -922,7 +908,7 @@ class BarLook {
           radius: 20,
           coverRadius: 12,
           border: Border.all(color: page.colorScheme.outlineVariant),
-          margin: const EdgeInsets.fromLTRB(48, 0, 48, 14),
+          margin: EdgeInsets.fromLTRB(beside ? 24 : 48, 0, beside ? 24 : 48, 14),
           padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
         );
       case 'accent':
@@ -934,7 +920,7 @@ class BarLook {
           shadow: true,
           radius: 28,
           coverRadius: 14,
-          margin: const EdgeInsets.fromLTRB(64, 0, 64, 12),
+          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
           padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
           // The ink takes the place of the accent: buttons, progress and
           // volume are drawn with it over the accent.
@@ -963,7 +949,7 @@ class BarLook {
           blur: blur,
           shadow: true,
           radius: 40,
-          margin: const EdgeInsets.fromLTRB(64, 0, 64, 12),
+          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
           padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
           theme: night(),
           ink: _paperInk,

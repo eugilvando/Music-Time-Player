@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -299,6 +301,34 @@ class AppSettings extends ChangeNotifier {
         }
       }
       await updateVisual('discover_4_2', true);
+    }
+    // The sections with a look of their own in 5.0 lose, once, the style
+    // chosen for the look they had before.
+    if (preferences.getBool('visual.home_looks_5') != true) {
+      final saved = preferences.getString('visual.home_modes');
+      if (saved != null) {
+        try {
+          final modes = Map<String, dynamic>.of(
+            jsonDecode(saved) as Map<String, dynamic>,
+          );
+          final favorites = modes.remove('favorites');
+          if (favorites != null) {
+            modes.putIfAbsent('favorite_albums', () => favorites);
+          }
+          for (final key in const [
+            'favorite_tracks',
+            'most_played_artists',
+            'discover_albums',
+            'discover_artists',
+          ]) {
+            modes.remove(key);
+          }
+          await updateVisual('home_modes', jsonEncode(modes));
+        } catch (_) {
+          // Not readable: Home already falls back to its own look.
+        }
+      }
+      await updateVisual('home_looks_5', true);
     }
     if (preferences.getBool('visual.artist_radio_1_2') != true) {
       final types = preferences.getStringList('visual.home_mix_types');

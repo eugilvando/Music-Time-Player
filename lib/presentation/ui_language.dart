@@ -1352,6 +1352,7 @@ const englishLabels = <String, String>{
   'Restaurar e reiniciar': 'Restore and restart',
   'Apagar e reiniciar': 'Erase and restart',
   'Renomear playlist': 'Rename playlist',
+  'Recolher': 'Collapse',
   'Recolher barra lateral': 'Collapse sidebar',
   'Nenhuma faixa retornada pelo Last.fm': 'No tracks returned by Last.fm',
   'Mesclar com outro artista': 'Merge with another artist',
@@ -2292,8 +2293,8 @@ const englishLabels = <String, String>{
   'Ver letra': 'View lyrics',
   'Tocando agora': 'Now playing',
   'Playlist': 'Playlist',
-  'Usa o menu lateral e a barra de reprodução da versão 3 no lugar da barra superior. O restante do novo visual continua.':
-      'Uses the version 3 side menu and player bar instead of the top bar. The rest of the new design stays.',
+  'As páginas ficam em um menu à esquerda, no lugar da barra de cima.':
+      'The pages are in a menu on the left, instead of the top bar.',
   'Todos': 'All',
   'Artistas': 'Artists',
   'Álbuns': 'Albums',
@@ -2666,7 +2667,6 @@ const englishLabels = <String, String>{
   'Abas do topo e menu lateral.': 'Top tabs and sidebar.',
   'Tamanho das letras': 'Lyrics size',
   'Espaço entre as linhas': 'Line spacing',
-  'Menu lateral clássico': 'Classic sidebar',
   'O que aparece atrás de todas as páginas.':
       'What shows behind every page.',
   'Cor lisa': 'Plain color',
@@ -2702,8 +2702,6 @@ const englishLabels = <String, String>{
       'In the Vinyl style, while music plays.',
   'Tira as animações do app. A opção do sistema também vale.':
       'Removes the animations of the app. The system option also applies.',
-  'O menu lateral clássico usa a barra dele. Desligue-o para escolher um estilo.':
-      'The classic sidebar uses its own bar. Turn it off to choose a style.',
   'Tema, cores, ícones e fontes voltam ao padrão. O idioma, a biblioteca e as playlists não mudam.':
       'Theme, colors, icons and fonts go back to default. Language, library and playlists do not change.',
   'Tocando agora, menu, barra de reprodução, movimento e transparência voltam ao padrão. A biblioteca e as playlists não mudam.':

@@ -225,7 +225,7 @@ void main() {
   );
 
   testWidgets(
-    'Queue spans content below topbar and the player spans the full window',
+    'With the side menu the queue is below the bar and the player floats beside the menu',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1600, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -271,12 +271,13 @@ void main() {
         );
         final bar = tester.getRect(find.byType(PlayerBar));
         expect(queue.top, closeTo(64, 2), reason: section);
-        expect(queue.bottom, closeTo(bar.top, 2), reason: section);
+        expect(queue.bottom, 1000, reason: section);
         final footer = tester.getRect(
           find.byKey(const ValueKey('navigation.settings.footer')),
         );
-        expect(footer.bottom, closeTo(bar.top, .1));
-        expect(bar.left, 0);
+        // The menu takes the whole height; the player is beside it.
+        expect(footer.bottom, greaterThan(bar.top));
+        expect(bar.left, greaterThan(footer.right));
         expect(bar.right, 1600);
         if (section == 'playlists') {
           final header = tester.getRect(

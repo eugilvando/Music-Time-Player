@@ -234,13 +234,13 @@ void main() {
   });
 
   testWidgets(
-    'player keeps all enabled controls within half-screen widths and volume gap is 8',
+    'player keeps its controls in the window at any width and the volume gap is 8',
     (tester) async {
       MediaKit.ensureInitialized(
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
       );
       SharedPreferences.setMockInitialValues({
-        'visual.classic_navigation': true,
+        'visual.bar_style': 'full',
       });
       final settings = AppSettings(await SharedPreferences.getInstance());
       final player = PlayerController();
@@ -268,9 +268,14 @@ void main() {
           ),
         );
         await tester.pump();
+        final play = find.byKey(const ValueKey('player.item.play'));
+        expect(tester.getRect(play).right, lessThanOrEqualTo(width));
+        expect(tester.getRect(play).bottom, lessThanOrEqualTo(900));
+        expect(tester.takeException(), isNull, reason: 'width $width');
+        // Narrow bars leave the volume out.
+        if (width < 1600) continue;
         final expand = find.byKey(const ValueKey('player.item.expand'));
         expect(tester.getRect(expand).right, lessThanOrEqualTo(width));
-        expect(tester.getRect(expand).bottom, lessThanOrEqualTo(900));
         final mute = tester.getRect(find.byKey(const ValueKey('player.mute')));
         final slider = tester.getRect(
           find.byKey(const ValueKey('player.volume-slider')),
@@ -307,12 +312,8 @@ void main() {
         tester.getSize(find.byType(PlayerBar)).height,
         lessThanOrEqualTo(180),
       );
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('player.item.expand')),
-      );
-      await tester.pump();
       expect(
-        tester.getRect(find.byKey(const ValueKey('player.item.expand'))).bottom,
+        tester.getRect(find.byKey(const ValueKey('player.item.play'))).bottom,
         lessThanOrEqualTo(600),
       );
       expect(tester.takeException(), isNull);

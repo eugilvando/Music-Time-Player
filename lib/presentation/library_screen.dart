@@ -111,7 +111,6 @@ class LibraryScreen extends StatefulWidget {
     super.key,
     this.section = AppSection.home,
     this.onMenu,
-    this.menuTooltip = 'Menu',
     required this.onNavigate,
     required this.settings,
     required this.store,
@@ -137,7 +136,6 @@ class LibraryScreen extends StatefulWidget {
   final String? smokeAudio;
   final AppSection section;
   final VoidCallback? onMenu;
-  final String menuTooltip;
   final ValueChanged<AppSection> onNavigate;
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -1646,12 +1644,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             8,
             12,
             8 +
-                (widget.settings.visualBool(
-                      'classic_navigation',
-                      fallback: false,
-                    )
-                    ? 0
-                    : dockClearance),
+                dockClearance,
           ),
           child: Material(
           key: const ValueKey('lyrics.side-panel'),
@@ -1942,6 +1935,23 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: child,
         )
       : child;
+
+  static const filteredSections = {
+    AppSection.home,
+    AppSection.songs,
+    AppSection.years,
+    AppSection.genres,
+    AppSection.artists,
+    AppSection.albums,
+    AppSection.favorites,
+  };
+
+  Widget pageFilters() => IconButton(
+    key: const ValueKey('navigation.filters'),
+    tooltip: ui(context, 'Filtros da página'),
+    icon: filterIcon(),
+    onPressed: () => catalogKey.currentState?.editFilters(),
+  );
 
   /// Filter button icon with the number of filters in use on this page.
   Widget filterIcon() {
@@ -2594,14 +2604,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         cache: coverCache,
         revision: libraryRevision,
         child: PlaybackShortcuts(controller: controller, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
-          dockLayout(
-            Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.sidebar != null) widget.sidebar!,
-                    Expanded(
-                      child: Scaffold(
+          besideMenu(dockLayout(
+            Scaffold(
                         backgroundColor: Colors.transparent,
                         key: queueScaffoldKey,
                         extendBodyBehindAppBar: topBar,
@@ -2619,13 +2623,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ),
                         appBar: AppBar(
                           // The bar of the 4.x layout draws its own glass.
-                          scrolledUnderElevation: topBar ? 0 : null,
-                          backgroundColor: topBar || sharedBackdrop
-                              ? Colors.transparent
-                              : null,
-                          surfaceTintColor: sharedBackdrop
-                              ? Colors.transparent
-                              : null,
+                          scrolledUnderElevation: 0,
+                          backgroundColor: Colors.transparent,
+                          surfaceTintColor: Colors.transparent,
                           flexibleSpace:
                               (widget.nativeIntegration || widget.designPreview)
                               ? TopBarGlass(
@@ -2656,10 +2656,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   ),
                                 ),
                               ),
-                            if (widget.topNav == null &&
-                                (widget.nativeIntegration ||
-                                    widget.designPreview))
-                              const WindowControls(),
+                            if (!topBar)
+                              OnStage(
+                                stage: stage,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (filteredSections.contains(
+                                      widget.section,
+                                    ))
+                                      pageFilters(),
+                                    if (widget.nativeIntegration ||
+                                        widget.designPreview)
+                                      const WindowControls(divided: true)
+                                    else
+                                      const SizedBox(width: 20),
+                                  ],
+                                ),
+                              ),
                             // Without actions the app bar would add a button
                             // for the queue drawer next to the window controls.
                             const SizedBox.shrink(),
@@ -2671,8 +2685,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   child: widget.subNav!,
                                 ),
                           toolbarHeight: widget.topNav != null ? 72 : MtDesign.topbar,
-                          centerTitle: widget.topNav == null,
-                          titleSpacing: widget.topNav == null ? null : 0,
+                          centerTitle: false,
+                          titleSpacing: topBar
+                              ? 0
+                              : widget.onMenu == null
+                              ? 24
+                              : 4,
                           title: widget.topNav != null
                               ? dragWindow(LayoutBuilder(
                                   key: const ValueKey('search.global.container'),
@@ -2773,29 +2791,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 mainAxisSize:
                                                     MainAxisSize.min,
                                                 children: [
-                                                  if ({
-                                                    AppSection.home,
-                                                    AppSection.songs,
-                                                    AppSection.years,
-                                                    AppSection.genres,
-                                                    AppSection.artists,
-                                                    AppSection.albums,
-                                                    AppSection.favorites,
-                                                  }.contains(widget.section))
-                                                    IconButton(
-                                                      key: const ValueKey(
-                                                        'navigation.filters',
-                                                      ),
-                                                      tooltip: ui(
-                                                        context,
-                                                        'Filtros da página',
-                                                      ),
-                                                      icon: filterIcon(),
-                                                      onPressed: () =>
-                                                          catalogKey
-                                                              .currentState
-                                                              ?.editFilters(),
-                                                    ),
+                                                  if (filteredSections
+                                                      .contains(widget.section))
+                                                    pageFilters(),
                                                   if (widget.topTrailing !=
                                                       null)
                                                     widget.topTrailing!,
@@ -2814,41 +2812,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   },
                                 ))
                               : ConstrainedBox(
-                            key: const ValueKey('search.global.container'),
-                            constraints: const BoxConstraints(maxWidth: 640),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(child: searchField()),
-                                  if ({
-                                    AppSection.home,
-                                    AppSection.songs,
-                                    AppSection.years,
-                                    AppSection.genres,
-                                    AppSection.artists,
-                                    AppSection.albums,
-                                    AppSection.favorites,
-                                  }.contains(widget.section))
-                                    IconButton(
-                                      tooltip: ui(context, 'Filtros da página'),
-                                      icon: filterIcon(),
-                                      onPressed: () => catalogKey.currentState
-                                          ?.editFilters(),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
+                                  key: const ValueKey('search.global.container'),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 520,
+                                  ),
+                                  child: searchField(),
+                                ),
                           leading: widget.onMenu == null
                               ? null
-                              : IconButton(
-                                  tooltip: ui(context, widget.menuTooltip),
-                                  icon: const MtIcon(Icons.menu),
-                                  onPressed: widget.onMenu,
+                              : OnStage(
+                                  stage: stage,
+                                  child: IconButton(
+                                    tooltip: ui(context, 'Menu'),
+                                    icon: const MtIcon(Icons.menu),
+                                    onPressed: widget.onMenu,
+                                  ),
                                 ),
                         ),
                         body: pageFrame(SafeArea(
@@ -3391,12 +3369,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           ),
                         )),
                       ),
-                    ),
-                  ],
-                ),
-              ),
             reviewPlayerBar(),
-          ),
+          )),
         )),
       ),
     ),
@@ -3455,12 +3429,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  /// In the 4.0 design the player floats over the page, which scrolls under
-  /// it; the classic layout keeps it below the content.
-  Widget dockLayout(Expanded content, Widget bar) {
-    if (widget.settings.visualBool('classic_navigation', fallback: false)) {
-      return Column(children: [content, bar]);
-    }
+  /// The side menu takes the whole height; the page and the player are beside
+  /// it.
+  Widget besideMenu(Widget content) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.sidebar != null) widget.sidebar!,
+      Expanded(child: content),
+    ],
+  );
+
+  /// The player floats over the page, which scrolls under it.
+  Widget dockLayout(Widget content, Widget bar) {
     // The page runs to the bottom of the window and scrolls under the bar;
     // scrolling pages leave its room as padding at their end.
     return Stack(
@@ -3468,7 +3448,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Positioned.fill(
           child: DockInset(
             value: dockClearance,
-            child: Column(children: [content]),
+            child: content,
           ),
         ),
         Positioned(left: 0, right: 0, bottom: 0, child: bar),

@@ -555,6 +555,42 @@ void main() {
       );
       await settle();
       await shot('window-buttons');
+      await visual('classic_navigation', true);
+      await shot('side-home');
+      await tapKey('navigation.albums');
+      await shot('side-albums');
+      await visual('show_queue', true);
+      await shot('side-queue');
+      await visual('show_queue', false);
+      await tapKey('navigation.nowPlaying');
+      await shot('side-now');
+      await tapKey('navigation.collapse');
+      await shot('side-now-collapsed');
+      await tapKey('navigation.settings');
+      await shot('side-settings-collapsed');
+      await tapKey('navigation.collapse');
+      await visual('nav_groups', [
+        'Ouvir de novo|albums,artists,playlists,favorites',
+        'Explorar|genres,years,insights',
+      ]);
+      await tapKey('navigation.playlists');
+      await shot('side-groups');
+      await tester.runAsync(() => prefs.remove('visual.nav_groups'));
+      tester.view.physicalSize = const Size(760, 860);
+      await tapKey('navigation.home');
+      await shot('side-narrow');
+      final menu = find.byTooltip('Menu');
+      await tester.tap(menu.first);
+      await settle();
+      await shot('side-narrow-open');
+      await tester.tapAt(const Offset(740, 500));
+      await settle();
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.runAsync(() => settings.update(theme: ThemeMode.light));
+      await tapKey('navigation.home');
+      await shot('side-light');
+      await tester.runAsync(() => settings.update(theme: ThemeMode.dark));
+      await visual('classic_navigation', false);
       await tester.pump(const Duration(seconds: 6));
       await settle();
       await tester.pumpWidget(const SizedBox());

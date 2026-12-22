@@ -420,7 +420,8 @@ class RankCard extends StatelessWidget {
   }
 }
 
-/// Favorite songs over their own color, in two columns.
+/// Favorite songs over their own color, in columns of four. When they don't
+/// all fit, arrows bring the others.
 class LovedPanel extends StatelessWidget {
   const LovedPanel({
     super.key,
@@ -436,6 +437,72 @@ class LovedPanel extends StatelessWidget {
   final Widget? end;
   final Tone tone;
 
+  static const rows = 4;
+
+  Widget line(HomeEntry entry) => entry.dragged(
+    ItemActionRegion(
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: entry.onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: SizedBox.square(dimension: 52, child: entry.picture),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: tone.ink,
+                      ),
+                    ),
+                    Text(
+                      entry.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: tone.ink),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ExcludeSemantics(
+                child: MtIcon(Icons.favorite, size: 17, color: tone.ink),
+              ),
+              if (entry.trailing.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 18, right: 8),
+                  child: Text(
+                    entry.trailing,
+                    style: TextStyle(fontSize: 14, color: tone.ink),
+                  ),
+                ),
+              if (entry.menu case final menu?)
+                IconButtonTheme(
+                  data: IconButtonThemeData(
+                    style: IconButton.styleFrom(foregroundColor: tone.ink),
+                  ),
+                  child: menu,
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Material(
     color: tone.paper,
@@ -445,132 +512,69 @@ class LovedPanel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(32, 26, 32, 22),
       child: Theme(
         data: inkTheme(context, tone),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: displayStyle(30, color: tone.ink, height: 1.1),
-                    ),
-                  ),
-                ),
-                if (end != null) ...[end!, const SizedBox(width: 8)],
-                FilledButton.icon(
-                  onPressed: onPlayAll,
-                  icon: MtIcon(Icons.play_arrow, size: 18, color: tone.paper),
-                  label: UiText(
-                    uiFormat(context, 'Tocar todas', 'Play all'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            LayoutBuilder(
-              builder: (context, box) {
-                final columns = box.maxWidth >= 760 ? 2 : 1;
-                final rows = (entries.length / columns).ceil();
-                Widget line(HomeEntry entry) => entry.dragged(
-                  ItemActionRegion(
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        onTap: entry.onTap,
-                        borderRadius: BorderRadius.circular(16),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 7),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(13),
-                                child: SizedBox.square(
-                                  dimension: 52,
-                                  child: entry.picture,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      entry.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: tone.ink,
-                                      ),
-                                    ),
-                                    Text(
-                                      entry.subtitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: tone.ink,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (entry.trailing.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  child: Text(
-                                    entry.trailing,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: tone.ink,
-                                    ),
-                                  ),
-                                ),
-                              if (entry.menu case final menu?)
-                                IconButtonTheme(
-                                  data: IconButtonThemeData(
-                                    style: IconButton.styleFrom(
-                                      foregroundColor: tone.ink,
-                                    ),
-                                  ),
-                                  child: menu,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final each = 66 * letterGrowth(context);
+            final roomy = box.maxWidth >= 620;
+            final columns = [
+              for (var i = 0; i < entries.length; i += rows)
+                entries.skip(i).take(rows).toList(),
+            ];
+            final play = FilledButton.icon(
+              onPressed: onPlayAll,
+              icon: MtIcon(Icons.play_arrow, size: 18, color: tone.paper),
+              label: UiText(uiFormat(context, 'Tocar todas', 'Play all')),
+            );
+            return CardCarousel(
+              width: box.maxWidth,
+              least: math.min(box.maxWidth, 370),
+              // Two columns at most, as wide as the card lets them.
+              most: columns.length == 1
+                  ? box.maxWidth
+                  : math.max(370, (box.maxWidth - 20) / 2),
+              height: each * math.min(rows, entries.length),
+              heading: (arrows) {
+                final name = Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: displayStyle(30, color: tone.ink, height: 1.1),
                   ),
                 );
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var column = 0; column < columns; column++) ...[
-                      if (column > 0) const SizedBox(width: 40),
-                      Expanded(
-                        child: Column(
+                final buttons = [?end, ?arrows, play];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: roomy
+                      ? Row(
+                          spacing: 8,
+                          children: [Expanded(child: name), ...buttons],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 12,
                           children: [
-                            for (
-                              var i = column * rows;
-                              i < math.min(entries.length, (column + 1) * rows);
-                              i++
-                            )
-                              line(entries[i]),
+                            name,
+                            Wrap(spacing: 8, runSpacing: 8, children: buttons),
                           ],
                         ),
-                      ),
-                    ],
-                  ],
                 );
               },
-            ),
-          ],
+              cards: [
+                for (final column in columns)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      right: columns.length == 1 ? 0 : 18,
+                    ),
+                    child: Column(
+                      children: [
+                        for (final entry in column)
+                          SizedBox(height: each, child: line(entry)),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     ),

@@ -780,9 +780,9 @@ class _SettingsPageState extends State<SettingsPage> {
     subsection('Navegação e início', [
       visualSwitch(
         'classic_navigation',
-        'Menu lateral clássico',
+        'Menu lateral',
         subtitle:
-            'Usa o menu lateral e a barra de reprodução da versão 3 no lugar da barra superior. O restante do novo visual continua.',
+            'As páginas ficam em um menu à esquerda, no lugar da barra de cima.',
         fallback: false,
       ),
       visualSwitch(
@@ -1144,19 +1144,10 @@ class _SettingsPageState extends State<SettingsPage> {
       preview: (style) =>
           BarStylePreview(style: style, settings: widget.settings),
       onChanged:
-          widget.settings.saving ||
-              widget.settings.visualBool('classic_navigation', fallback: false)
+          widget.settings.saving
           ? null
           : (value) => widget.settings.updateVisual('bar_style', value),
     ),
-    if (widget.settings.visualBool('classic_navigation', fallback: false))
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: UiText(
-          'O menu lateral clássico usa a barra dele. Desligue-o para escolher um estilo.',
-          style: hintStyle,
-        ),
-      ),
   ]);
   Widget offlineCard() => subsection('Modo offline e disponibilidade', [
     visualSwitch(

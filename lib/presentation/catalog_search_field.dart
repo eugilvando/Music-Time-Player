@@ -86,7 +86,7 @@ class _CatalogSearchFieldState extends State<CatalogSearchField> {
         onChanged: widget.onChanged,
         decoration: InputDecoration(
           filled: true,
-          fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          fillColor: Theme.of(context).cardColor,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(22),
             borderSide: BorderSide(

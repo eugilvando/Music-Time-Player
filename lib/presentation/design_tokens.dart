@@ -6,8 +6,6 @@ import 'ui_language.dart';
 
 /// Shared geometry from MT Design. Text scaling remains controlled by Flutter.
 abstract final class MtDesign {
-  static const sidebar = 210.0;
-  static const sidebarCollapsed = 60.0;
   static const topbar = 64.0;
   static const pageInset = 24.0;
   static const queue = 300.0;
