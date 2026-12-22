@@ -367,7 +367,7 @@ class TopBarGlass extends StatelessWidget {
     );
     if (!blur) return surface;
     return ClipRect(
-      child: BackdropFilter(
+      child: BackdropFilter.grouped(
         filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
         child: surface,
       ),
