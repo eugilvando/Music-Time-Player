@@ -179,6 +179,14 @@ void main() {
       }
 
       await shot('home');
+      final modes = settings.visualChoice('home_modes', '{}');
+      await visual('home_modes', '{"quick_picks":"carousel"}');
+      await shot('home-quick-cards');
+      await tapKey('home.customize');
+      await shot('home-customize');
+      await tester.tapAt(const Offset(5, 5));
+      await settle();
+      await visual('home_modes', modes);
       await tester.drag(find.byType(ListView).first, const Offset(0, -420));
       await shot('home-scrolled');
       await visual('background', 'cover');

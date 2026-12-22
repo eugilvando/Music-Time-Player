@@ -3,9 +3,11 @@ import 'dart:math';
 import '../domain/track.dart';
 import 'catalog.dart';
 import 'artist_selection.dart';
+import 'local_metadata.dart';
 
 const homeSectionLabels = {
   'continue': 'Now listening',
+  'quick_picks': 'Quick picks',
   'mixes': 'Made for you',
   'recent_albums': 'Recently added albums',
   'favorite_playlists': 'Favorite playlists',
@@ -63,7 +65,12 @@ HomeData prepareHome(
           ].any(wanted));
   final needsAlbums =
       !lightweight &&
-      ['favorite_albums', 'discover_albums', 'recent_albums'].any(wanted);
+      [
+        'favorite_albums',
+        'discover_albums',
+        'recent_albums',
+        'quick_picks',
+      ].any(wanted);
   final index = work.index;
   final values = work.tracks
       .where(
@@ -136,7 +143,32 @@ HomeData prepareHome(
         'added',
         true,
       );
+  // "Quick picks": the albums heard most recently, each in album order.
+  List<CatalogGroup> quickPicks() {
+    final heard = <(DateTime, CatalogGroup)>[];
+    for (final g in albums) {
+      DateTime? last;
+      for (final t in g.tracks) {
+        final played = index.lastPlayed(t);
+        if (played != null && (last == null || played.isAfter(last))) {
+          last = played;
+        }
+      }
+      if (last != null) heard.add((last, g));
+    }
+    heard.sort((a, b) => b.$1.compareTo(a.$1));
+    return [
+      for (final (_, g) in heard.take(100))
+        CatalogGroup(
+          g.id,
+          g.name,
+          List.of(g.tracks)..sort(compareAlbumTracks),
+        ),
+    ];
+  }
+
   final collections = <String, List<CatalogGroup>>{
+    'quick_picks': wanted('quick_picks') ? quickPicks() : <CatalogGroup>[],
     'favorite_albums': albums
         .where((g) => g.tracks.any(index.isAlbumFavorite))
         .toList(),

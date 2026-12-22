@@ -28,7 +28,6 @@ import '../library/home_catalog.dart';
 import '../library/artist_selection.dart';
 
 import '../domain/track.dart';
-import '../library/local_metadata.dart';
 import '../library/catalog.dart';
 import '../settings/app_settings.dart';
 import 'catalog_browser.dart';
@@ -51,6 +50,7 @@ const legacyHomeSections = {
 
 const homeSections = {
   'continue': 'Ouvindo agora',
+  'quick_picks': 'Escolhas rápidas',
   'mixes': 'Feito para você',
   'recent_albums': 'Álbuns adicionados recentemente',
   'favorite_playlists': 'Playlists favoritas',
@@ -91,14 +91,45 @@ List<String> _savedHomeSections(AppSettings settings) {
 }
 
 /// Sections on Home. Lists saved before 4.0 do not name "This week in
-/// numbers"; it stays at the end until it is switched off.
+/// numbers"; it stays at the end until it is switched off. Lists saved before
+/// 4.3 do not name "Quick picks", which always followed "Now listening".
 List<String> homeSectionsShown(AppSettings settings) {
   final values = selectedHomeSections(settings);
+  final quick = settings.visualBool('home_quick_picks', fallback: true);
+  if (!quick) {
+    values.remove('quick_picks');
+  } else if (!values.contains('quick_picks')) {
+    final after = values.indexOf('continue');
+    if (after >= 0) values.insert(after + 1, 'quick_picks');
+  }
   return values.contains('numbers') ||
           !settings.visualBool('home_numbers', fallback: true)
       ? values
       : [...values, 'numbers'];
 }
+
+/// How many items a Home section shows.
+double homeSectionCount(AppSettings settings, String key) => settings
+    .visualNumber(
+      'home_count_$key',
+      key == 'quick_picks'
+          ? 8
+          : settings.visualNumber(
+              key.startsWith('favorite_')
+                  ? 'home_count_favorites'
+                  : 'home_count',
+              12,
+            ),
+    )
+    .clamp(1, 100)
+    .toDouble();
+
+/// The layout a Home section has before the user picks one.
+String _defaultHomeMode(String key) => switch (key) {
+  'history' => 'compact',
+  'quick_picks' => 'compact_cards_grid',
+  _ => 'grid',
+};
 
 List<String> selectedHomeSections(AppSettings settings) =>
     _savedHomeSections(settings)
@@ -240,9 +271,9 @@ String homeSectionMode(AppSettings settings, String key) {
     ) as Map<String, dynamic>;
     return modes[key] as String? ??
         (key.startsWith('favorite_') ? modes['favorites'] as String? : null) ??
-        (key == 'history' ? 'compact' : 'grid');
+        _defaultHomeMode(key);
   } catch (_) {
-    return key == 'history' ? 'compact' : 'grid';
+    return _defaultHomeMode(key);
   }
 }
 
@@ -636,17 +667,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                 },
                                 itemBuilder: (context, i) {
                                   final key = order[i];
-                                  final count = settings
-                                      .visualNumber(
-                                        'home_count_$key',
-                                        settings.visualNumber(
-                                          key.startsWith('favorite_')
-                                              ? 'home_count_favorites'
-                                              : 'home_count',
-                                          12,
-                                        ),
-                                      )
-                                      .clamp(1, 100);
+                                  final count = homeSectionCount(settings, key);
                                   final on = selected.contains(key);
                                   return Padding(
                                     key: ValueKey(key),
@@ -707,9 +728,10 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                               } else {
                                                 next.remove(key);
                                               }
-                                              if (key == 'numbers') {
+                                              if (key == 'numbers' ||
+                                                  key == 'quick_picks') {
                                                 settings.updateVisual(
-                                                  'home_numbers',
+                                                  'home_$key',
                                                   v,
                                                 );
                                               }
@@ -742,7 +764,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                               ),
                                             ),
                                             Slider(
-                                              value: count.toDouble(),
+                                              value: count,
                                               min: 1,
                                               max: 100,
                                               divisions: 99,
@@ -920,7 +942,7 @@ class _HomePageState extends State<HomePage> {
   String get snapshotScope => jsonEncode([
     widget.cacheScope,
     quickFilter,
-    selectedHomeSections(widget.settings),
+    homeSectionsShown(widget.settings),
   ]);
   String get snapshotKey => '$snapshotScope:$dataSignature';
   String? displayedScope;
@@ -960,7 +982,7 @@ class _HomePageState extends State<HomePage> {
       widget.mixKey,
       snapshotScope,
       '${now.year}-${now.month}-${now.day}',
-      selectedHomeSections(widget.settings),
+      homeSectionsShown(widget.settings),
       widget.settings.visualNumber('home_mix_size', 20).round(),
       widget.lastfmMix != null,
     ]);
@@ -1526,11 +1548,18 @@ class _HomePageState extends State<HomePage> {
 
   Widget collectionSection(String key, List<CatalogGroup> groups, String type) {
     final mode = homeSectionMode(widget.settings, key);
-    final count = widget.settings.visualNumber('home_count_$key', 12).round();
+    final quick = key == 'quick_picks';
+    final count = quick
+        ? homeSectionCount(widget.settings, key).round()
+        : widget.settings.visualNumber('home_count_$key', 12).round();
     void open(CatalogGroup group) {
       widget.onExplore(type, group);
       setState(() => exploring = true);
     }
+
+    // Quick picks without a play button of their own play on a click.
+    void choose(CatalogGroup group) =>
+        quick ? widget.onPlay(group.tracks, 0) : open(group);
 
     Widget artwork(CatalogGroup group) => type == 'albums'
         ? TrackCover(
@@ -1559,6 +1588,9 @@ class _HomePageState extends State<HomePage> {
       final subtitle = type == 'albums'
           ? group.tracks.first.albumArtistNames.join('; ')
           : uiCount(context, group.tracks.length, 'faixa', 'faixas');
+      if (quick && mode == 'compact_cards_grid') {
+        return dragAlbum(group, type, quickPick(group, artwork(group)));
+      }
       if (homeCompactItem(mode) || mode == 'detailed') {
         return CompactMediaCard(
           dragTracks: type == 'albums' ? group.tracks : null,
@@ -1569,7 +1601,7 @@ class _HomePageState extends State<HomePage> {
             group.tracks,
             artistName: type == 'albums' ? null : group.name,
           ),
-          onTap: () => open(group),
+          onTap: () => choose(group),
         );
       }
       if (mode == 'compact') {
@@ -1594,7 +1626,7 @@ class _HomePageState extends State<HomePage> {
                 group.tracks,
                 artistName: type == 'albums' ? null : group.name,
               ),
-              onTap: () => open(group),
+              onTap: () => choose(group),
             ),
           ),
         );
@@ -1718,6 +1750,8 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 24),
           if (groups.isEmpty)
             const UiText('No items available for this section yet.')
+          else if (quick && mode == 'compact_cards_grid')
+            quickPickGrid(items)
           else
             HomeCardLayout(
               carouselKey: carouselKey(key),
@@ -1809,141 +1843,96 @@ class _HomePageState extends State<HomePage> {
     ],
   );
 
-  /// "Quick picks": albums from recent listening, one card each with a
-  /// round play button.
-  Widget quickPicks(List<Track> history, List<Track> values) {
-    final seen = <String>{};
-    final picks = <Track>[];
-    for (final t in history) {
-      if (t.album.isEmpty) continue;
-      if (seen.add('${t.albumArtist}|${t.album}')) picks.add(t);
-      if (picks.length == 8) break;
-    }
-    if (picks.isEmpty) return const SizedBox.shrink();
+  /// "Quick picks" in its own look: a row with the cover, the names and a
+  /// round play button. A click plays the album.
+  Widget quickPick(CatalogGroup group, Widget cover) {
     final theme = Theme.of(context);
-    List<Track> albumOf(Track t) {
-      final album = values
-          .where((v) => v.album == t.album && v.albumArtist == t.albumArtist)
-          .toList()
-        ..sort(compareAlbumTracks);
-      return album.isEmpty ? [t] : album;
-    }
-
-    return Padding(
-      key: const ValueKey('home.quickPicks'),
-      padding: EdgeInsets.only(top: sectionSpacing),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          UiText(
-            'Escolhas rápidas',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              fontSize: 26,
-              letterSpacing: -.26,
-            ),
-          ),
-          const SizedBox(height: 16),
-          LayoutBuilder(
-            builder: (context, box) {
-              final columns = box.maxWidth >= 1000
-                  ? 4
-                  : box.maxWidth >= 720
-                  ? 3
-                  : box.maxWidth >= 460
-                  ? 2
-                  : 1;
-              final width =
-                  ((box.maxWidth - 16 * (columns - 1)) / columns)
-                      .floorToDouble();
-              return Wrap(
-                spacing: 16,
-                runSpacing: 12,
-                children: [
-                  for (final t in picks)
-                    SizedBox(
-                      width: width,
-                      child: Material(
-                        color: theme.cardColor,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: theme.colorScheme.outlineVariant,
-                          ),
-                        ),
-                        child: InkWell(
-                          onTap: () => widget.onPlay(albumOf(t), 0),
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: SizedBox.square(
-                                    dimension: 52,
-                                    child: TrackCover(album: true, track: t),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        t.album,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        t.albumArtist.isEmpty
-                                            ? t.artist
-                                            : t.albumArtist,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                DecoratedBox(
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xff16140f),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: SizedBox.square(
-                                    dimension: 34,
-                                    child: Center(
-                                      child: MtIcon(
-                                        Icons.play_arrow,
-                                        size: 18,
-                                        color: Colors.white,
-                                        semanticLabel: ui(context, 'Reproduzir'),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                            ),
-                          ),
-                        ),
+    return Material(
+      color: theme.cardColor,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: InkWell(
+        onTap: () => widget.onPlay(group.tracks, 0),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox.square(dimension: 52, child: cover),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      group.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                ],
-              );
-            },
+                    Text(
+                      group.tracks.first.albumArtistNames.join('; '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: Color(0xff16140f),
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox.square(
+                  dimension: 34,
+                  child: Center(
+                    child: MtIcon(
+                      Icons.play_arrow,
+                      size: 18,
+                      color: Colors.white,
+                      semanticLabel: ui(context, 'Reproduzir'),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget quickPickGrid(List<Widget> children) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = box.maxWidth >= 1000
+          ? 4
+          : box.maxWidth >= 720
+          ? 3
+          : box.maxWidth >= 460
+          ? 2
+          : 1;
+      final width =
+          ((box.maxWidth - 16 * (columns - 1)) / columns).floorToDouble();
+      return Wrap(
+        spacing: 16,
+        runSpacing: 12,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
 
   String greeting() {
     final hour = DateTime.now().hour;
@@ -2336,7 +2325,7 @@ class _HomePageState extends State<HomePage> {
               } catch (_) {}
             }
             if (!mounted || request != homeGeneration) return;
-            final sections = selectedHomeSections(widget.settings).toSet();
+            final sections = homeSectionsShown(widget.settings).toSet();
             Future<HomeData> prepare() =>
                 compute(prepareSelectedHome, (work, sections));
             final shared = widget.jobs;
@@ -2388,7 +2377,7 @@ class _HomePageState extends State<HomePage> {
             limit: widget.settings.visualNumber('home_mix_size', 20).round(),
             lastfm: widget.lastfmMix != null,
           ),
-          sections: selectedHomeSections(widget.settings).toSet(),
+          sections: homeSectionsShown(widget.settings).toSet(),
           lightweight: true,
         );
         derivedLists = initial.lists;
@@ -2401,7 +2390,7 @@ class _HomePageState extends State<HomePage> {
         quick: quickFilter,
         limit: widget.settings.visualNumber('home_mix_size', 20).round(),
         lastfm: widget.lastfmMix != null,
-      ), sections: selectedHomeSections(widget.settings).toSet()));
+      ), sections: homeSectionsShown(widget.settings).toSet()));
       derivedSignature = currentSignature;
       derivedLists = result.lists;
       mixes = result.mixes;
@@ -2985,9 +2974,6 @@ class _HomePageState extends State<HomePage> {
                     _ => [],
                   }),
           ),
-          if (key == 'continue' &&
-              widget.settings.visualBool('home_quick_picks', fallback: true))
-            quickPicks(history, values),
         ],
         if (history.isEmpty)
           const Padding(
