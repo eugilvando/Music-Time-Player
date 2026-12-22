@@ -83,6 +83,7 @@ void main() {
       await tester.pumpAndSettle();
       final toggle = find.byKey(const ValueKey('library.visibility.history'));
       await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library.organize.close')));

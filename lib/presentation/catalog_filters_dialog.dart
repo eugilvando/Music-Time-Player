@@ -201,9 +201,8 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
   @override
   Widget build(BuildContext context) {
     final total = matching;
-    return Theme(
-      data: dialogContentTheme(context),
-      child: Dialog(
+    return DialogScope(
+      builder: (context) => Dialog(
       backgroundColor: Theme.of(context).cardColor,
       clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.all(24),
@@ -419,9 +418,8 @@ class _SearchPickerState extends State<_SearchPicker> {
       for (final e in widget.options.entries)
         if (query.isEmpty || keys[e.key]!.contains(query)) e,
     ];
-    return Theme(
-      data: dialogContentTheme(context),
-      child: Dialog(
+    return DialogScope(
+      builder: (context) => Dialog(
       backgroundColor: Theme.of(context).cardColor,
       clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.all(24),

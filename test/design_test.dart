@@ -586,7 +586,11 @@ void main() {
       expect(find.text('Discografia'), findsOneWidget);
       expect(find.text('DEMO · Álbum 1'), findsWidgets);
       await capture('artist-details');
-      await tester.ensureVisible(find.text('DEMO · Álbum 1').first);
+      // In the middle: at the top it would be under the bar.
+      await Scrollable.ensureVisible(
+        tester.element(find.text('DEMO · Álbum 1').first),
+        alignment: .5,
+      );
       await settle();
       await tester.tap(find.text('DEMO · Álbum 1').first);
       await settle();

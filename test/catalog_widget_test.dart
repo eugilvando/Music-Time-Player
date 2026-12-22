@@ -526,6 +526,8 @@ void main() {
   testWidgets('personalização do início persiste ordem e visibilidade', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     SharedPreferences.setMockInitialValues({});
     final settings = AppSettings(await SharedPreferences.getInstance());
     addTearDown(settings.dispose);

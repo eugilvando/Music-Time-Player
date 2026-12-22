@@ -590,6 +590,16 @@ extension VividCatalog on CatalogBrowserState {
               ),
             ),
         ],
+        action: Positioned(
+          left: wide && !huge ? 28 : null,
+          right: wide && !huge ? null : huge ? 28 : 16,
+          bottom: huge ? 28 : wide ? 24 : 16,
+          child: PlayDot(
+            tooltip: 'Reproduzir',
+            size: huge ? 66 : wide ? 52 : 44,
+            onPressed: () => batch('play', g.tracks),
+          ),
+        ),
         children: [
           Positioned(
             left: huge ? 34 : wide ? 28 : 20,
@@ -605,16 +615,6 @@ extension VividCatalog on CatalogBrowserState {
             ),
           ),
         ],
-        action: Positioned(
-          left: wide && !huge ? 28 : null,
-          right: wide && !huge ? null : huge ? 28 : 16,
-          bottom: huge ? 28 : wide ? 24 : 16,
-          child: PlayDot(
-            tooltip: 'Reproduzir',
-            size: huge ? 66 : wide ? 52 : 44,
-            onPressed: () => batch('play', g.tracks),
-          ),
-        ),
       );
     },
   );
@@ -794,6 +794,15 @@ extension VividCatalog on CatalogBrowserState {
             ),
           ),
       ],
+      action: Positioned(
+        right: 26,
+        bottom: 26,
+        child: PlayDot(
+          tooltip: 'Reproduzir',
+          size: tall ? 60 : 50,
+          onPressed: () => batch('play', tracks),
+        ),
+      ),
       children: [
         Positioned(
           left: 32,
@@ -814,15 +823,6 @@ extension VividCatalog on CatalogBrowserState {
           ),
         ),
       ],
-      action: Positioned(
-        right: 26,
-        bottom: 26,
-        child: PlayDot(
-          tooltip: 'Reproduzir',
-          size: tall ? 60 : 50,
-          onPressed: () => batch('play', tracks),
-        ),
-      ),
     );
   }
 
@@ -1000,6 +1000,14 @@ extension VividCatalog on CatalogBrowserState {
             ),
           ),
         ],
+        action: Positioned(
+          left: 26,
+          bottom: 24,
+          child: PlayDot(
+            tooltip: 'Reproduzir',
+            onPressed: () => batch('play', g.tracks),
+          ),
+        ),
         children: [
           Positioned(
             left: 26,
@@ -1019,14 +1027,6 @@ extension VividCatalog on CatalogBrowserState {
             ),
           ),
         ],
-        action: Positioned(
-          left: 26,
-          bottom: 24,
-          child: PlayDot(
-            tooltip: 'Reproduzir',
-            onPressed: () => batch('play', g.tracks),
-          ),
-        ),
       );
 
   /// The last albums to arrive, over the list of albums.
@@ -1104,6 +1104,14 @@ extension VividCatalog on CatalogBrowserState {
             ),
           ),
         ],
+        action: Positioned(
+          left: 24,
+          bottom: 22,
+          child: PlayDot(
+            tooltip: 'Reproduzir',
+            onPressed: () => batch('play', ordered(g.tracks)),
+          ),
+        ),
         children: [
           Positioned(
             left: 24,
@@ -1119,14 +1127,6 @@ extension VividCatalog on CatalogBrowserState {
             ),
           ),
         ],
-        action: Positioned(
-          left: 24,
-          bottom: 22,
-          child: PlayDot(
-            tooltip: 'Reproduzir',
-            onPressed: () => batch('play', ordered(g.tracks)),
-          ),
-        ),
       );
     },
   );
@@ -1149,6 +1149,19 @@ extension VividCatalog on CatalogBrowserState {
       tone: tone,
       radius: 32,
       onTap: onTap,
+      action: Positioned(
+        right: 20,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: PlayDot(
+            tooltip: title,
+            icon: icon,
+            size: 56,
+            onPressed: onTap,
+          ),
+        ),
+      ),
       children: [
         Positioned(
           left: 24,
@@ -1167,19 +1180,6 @@ extension VividCatalog on CatalogBrowserState {
           ),
         ),
       ],
-      action: Positioned(
-        right: 20,
-        top: 0,
-        bottom: 0,
-        child: Center(
-          child: PlayDot(
-            tooltip: title,
-            icon: icon,
-            size: 56,
-            onPressed: onTap,
-          ),
-        ),
-      ),
     );
     String songs(int n) =>
         '${thousands(context, n)} ${ui(context, n == 1 ? 'música' : 'músicas')}';
@@ -2687,6 +2687,33 @@ extension VividCatalog on CatalogBrowserState {
                 ),
               ),
             ],
+            action: Positioned(
+              left: 32,
+              bottom: 26,
+              child: Theme(
+                data: inkTheme(context, roseTone),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => widget.onPlay(songs, 0),
+                      icon: MtIcon(
+                        Icons.play_arrow,
+                        size: 18,
+                        color: roseTone.paper,
+                      ),
+                      label: const UiText('Reproduzir tudo'),
+                    ),
+                    IconButton(
+                      tooltip: ui(context, 'Aleatório'),
+                      onPressed: () => batch('shuffle', songs),
+                      icon: const MtIcon(Icons.shuffle, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             children: [
               Positioned(
                 left: 32,
@@ -2722,33 +2749,6 @@ extension VividCatalog on CatalogBrowserState {
                 ),
               ),
             ],
-            action: Positioned(
-              left: 32,
-              bottom: 26,
-              child: Theme(
-                data: inkTheme(context, roseTone),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => widget.onPlay(songs, 0),
-                      icon: MtIcon(
-                        Icons.play_arrow,
-                        size: 18,
-                        color: roseTone.paper,
-                      ),
-                      label: const UiText('Reproduzir tudo'),
-                    ),
-                    IconButton(
-                      tooltip: ui(context, 'Aleatório'),
-                      onPressed: () => batch('shuffle', songs),
-                      icon: const MtIcon(Icons.shuffle, size: 20),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
           'albums' => VividCard(
             key: const ValueKey('favorites.card.albums'),

@@ -159,7 +159,10 @@ void main() {
     });
 
     test('one reading per album and none while the source is manual', () async {
-      SharedPreferences.setMockInitialValues({});
+      // Now playing filled with the color of the cover reads it too.
+      SharedPreferences.setMockInitialValues({
+        'visual.now_playing_fill': false,
+      });
       final settings = AppSettings(await SharedPreferences.getInstance());
       addTearDown(settings.dispose);
       final cover = await _png([const Color(0xffd32f2f)]);

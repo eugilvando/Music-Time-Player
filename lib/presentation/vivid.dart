@@ -1201,7 +1201,8 @@ class PageHeading extends StatelessWidget {
   final String about;
   final Widget? controls;
 
-  /// Below this width the buttons go under the title.
+  /// Below this width the buttons go under the title; zero for one small
+  /// button, always beside it.
   final double narrow;
   final Key? titleKey;
 
@@ -1238,7 +1239,21 @@ class PageHeading extends StatelessWidget {
       builder: (context, box) => box.maxWidth < narrow * letterGrowth(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [words, const SizedBox(height: 14), controls!],
+              children: [
+                words,
+                const SizedBox(height: 14),
+                // At the end of the line, where they stay when more appear.
+                Align(alignment: Alignment.centerRight, child: controls),
+              ],
+            )
+          : narrow == 0
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: 20),
+                controls!,
+              ],
             )
           : Row(
               crossAxisAlignment: CrossAxisAlignment.end,

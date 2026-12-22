@@ -83,6 +83,10 @@ class MtIcon extends Icon {
       0xebcc,
       fontFamily: 'Material Symbols Rounded',
     ),
+    Icons.check: const IconData(
+      0xe5ca,
+      fontFamily: 'Material Symbols Rounded',
+    ),
     Icons.check_circle: const IconData(
       0xf0be,
       fontFamily: 'Material Symbols Rounded',

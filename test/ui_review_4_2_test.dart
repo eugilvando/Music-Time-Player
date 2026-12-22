@@ -545,6 +545,8 @@ void main() {
       );
       await settle();
       await shot('window-buttons');
+      await tester.pump(const Duration(seconds: 6));
+      await settle();
       await tester.pumpWidget(const SizedBox());
       await settle();
       await tester.pump(const Duration(seconds: 6));

@@ -605,6 +605,25 @@ class _BestResult extends StatelessWidget {
                 ),
               ),
           ],
+          action: onPlay == null
+              ? null
+              : Positioned(
+                  left: 34,
+                  bottom: 32,
+                  child: Theme(
+                    data: inkTheme(context, tone),
+                    child: FilledButton.icon(
+                      key: const ValueKey('search.best.play'),
+                      onPressed: onPlay,
+                      icon: MtIcon(
+                        Icons.play_arrow,
+                        size: 18,
+                        color: tone.paper,
+                      ),
+                      label: const UiText('Reproduzir'),
+                    ),
+                  ),
+                ),
           children: [
             Positioned(
               left: 34,
@@ -646,25 +665,6 @@ class _BestResult extends StatelessWidget {
               ),
             ),
           ],
-          action: onPlay == null
-              ? null
-              : Positioned(
-                  left: 34,
-                  bottom: 32,
-                  child: Theme(
-                    data: inkTheme(context, tone),
-                    child: FilledButton.icon(
-                      key: const ValueKey('search.best.play'),
-                      onPressed: onPlay,
-                      icon: MtIcon(
-                        Icons.play_arrow,
-                        size: 18,
-                        color: tone.paper,
-                      ),
-                      label: const UiText('Reproduzir'),
-                    ),
-                  ),
-                ),
         );
       },
     );

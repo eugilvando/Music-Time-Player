@@ -39,9 +39,37 @@ Tone dialogTone(BuildContext context, Widget? title) {
   ][sum % 7];
 }
 
+/// The theme of a window: the one of the app, whatever the card, the bar or
+/// the colored page that opened it, with the fields and buttons of windows.
+class DialogScope extends StatelessWidget {
+  const DialogScope({super.key, required this.builder, this.deletes = false});
+  final WidgetBuilder builder;
+  final bool deletes;
+
+  @override
+  Widget build(BuildContext context) {
+    // Follows a change of theme while it is open.
+    final near = Theme.of(context);
+    final navigator = Navigator.maybeOf(context, rootNavigator: true);
+    final theme = dialogContentTheme(
+      navigator == null ? near : Theme.of(navigator.context),
+      deletes: deletes,
+    );
+    return Theme(
+      data: theme,
+      child: IconTheme(
+        data: theme.iconTheme,
+        child: IconButtonTheme(
+          data: theme.iconButtonTheme,
+          child: Builder(builder: builder),
+        ),
+      ),
+    );
+  }
+}
+
 /// Fields and buttons as they are inside a window.
-ThemeData dialogContentTheme(BuildContext context, {bool deletes = false}) {
-  final theme = Theme.of(context);
+ThemeData dialogContentTheme(ThemeData theme, {bool deletes = false}) {
   final colors = theme.colorScheme;
   OutlineInputBorder border(Color color, [double width = 1]) =>
       OutlineInputBorder(
@@ -152,6 +180,7 @@ class DialogHeading extends StatelessWidget {
                 backgroundColor: Colors.transparent,
                 foregroundColor: tone.ink,
                 minimumSize: const Size.square(42),
+                maximumSize: const Size.square(42),
                 side: BorderSide(color: tone.ink, width: 1.4),
               ),
               onPressed: onClose ?? () => Navigator.maybePop(context),
@@ -191,9 +220,9 @@ class MtDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = this.tone ?? dialogTone(context, title);
-    return Theme(
-      data: dialogContentTheme(context, deletes: identical(tone, coralTone)),
-      child: AlertDialog(
+    return DialogScope(
+      deletes: identical(tone, coralTone),
+      builder: (context) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
         clipBehavior: Clip.antiAlias,
         shape: dialogShape(context),
@@ -228,9 +257,8 @@ class MtChoices extends StatelessWidget {
   final Tone? tone;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: dialogContentTheme(context),
-    child: SimpleDialog(
+  Widget build(BuildContext context) => DialogScope(
+    builder: (context) => SimpleDialog(
       backgroundColor: Theme.of(context).cardColor,
       clipBehavior: Clip.antiAlias,
       shape: dialogShape(context),

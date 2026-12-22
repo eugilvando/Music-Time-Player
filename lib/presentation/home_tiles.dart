@@ -276,22 +276,6 @@ class PictureCard extends StatelessWidget {
                   ),
                 ),
             ],
-            children: [
-              Positioned(
-                left: 24,
-                top: 26,
-                width: entry.round
-                    ? box.maxWidth - 72
-                    : box.maxWidth - side - 54,
-                child: CardHeading(
-                  entry.title,
-                  tone: tone,
-                  size: entry.round ? 27 : 25,
-                  maxLines: entry.round ? 2 : 3,
-                  detail: entry.subtitle,
-                ),
-              ),
-            ],
             action: Stack(
               children: [
                 if (entry.menu case final menu?) Positioned(
@@ -317,6 +301,22 @@ class PictureCard extends StatelessWidget {
                 ),
               ],
             ),
+            children: [
+              Positioned(
+                left: 24,
+                top: 26,
+                width: entry.round
+                    ? box.maxWidth - 72
+                    : box.maxWidth - side - 54,
+                child: CardHeading(
+                  entry.title,
+                  tone: tone,
+                  size: entry.round ? 27 : 25,
+                  maxLines: entry.round ? 2 : 3,
+                  detail: entry.subtitle,
+                ),
+              ),
+            ],
           ),
         ),
       );

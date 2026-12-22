@@ -319,6 +319,11 @@ class AutoPlaylistCard extends StatelessWidget {
             child: MtIcon(icon, size: 190, color: tone.ghost),
           ),
       ],
+      action: Positioned(
+        right: 22,
+        bottom: 22,
+        child: PlayDot(tooltip: 'Reproduzir', size: 52, onPressed: onPlay),
+      ),
       children: [
         Positioned(
           left: 26,
@@ -332,11 +337,6 @@ class AutoPlaylistCard extends StatelessWidget {
           ),
         ),
       ],
-      action: Positioned(
-        right: 22,
-        bottom: 22,
-        child: PlayDot(tooltip: 'Reproduzir', size: 52, onPressed: onPlay),
-      ),
     );
   }
 }
@@ -379,6 +379,11 @@ class PlaylistCard extends StatelessWidget {
             ),
           ),
         ],
+        action: Positioned(
+          left: 24,
+          bottom: 22,
+          child: PlayDot(tooltip: 'Reproduzir', onPressed: onPlay),
+        ),
         children: [
           Positioned(
             left: 24,
@@ -393,11 +398,6 @@ class PlaylistCard extends StatelessWidget {
             ),
           ),
         ],
-        action: Positioned(
-          left: 24,
-          bottom: 22,
-          child: PlayDot(tooltip: 'Reproduzir', onPressed: onPlay),
-        ),
       );
     },
   );

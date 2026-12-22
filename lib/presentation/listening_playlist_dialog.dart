@@ -684,9 +684,8 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
 
     final ready =
         !busy && !preparing && selected.isNotEmpty && name.text.trim().isNotEmpty;
-    return Theme(
-      data: dialogContentTheme(context),
-      child: Dialog(
+    return DialogScope(
+      builder: (context) => Dialog(
       backgroundColor: Theme.of(context).cardColor,
       clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.all(24),

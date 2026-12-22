@@ -807,6 +807,17 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             ),
           ),
       ],
+      action: artistTracks.isEmpty || top == null
+          ? null
+          : Positioned(
+              right: 28,
+              bottom: 28,
+              child: PlayDot(
+                tooltip: 'Reproduzir',
+                size: 64,
+                onPressed: () => widget.onPlay(artistTracks, 0, top.title),
+              ),
+            ),
       children: [
         Positioned(
           left: 32,
@@ -834,17 +845,6 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           ),
         ),
       ],
-      action: artistTracks.isEmpty || top == null
-          ? null
-          : Positioned(
-              right: 28,
-              bottom: 28,
-              child: PlayDot(
-                tooltip: 'Reproduzir',
-                size: 64,
-                onPressed: () => widget.onPlay(artistTracks, 0, top.title),
-              ),
-            ),
     );
     final days = VividCard(
       key: const ValueKey('insights.card.days'),

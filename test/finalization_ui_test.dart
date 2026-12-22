@@ -260,6 +260,8 @@ void main() {
   testWidgets(
     'configuração do início aplica quantidade por seção imediatamente',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues({
         'visual.home_modes': '{"continue":"wide"}',
       });

@@ -423,6 +423,18 @@ class _HistoryPageState extends State<HistoryPage> {
       VividCard(
         key: const ValueKey('history.card.day'),
         tone: accent,
+        action: Positioned(
+          left: 28,
+          bottom: 24,
+          child: Theme(
+            data: inkTheme(context, accent),
+            child: FilledButton.icon(
+              onPressed: () => playAll(last),
+              icon: MtIcon(Icons.play_arrow, size: 18, color: accent.paper),
+              label: UiText(uiFormat(context, 'Ouvir de novo', 'Play again')),
+            ),
+          ),
+        ),
         children: [
           Positioned(
             left: 28,
@@ -456,18 +468,6 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
           ),
         ],
-        action: Positioned(
-          left: 28,
-          bottom: 24,
-          child: Theme(
-            data: inkTheme(context, accent),
-            child: FilledButton.icon(
-              onPressed: () => playAll(last),
-              icon: MtIcon(Icons.play_arrow, size: 18, color: accent.paper),
-              label: UiText(uiFormat(context, 'Ouvir de novo', 'Play again')),
-            ),
-          ),
-        ),
       ),
       VividCard(
         key: const ValueKey('history.card.hours'),
@@ -544,6 +544,15 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ),
           ],
+          action: Positioned(
+            left: 28,
+            bottom: 24,
+            child: PlayDot(
+              tooltip: 'Reproduzir',
+              size: 52,
+              onPressed: () => widget.onPlay(ofTop, 0),
+            ),
+          ),
           children: [
             Positioned(
               left: 28,
@@ -561,15 +570,6 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ),
           ],
-          action: Positioned(
-            left: 28,
-            bottom: 24,
-            child: PlayDot(
-              tooltip: 'Reproduzir',
-              size: 52,
-              onPressed: () => widget.onPlay(ofTop, 0),
-            ),
-          ),
         ),
     ];
     return Padding(
@@ -606,6 +606,15 @@ class _HistoryPageState extends State<HistoryPage> {
             child: GhostText('${day.day}', beside ? 188 : 160, tone.ghost),
           ),
         ],
+        action: Positioned(
+          right: 22,
+          bottom: 22,
+          child: PlayDot(
+            tooltip: 'Reproduzir',
+            size: 52,
+            onPressed: () => playAll(plays),
+          ),
+        ),
         children: [
           Positioned(
             left: 28,
@@ -620,15 +629,6 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
           ),
         ],
-        action: Positioned(
-          right: 22,
-          bottom: 22,
-          child: PlayDot(
-            tooltip: 'Reproduzir',
-            size: 52,
-            onPressed: () => playAll(plays),
-          ),
-        ),
       ),
     );
     Widget line(int i) {

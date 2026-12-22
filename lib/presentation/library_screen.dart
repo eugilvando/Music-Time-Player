@@ -1266,10 +1266,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox.square(
                     dimension: 48,
-                    child: TrackCover(
-                      track: track,
-                      rounded: false,
-                      indicators: false,
+                    // A menu opens outside the page and its covers.
+                    child: CatalogCoverScope(
+                      cache: coverCache,
+                      revision: catalogRevision,
+                      child: TrackCover(
+                        track: track,
+                        rounded: false,
+                        indicators: false,
+                      ),
                     ),
                   ),
                 ),
