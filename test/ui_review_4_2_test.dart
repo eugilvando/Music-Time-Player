@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'support/flutter_sdk.dart';
 import 'support/wide_library.dart';
 import 'package:music_time/library/local_metadata.dart' show albumKey;
@@ -180,13 +181,18 @@ void main() {
       }
 
       // Favorite albums and an artist, to see the hearts over the covers.
-      await tester.runAsync(() async {
-        final all = await store.loadTracks(includeCovers: false);
-        for (final (i, track) in all.where((t) => t.trackNumber == 1).indexed) {
-          if (i.isEven) await settings.favoriteCollection('album:${albumKey(track)}');
-        }
-        await settings.favoriteCollection('artist:Lina Vale');
-      });
+      final all = (await tester.runAsync(
+        () => store.loadTracks(includeCovers: false),
+      ))!;
+      unawaited(
+        settings.setCollectionFavorites({
+          for (final (i, track)
+              in all.where((track) => track.trackNumber == 1).indexed)
+            if (i.isEven) 'album:${albumKey(track)}': const <String>[],
+          'artist:Lina Vale': const <String>[],
+        }, true),
+      );
+      await settle();
       await shot('home');
       final modes = settings.visualChoice('home_modes', '{}');
       await visual('home_modes', '{"quick_picks":"carousel"}');
