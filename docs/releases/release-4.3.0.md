@@ -40,6 +40,12 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 - The transparent player bar now lets the page show through in the light theme too, with stronger colors under it. With the option off, it is solid.
 - The Minimalist style has the playback controls in the middle.
 
+## Faster covers, less memory
+
+- Covers have their own connection to the database: they appear at once even while the library is being synchronized, saved or prepared. Before, they waited for everything in front of them.
+- Many playlists of the folder are read together. The library used to be prepared again for each file.
+- With the window hidden, the app also gives back the graphics cache and the memory that audio, database and pictures no longer use, and repeats it from time to time.
+
 ## Updating
 
 Install over the previous version. The database did not change. To go back, install 4.2.0 over it.
