@@ -969,6 +969,7 @@ class _DownloadsPageState extends State<DownloadsPage>
       least: 300,
       most: shown.length,
       row: 240,
+      full: true,
       children: shown,
     );
   }

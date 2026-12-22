@@ -1058,7 +1058,11 @@ class EvenGrid extends StatelessWidget {
     this.row = 224,
     this.gap = 20,
     this.most = 4,
+    this.full = false,
   });
+
+  /// The last card takes what is left of its row.
+  final bool full;
   final List<Widget> children;
   final double least, row, gap;
   final int most;
@@ -1073,7 +1077,11 @@ class EvenGrid extends StatelessWidget {
         columns: columns,
         row: row,
         gap: gap,
-        places: flowPlaces(columns, List.filled(children.length, 1)),
+        places: flowPlaces(columns, [
+          for (var i = 1; i < children.length; i++) 1,
+          if (children.isNotEmpty)
+            full ? columns - (children.length - 1) % columns : 1,
+        ]),
         children: children,
       );
     },

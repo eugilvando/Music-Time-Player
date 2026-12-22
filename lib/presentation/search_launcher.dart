@@ -77,6 +77,7 @@ class SearchLauncher extends StatelessWidget {
           least: 220,
           most: 5,
           row: 168,
+          full: true,
           children: [
             for (final (i, section) in targets.indexed)
               VividCard(

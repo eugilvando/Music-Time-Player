@@ -138,7 +138,13 @@ class StepGrid extends StatelessWidget {
   final double row;
   @override
   Widget build(BuildContext context) =>
-      EvenGrid(least: 320, most: 3, row: row, children: children);
+      EvenGrid(
+        least: 320,
+        most: 3,
+        row: row,
+        full: true,
+        children: children,
+      );
 }
 
 /// The first page of version 5, before anything else and only once: how the

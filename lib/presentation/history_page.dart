@@ -578,6 +578,7 @@ class _HistoryPageState extends State<HistoryPage> {
         least: 320,
         most: shown.length,
         row: 240,
+        full: true,
         children: shown,
       ),
     );

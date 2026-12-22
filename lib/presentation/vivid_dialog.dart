@@ -162,7 +162,11 @@ class DialogHeading extends StatelessWidget {
                       color: tone.ink,
                       height: 1.1,
                     ),
-                    child: Semantics(header: true, child: title),
+                    // Long words don't fit a window with letters any bigger.
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.3,
+                      child: Semantics(header: true, child: title),
+                    ),
                   ),
                   if (detail != null) ...[
                     const SizedBox(height: 6),

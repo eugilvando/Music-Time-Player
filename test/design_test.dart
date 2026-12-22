@@ -592,8 +592,16 @@ void main() {
         alignment: .5,
       );
       await settle();
-      await tester.tap(find.text('DEMO · Álbum 1').first);
+      final album = find.text('DEMO · Álbum 1').first;
+      debugPrint(
+        'ALBUM ${tester.getRect(album)} ${tester.element(album).widget} '
+        '${[for (final w in tester.widgetList<Text>(find.byType(Text))) w.data].take(60)}',
+      );
+      await tester.tap(album);
       await settle();
+      debugPrint(
+        'AFTER ${[for (final w in tester.widgetList<Text>(find.byType(Text))) w.data].take(60)}',
+      );
       expect(
         find.byKey(const ValueKey('catalog.controls.toggle')),
         findsNothing,

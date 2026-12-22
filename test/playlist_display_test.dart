@@ -134,7 +134,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('playlists.view')));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Grid'));
+      await tester.tap(find.byKey(const ValueKey('view.style.grid')));
       await tester.pumpAndSettle();
       expect(find.byType(SliverGrid), findsOneWidget);
       expect(settings.visualChoice('playlists_view', ''), 'grid');

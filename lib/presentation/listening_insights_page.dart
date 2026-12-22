@@ -1573,10 +1573,13 @@ spacing: 10,
               ],
             ),
             const SizedBox(height: 16),
-            numbers(report, complete),
-            const SizedBox(height: 20),
-            if (tab == 'overview')
-              overview(report)
+            // The numbers of the period open the page; the other tabs go
+            // straight to their list.
+            if (tab == 'overview') ...[
+              numbers(report, complete),
+              const SizedBox(height: 20),
+              overview(report),
+            ]
             else if (tab == 'reports')
               reports(report)
             else
