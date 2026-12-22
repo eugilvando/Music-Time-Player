@@ -27,15 +27,11 @@ Editing metadata, merging catalog entities, hiding a source and removing playlis
 
 ## Backups
 
-The new .mtbackup archive lets you choose library data, playlists, favorites, history, queue/position, preferences, artwork and source application IDs. Import merges selected data; playlist imports add copies and preserve order/repetitions. Missing or ambiguous references stay available for review. Legacy JSON files remain readable.
+Automatic backups are written once a week to the data folder of the app, or to the folder you choose, and are never uploaded by Music Time itself. They hold the library, playlists, favorites, history (with the plays read from ListenBrainz and Last.fm), queue, preferences and source application IDs, without a password: keep them where you would keep a list of what you own and listen to. Passwords, keys and sessions are only written to a backup that you encrypt with a password.
 
-Credentials and sessions are optional and require source settings plus a password of at least 12 characters. Encryption uses AES-256-GCM with a random nonce/salt, authenticated header and PBKDF2-HMAC-SHA256 (600,000 iterations). Passwords are not saved or recoverable. Decrypted credentials are not staged in temporary files; imported sessions are stored in the system vault. A source can still require reconnection after expiration or on another machine. Restart after importing source/session settings.
+A copy is also made before restoring or erasing all data, and stays in the `backups` folder of the app until you delete it.
 
-Music files, audio downloads/cache and separate custom-artwork files are not included. Artwork is omitted by default; select it explicitly when needed (64 MiB preflight cap, including legacy images). The decompressed archive limit is 128 MiB. See [backup instructions](backup.md).
-
-Reset still requires three confirmations and preserves original music. SQLite, preferences, secure storage and filesystem are not one universal transaction. Keep separate copies of original music.
-
-The runtime database schema is **18**; logical backups use schema **17**, archive/container **2**. Manual catalog artwork references are protected by a database trigger and preserved by current cleanup. Older executables do not understand the feature; the version number alone does not block all older database opens. Downgrade requires a previous compatible profile copy. New schema17 backups are rejected by older parsers. Include Library + Artwork to export manual album covers. For an offline physical profile snapshot, exit from the tray first and preserve the complete relevant profile and database auxiliary files consistently; a full snapshot restoration also reverts later changes.
+Music files, downloads and cache are not included. See [backup instructions](backup.md).
 
 ## Reporting an issue
 

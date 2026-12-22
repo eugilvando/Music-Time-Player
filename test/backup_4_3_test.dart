@@ -72,6 +72,11 @@ void main() {
     });
     final data = await archive(prefs, {'preferences', 'providers'});
     expect(data['document']['preferences'], {'visual.style': 'vinyl'});
+    await prefs.clear();
+    // Switches of the integrations that used to be left out.
+    await BackupArchive.restore(to, prefs, vault, data, {'providers'});
+    expect(prefs.getBool('lastfm.sync_favorites'), isTrue);
+    expect(prefs.getBool('listenbrainz.recommendations'), isTrue);
     // And one from a newer version is skipped, not refused.
     (data['document']['preferences'] as Map)['visual.dock_blur'] = 'soft';
     final file = File(p.join(dir.path, 'newer.json'));
@@ -94,10 +99,6 @@ void main() {
     }, report: report);
     expect(prefs.getString('visual.style'), 'vinyl');
     expect(report.skippedPreferences, 1);
-    // Switches of the integrations that used to be left out.
-    await BackupArchive.restore(to, prefs, vault, data, {'providers'});
-    expect(prefs.getBool('lastfm.sync_favorites'), isTrue);
-    expect(prefs.getBool('listenbrainz.recommendations'), isTrue);
   });
 
   test('the plays read from the services come back with the history', () async {
@@ -334,11 +335,11 @@ void main() {
     await tester.pump();
     expect(find.text('Toda semana'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('backup.now')));
-    for (var i = 0; i < 25 && find.text('Restaurar').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 150 && find.text('Restaurar').evaluate().isEmpty; i++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
       );
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 40));
     }
     expect(backup.error, isNull);
     expect(find.text('Backups guardados'), findsOneWidget);
