@@ -218,10 +218,10 @@ void main() {
     final before = requests.length;
     expect((await load(until)).scrobbles, report.scrobbles);
     expect(requests, hasLength(before));
-    // A later update only asks for the new days.
+    // A later update only asks for the new hours at each end of the period.
     listens.insert(0, end + 3600);
     final later = await load(until.add(const Duration(hours: 2)));
-    expect(requests, hasLength(before + 1));
+    expect(requests, hasLength(before + 2));
     expect(later.scrobbles, report.scrobbles + 1);
     expect(await store.database.query('scrobble_ranges'), hasLength(1));
   });
