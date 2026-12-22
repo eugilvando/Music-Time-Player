@@ -20,7 +20,9 @@ import 'page_background.dart';
 import 'top_nav.dart' show TopBarGlass;
 import '../lyrics/lyrics_view.dart';
 import 'exit_confirmation.dart';
-import '../library/catalog.dart' show CatalogGroup;
+import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
+import '../library/home_catalog.dart' show HomeWork, prepareSelectedHome;
+import 'home_mix_picker.dart' show orderedHomeMixes;
 import 'global_library_search.dart';
 import 'media_indicators.dart';
 import 'track_availability_button.dart';
@@ -2058,6 +2060,65 @@ class _LibraryScreenState extends State<LibraryScreen> {
         offline: widget.settings.visualBool('offline_only', fallback: false),
       );
 
+  /// "Made for you" for Discover: the mixes Home shows today or, when it was
+  /// not opened yet, new ones that Home will then show too.
+  Future<Map<String, List<Track>>> madeForDiscover({bool fresh = false}) async {
+    final now = DateTime.now(), kept = catalogMemory.homeMixes;
+    final day = '${now.year}-${now.month}-${now.day}';
+    if (fresh) {
+      kept.clear();
+      catalogMemory.home.clear();
+    }
+    var mixes = kept.entries
+        .where((e) => e.key.contains(day) && e.value.mixes.isNotEmpty)
+        .firstOrNull
+        ?.value
+        .mixes;
+    if (mixes == null) {
+      final settings = widget.settings;
+      final offline = await availableOffline();
+      final only = settings.visualBool('offline_only', fallback: false);
+      final values = [
+        for (final track in tracks)
+          if (!track.libraryHidden && (!only || offline.contains(track.id)))
+            track,
+      ];
+      final HomeWork work = (
+        index: CatalogIndex(
+          tracks: values,
+          favorites: favorites,
+          offline: offline,
+          stats: await widget.store.listeningStats(),
+          sources: const {},
+          mergeArtists: settings.visualBool('merge_artists', fallback: true),
+          mergeAlbums: settings.visualBool('merge_albums', fallback: true),
+        ),
+        tracks: values,
+        quick: 'all',
+        limit: settings.visualNumber('home_mix_size', 20).round(),
+        lastfm: topMixes != null,
+      );
+      final data = await compute(prepareSelectedHome, (work, {'mixes'}));
+      final own = {for (final track in values) track.id: track};
+      // The app's own tracks: the copies of the other isolate are let go.
+      mixes = {
+        for (final entry in data.mixes.entries)
+          entry.key: [for (final track in entry.value) ?own[track.id]],
+      };
+      kept[discoverMixesKey(now)] = (
+        lists: const {},
+        mixes: mixes,
+        explore: const [],
+        albums: const [],
+        collections: const {},
+      );
+    }
+    return orderedHomeMixes(mixes, widget.settings);
+  }
+
+  Future<List<Track>> Function(String)? get topMixes =>
+      ownTopMixes(downloads.remote, widget.store, tracks);
+
   Future<void> openArtistSelection(
     String artist,
     bool radio,
@@ -3034,6 +3095,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                   preferAlbumArtist:
                                                                       true,
                                                                 ),
+                                                            onPlaylist: (id) {
+                                                              setState(
+                                                                () =>
+                                                                    selectedPlaylist =
+                                                                        id,
+                                                              );
+                                                              widget.onNavigate(
+                                                                AppSection
+                                                                    .playlists,
+                                                              );
+                                                            },
+                                                            settings:
+                                                                widget.settings,
+                                                            mixes:
+                                                                madeForDiscover,
+                                                            topMix: topMixes,
+                                                            onArtistRadio:
+                                                                (artist) =>
+                                                                    openArtistSelection(
+                                                                      artist,
+                                                                      true,
+                                                                      tracks,
+                                                                      'play',
+                                                                    ),
                                                           ),
                                                         AppSection.history =>
                                                           HistoryPage(
@@ -3285,7 +3370,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         context: context,
         removeTop: true,
         child: TopInset(
-          value: topBarHeight,
+          // Now playing fits what it shows in the height it gets.
+          value:
+              topBarHeight +
+              (widget.section == AppSection.nowPlaying ? 0 : pageTopSpace),
           child: Padding(
             padding: EdgeInsets.only(left: 24, right: sideOpen ? 0 : 24),
             child: content,

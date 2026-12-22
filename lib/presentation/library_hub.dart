@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../settings/app_settings.dart';
-import 'auto_playlists.dart';
 import 'design_tokens.dart';
 import 'navigation.dart';
-import 'playlists_dialog.dart';
 import 'remembered_builder.dart';
 import '../persistence/remembered_reads.dart';
 import '../persistence/library_store.dart';
@@ -482,116 +480,6 @@ class LibraryHub extends StatelessWidget {
               },
             ),
           ],
-          if (store != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 32),
-              child: AutoPlaylistShelf(
-                store: store!,
-                settings: settings,
-                tracks: tracks,
-                onPlay: (_, values) => onPlay?.call(values, 0),
-              ),
-            ),
-          if (store != null)
-            RememberedBuilder<List<Map<String, Object?>>>(
-              reads: store!.remembered,
-              name: 'playlists',
-              load: store!.playlists,
-              builder: (context, data) {
-                final lists = (data ?? const <Map<String, Object?>>[])
-                    .where((p) => ((p['track_count'] as num?) ?? 0) > 0)
-                    .take(4)
-                    .toList();
-                if (lists.isEmpty) return const SizedBox.shrink();
-                return Column(
-                  key: const ValueKey('library.selections'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 32),
-                    UiText(
-                      'Suas seleções e descobertas',
-                      style: TextStyle(
-                        fontFamily: MtDesign.headingFont,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 26,
-                        letterSpacing: -.26,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        final columns = box.maxWidth >= 800
-                            ? 4
-                            : box.maxWidth >= 420
-                            ? 2
-                            : 1;
-                        final w = ((box.maxWidth - 24 * (columns - 1)) /
-                                columns)
-                            .floorToDouble();
-                        return Wrap(
-                          spacing: 24,
-                          runSpacing: 24,
-                          children: [
-                            for (final p in lists)
-                              SizedBox(
-                                width: w,
-                                child: InkWell(
-                                  // Cards react to hover on the artwork (CoverStack), not with a box.
-                                  hoverColor: Colors.transparent,
-                                  highlightColor: Colors.transparent,
-                                  splashFactory: NoSplash.splashFactory,
-                                  borderRadius: BorderRadius.circular(16),
-                                  onTap: () =>
-                                      onPlaylist?.call(p['id'] as int),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      AspectRatio(
-                                        aspectRatio: 1,
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          child: PlaylistArtwork(
-                                            store: store!,
-                                            id: p['id'] as int,
-                                            hasCover: p['has_cover'] == 1,
-                                            revision: 0,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        p['name'] as String,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        uiCount(
-                                          context,
-                                          p['track_count'],
-                                          'faixa',
-                                          'faixas',
-                                        ),
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                );
-              },
-            ),
           if (store != null)
             Padding(
               padding: const EdgeInsets.only(top: 32),

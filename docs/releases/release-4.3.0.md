@@ -54,7 +54,18 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 
 ## Discover
 
+- **Made for you:** the mixes and radios of the day as big cards, with the same filter as Home.
+- **Your selections:** your playlists and the automatic ones came here from Library, in one place with a switch.
+- **Almost there:** albums with one to four songs left to hear, with a button that plays only those.
+- **Finish the discography:** a pile of up to ten artists. Go through them without drawing the page again.
+- **This week, in other years:** the album you played the most in this same week of earlier years.
+- *Close to what you have been playing* shows up to sixteen artists, in a carousel.
 - The map of your collection is now the last part of the page, and long genre names are not cut in the middle of a word.
+
+## Every page
+
+- More room between the top bar and the start of the page.
+- The last songs of a playlist no longer stay behind the player bar.
 
 ## Updating
 

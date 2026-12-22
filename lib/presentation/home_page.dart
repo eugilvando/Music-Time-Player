@@ -825,6 +825,10 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
   return closed.future;
 }
 
+/// Where the mixes prepared by Discover wait for Home, for the same day.
+String discoverMixesKey(DateTime now) =>
+    'discover:${now.year}-${now.month}-${now.day}';
+
 class HomePage extends StatefulWidget {
   const HomePage({
     this.compactMixes = false,
@@ -912,21 +916,7 @@ class _HomePageState extends State<HomePage> {
       carouselKeys.putIfAbsent(section, () => GlobalKey<HomeCarouselState>());
   bool exploring = false;
   String mixFilter = 'all';
-  bool mixInFilter(String name) {
-    final type = homeMixType(name);
-    return switch (mixFilter) {
-      'radios' => isHomeRadio(type),
-      'smart' => type == 'discover' || type == 'rediscover',
-      'lastfm' => type == 'lastfm_overall' || type == 'lastfm_month',
-      'mixes' => !isHomeRadio(type) && !{
-        'discover',
-        'rediscover',
-        'lastfm_overall',
-        'lastfm_month',
-      }.contains(type),
-      _ => true,
-    };
-  }
+  bool mixInFilter(String name) => mixInGroup(name, mixFilter);
   String get quickFilter =>
       widget.settings.visualBool('home_offline_only', fallback: false)
       ? 'offline'
@@ -988,10 +978,21 @@ class _HomePageState extends State<HomePage> {
     ]);
     final kept = store[key];
     if (kept == null) {
+      // Discover may have prepared the mixes of the day before Home opened.
+      final shared = store[discoverMixesKey(now)];
+      final first = shared == null || data.mixes.isEmpty
+          ? data
+          : (
+              lists: data.lists,
+              mixes: shared.mixes,
+              explore: data.explore,
+              albums: data.albums,
+              collections: data.collections,
+            );
       store
         ..clear()
-        ..[key] = data;
-      return data;
+        ..[key] = first;
+      return first;
     }
     return (
       lists: data.lists,
@@ -2950,7 +2951,7 @@ class _HomePageState extends State<HomePage> {
                                 'albumArtists'
                         ? preparedCollections['favorite_album_artists']!
                         : preparedCollections[key]!,
-                    key.endsWith('albums')
+                    key.endsWith('albums') || key == 'quick_picks'
                         ? 'albums'
                         : key == 'favorite_artists'
                         ? widget.settings.visualChoice(

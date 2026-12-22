@@ -75,9 +75,16 @@ class AutoPlaylistArt extends StatelessWidget {
     (Color(0xff6b2350), Color(0xffd56aa6), Color(0xfff4c7e1)),
   ];
 
+  static int _hash(String seed) =>
+      seed.runes.fold<int>(0, (n, c) => (n * 31 + c) & 0x7fffffff);
+
+  /// The dark color of the cover: white is readable over it.
+  static Color baseOf(String seed) =>
+      palettes[_hash(seed) % palettes.length].$1;
+
   @override
   Widget build(BuildContext context) {
-    final hash = seed.runes.fold<int>(0, (n, c) => (n * 31 + c) & 0x7fffffff);
+    final hash = _hash(seed);
     final palette = palettes[hash % palettes.length];
     return CustomPaint(
       painter: _ArtPainter(palette, hash ~/ palettes.length % 4),
@@ -166,12 +173,20 @@ class AutoPlaylistShelf extends StatefulWidget {
     required this.tracks,
     required this.onPlay,
     this.title = 'Playlists automáticas',
+    this.builder,
   });
   final LibraryStore store;
   final AppSettings settings;
   final List<Track> tracks;
   final void Function(String name, List<Track> tracks) onPlay;
   final String title;
+
+  /// Draws the playlists in another way; without it, a shelf of covers.
+  final Widget Function(
+    BuildContext context,
+    List<(SmartPlaylist, List<Track>)> items,
+  )?
+  builder;
   @override
   State<AutoPlaylistShelf> createState() => _AutoPlaylistShelfState();
 }
@@ -232,6 +247,9 @@ class _AutoPlaylistShelfState extends State<AutoPlaylistShelf> {
   @override
   Widget build(BuildContext context) {
     final items = results;
+    if (widget.builder case final builder?) {
+      return builder(context, items ?? const []);
+    }
     if (items == null || items.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Column(

@@ -266,9 +266,13 @@ void main() {
       await shot('discover');
       await tapKey('discover.hero.draw');
       await shot('discover-drawn');
-      tester.view.physicalSize = const Size(1440, 4300);
+      tester.view.physicalSize = const Size(1440, 6800);
       await tapKey('discover.blind');
       await shot('discover-whole');
+      await tapKey('discover.made.filter.radios');
+      await tapKey('discover.selections.auto.true');
+      await tapKey('discover.discography.next');
+      await shot('discover-whole-other');
       tester.view.physicalSize = const Size(1440, 900);
       await tapKey('navigation.playlists');
       await shot('playlists');
@@ -353,10 +357,10 @@ void main() {
         await tapKey('settings.$category');
         await shot('light-settings-$category');
       }
-      tester.view.physicalSize = const Size(1440, 4300);
+      tester.view.physicalSize = const Size(1440, 6800);
       await tapKey('navigation.discover');
       await shot('light-discover');
-      tester.view.physicalSize = const Size(1000, 5200);
+      tester.view.physicalSize = const Size(1000, 8600);
       await shot('narrow-discover');
       tester.view.physicalSize = const Size(1000, 760);
       await tapKey('navigation.home');

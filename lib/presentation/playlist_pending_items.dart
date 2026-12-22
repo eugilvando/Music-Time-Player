@@ -1,4 +1,5 @@
 import 'design_icon.dart';
+import 'design_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -280,10 +281,19 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
                 )
               : showMissingOnly
               ? ListView.builder(
+                  padding: dockPadding(
+                    context,
+                    const EdgeInsets.only(bottom: 24),
+                  ),
                   itemCount: values.length,
                   itemBuilder: (_, i) => item(i),
                 )
               : ReorderableListView.builder(
+                  // The last songs stay above the player that floats here.
+                  padding: dockPadding(
+                    context,
+                    const EdgeInsets.only(bottom: 24),
+                  ),
                   itemCount: values.length,
                   onReorderItem: move,
                   itemBuilder: (_, i) => item(i),

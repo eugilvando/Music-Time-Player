@@ -136,6 +136,10 @@ Color readableAccent(Color accent, Color background, {double minimum = 4.5}) {
 /// Height kept free under pages for the floating player.
 const dockClearance = 112.0;
 
+/// Free space between the top bar and what a page starts with, besides the
+/// page's own margin.
+const pageTopSpace = 24.0;
+
 /// Room the floating player takes at the bottom of the page. Only the
 /// page content reads it, so the page itself still runs under the player.
 class DockInset extends InheritedWidget {

@@ -55,6 +55,43 @@ class CatalogPageSnapshot {
   final int total, offset;
 }
 
+/// Mixes of the user's own most played tracks, offered once a statistics
+/// service is set up.
+Future<List<Track>> Function(String)? ownTopMixes(
+  Object? p,
+  LibraryStore store,
+  List<Track> tracks,
+) {
+  if (p is! ProviderConnections) return null;
+  final lastfm = p.profileIndex.user.isNotEmpty;
+  final listenBrainz = p.listenBrainzCatalog.enabled;
+  if (!lastfm && !listenBrainz) return null;
+  return (period) {
+    final month = period == '1month';
+    return personalTopMix(
+      store: store,
+      tracks: tracks,
+      month: month,
+      priority: p.dataPriority,
+      sources: [
+        if (lastfm)
+          (
+            source: DataSource.lastfm,
+            load: () => p.profileIndex.tracks(period),
+          ),
+        if (listenBrainz)
+          (
+            source: DataSource.listenbrainz,
+            load: () => p.listenBrainzCatalog.userTopTracks(
+              month ? 'month' : 'all_time',
+              offline: !p.integrationReadsAllowed,
+            ),
+          ),
+      ],
+    );
+  };
+}
+
 /// Metadata only; retained by the shell while sections are mounted/unmounted.
 class CatalogMemory {
   final pages = <String, CatalogPageSnapshot>{};
@@ -3734,39 +3771,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     );
   }
 
-  /// Mixes of the user's own most played tracks, offered once a statistics
-  /// service is set up.
-  Future<List<Track>> Function(String)? topMixLoader() {
-    final p = widget.downloads.remote;
-    if (p is! ProviderConnections) return null;
-    final lastfm = p.profileIndex.user.isNotEmpty;
-    final listenBrainz = p.listenBrainzCatalog.enabled;
-    if (!lastfm && !listenBrainz) return null;
-    return (period) {
-      final month = period == '1month';
-      return personalTopMix(
-        store: widget.store,
-        tracks: widget.tracks,
-        month: month,
-        priority: p.dataPriority,
-        sources: [
-          if (lastfm)
-            (
-              source: DataSource.lastfm,
-              load: () => p.profileIndex.tracks(period),
-            ),
-          if (listenBrainz)
-            (
-              source: DataSource.listenbrainz,
-              load: () => p.listenBrainzCatalog.userTopTracks(
-                month ? 'month' : 'all_time',
-                offline: !p.integrationReadsAllowed,
-              ),
-            ),
-        ],
-      );
-    };
-  }
+  Future<List<Track>> Function(String)? topMixLoader() =>
+      ownTopMixes(widget.downloads.remote, widget.store, widget.tracks);
 
   Widget filtersBar() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,

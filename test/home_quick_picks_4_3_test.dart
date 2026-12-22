@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/catalog.dart';
 import 'package:music_time/library/home_catalog.dart';
+import 'package:music_time/presentation/artist_portrait.dart';
 import 'package:music_time/presentation/home_page.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -144,6 +145,11 @@ void main() {
       find.descendant(of: section, matching: find.byType(HomeCarousel)),
       findsOneWidget,
     );
+    // Albums, not artists: square covers.
+    expect(
+      find.descendant(of: section, matching: find.byType(ArtistPortrait)),
+      findsNothing,
+    );
 
     await settings.updateVisual('home_sections', [
       'continue',
@@ -159,6 +165,13 @@ void main() {
     await settings.updateVisual('home_quick_picks', false);
     await tester.pumpAndSettle();
     expect(section, findsNothing);
+    await settings.updateVisual('home_quick_picks', true);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(inside('Album 9'));
+    await tester.pumpAndSettle();
+    await tester.tap(inside('Album 9'));
+    await tester.pump();
+    expect(opened?.name, 'Album 9');
     expect(tester.takeException(), isNull);
   });
 }

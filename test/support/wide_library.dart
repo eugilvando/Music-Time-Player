@@ -64,4 +64,30 @@ Future<void> widenLibrary(LibraryStore store) async {
       );
     }
   }
+  // The same week in other years, albums with a song or two missing and a
+  // few playlists, for the sections of Discover that need them.
+  final today = DateTime.now();
+  for (final (back, album) in [(1, 2), (2, 4), (4, 5), (6, 11)]) {
+    for (final track in added.where((t) => t.id.startsWith('wide:$album:'))) {
+      if (track.trackNumber! > 6 && album != 11) continue;
+      await store.recordHistory(
+        track.id,
+        DateTime(today.year - back, today.month, today.day, track.trackNumber!),
+        const Duration(minutes: 3),
+      );
+    }
+  }
+  for (final (i, name) in [
+    'Estrada à noite',
+    'Café de domingo',
+    'Anos 80 no volume 11',
+    'Para trabalhar',
+    'Verão de 2026',
+    'Só violão',
+    'Corrida curta',
+  ].indexed) {
+    await store.importPlaylist(name, [
+      for (final track in added.skip(i * 9).take(20 + i)) track.id,
+    ]);
+  }
 }

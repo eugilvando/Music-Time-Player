@@ -23,6 +23,22 @@ const homeMixTypes = <String, String>{
 bool isHomeRadio(String type) =>
     type == 'artist_radio' || homeRadioPrefixes.containsKey(type);
 
+/// Whether a mix belongs to a group of the filter of "Made for you".
+bool mixInGroup(String name, String group) {
+  final type = homeMixType(name);
+  return switch (group) {
+    'radios' => isHomeRadio(type),
+    'smart' => type == 'discover' || type == 'rediscover',
+    'lastfm' => isTopMix(name),
+    'mixes' =>
+      !isHomeRadio(type) &&
+          !isTopMix(name) &&
+          type != 'discover' &&
+          type != 'rediscover',
+    _ => true,
+  };
+}
+
 String homeMixType(String name) {
   for (final entry in homeRadioPrefixes.entries) {
     if (name == entry.value || name.startsWith('${entry.value} · ')) {

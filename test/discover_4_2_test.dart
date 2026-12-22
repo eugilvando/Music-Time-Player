@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/discover.dart';
+import 'package:music_time/library/home_catalog.dart'
+    show monthTopMix, overallTopMix;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/persistence/scrobble_archive.dart';
 import 'package:music_time/presentation/discover_page.dart';
@@ -63,6 +65,7 @@ DiscoverResult prepared({
   List<PlayedName> scrobbles = const [],
   Set<String> favorites = const {},
   int seed = 7,
+  List<PlayedTrack> week = const [],
 }) => prepareDiscover((
   tracks: library,
   local: plays,
@@ -70,6 +73,8 @@ DiscoverResult prepared({
   favoriteArtists: favorites,
   seed: seed,
   now: now,
+  weekLocal: week,
+  weekOnline: const [],
 ));
 
 void main() {
@@ -132,11 +137,44 @@ void main() {
       plays: [for (var i = 1; i <= 8; i++) local('Aurora:$i')],
       favorites: {'ana'},
     );
-    expect(data.discographyArtist, 'Ana');
-    expect(data.discography.map((a) => a.heard), [8, 0, 0]);
+    expect(data.discographies.single.artist, 'Ana');
+    expect(data.discographies.single.albums.map((a) => a.heard), [8, 0, 0]);
     final near = await nearbyArtists(data, (_) async => ['Eva', 'Bento', 'Ana']);
     expect(near.single.artist.name, 'Bento');
     expect(near.single.like, 'Ana');
+  });
+
+  test('albums almost finished and the week in other years', () async {
+    final data = prepared(
+      plays: [
+        for (var i = 1; i <= 6; i++) local('Aurora:$i'),
+        for (var i = 1; i <= 8; i++) local('Dunas:$i'),
+        local('Eco:1'),
+      ],
+      week: [
+        local('Eco:1', count: 3, at: DateTime(2024, 12, 20)),
+        local('Dunas:1', count: 2, at: DateTime(2024, 12, 21)),
+        local('Farol:1', count: 5, at: DateTime(2021, 12, 23)),
+        local('Boreal:1', at: DateTime(2020, 12, 22)),
+      ],
+    );
+    expect(data.almost.single.tracks.first, 'Aurora:1');
+    expect(data.almost.single.unheard, ['Aurora:7', 'Aurora:8']);
+    expect(data.sameWeek.map((a) => (a.year, a.tracks.first, a.yearPlays)), [
+      (2024, 'Eco:1', 3),
+      (2021, 'Farol:1', 5),
+    ]);
+
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    await store.addTracks(library);
+    const minutes = Duration(minutes: 3);
+    await store.recordHistory('Eco:1', DateTime(2025, 12, 20, 9), minutes);
+    await store.recordHistory('Eco:2', DateTime(2025, 12, 25, 9), minutes);
+    await store.recordHistory('Dunas:1', DateTime(2025, 12, 30, 9), minutes);
+    await store.recordHistory('Farol:1', now, minutes);
+    final (week, _) = await readPlays(store, week: now);
+    expect(week.map((p) => p.id).toSet(), {'Eco:1', 'Eco:2'});
   });
 
   test('the page of the day is kept until the library or the day changes', () async {
@@ -186,15 +224,16 @@ void main() {
       tester,
     ) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = Size(width, 7000);
+      tester.view.physicalSize = Size(width, 14000);
       addTearDown(tester.view.reset);
       final store = (await tester.runAsync(() => LibraryStore.open(':memory:')))!;
       final data = prepared(
         plays: [
-          for (var i = 1; i <= 8; i++) local('Aurora:$i'),
+          for (var i = 1; i <= 7; i++) local('Aurora:$i'),
           for (var i = 1; i <= 8; i++)
             local('Eco:$i', count: 4, at: DateTime(2024, 5, i)),
         ],
+        week: [local('Farol:1', count: 5, at: DateTime(2021, 12, 23))],
         favorites: {'ana'},
       );
       store.remembered.put('discover', (
@@ -217,6 +256,16 @@ void main() {
                   played.add((title, tracks.length)),
               onAlbum: (track) => opened.add(track.album),
               onArtist: (track) => opened.add(track.artist),
+              mixes: ({fresh = false}) async => {
+                'Mix de favoritos': library.take(12).toList(),
+                'Rádio da década · 1990s': library.skip(8).take(9).toList(),
+                'Artist radio · Ana': const [],
+                monthTopMix: const [],
+                overallTopMix: const [],
+              },
+              topMix: (period) async =>
+                  period == '1month' ? library.take(3).toList() : const [],
+              onArtistRadio: opened.add,
             ),
           ),
         ),
@@ -230,7 +279,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      expect(find.text('33%'), findsOneWidget);
+      expect(find.text('31%'), findsOneWidget);
       // The map closes the page.
       expect(
         tester.getTopLeft(find.byKey(const ValueKey('discover.map'))).dy,
@@ -274,6 +323,31 @@ void main() {
       );
       await tap('discover.map.play');
       expect(played.last, ('MPB · Anos 80', 8));
+
+      await tap('discover.made.Mix de favoritos');
+      expect(played.last, ('Mix de favoritos', 12));
+      await tap('discover.made.filter.radios');
+      expect(
+        find.byKey(const ValueKey('discover.made.Mix de favoritos')),
+        findsNothing,
+      );
+      await tap('discover.made.Rádio da década · 1990s');
+      expect(played.last, ('Rádio da década · 1990s', 9));
+      if (width > 700) {
+        await tap('discover.made.Artist radio · Ana');
+        expect(opened.last, 'Ana');
+      }
+      await tap('discover.made.filter.lastfm');
+      await tap('discover.made.$monthTopMix');
+      expect(played.last.$2, 3);
+      expect(
+        find.byKey(const ValueKey('discover.made.$overallTopMix')),
+        findsNothing,
+      );
+      await tap('discover.almost.Aurora');
+      expect(opened.last, 'Aurora');
+      await tap('discover.week.2021');
+      expect(opened.last, 'Farol');
 
       await tap('discover.artist.Bento');
       expect(opened.last, 'Bento');

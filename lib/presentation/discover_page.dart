@@ -2,17 +2,25 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../library/discover.dart';
+import '../library/home_catalog.dart' show isTopMix, monthTopMix;
+import '../library/smart_playlist.dart';
 import '../persistence/library_store.dart';
+import '../settings/app_settings.dart';
 import 'artist_portrait.dart';
 import 'artwork_placeholder.dart';
+import 'auto_playlists.dart';
 import 'bounded_artwork.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
+import 'home_mix_picker.dart';
 import 'now_playing_artwork.dart';
+import 'playlists_dialog.dart';
+import 'remembered_builder.dart';
 import 'ui_language.dart';
 
 const _paper = Color(0xfff4f0e8);
@@ -40,6 +48,33 @@ const _forgottenTones = [
   _Tone(Color(0xffffd2a1), Color(0xff43210a), Color(0xfff0b273)),
   _Tone(Color(0xff2c6e8f), Colors.white, Color(0xff4488a9)),
 ];
+
+/// Mixes: one color after the other, so neighbors never repeat.
+const _madeTones = [
+  _Tone(Color(0xffff5b4a), mtInk, Color(0xffe0402f)),
+  _Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff7a5fe0)),
+  _yellow,
+  _Tone(Color(0xff1f7a6d), Color(0xffeafbf6), Color(0xff2f9383)),
+  _Tone(Color(0xffffb3d1), Color(0xff3d0b24), Color(0xfff08fb8)),
+  _Tone(Color(0xff214e9c), Color(0xfff0f5ff), Color(0xff3a6bc2)),
+];
+
+/// The years of "This week, in other years", over [mtInk].
+const _yearInks = [
+  Color(0xffff8b7a),
+  Color(0xfff2c14e),
+  Color(0xffb7e07a),
+  Color(0xffc9b6ff),
+];
+
+/// Discographies: each artist of the pile has its color.
+const _deckTones = [
+  _blue,
+  _Tone(Color(0xff8a2f5e), Colors.white, Color(0xff43122c)),
+  _Tone(Color(0xff1f6b60), Color(0xffeafbf6), Color(0xff0d3530)),
+  _Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff271865)),
+  _Tone(Color(0xff8a4513), Colors.white, Color(0xff3f1d05)),
+];
 const _artistTones = [
   Color(0xff3c2a78),
   Color(0xff7a3e12),
@@ -65,6 +100,11 @@ class DiscoverPage extends StatefulWidget {
     required this.onPlay,
     required this.onAlbum,
     required this.onArtist,
+    this.onPlaylist,
+    this.settings,
+    this.mixes,
+    this.topMix,
+    this.onArtistRadio,
     this.photos = true,
     this.loading = false,
     this.now,
@@ -80,6 +120,18 @@ class DiscoverPage extends StatefulWidget {
   onPlay;
   final void Function(Track track) onAlbum;
   final void Function(Track track) onArtist;
+  final ValueChanged<int>? onPlaylist;
+
+  /// For the automatic playlists; without it they are left out.
+  final AppSettings? settings;
+
+  /// "Made for you", by name and in the order the person chose for Home.
+  /// With `fresh`, new ones are made.
+  final Future<Map<String, List<Track>>> Function({bool fresh})? mixes;
+
+  /// The songs of "Your most played", which come from the statistics service.
+  final Future<List<Track>> Function(String period)? topMix;
+  final void Function(String artist)? onArtistRadio;
 
   /// Pictures of artists may be fetched; otherwise only the ones kept.
   final bool photos;
@@ -95,8 +147,16 @@ class _DiscoverPageState extends State<DiscoverPage>
   DiscoverResult? data;
   bool failed = false;
   int pick = 0, request = 0;
+
+  /// Discography on top of the pile, and how many times the page was drawn.
+  int record = 0, draws = 0;
   (String, int)? selected;
   DiscoverAlbum? blind;
+  static const _madeRead = 'discover.made';
+  Map<String, List<Track>> made = const {};
+  String madeGroup = 'all';
+  int madeRequest = 0;
+  bool automatic = false;
   late final spin = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 12),
@@ -115,7 +175,11 @@ class _DiscoverPageState extends State<DiscoverPage>
   void initState() {
     super.initState();
     data = memory.peek(now);
+    final kept = widget.store.remembered
+        .peek<(String, Map<String, List<Track>>)>(_madeRead);
+    if (kept?.$1 == DiscoverMemory.day(now)) made = kept!.$2;
     unawaited(load());
+    unawaited(loadMade());
   }
 
   @override
@@ -126,6 +190,7 @@ class _DiscoverPageState extends State<DiscoverPage>
         !identical(old.tracks, widget.tracks)) {
       byId = _index();
       unawaited(load());
+      unawaited(loadMade());
     }
   }
 
@@ -163,6 +228,8 @@ class _DiscoverPageState extends State<DiscoverPage>
         data = result;
         failed = false;
         pick = 0;
+        record = 0;
+        if (fresh) draws++;
         blind = null;
         selected = null;
       });
@@ -173,6 +240,56 @@ class _DiscoverPageState extends State<DiscoverPage>
       await memory.save(day, whole);
     } catch (_) {
       if (!stale()) setState(() => failed = data == null);
+    }
+  }
+
+  Future<void> loadMade({bool fresh = false}) async {
+    final read = widget.mixes;
+    if (read == null || widget.loading || byId.isEmpty) return;
+    final ticket = ++madeRequest;
+    bool stale() => !mounted || ticket != madeRequest;
+    try {
+      final all = {...await read(fresh: fresh)};
+      if (stale()) return;
+      final tops = <String, List<Track>>{};
+      void show() {
+        final value = {
+          for (final MapEntry(:key, value: tracks) in all.entries)
+            if (isTopMix(key))
+              key: ?tops[key]
+            else if (tracks.isNotEmpty ||
+                (homeMixType(key) == 'artist_radio' &&
+                    widget.onArtistRadio != null))
+              key: tracks,
+        };
+        widget.store.remembered.put(_madeRead, (
+          DiscoverMemory.day(now),
+          value,
+        ));
+        setState(() => made = value);
+      }
+
+      // What needs the statistics service comes after what is ready.
+      final waiting = [for (final name in all.keys) if (isTopMix(name)) name];
+      for (final name in waiting) {
+        if (made[name] case final known? when !fresh) tops[name] = known;
+      }
+      show();
+      if (widget.topMix case final top?) {
+        for (final name in waiting) {
+          try {
+            final tracks = await top(name == monthTopMix ? '1month' : 'overall');
+            if (stale()) return;
+            tops.remove(name);
+            if (tracks.isNotEmpty) tops[name] = tracks.take(100).toList();
+          } catch (_) {
+            /* Without the service, this card is left out. */
+          }
+        }
+        if (waiting.isNotEmpty && !stale()) show();
+      }
+    } catch (_) {
+      /* The rest of the page does not depend on it. */
     }
   }
 
@@ -249,16 +366,23 @@ class _DiscoverPageState extends State<DiscoverPage>
             data: value,
             width: width,
           ),
+          ..._made(width),
           ..._chance(value, width),
           ..._nearby(value, width),
+          _selections(width),
           ..._forgotten(value, width),
+          ..._almost(value, width),
           ..._discography(value, width),
+          ..._sameWeek(value, width),
           ..._map(value, width),
           const SizedBox(height: 40),
           Center(
             child: TextButton.icon(
               key: const ValueKey('discover.renew'),
-              onPressed: () => load(fresh: true),
+              onPressed: () {
+                unawaited(load(fresh: true));
+                unawaited(loadMade(fresh: true));
+              },
               icon: const MtIcon(Icons.refresh, size: 18),
               label: const UiText('Sortear a página de novo'),
             ),
@@ -273,9 +397,32 @@ class _DiscoverPageState extends State<DiscoverPage>
     );
   }
 
-  Widget _heading(String text, {String? detail}) => Padding(
+  /// [beside] stays next to the title while there is room for it.
+  Widget _heading(
+    String text, {
+    String? detail,
+    Widget? trailing,
+    Widget? beside,
+  }) => Padding(
     padding: const EdgeInsets.only(top: 56, bottom: 20),
-    child: Column(
+    child: Row(
+      children: [
+        Expanded(
+          child: beside == null
+              ? _headingText(text, detail)
+              : Wrap(
+                  spacing: 24,
+                  runSpacing: 14,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [_headingText(text, detail), beside],
+                ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 16), trailing],
+      ],
+    ),
+  );
+
+  Widget _headingText(String text, String? detail) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
@@ -303,7 +450,6 @@ class _DiscoverPageState extends State<DiscoverPage>
           ),
         ],
       ],
-    ),
   );
 
   /// Cards side by side, as many as fit with at least [least] each
@@ -679,8 +825,237 @@ class _DiscoverPageState extends State<DiscoverPage>
     ];
     if (cards.isEmpty) return const [];
     return [
-      _heading('Perto do que você tem ouvido'),
-      _row(width, 236, cards, most: 460),
+      _Carousel(
+        key: const ValueKey('discover.nearby'),
+        heading: (arrows) =>
+            _heading('Perto do que você tem ouvido', trailing: arrows),
+        width: width,
+        least: 280,
+        most: 460,
+        height: 380 * _grow(context),
+        cards: cards,
+      ),
+    ];
+  }
+
+  /// "Made for you": the mixes of the day as big cards, each kind with its
+  /// own drawing.
+  List<Widget> _made(double width) {
+    final groups = {
+      'all': 'Todos',
+      for (final (id, label) in const [
+        ('mixes', 'Mixes'),
+        ('radios', 'Rádios'),
+        ('smart', 'Inteligentes'),
+        ('lastfm', 'Scrobbles'),
+      ])
+        if (made.keys.any((name) => mixInGroup(name, id))) id: label,
+    };
+    final group = groups.containsKey(madeGroup) ? madeGroup : 'all';
+    final cards = [
+      for (final (i, MapEntry(key: name, value: tracks)) in made.entries.indexed)
+        if (mixInGroup(name, group))
+          _MadeCard(
+            key: ValueKey('discover.made.$name'),
+            name: name,
+            tracks: tracks,
+            // The color belongs to the mix, not to its place in the filter.
+            tone: _madeTones[i % _madeTones.length],
+            onPlay: () => tracks.isEmpty
+                ? widget.onArtistRadio?.call(homeMixReference(name))
+                : unawaited(
+                    widget.onPlay(tracks, 0, homeMixTitle(context, name)),
+                  ),
+          ),
+    ];
+    if (cards.isEmpty) return const [];
+    return [
+      _Carousel(
+        // Another filter starts from its first card.
+        key: ValueKey('discover.made.$group'),
+        heading: (arrows) => _heading(
+          'Feito para você',
+          trailing: arrows,
+          beside: groups.length < 3
+              ? null
+              : MtSegments<String>(
+                  key: const ValueKey('discover.made.filter'),
+                  keyPrefix: 'discover.made.filter',
+                  value: group,
+                  items: groups,
+                  onChanged: (value) => setState(() => madeGroup = value),
+                ),
+        ),
+        width: width,
+        least: 280,
+        most: 380,
+        height: 430 * _grow(context),
+        cards: cards,
+      ),
+    ];
+  }
+
+  /// Playlists of the person, others each day, and the ones the app keeps.
+  Widget _selections(double width) {
+    Widget section(
+      List<Map<String, Object?>> lists,
+      List<(SmartPlaylist, List<Track>)> autos,
+    ) {
+      if (lists.isEmpty && autos.isEmpty) return const SizedBox.shrink();
+      final auto = lists.isEmpty || (automatic && autos.isNotEmpty);
+      return _Carousel(
+        key: ValueKey('discover.selections.${auto ? 'auto' : 'own'}'),
+        heading: (arrows) => _heading(
+          'Suas seleções',
+          trailing: arrows,
+          beside: lists.isEmpty || autos.isEmpty
+              ? null
+              : MtSegments<bool>(
+                  key: const ValueKey('discover.selections.filter'),
+                  keyPrefix: 'discover.selections.auto',
+                  value: auto,
+                  items: const {
+                    false: 'Suas playlists',
+                    true: 'Automáticas',
+                  },
+                  onChanged: (value) => setState(() => automatic = value),
+                ),
+        ),
+        width: width,
+        least: 240,
+        most: 360,
+        // The cover is square; name and count go below it.
+        height: null,
+        below: 62 * _grow(context),
+        cards: [
+          if (auto)
+            for (final (playlist, tracks) in autos)
+              _AutoCard(
+                key: ValueKey('discover.auto.${playlist.id}'),
+                playlist: playlist,
+                count: tracks.length,
+                onTap: () => unawaited(
+                  widget.onPlay(tracks, 0, ui(context, playlist.name)),
+                ),
+              )
+          else
+            for (final list in lists.take(16))
+              _SelectionCard(
+                key: ValueKey('discover.playlist.${list['id']}'),
+                store: widget.store,
+                list: list,
+                onTap: () => widget.onPlaylist!(list['id'] as int),
+              ),
+        ],
+      );
+    }
+
+    return RememberedBuilder<List<Map<String, Object?>>>(
+      reads: widget.store.remembered,
+      name: 'playlists',
+      load: widget.store.playlists,
+      builder: (context, all) {
+        final day = now;
+        final lists = [
+          if (widget.onPlaylist != null)
+            for (final list in all ?? const <Map<String, Object?>>[])
+              if (((list['track_count'] as num?) ?? 0) > 0) list,
+        ]..shuffle(
+            math.Random(
+              day.year * 10000 + day.month * 100 + day.day + draws * 7919,
+            ),
+          );
+        final settings = widget.settings;
+        if (settings == null) return section(lists, const []);
+        return AutoPlaylistShelf(
+          store: widget.store,
+          settings: settings,
+          tracks: widget.tracks,
+          onPlay: (_, _) {},
+          builder: (context, items) => section(lists, items),
+        );
+      },
+    );
+  }
+
+  List<Widget> _almost(DiscoverResult value, double width) {
+    final cards = [
+      for (final album in value.almost)
+        if (coverOf(album.tracks) case final track?)
+          _AlmostCard(
+            key: ValueKey('discover.almost.${track.album}'),
+            album: album,
+            track: track,
+            onTap: () => widget.onAlbum(track),
+            onPlay: () => play(album.unheard, track.album),
+          ),
+    ];
+    if (cards.isEmpty) return const [];
+    return [
+      _Carousel(
+        key: const ValueKey('discover.almost'),
+        heading: (arrows) => _heading(
+          'Quase lá',
+          detail: 'Álbuns que você ouviu quase inteiros. Falta pouco para fechar.',
+          trailing: arrows,
+        ),
+        width: width,
+        least: 360,
+        most: 480,
+        height: 182 * _grow(context),
+        cards: cards,
+      ),
+    ];
+  }
+
+  List<Widget> _sameWeek(DiscoverResult value, double width) {
+    final shown = [
+      for (final album in value.sameWeek)
+        if (coverOf(album.tracks) case final track?) (album, track),
+    ].take(4).toList();
+    if (shown.isEmpty) return const [];
+    const gap = 32.0;
+    final inner = width - 80;
+    final fits = ((inner + gap) / (180 + gap)).floor().clamp(1, 4);
+    final columns = fits == 3 && shown.length == 4 ? 2 : fits;
+    final side = math
+        .min(320.0, (inner - gap * (columns - 1)) / columns)
+        .floorToDouble();
+    return [
+      _heading('Nesta semana, em outros anos'),
+      Container(
+        key: const ValueKey('discover.week'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(
+          color: mtInk,
+          borderRadius: BorderRadius.circular(40),
+          // On a dark page the panel needs an edge.
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Theme.of(context).colorScheme.outlineVariant
+                : mtInk,
+          ),
+        ),
+        child: Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (i, (album, track)) in shown.indexed)
+              SizedBox(
+                width: side,
+                child: _YearCard(
+                  key: ValueKey('discover.week.${album.year}'),
+                  album: album,
+                  track: track,
+                  side: side,
+                  ink: _yearInks[i % _yearInks.length],
+                  onTap: () => widget.onAlbum(track),
+                ),
+              ),
+          ],
+        ),
+      ),
     ];
   }
 
@@ -723,16 +1098,142 @@ class _DiscoverPageState extends State<DiscoverPage>
       album.heard >= album.tracks.length * .5;
 
   List<Widget> _discography(DiscoverResult value, double width) {
-    final artist = value.discographyArtist;
-    final all = [
-      for (final album in value.discography)
-        if (coverOf(album.tracks) != null) album,
+    final piles = [
+      for (final (i, item) in value.discographies.indexed)
+        if ([
+              for (final album in item.albums)
+                if (coverOf(album.tracks) != null) album,
+            ]
+            case final albums when albums.any((album) => !known(album)))
+          (
+            artist: item.artist,
+            albums: albums,
+            tone: _deckTones[i % _deckTones.length],
+          ),
     ];
+    if (piles.isEmpty) return const [];
+    final top = record % piles.length;
+    void turn(int by) =>
+        setState(() => record = (top + by + piles.length) % piles.length);
+    final still = MediaQuery.disableAnimationsOf(context);
+    // The next ones show under the card, with their names.
+    final next = [
+      for (var i = 1; i <= math.min(2, piles.length - 1); i++)
+        piles[(top + i) % piles.length],
+    ];
+    final strip = 50.0 * _grow(context);
+    final inset = width >= 980 ? 28.0 : 14.0;
+    return [
+      _heading(
+        'Termine a discografia',
+        trailing: piles.length < 2
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    uiFormat(
+                      context,
+                      '${top + 1} de ${piles.length}',
+                      '${top + 1} of ${piles.length}',
+                    ),
+                    key: const ValueKey('discover.discography.position'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  _Arrow(
+                    key: const ValueKey('discover.discography.previous'),
+                    forward: false,
+                    onPressed: () => turn(-1),
+                  ),
+                  const SizedBox(width: 8),
+                  _Arrow(
+                    key: const ValueKey('discover.discography.next'),
+                    forward: true,
+                    onPressed: () => turn(1),
+                  ),
+                ],
+              ),
+      ),
+      Stack(
+        key: const ValueKey('discover.discography'),
+        children: [
+          for (var i = next.length; i >= 1; i--)
+            Positioned(
+              left: inset * i,
+              right: inset * i,
+              // Behind the card on top; only the last part shows.
+              top: 60,
+              bottom: strip * (next.length - i),
+              child: _PileEdge(
+                key: ValueKey('discover.discography.under.$i'),
+                name: next[i - 1].artist,
+                tone: next[i - 1].tone,
+                height: strip,
+                onTap: () => turn(i),
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.only(bottom: strip * next.length),
+            child: AnimatedSize(
+              duration: still
+                  ? Duration.zero
+                  : const Duration(milliseconds: 240),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: still
+                    ? Duration.zero
+                    : const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOut,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, .08),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    for (final old in previous)
+                      Positioned(left: 0, right: 0, top: 0, child: old),
+                    ?current,
+                  ],
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey('$draws.$top'),
+                  child: _record(
+                    piles[top].artist,
+                    piles[top].albums,
+                    piles[top].tone,
+                    width,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  Widget _record(
+    String artist,
+    List<DiscoverAlbum> all,
+    _Tone tone,
+    double width,
+  ) {
     final missing = [
       for (final album in all)
         if (!known(album)) album,
     ];
-    if (artist == null || missing.isEmpty) return const [];
     // Up to twelve covers, the missing ones first in line for a place.
     final shown = {...missing.take(12)};
     for (final album in all) {
@@ -756,7 +1257,7 @@ class _DiscoverPageState extends State<DiscoverPage>
             fontSize: 48,
             height: 1,
             letterSpacing: -1.4,
-            color: _blue.ink,
+            color: tone.ink,
           ),
         ),
         const SizedBox(height: 14),
@@ -766,7 +1267,7 @@ class _DiscoverPageState extends State<DiscoverPage>
             '${all.length - missing.length} de ${all.length} álbuns ouvidos',
             '${all.length - missing.length} of ${all.length} albums heard',
           ),
-          style: TextStyle(fontSize: 16, color: _blue.ink),
+          style: TextStyle(fontSize: 16, color: tone.ink),
         ),
         const SizedBox(height: 22),
         _solid(
@@ -778,8 +1279,8 @@ class _DiscoverPageState extends State<DiscoverPage>
                   'Ouvir os ${missing.length} que faltam',
                   'Play the ${missing.length} missing',
                 ),
-          back: _blue.ink,
-          ink: const Color(0xff12305f),
+          back: tone.ink,
+          ink: tone.ghost,
           onPressed: () =>
               play([for (final album in missing) ...album.tracks], artist),
         ),
@@ -802,19 +1303,19 @@ class _DiscoverPageState extends State<DiscoverPage>
                 side: side,
                 track: coverOf(album.tracks)!,
                 heard: known(album),
+                tone: tone,
                 onTap: () => openAlbum(album),
               ),
           ],
         );
       },
     );
-    return [
-      _heading('Termine a discografia'),
-      Container(
-        key: const ValueKey('discover.discography'),
+    return Container(
+        width: double.infinity,
+        constraints: BoxConstraints(minHeight: wide ? 420 : 0),
         padding: EdgeInsets.all(wide ? 40 : 28),
         decoration: BoxDecoration(
-          color: _blue.paper,
+          color: tone.paper,
           borderRadius: BorderRadius.circular(40),
         ),
         child: wide
@@ -829,8 +1330,7 @@ class _DiscoverPageState extends State<DiscoverPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [info, const SizedBox(height: 28), grid],
               ),
-      ),
-    ];
+    );
   }
 }
 
@@ -1567,6 +2067,845 @@ class _ArtistCard extends StatelessWidget {
   }
 }
 
+/// One line of cards. The arrows, the wheel over it, or dragging, bring the
+/// others; what fits is always whole.
+class _Carousel extends StatefulWidget {
+  const _Carousel({
+    super.key,
+    required this.heading,
+    required this.width,
+    required this.least,
+    required this.most,
+    required this.height,
+    required this.cards,
+    this.below = 0,
+  });
+  final Widget Function(Widget? arrows) heading;
+  final double width, least, most;
+
+  /// Null for square cards, with [below] for what is written under them.
+  final double? height;
+  final double below;
+  final List<Widget> cards;
+
+  @override
+  State<_Carousel> createState() => _CarouselState();
+}
+
+class _CarouselState extends State<_Carousel> {
+  final scroll = ScrollController();
+  static const gap = 20.0;
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fits = math.max(
+      1,
+      ((widget.width + gap) / (widget.least + gap)).floor(),
+    );
+    final columns = math.min(fits, widget.cards.length);
+    final each = math
+        .min(widget.most, (widget.width - gap * (columns - 1)) / columns)
+        .floorToDouble();
+    final more = widget.cards.length > columns;
+    void move(int direction) {
+      if (!scroll.hasClients) return;
+      final step = each + gap;
+      final here = (scroll.offset / step).round();
+      final to = ((here + direction * columns) * step).clamp(
+        0.0,
+        scroll.position.maxScrollExtent,
+      );
+      MediaQuery.disableAnimationsOf(context)
+          ? scroll.jumpTo(to)
+          : scroll.animateTo(
+              to,
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+            );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.heading(
+          !more
+              ? null
+              : ListenableBuilder(
+                  listenable: scroll,
+                  builder: (context, _) {
+                    final ready =
+                        scroll.hasClients && scroll.position.hasContentDimensions;
+                    final start = !ready || scroll.offset <= 1;
+                    final end =
+                        ready &&
+                        scroll.offset >= scroll.position.maxScrollExtent - 1;
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _Arrow(
+                          forward: false,
+                          onPressed: start ? null : () => move(-1),
+                        ),
+                        const SizedBox(width: 8),
+                        _Arrow(
+                          forward: true,
+                          onPressed: end ? null : () => move(1),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+        ),
+        SizedBox(
+          height: widget.height ?? each + widget.below,
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: PointerDeviceKind.values.toSet(),
+              scrollbars: false,
+            ),
+            child: ListView.separated(
+              controller: scroll,
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.cards.length,
+              separatorBuilder: (_, _) => const SizedBox(width: gap),
+              itemBuilder: (_, index) =>
+                  SizedBox(width: each, child: widget.cards[index]),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Arrow extends StatelessWidget {
+  const _Arrow({super.key, required this.forward, required this.onPressed});
+  final bool forward;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => IconButton.outlined(
+    tooltip: ui(context, forward ? 'Próxima' : 'Anterior'),
+    style: IconButton.styleFrom(
+      minimumSize: const Size.square(40),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    onPressed: onPressed,
+    icon: MtIcon(
+      forward ? Icons.chevron_right : Icons.chevron_left,
+      size: 20,
+    ),
+  );
+}
+
+/// A discography waiting under the one on top.
+class _PileEdge extends StatelessWidget {
+  const _PileEdge({
+    super.key,
+    required this.name,
+    required this.tone,
+    required this.height,
+    required this.onTap,
+  });
+  final String name;
+  final _Tone tone;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: tone.paper,
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: Colors.white.withValues(alpha: .08),
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
+                        color: tone.ink,
+                      ),
+                    ),
+                  ),
+                  MtIcon(Icons.expand_less, size: 20, color: tone.ink),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A mix of "Made for you". The drawing tells the kind: covers in a fan,
+/// waves of a radio, the digits of a decade, a ranking or a grid.
+class _MadeCard extends StatelessWidget {
+  const _MadeCard({
+    super.key,
+    required this.name,
+    required this.tracks,
+    required this.tone,
+    required this.onPlay,
+  });
+  final String name;
+  final List<Track> tracks;
+  final _Tone tone;
+  final VoidCallback onPlay;
+
+  List<Track> covers(int count) => <String, Track>{
+    for (final track in tracks)
+      if (track.hasArtwork) '${track.artist}|${track.album}': track,
+  }.values.take(count).toList();
+
+  Widget cover(Track track, double side, {double radius = 20}) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: SizedBox.square(
+      dimension: side,
+      child: TrackCover(track: track, indicators: false, rounded: false),
+    ),
+  );
+
+  Widget fan(double width, List<Track> found) {
+    final side = width * .54;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final (i, x, angle) in [(1, -.09, -13.0), (2, .55, 13.0)])
+          Positioned(
+            left: width * x,
+            bottom: 4,
+            child: Transform.rotate(
+              angle: angle * math.pi / 180,
+              child: cover(found[i], side),
+            ),
+          ),
+        Positioned(
+          left: width * .2,
+          bottom: 34,
+          child: cover(found.first, width * .6, radius: 22),
+        ),
+      ],
+    );
+  }
+
+  Widget rings(double width, List<Track> found) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        left: 0,
+        bottom: -width * .2,
+        width: width,
+        height: width,
+        child: CustomPaint(painter: _RingsPainter(tone.ghost)),
+      ),
+      Positioned(
+        left: width * .28,
+        bottom: width * .08,
+        child: found.isEmpty
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  color: tone.ghost,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox.square(
+                  dimension: width * .44,
+                  child: MtIcon(
+                    Icons.auto_awesome,
+                    size: width * .16,
+                    color: tone.ink,
+                  ),
+                ),
+              )
+            : cover(found.first, width * .44, radius: width),
+      ),
+    ],
+  );
+
+  Widget digits(double width, String number, List<Track> found) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        left: 14,
+        bottom: -20,
+        child: Text(
+          number,
+          textScaler: TextScaler.noScaling,
+          softWrap: false,
+          style: TextStyle(
+            fontFamily: MtDesign.headingFont,
+            fontWeight: FontWeight.w800,
+            fontSize: 230,
+            height: 1,
+            letterSpacing: -16,
+            color: tone.ghost,
+          ),
+        ),
+      ),
+      if (found.isNotEmpty)
+        Positioned(
+          right: 26,
+          bottom: 168,
+          child: Transform.rotate(
+            angle: 9 * math.pi / 180,
+            child: cover(found.first, 112, radius: 18),
+          ),
+        ),
+    ],
+  );
+
+  Widget rank() => Align(
+    alignment: Alignment.bottomLeft,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 100),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, track) in tracks.take(3).indexed)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 34,
+                    child: Text(
+                      '${i + 1}',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 36,
+                        height: 1,
+                        color: tone.ink,
+                      ),
+                    ),
+                  ),
+                  cover(track, 56, radius: 12),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      track.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: tone.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget grid(double width, List<Track> found) {
+    final side = ((width - 56 - 16) / 3).floorToDouble();
+    return Align(
+      alignment: Alignment.bottomLeft,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 0, 28, 100),
+        child: SizedBox(
+          width: side * 3 + 16,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final track in found.take(found.length < 6 ? 3 : 6))
+                cover(track, side, radius: 14),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final type = homeMixType(name), reference = homeMixReference(name);
+    final parts = homeMixLabel(context, name).split(' · ');
+    final found = covers(6);
+    final decade = type == 'decade_radio'
+        ? RegExp(r'\d{2}(?=s?$)').firstMatch(reference)?.group(0)
+        : null;
+    final title = parts.length > 1 && type == 'genres'
+        ? parts.join(' ')
+        : parts.first;
+    final count = tracks.isEmpty
+        ? null
+        : uiCount(context, tracks.length, 'faixa', 'faixas');
+    final detail = [
+      if (reference.isNotEmpty)
+        reference
+      else if (parts.length > 1 && type != 'genres')
+        parts.skip(1).join(' · '),
+      if (!isTopMix(name)) ?count,
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      child: Material(
+        color: tone.paper,
+        borderRadius: BorderRadius.circular(38),
+        clipBehavior: Clip.antiAlias,
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            fit: StackFit.expand,
+            children: [
+              ExcludeSemantics(
+                child: isTopMix(name)
+                    ? rank()
+                    : decade != null
+                    ? digits(box.maxWidth, decade, found)
+                    : isHomeRadio(type)
+                    ? rings(box.maxWidth, found)
+                    : found.length < 3
+                    ? rings(box.maxWidth, found)
+                    : const {
+                        'favorites',
+                        'personal',
+                        'rediscover',
+                      }.contains(type)
+                    ? fan(box.maxWidth, found)
+                    : grid(box.maxWidth, found),
+              ),
+              Positioned(
+                left: 28,
+                right: 28,
+                top: 28,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedTitle(
+                      title,
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 34,
+                        height: 1,
+                        letterSpacing: -.8,
+                        color: tone.ink,
+                      ),
+                    ),
+                    if (detail.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        detail,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, color: tone.ink),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onPlay,
+                  hoverColor: Colors.white.withValues(alpha: .08),
+                ),
+              ),
+              Positioned(
+                right: 22,
+                bottom: 22,
+                child: _PlayDot(tooltip: 'Tocar agora', onPressed: onPlay),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingsPainter extends CustomPainter {
+  const _RingsPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * .044
+      ..color = color;
+    for (final part in [.29, .385, .48]) {
+      canvas.drawCircle(size.center(Offset.zero), size.width * part, line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingsPainter old) => old.color != color;
+}
+
+/// An automatic playlist: its name over the color of the cover the app drew.
+class _AutoCard extends StatelessWidget {
+  const _AutoCard({
+    super.key,
+    required this.playlist,
+    required this.count,
+    required this.onTap,
+  });
+  final SmartPlaylist playlist;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: AutoPlaylistArt.baseOf(playlist.id),
+      borderRadius: BorderRadius.circular(30),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedTitle(
+                    ui(context, playlist.name),
+                    maxLines: 2,
+                    style: TextStyle(
+                      fontFamily: MtDesign.headingFont,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 28,
+                      height: 1.02,
+                      letterSpacing: -.6,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    uiCount(context, count, 'faixa', 'faixas'),
+                    style: const TextStyle(fontSize: 14, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ExcludeSemantics(
+                child: IgnorePointer(
+                  child: AutoPlaylistArt(seed: playlist.id),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// An album with a few songs left: one mark for each song, lit when heard.
+class _AlmostCard extends StatelessWidget {
+  const _AlmostCard({
+    super.key,
+    required this.album,
+    required this.track,
+    required this.onTap,
+    required this.onPlay,
+  });
+  final DiscoverAlbum album;
+  final Track track;
+  final VoidCallback onTap, onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final left = album.unheard.length, missing = album.unheard.toSet();
+    return Material(
+      color: colors.surfaceContainer,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(32),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox.square(
+                  dimension: 142,
+                  child: TrackCover(
+                    track: track,
+                    indicators: false,
+                    rounded: false,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.album,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: MtDesign.headingFont,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 22,
+                        height: 1.15,
+                        letterSpacing: -.4,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      track.albumArtistNames.join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ExcludeSemantics(
+                      child: Row(
+                        spacing: 3,
+                        children: [
+                          for (final id in album.tracks.take(30))
+                            Expanded(
+                              child: Container(
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: missing.contains(id)
+                                      ? colors.outlineVariant
+                                      : readableAccent(
+                                          colors.primary,
+                                          colors.surfaceContainer,
+                                          minimum: 3,
+                                        ),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            left == 1
+                                ? uiFormat(
+                                    context,
+                                    'Falta 1 faixa',
+                                    '1 track left',
+                                  )
+                                : uiFormat(
+                                    context,
+                                    'Faltam $left faixas',
+                                    '$left tracks left',
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
+                        IconButton.filled(
+                          tooltip: ui(context, 'Tocar o que falta'),
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.onSurface,
+                            foregroundColor: colors.surface,
+                            minimumSize: const Size.square(42),
+                          ),
+                          onPressed: onPlay,
+                          icon: MtIcon(
+                            Icons.play_arrow,
+                            size: 22,
+                            color: colors.surface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The album of this week in an earlier year.
+class _YearCard extends StatelessWidget {
+  const _YearCard({
+    super.key,
+    required this.album,
+    required this.track,
+    required this.side,
+    required this.ink,
+    required this.onTap,
+  });
+  final DiscoverAlbum album;
+  final Track track;
+  final double side;
+  final Color ink;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: onTap,
+      hoverColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      splashFactory: NoSplash.splashFactory,
+      borderRadius: BorderRadius.circular(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedTitle(
+            '${album.year}',
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: MtDesign.headingFont,
+              fontWeight: FontWeight.w800,
+              fontSize: 64,
+              height: 1,
+              letterSpacing: -3,
+              color: ink,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: SizedBox.square(
+              dimension: side,
+              child: TrackCover(
+                track: track,
+                indicators: false,
+                rounded: false,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            track.album,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: _paper,
+            ),
+          ),
+          Text(
+            uiFormat(
+              context,
+              '${album.yearPlays} reproduções naquela semana',
+              '${album.yearPlays} plays that week',
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              color: _paper.withValues(alpha: .78),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _SelectionCard extends StatelessWidget {
+  const _SelectionCard({
+    super.key,
+    required this.store,
+    required this.list,
+    required this.onTap,
+  });
+  final LibraryStore store;
+  final Map<String, Object?> list;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    hoverColor: Colors.transparent,
+    highlightColor: Colors.transparent,
+    splashFactory: NoSplash.splashFactory,
+    borderRadius: BorderRadius.circular(28),
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: PlaylistArtwork(
+              store: store,
+              id: list['id'] as int,
+              hasCover: list['has_cover'] == 1,
+              revision: 0,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          list['name'] as String,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        Text(
+          uiCount(context, list['track_count'], 'faixa', 'faixas'),
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 13,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _PlayDot extends StatelessWidget {
   const _PlayDot({required this.tooltip, required this.onPressed});
   final String tooltip;
@@ -1709,11 +3048,13 @@ class _DiscographyCover extends StatelessWidget {
     required this.side,
     required this.track,
     required this.heard,
+    required this.tone,
     required this.onTap,
   });
   final double side;
   final Track track;
   final bool heard;
+  final _Tone tone;
   final VoidCallback onTap;
 
   @override
@@ -1732,7 +3073,7 @@ class _DiscographyCover extends StatelessWidget {
               border: Border.all(color: _yellow.paper, width: 3),
             ),
       child: Material(
-        color: _blue.ghost,
+        color: tone.ghost,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -1754,7 +3095,7 @@ class _DiscographyCover extends StatelessWidget {
                 alignment: Alignment.bottomLeft,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: _blue.ghost,
+                    color: tone.ghost,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Padding(
@@ -1769,7 +3110,7 @@ class _DiscographyCover extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: _blue.ink,
+                        color: tone.ink,
                       ),
                     ),
                   ),
