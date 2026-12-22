@@ -353,6 +353,13 @@ void main() {
       await settle();
       await settle();
       await shot('now-vinyl-playing');
+      await visual('now_playing_content', 'side');
+      await shot('now-lyrics');
+      await visual('show_queue', true);
+      await shot('now-lyrics-queue');
+      await visual('now_playing_content', 'cover');
+      await shot('now-vinyl-queue');
+      await visual('show_queue', false);
       player.playing = false;
       player.notifyListeners();
       await tapKey('navigation.home');
@@ -386,6 +393,9 @@ void main() {
       await visual('bar_style', 'floating');
       await tapKey('navigation.nowPlaying');
       await shot('light-now-vinyl');
+      await visual('now_playing_content', 'side');
+      await shot('light-now-lyrics');
+      await visual('now_playing_content', 'cover');
       tester.view.physicalSize = const Size(1440, 2400);
       await tapKey('navigation.settings');
       for (final category in ['appearance', 'interface', 'playback']) {
