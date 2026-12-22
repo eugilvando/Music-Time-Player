@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.2.0"><b>Baixar a 4.2.0</b></a> ·
-  <a href="docs/releases/release-4.2.0.md">Novidades (inglês)</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.3.0"><b>Baixar a 4.3.0</b></a> ·
+  <a href="docs/releases/release-4.3.0.md">Novidades (inglês)</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -59,9 +59,9 @@
 
 | Sistema | Pacote | Observações |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-4.2.0.exe` | Plataforma principal. |
-| Ubuntu 24.04 amd64 | `music-time-preview_4.2.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel e Apple Silicon) | `MusicTime-4.2.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-4.3.0.exe` | Plataforma principal. |
+| Ubuntu 24.04 amd64 | `music-time-preview_4.3.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel e Apple Silicon) | `MusicTime-4.3.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
@@ -73,7 +73,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 4.2.0 foi validada no GitHub Actions e em pré-releases no Windows. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
+- A 4.3.0 foi validada no GitHub Actions e em pré-releases no Windows. Faltam testes com áudio em aparelho real, contas reais de nuvem e as telas novas em um desktop real.
 - Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.

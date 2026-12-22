@@ -33,7 +33,10 @@ try {
     Copy-Item -LiteralPath 'LICENSES' -Destination $bundle -Recurse -Force
     Copy-Item -LiteralPath 'THIRD_PARTY_NOTICES.md','LICENSE' -Destination $bundle -Force
     Copy-Item -LiteralPath 'release/native-provenance.json' -Destination (Join-Path $bundle 'LICENSES/native-provenance.json') -Force
-    & $compiler installer/music_time.iss
+    # The installer always has the version of the app inside it.
+    $version = [regex]::Match((Get-Content 'pubspec.yaml' -Raw), '(?m)^version:\s*([0-9.]+)').Groups[1].Value
+    if (-not $version) { throw 'Versao nao encontrada no pubspec.yaml.' }
+    & $compiler "/DMyAppVersion=$version" installer/music_time.iss
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar instalador.' }
     $installers = Get-ChildItem -Path 'dist' -Filter 'MusicTime-Setup-*.exe'
     $installers | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)" } |

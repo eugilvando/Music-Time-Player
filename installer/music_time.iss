@@ -1,5 +1,8 @@
 #define MyAppName "Music Time"
-#define MyAppVersion "4.2.0"
+; The packaging script passes the version of pubspec.yaml.
+#ifndef MyAppVersion
+  #define MyAppVersion "0.0.0"
+#endif
 [Setup]
 AppId=MusicTime.Experimental
 AppName={#MyAppName}
