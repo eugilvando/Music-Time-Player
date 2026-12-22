@@ -1430,7 +1430,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
               'Sua história de escuta · ${widget.sourceLabel}',
             ),
             controls: Wrap(
-              spacing: 10,
+              alignment: WrapAlignment.end,
+spacing: 10,
               runSpacing: 10,
               children: [
                 OutlinedButton.icon(

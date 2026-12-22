@@ -138,10 +138,14 @@ class DialogHeading extends StatelessWidget {
   final VoidCallback? onClose;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) {
+    final small = smallWindow(context);
+    return ColoredBox(
     color: tone.paper,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(30, 24, 22, 22),
+      padding: small
+          ? const EdgeInsets.fromLTRB(20, 14, 12, 14)
+          : const EdgeInsets.fromLTRB(30, 24, 22, 22),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -153,7 +157,11 @@ class DialogHeading extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DefaultTextStyle.merge(
-                    style: displayStyle(size, color: tone.ink, height: 1.1),
+                    style: displayStyle(
+                      small ? size * .75 : size,
+                      color: tone.ink,
+                      height: 1.1,
+                    ),
                     child: Semantics(header: true, child: title),
                   ),
                   if (detail != null) ...[
@@ -191,6 +199,13 @@ class DialogHeading extends StatelessWidget {
       ),
     ),
   );
+  }
+}
+
+/// Little room for a window: its margins and its name get smaller.
+bool smallWindow(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width < 520 || size.height < 560;
 }
 
 RoundedRectangleBorder dialogShape(BuildContext context) =>
@@ -226,10 +241,14 @@ class MtDialog extends StatelessWidget {
         backgroundColor: Theme.of(context).cardColor,
         clipBehavior: Clip.antiAlias,
         shape: dialogShape(context),
-        insetPadding: const EdgeInsets.all(24),
+        insetPadding: EdgeInsets.all(smallWindow(context) ? 12 : 24),
         titlePadding: EdgeInsets.zero,
-        contentPadding: const EdgeInsets.fromLTRB(30, 24, 30, 24),
-        actionsPadding: const EdgeInsets.fromLTRB(30, 0, 30, 28),
+        contentPadding: smallWindow(context)
+            ? const EdgeInsets.fromLTRB(20, 16, 20, 12)
+            : const EdgeInsets.fromLTRB(30, 24, 30, 24),
+        actionsPadding: smallWindow(context)
+            ? const EdgeInsets.fromLTRB(20, 0, 20, 16)
+            : const EdgeInsets.fromLTRB(30, 0, 30, 28),
         scrollable: scrollable,
         title: DialogHeading(
           title: title,

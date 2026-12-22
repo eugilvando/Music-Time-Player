@@ -264,7 +264,11 @@ void main() {
           await shot('downloads-cache');
         }
         if (section == 'songs') {
-          final menu = find.byTooltip('Ações da faixa');
+          final menu = find.byWidgetPredicate(
+            (w) =>
+                w is Tooltip &&
+                {'Ações da faixa', 'Track actions'}.contains(w.message),
+          );
           if (menu.evaluate().length > 3) {
             await tester.tap(menu.at(2), warnIfMissed: false);
             await settle();
@@ -344,7 +348,13 @@ void main() {
       await tapKey('navigation.home');
       await tapKey('navigation.filters');
       await shot('dialog-filters');
-      await tester.tap(find.byTooltip('Fechar').last);
+      await tester.tap(
+        find
+            .byWidgetPredicate(
+              (w) => w is Tooltip && {'Fechar', 'Close'}.contains(w.message),
+            )
+            .last,
+      );
       await settle();
       await tapKey('navigation.playlists');
       await shot('playlists');

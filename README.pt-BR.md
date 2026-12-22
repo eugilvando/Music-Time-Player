@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.3.0"><b>Baixar a 4.3.0</b></a> ·
-  <a href="docs/releases/release-4.3.0.md">Novidades (inglês)</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.0.0"><b>Baixar a 5.0.0</b></a> ·
+  <a href="docs/releases/release-5.0.0.md">Novidades (inglês)</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -43,7 +43,7 @@
 
 ## Recursos
 
-- **Visual:** "Papel e coral" no claro e no escuro, navegação no topo com grupos que você organiza (ou o menu lateral clássico), barra do player flutuante, fila e letras em painéis flutuantes e tela cheia redesenhada.
+- **Visual:** cards coloridos e números grandes no claro e no escuro, escolhidos numa página de boas-vindas, navegação no topo com grupos que você organiza (ou o menu lateral clássico), barra do player flutuante, fila e letras em painéis flutuantes e tela cheia redesenhada.
 - **Fontes:** arquivos locais, OneDrive (com mais de uma pasta por fonte), Google Drive, WebDAV, Jellyfin, Emby e compartilhamentos SMB do Windows.
 - **Biblioteca:** músicas, álbuns, artistas, gêneros, anos e pastas, com busca, filtros e edição de metadados que não altera os seus arquivos.
 - **Descobrir:** álbum do dia, disco às cegas, uma hora inédita, mapa dos seus gêneros por década, favoritos esquecidos e discografias incompletas.
@@ -59,9 +59,9 @@
 
 | Sistema | Pacote | Observações |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-4.3.0.exe` | Plataforma principal. |
-| Ubuntu 24.04 amd64 | `music-time-preview_4.3.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel e Apple Silicon) | `MusicTime-4.3.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-5.0.0.exe` | Plataforma principal. |
+| Ubuntu 24.04 amd64 | `music-time-preview_5.0.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel e Apple Silicon) | `MusicTime-5.0.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
@@ -73,7 +73,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 4.3.0 foi validada no GitHub Actions e em pré-releases no Windows. A pasta de playlists foi testada em um computador Windows real, com OneDrive. Nem todas as telas, aparelhos e contas de nuvem foram.
+- A 5.0.0 foi validada no GitHub Actions e em pré-releases no Windows. A pasta de playlists foi testada em um computador Windows real, com OneDrive. Nem todas as telas, aparelhos e contas de nuvem foram.
 - Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.

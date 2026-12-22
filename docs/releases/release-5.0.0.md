@@ -1,6 +1,25 @@
-# Music Time 4.3.0
+# Music Time 5.0.0
 
-Playlists that stay equal in the app and in a folder of yours, so they reach your phone and come back, and backups that are made without you having to remember.
+A new look for the whole app: big colored cards, large numbers and covers as part of the drawing, the same on every page. It also brings playlists that stay equal in the app and in a folder of yours, and backups that are made without you having to remember.
+
+There was no 4.3.0: what was prepared for it is here.
+
+## First time you open it
+
+A welcome page asks how the app looks: language, theme, accent color, page background, text size and navigation. It appears once, also for who comes from an earlier version, with what you already used marked. Your library, playlists, history, downloads and accounts are not touched. Everything can be changed later in **Settings**.
+
+## The new look
+
+- **Library:** genres, years, artists, albums, songs and favorites have cards of their own colors, by size of what is inside. Opening one shows a colored opening with its numbers, how much of it you heard and its buttons.
+- **Artists:** the discography comes in a grid, with a mark for what is left to hear.
+- **Home and Statistics:** the sections use the same cards, rankings and charts.
+- **History:** day by day, with the time of each song, the hours when you listen most and a search. A period can become a playlist.
+- **Playlists and Downloads:** cards and tables in the same language, with the space in use.
+- **Now playing:** the window takes the color of the cover, with the lyrics on the same page. The **full screen** and the **mini player** follow it.
+- **Search:** opens over the whole page, with the best result first, songs, albums, artists and playlists. The page you were on stays as it was underneath.
+- **Settings:** a color for each category, short choices side by side and what each category holds.
+- **Windows, menus and messages:** the menu of a song has icons and starts with what is used the most. Messages say with their color whether it worked.
+- **Buttons of the window:** larger and against the corner, with close on the edge.
 
 ## Playlist folder
 
@@ -33,7 +52,7 @@ In **Settings → System → Backup and data**.
 - **After converting files:** a backup from before the conversion finds the new files by artist, album, number and title. The edits come back and the current file stays.
 - One setting that the app does not understand no longer makes the whole backup fail.
 
-A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
+A backup made in 5.0.0 can be opened by 4.2.0, without the new parts.
 
 ## Player bar
 

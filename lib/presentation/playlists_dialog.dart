@@ -1460,7 +1460,8 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                       ),
                   ].join(' · '),
             controls: Wrap(
-                spacing: 8,
+                alignment: WrapAlignment.end,
+spacing: 8,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [

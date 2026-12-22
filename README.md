@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v4.3.0"><b>Download 4.3.0</b></a> ·
-  <a href="docs/releases/release-4.3.0.md">What's new</a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.0.0"><b>Download 5.0.0</b></a> ·
+  <a href="docs/releases/release-5.0.0.md">What's new</a> ·
   <a href="README.pt-BR.md">Português</a>
 </p>
 
@@ -43,7 +43,7 @@
 
 ## Features
 
-- **Design:** "Paper and coral" in light and dark, top navigation with groups you can organize (or the classic side menu), floating player bar, floating queue and lyrics panels and a redesigned full screen.
+- **Design:** colored cards and large numbers in light and dark, chosen on a welcome page, top navigation with groups you can organize (or the classic side menu), floating player bar, floating queue and lyrics panels and a redesigned full screen.
 - **Sources:** local files, OneDrive (with more than one folder per source), Google Drive, WebDAV, Jellyfin, Emby and Windows SMB shares.
 - **Library:** songs, albums, artists, genres, years and folders, with search, filters and metadata edits that never rewrite your files.
 - **Discover:** album of the day, a blind album, an hour never played, a map of your genres by decade, forgotten favorites and unfinished discographies.
@@ -59,9 +59,9 @@
 
 | System | Package | Notes |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-4.3.0.exe` | Main target. |
-| Ubuntu 24.04 amd64 | `music-time-preview_4.3.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel and Apple Silicon) | `MusicTime-4.3.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-5.0.0.exe` | Main target. |
+| Ubuntu 24.04 amd64 | `music-time-preview_5.0.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel and Apple Silicon) | `MusicTime-5.0.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
@@ -73,7 +73,7 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Current limits
 
-- 4.3.0 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
+- 5.0.0 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
 - Free Last.fm accounts can only scrobble and send the current track; rankings and recommendations come from ListenBrainz (optional) or from previously saved data.
 - macOS has not been validated on a real device.
 - No streaming service, bundled music or Music Time backend.
