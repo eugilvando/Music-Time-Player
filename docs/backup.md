@@ -1,25 +1,36 @@
-# Backup and selected import — 2.0
+# Backup and restore
 
-Open **Settings → Backup and advanced**.
+Open **Settings → System → Backup and data**.
 
-## Export
+## Automatic backups
 
-1. Choose Export backup and select the data to include.
-2. Artwork is optional and unchecked initially. Music files and physical downloads/cache are never copied.
-3. Select Sources and application IDs to retain your own provider registration and folder configuration.
-4. Credentials/sessions are optional. Selecting them requires source settings and password encryption. Use at least 12 characters and keep the password separately: Music Time cannot recover it.
-5. Save the .mtbackup file. Encoding, compression and encryption run in a worker isolate. The expanded limit is 128 MiB; artwork is checked before loading (64 MiB). If too large, export without artwork.
+They are on by default: once a week, with the app open and nothing playing. Choose every day, every week or off, how many to keep (3 to 20) and the folder. Files are named `Music Time <date> <time>.mtbackup`; only files with that name are ever removed to make room.
 
-## Import
+They include library, playlists, favorites, history (with the plays read from ListenBrainz and Last.fm), queue, preferences, and sources with their application IDs. They do not include covers, passwords, sessions, music or downloads.
 
-1. Choose Restore backup and open .mtbackup or a supported legacy JSON.
-2. Enter the password locally when required.
-3. Select what to import. You can select **only Playlists** to preserve the current library and preferences.
-4. Continue to merge the selected data. Existing unrelated catalog items remain; selected matching library metadata can be updated. Playlists are added as copies, retaining order and repeated tracks. Track matching uses existing identity, cloud drive/item or local path; missing/ambiguous entries remain reviewable.
-5. Queue restoration starts paused. Restart before using imported provider configuration or sessions. Authorization may still be required after expiration or on another computer.
+Until you choose a folder, they stay in `backups`, inside the data folder of the app, on the same disk. A folder in OneDrive also protects you if the computer fails.
 
-The new archive can include secrets only through AES-256-GCM encryption (PBKDF2-HMAC-SHA256, 600,000 iterations, random salt/nonce and authenticated header). Secrets are never stored in a plaintext maintenance request. SQLite, preferences and system vault do not form a universal transaction; keep a separate recovery copy before substantial changes.
+## Backup in a file of yours
 
-The archive does not include your original music, managed audio files, sync cursors, scrobble outbox or separately stored custom images. It cannot recreate missing audio by itself. Older releases cannot read .mtbackup; retain an older compatible physical snapshot when rollback is required.
+1. Choose **Export backup** and select the content.
+2. Covers are optional. With them, the pictures you chose for artists are included too.
+3. Accounts and sessions are optional and require a password of at least 12 characters. Music Time cannot recover it.
+4. Choose where to save it. The file is read back and checked before it takes the place of a previous one.
+
+## Restore
+
+1. Choose **Restore backup**, or **Restore** beside one of the kept backups.
+2. The app shows the date, the version and how many items each part has. Select what you want: you can restore **only playlists**, for example.
+3. How everything is now is saved first and appears in the list, to go back if needed.
+4. The selected items are added to what exists:
+   - Songs are found by their file, or by artist, album, number and title when the file changed (converted or moved). Your edits come back; the current file stays.
+   - Equal playlists are not repeated. A different one with the same name enters as `Name (backup)`.
+   - Favorites and plays are added without repeating.
+   - Songs that are not in the library stay in the playlists for review.
+5. If you restored sources, restart the app before connecting them.
+
+## Format and limits
+
+Archives use AES-256-GCM (PBKDF2-HMAC-SHA256, 600,000 iterations) when there is a password. Secrets are only written with a password. The catalog is limited to 384 MB before compression and 128 MB after it; with covers, the file can have up to 16 GB. Versions before 4.3 open these files without the new parts.
 
 [README](../README.md) · [Privacy and data](privacy-and-data.md)

@@ -1,6 +1,6 @@
 # Music Time 4.3.0
 
-Playlists that stay equal in the app and in a folder of yours, so they reach your phone and come back.
+Playlists that stay equal in the app and in a folder of yours, so they reach your phone and come back, and backups that are made without you having to remember.
 
 ## Playlist folder
 
@@ -17,6 +17,21 @@ Choose a folder in **Playlists → folder button** or in **Settings → Sources 
 - A file that left the folder does not delete the playlist in the app.
 - Deleting a playlist in the app keeps its file, unless you mark the option to delete it too.
 - Songs that are not in the library stay in the file.
+
+## Backup
+
+In **Settings → System → Backup and data**.
+
+- **Automatic:** once a week by default, or every day, with the app open and nothing playing. The last 5 are kept. Choose a folder in OneDrive to be protected if the computer fails; until then they stay in the folder of the app.
+- **Copy before restoring:** how everything was is saved before a restoration or before erasing all data, and appears in the list.
+- **Checked:** every backup is read back before it takes the place of the previous one.
+- **More complete:** plays read from ListenBrainz and Last.fm, the switches of the integrations and the pictures you chose for artists (with the covers) are included.
+- **Restoring shows what is inside:** date, version and number of items of each part, and at the end what was added.
+- **No repeated playlists:** an equal playlist is not added again. A different one with the same name enters with another name.
+- **After converting files:** a backup from before the conversion finds the new files by artist, album, number and title. The edits come back and the current file stays.
+- One setting that the app does not understand no longer makes the whole backup fail.
+
+A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 
 ## Updating
 
