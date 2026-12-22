@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -25,6 +26,11 @@ class BackgroundMode extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> Function()? windowShown;
   final _trims = <Future<void> Function()>[];
   Timer? _timer;
+
+  /// True after some time hidden: the app paints nothing. The engine only
+  /// lets go of its full-window layers (blur, background, clips) when it draws
+  /// a frame without them, and they grow with the size of the window.
+  final blank = ValueNotifier(false);
   bool _active = false, _observing = false;
   bool get active => _active;
 
@@ -50,11 +56,26 @@ class BackgroundMode extends ChangeNotifier with WidgetsBindingObserver {
     _active = false;
     _timer?.cancel();
     _timer = null;
+    blank.value = false;
     _send(AppLifecycleState.resumed);
     notifyListeners();
   }
 
+  /// Draws some empty frames, which the hidden state does not do by itself.
+  Future<void> _drawNothing() async {
+    if (blank.value) return;
+    blank.value = true;
+    for (var i = 0; i < 4 && _active; i++) {
+      SchedulerBinding.instance.scheduleForcedFrame();
+      await SchedulerBinding.instance.endOfFrame.timeout(
+        const Duration(milliseconds: 500),
+        onTimeout: () {},
+      );
+    }
+  }
+
   Future<void> _trim() async {
+    await _drawNothing();
     for (final action in List.of(_trims)) {
       if (!_active) return;
       try {

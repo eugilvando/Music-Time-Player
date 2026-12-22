@@ -1,4 +1,5 @@
 import 'application/playback_diagnostics.dart';
+import 'platform/background_mode.dart';
 import 'presentation/design_tokens.dart';
 import 'presentation/design_preview.dart';
 import 'presentation/design_icon.dart';
@@ -282,7 +283,12 @@ class MusicTimeApp extends StatelessWidget {
           pack: settings.iconPack,
           style: settings.iconStyle,
           scale: settings.visualNumber('icon_scale', 1).clamp(.8, 1.3).toDouble(),
-          child: child!,
+          child: ValueListenableBuilder(
+            valueListenable: BackgroundMode.instance.blank,
+            builder: (context, blank, page) =>
+                Offstage(offstage: blank, child: page),
+            child: child,
+          ),
         ),
       ),
       theme: musicTimeTheme(
