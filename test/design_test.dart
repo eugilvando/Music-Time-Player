@@ -590,14 +590,12 @@ void main() {
       // The one of the page, not the one of the playback bar; in the middle,
       // because at the top it would be under the bar. The first screen is
       // the opening of the artist.
-      final album = find
-          .descendant(
-            of: find.byType(CatalogBrowser),
-            matching: find.text('DEMO · Álbum 1'),
-          )
-          .first;
+      final albums = find.descendant(
+        of: find.byType(CatalogBrowser),
+        matching: find.text('DEMO · Álbum 1'),
+      );
       await tester.scrollUntilVisible(
-        album,
+        albums,
         200,
         scrollable: find
             .descendant(
@@ -609,6 +607,7 @@ void main() {
             )
             .first,
       );
+      final album = albums.first;
       await Scrollable.ensureVisible(tester.element(album), alignment: .5);
       await settle();
       await tester.tap(album);
