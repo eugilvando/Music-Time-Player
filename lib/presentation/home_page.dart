@@ -533,7 +533,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                 shadowColor: const Color(0x3316140f),
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(34),
                   side: BorderSide(
                     color: Theme.of(context).colorScheme.outlineVariant,
                   ),
@@ -561,51 +561,18 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                         }
                         return Column(
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                24,
-                                20,
-                                12,
-                                8,
+                            DialogHeading(
+                              tone: amberTone,
+                              title: const UiText('Personalizar início'),
+                              detail: const UiText(
+                                'As mudanças aparecem na hora.',
                               ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        UiText(
-                                          'Personalizar início',
-                                          style: TextStyle(
-                                            fontFamily: MtDesign.headingFont,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 24,
-                                          ),
-                                        ),
-                                        UiText(
-                                          'As mudanças aparecem na hora.',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: ui(context, 'Fechar'),
-                                    icon: const MtIcon(Icons.close),
-                                    onPressed: close,
-                                  ),
-                                ],
-                              ),
+                              onClose: close,
                             ),
+                            const SizedBox(height: 20),
                             Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
+                                horizontal: 30,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,8 +583,8 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                         child: UiText(
                                           'Espaçamento entre seções',
                                           style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w500,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ),
@@ -656,10 +623,10 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                               child: ReorderableListView.builder(
                                 buildDefaultDragHandles: false,
                                 padding: const EdgeInsets.fromLTRB(
-                                  16,
+                                  24,
                                   8,
-                                  16,
-                                  16,
+                                  30,
+                                  20,
                                 ),
                                 itemCount: order.length,
                                 onReorderItem: (oldIndex, newIndex) {
@@ -678,25 +645,23 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                   final on = selected.contains(key);
                                   return Padding(
                                     key: ValueKey(key),
-                                    padding: const EdgeInsets.only(bottom: 10),
+                                    padding: EdgeInsets.zero,
                                     child: DecoratedBox(
                                     decoration: BoxDecoration(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.surfaceContainerLow,
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.outlineVariant,
+                                      border: Border(
+                                        top: BorderSide(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.outlineVariant,
+                                        ),
                                       ),
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.fromLTRB(
-                                        6,
-                                        6,
-                                        12,
+                                        0,
                                         10,
+                                        0,
+                                        14,
                                       ),
                                       child: Column(
                                         crossAxisAlignment:

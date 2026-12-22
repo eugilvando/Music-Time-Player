@@ -263,6 +263,16 @@ void main() {
           await tapKey('downloads.tab.cache');
           await shot('downloads-cache');
         }
+        if (section == 'songs') {
+          final menu = find.byTooltip('Ações da faixa');
+          if (menu.evaluate().length > 3) {
+            await tester.tap(menu.at(2), warnIfMissed: false);
+            await settle();
+            await shot('menu-track');
+            await tester.tapAt(const Offset(5, 5));
+            await settle();
+          }
+        }
         if (section == 'favorites') {
           await tapKey('favorites.albums');
           await tapKey('catalog.controls.toggle');

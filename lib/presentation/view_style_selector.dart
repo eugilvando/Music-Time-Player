@@ -152,10 +152,13 @@ class ViewStyleSelector extends StatelessWidget {
               ),
           ],
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              border: Border.all(color: Theme.of(context).colorScheme.outline),
-              borderRadius: BorderRadius.circular(12),
+              color: Theme.of(context).cardColor,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+              borderRadius: BorderRadius.circular(22),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -190,7 +193,7 @@ class ViewStyleSelector extends StatelessWidget {
           ),
         ),
         if (MediaCardSizeScope.of(context) case final sizes?)
-          SizedBox(width: 142, child: MediaCardSizePicker(scope: sizes)),
+          SizedBox(width: 210, child: MediaCardSizePicker(scope: sizes)),
       ],
     );
   }

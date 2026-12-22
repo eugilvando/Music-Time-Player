@@ -11,7 +11,16 @@ import 'window_controls.dart';
 
 /// One answer of a [StepCard].
 class StepChoice {
-  const StepChoice(this.label, this.onTap, {this.key, this.selected = false});
+  const StepChoice(
+    this.label,
+    this.onTap, {
+    this.key,
+    this.selected = false,
+    this.literal = false,
+  });
+
+  /// The name of a language is written in that language.
+  final bool literal;
   final String label;
   final VoidCallback onTap;
   final Key? key;
@@ -90,8 +99,10 @@ class StepCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Expanded(
-                              child: UiText(
-                                choice.label,
+                              child: Text(
+                                choice.literal
+                                    ? choice.label
+                                    : ui(context, choice.label),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -284,6 +295,7 @@ class WelcomePage extends StatelessWidget {
                                     () => settings.setLanguage(id),
                                     key: ValueKey('welcome.language.$id'),
                                     selected: settings.language == id,
+                                    literal: true,
                                   ),
                               ],
                             ),
@@ -439,7 +451,9 @@ class WelcomePage extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(48, 16, 48, 28),
-              child: Wrap(
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 20,
@@ -460,10 +474,6 @@ class WelcomePage extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 54),
                       padding: const EdgeInsets.symmetric(horizontal: 28),
-                      textStyle: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
                     ),
                     onPressed: onDone,
                     icon: MtIcon(
@@ -471,9 +481,13 @@ class WelcomePage extends StatelessWidget {
                       size: 20,
                       color: Theme.of(context).colorScheme.onPrimary,
                     ),
-                    label: Text(t('Começar', 'Start')),
+                    label: Text(
+                      t('Começar', 'Start'),
+                      style: const TextStyle(fontSize: 16),
+                    ),
                   ),
                 ],
+                ),
               ),
             ),
           ],

@@ -96,6 +96,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'playlist_folder_panel.dart';
 import '../library/playlist_folder.dart';
 import 'downloads_page.dart';
+import 'now_playing_artwork.dart';
 import 'search_launcher.dart';
 import 'history_page.dart';
 import '../platform/global_hotkeys.dart';
@@ -1235,58 +1236,104 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (queueKey != null && index < 0) return;
         performTrackAction(track, action, queueIndex: index < 0 ? null : index);
       },
-      itemBuilder: (_) => [
-        const PopupMenuItem(value: 'artist', child: UiText('Ir para artista')),
-        if (track.album.isNotEmpty)
-          const PopupMenuItem(value: 'album', child: UiText('Ir para álbum')),
-        const PopupMenuItem(value: 'play', child: UiText('Reproduzir agora')),
-        const PopupMenuItem(
-          value: 'mix',
-          child: UiText('Iniciar mix a partir deste item'),
-        ),
-        const PopupMenuItem(
-          value: 'radio',
-          child: UiText('Iniciar rádio a partir deste item'),
-        ),
-        const PopupMenuItem(value: 'next', child: UiText('Tocar a seguir')),
-        const PopupMenuItem(value: 'queue', child: UiText('Adicionar à fila')),
-        PopupMenuItem(
-          value: 'favorite',
-          child: Text(
-            favorites.contains(track.id) ? 'Remover favorito' : 'Favoritar',
+      itemBuilder: (_) {
+        PopupMenuItem<String> item(String value, IconData icon, String label) =>
+            PopupMenuItem(
+              value: value,
+              height: 44,
+              child: Row(
+                children: [
+                  MtIcon(icon, size: 19),
+                  const SizedBox(width: 14),
+                  Flexible(
+                    child: UiText(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            );
+        final loved = favorites.contains(track.id);
+        return [
+          PopupMenuItem(
+            enabled: false,
+            height: 68,
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: TrackCover(
+                      track: track,
+                      rounded: false,
+                      indicators: false,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        track.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        const PopupMenuItem(
-          value: 'playlist',
-          child: UiText('Adicionar à playlist'),
-        ),
-        const PopupMenuItem(
-          value: 'offline',
-          child: UiText('Disponibilizar offline'),
-        ),
-        const PopupMenuItem(
-          value: 'details',
-          child: UiText('Detalhes da faixa'),
-        ),
-        if (queueIndex != null)
-          const PopupMenuItem(
-            value: 'remove',
-            child: UiText('Remover da fila'),
+          item('play', Icons.play_arrow, 'Reproduzir agora'),
+          item('next', Icons.chevron_right, 'Tocar a seguir'),
+          item('queue', Icons.queue_music, 'Adicionar à fila'),
+          item('playlist', Icons.playlist_add, 'Adicionar à playlist'),
+          const PopupMenuDivider(),
+          item('radio', Icons.graphic_eq, 'Iniciar rádio a partir deste item'),
+          item('mix', Icons.auto_awesome, 'Iniciar mix a partir deste item'),
+          const PopupMenuDivider(),
+          if (track.album.isNotEmpty) item('album', Icons.album, 'Ir para álbum'),
+          item('artist', Icons.person, 'Ir para artista'),
+          item(
+            'favorite',
+            loved ? Icons.favorite : Icons.favorite_border,
+            loved ? 'Remover favorito' : 'Favoritar',
           ),
-        PopupMenuItem(
-          value: track.libraryHidden ? 'unhide' : 'hide',
-          child: UiText(
+          item('offline', Icons.download, 'Disponibilizar offline'),
+          const PopupMenuDivider(),
+          item('details', Icons.info_outline, 'Detalhes da faixa'),
+          item('edit', Icons.edit, 'Editar informações'),
+          if (queueIndex != null)
+            item('remove', Icons.delete_outline, 'Remover da fila'),
+          item(
+            track.libraryHidden ? 'unhide' : 'hide',
+            track.libraryHidden ? Icons.visibility : Icons.visibility_off,
             track.libraryHidden
                 ? 'Reexibir na biblioteca'
                 : 'Ocultar da biblioteca',
           ),
-        ),
-        const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: 'edit',
-          child: UiText('Editar informações'),
-        ),
-      ],
+        ];
+      },
     );
   }
 

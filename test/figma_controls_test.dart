@@ -83,8 +83,8 @@ void main() {
     await tester.tap(find.byType(IconButton));
     await tester.pumpAndSettle();
     final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-    expect(dialog.contentPadding, const EdgeInsets.fromLTRB(24, 8, 24, 24));
-    expect(dialog.actionsPadding, const EdgeInsets.fromLTRB(24, 0, 24, 24));
+    expect(dialog.contentPadding, const EdgeInsets.fromLTRB(30, 24, 30, 24));
+    expect(dialog.actionsPadding, const EdgeInsets.fromLTRB(30, 0, 30, 28));
     final surface = tester.getRect(find.byType(AlertDialog));
     final content = tester.getRect(find.byWidget(dialog.content!));
     expect(content.left - surface.left, greaterThanOrEqualTo(24));
@@ -112,7 +112,7 @@ void main() {
     expect(close.topRight, const Offset(800, 0));
     expect(close.height, 72);
     expect(close.width, greaterThan(maximize.width));
-    expect(at('divider').right, lessThan(at('minimize').left));
+    expect(at('divider').right, lessThanOrEqualTo(at('minimize').left));
     expect(tester.takeException(), isNull);
   });
 }

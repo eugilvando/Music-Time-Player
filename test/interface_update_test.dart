@@ -172,7 +172,10 @@ void main() {
     expect(settings.visualBool('albums_grid'), false);
     await tester.tap(viewButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('view.style.compact_card')));
+    final cards = find.byKey(const ValueKey('view.style.compact_card'));
+    await tester.ensureVisible(cards);
+    await tester.pumpAndSettle();
+    await tester.tap(cards);
     await tester.pumpAndSettle();
     expect(settings.visualChoice('albums_view', ''), 'compact_card');
     await tester.tap(toggle);

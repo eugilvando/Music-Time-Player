@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../settings/app_settings.dart';
+import 'rounded_select.dart';
 import 'ui_language.dart';
 
 const mediaCardSizes = <String, double>{
@@ -101,23 +102,40 @@ class MediaCardSizePicker extends StatelessWidget {
   const MediaCardSizePicker({super.key, required this.scope});
   final MediaCardSizeScope scope;
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<String>(
-    borderRadius: BorderRadius.circular(16),
-    style: Theme.of(context).textTheme.bodyMedium,
-    key: ValueKey('media.card.size.${scope.value}'),
-    initialValue: scope.value == 'Larger'
+  Widget build(BuildContext context) {
+    final value = scope.value == 'Larger'
         ? 'Extra Large'
         : mediaCardSizes.containsKey(scope.value)
         ? scope.value
-        : 'Medium',
-    isExpanded: true,
-    decoration: InputDecoration(labelText: ui(context, 'Tamanho dos cards')),
-    items: [
-      for (final v in mediaCardSizes.keys)
-        DropdownMenuItem(value: v, child: UiText(v)),
-    ],
-    onChanged: (v) {
-      if (v != null) scope.onChanged(v);
-    },
-  );
+        : 'Medium';
+    return Tooltip(
+      message: ui(context, 'Tamanho dos cards'),
+      child: RoundedSelect(
+        child: DropdownButton<String>(
+          borderRadius: BorderRadius.circular(16),
+          key: ValueKey('media.card.size.${scope.value}'),
+          value: value,
+          isExpanded: true,
+          selectedItemBuilder: (context) => [
+            for (final size in mediaCardSizes.keys)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${uiFormat(context, 'Tamanho', 'Size')}: ${ui(context, size)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          items: [
+            for (final size in mediaCardSizes.keys)
+              DropdownMenuItem(value: size, child: UiText(size)),
+          ],
+          onChanged: (size) {
+            if (size != null) scope.onChanged(size);
+          },
+        ),
+      ),
+    );
+  }
 }

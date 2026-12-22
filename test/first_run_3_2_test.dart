@@ -20,6 +20,7 @@ void main() {
         ),
       ),
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('guide.add')));
     await tester.tap(find.byKey(const ValueKey('guide.add')));
     expect(added, 1);
     await tester.ensureVisible(find.text('English'));

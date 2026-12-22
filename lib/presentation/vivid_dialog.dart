@@ -149,6 +149,7 @@ class DialogHeading extends StatelessWidget {
             IconButton(
               tooltip: ui(context, closeTip),
               style: IconButton.styleFrom(
+                backgroundColor: Colors.transparent,
                 foregroundColor: tone.ink,
                 minimumSize: const Size.square(42),
                 side: BorderSide(color: tone.ink, width: 1.4),

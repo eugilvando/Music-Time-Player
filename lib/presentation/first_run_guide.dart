@@ -80,6 +80,7 @@ class FirstRunGuide extends StatelessWidget {
                         () => settings.setLanguage(id),
                         key: ValueKey('guide.language.$id'),
                         selected: settings.language == id,
+                        literal: true,
                       ),
                   ],
                 ),

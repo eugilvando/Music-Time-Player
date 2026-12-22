@@ -696,3 +696,43 @@ class ToneIcon extends StatelessWidget {
     ),
   );
 }
+
+/// Numbers side by side, each on its color, for the top of a window.
+class NumberTiles extends StatelessWidget {
+  const NumberTiles(this.numbers, {super.key});
+
+  /// The number, what it counts, already translated, and its color.
+  final List<(int, String, Tone)> numbers;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (i, (number, label, tone)) in numbers.indexed) ...[
+        if (i > 0) const SizedBox(width: 12),
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: tone.paper,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BigNumber(thousands(context, number), 38, tone.ink),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, color: tone.ink),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
+}

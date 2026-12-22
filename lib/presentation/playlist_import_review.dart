@@ -1,4 +1,6 @@
+import 'vivid.dart';
 import 'vivid_dialog.dart';
+import 'vivid_rows.dart';
 import 'design_icon.dart';
 
 import 'package:flutter/material.dart';
@@ -79,9 +81,14 @@ class _PlaylistImportReviewState extends State<PlaylistImportReview> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '${widget.report.ids.length} ${ui(context, 'faixas localizadas')} · ${widget.report.unresolved} ${ui(context, 'referências pendentes')}',
-          ),
+          NumberTiles([
+            (widget.report.ids.length, ui(context, 'faixas localizadas'), tealTone),
+            (
+              widget.report.unresolved,
+              ui(context, 'referências pendentes'),
+              amberTone,
+            ),
+          ]),
           const SizedBox(height: 12),
           const UiText(
             'Localize as referências não encontradas ou remova-as somente desta importação. Os arquivos originais são preservados.',
