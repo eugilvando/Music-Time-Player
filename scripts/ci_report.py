@@ -104,6 +104,21 @@ def broken_after_passing(report):
     return broken
 
 
+def closing_events(report, count=6):
+    """The errors and the last events of the report, to look for the cause."""
+    errors, last = [], []
+    try:
+        with open(report, encoding="utf-8", errors="replace") as events:
+            for line in events:
+                line = line.strip()[:600]
+                if '"type":"error"' in line:
+                    errors.append(line)
+                last = (last + [line])[-count:]
+    except OSError as failure:
+        return [str(failure)]
+    return errors[-count:] + last
+
+
 def main():
     title, command = sys.argv[1], sys.argv[2:]
     command[0] = shutil.which(command[0]) or command[0]
@@ -118,7 +133,13 @@ def main():
         print(f"Broke after its tests had passed: {path}: {error[:600]}")
     sys.stdout.flush()
     if not broken:
-        return code
+        # Nothing says which file it was: only a second whole run without any
+        # error is trusted.
+        print("Every test passed and the run still ended with an error.")
+        for line in closing_events(report):
+            print(f"Report: {line}")
+        sys.stdout.flush()
+        return run(title, command)
     # Every test passed; run those files again, alone, before trusting it.
     options = [option for option in command[2:] if option.startswith("--")]
     return run(title, command[:2] + options + sorted(broken))
