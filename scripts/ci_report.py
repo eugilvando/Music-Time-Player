@@ -3,10 +3,13 @@
 Usage: python scripts/ci_report.py TITLE COMMAND [ARGUMENT...]
 Annotations are visible on the run summary without downloading the full log.
 """
+import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 def failures(lines):
@@ -69,9 +72,59 @@ def annotations(title, lines):
     return result
 
 
+def broken_after_passing(report):
+    """Test files with an error reported after their tests had passed.
+
+    On Windows the process of a file sometimes breaks while it closes, after
+    the last test. The run ends with an error and names no test.
+    """
+    suites, tests, passed, broken = {}, {}, set(), {}
+    try:
+        with open(report, encoding="utf-8", errors="replace") as events:
+            for line in events:
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(event, dict):
+                    continue
+                kind = event.get("type")
+                if kind == "suite":
+                    suites[event["suite"]["id"]] = event["suite"].get("path")
+                elif kind == "testStart":
+                    tests[event["test"]["id"]] = event["test"].get("suiteID")
+                elif kind == "testDone" and event.get("result") == "success":
+                    passed.add(event["testID"])
+                elif kind == "error" and event.get("testID") in passed:
+                    path = suites.get(tests.get(event["testID"]))
+                    if path:
+                        broken.setdefault(path, str(event.get("error")))
+    except OSError:
+        pass
+    return broken
+
+
 def main():
     title, command = sys.argv[1], sys.argv[2:]
     command[0] = shutil.which(command[0]) or command[0]
+    if command[1:2] != ["test"]:
+        return run(title, command)
+    report = os.path.join(tempfile.gettempdir(), "music-time-tests.json")
+    code = run(title, command + [f"--file-reporter=json:{report}"])
+    if code == 0 or run.failed:
+        return code
+    broken = broken_after_passing(report)
+    for path, error in broken.items():
+        print(f"Broke after its tests had passed: {path}: {error[:600]}")
+    sys.stdout.flush()
+    if not broken:
+        return code
+    # Every test passed; run those files again, alone, before trusting it.
+    options = [option for option in command[2:] if option.startswith("--")]
+    return run(title, command[:2] + options + sorted(broken))
+
+
+def run(title, command):
     process = subprocess.Popen(
         command,
         stdout=subprocess.PIPE,
@@ -87,6 +140,7 @@ def main():
         sys.stdout.buffer.write((line + "\n").encode("utf-8"))
         sys.stdout.flush()
     code = process.wait()
+    run.failed = bool(failures(lines))
     if code != 0:
         for heading, message in annotations(title, lines):
             for old, new in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A")):
