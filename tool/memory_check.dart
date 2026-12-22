@@ -198,22 +198,28 @@ Future<void> check() async {
     final dynamic library = stateNamed('LibraryScreen');
     final dynamic settings = library.widget.settings;
     Future<void> visual(String key, Object value) async => await settings.updateVisual(key, value);
-    await stage('Now playing, first window');
     await windowManager.setSize(const Size(1900, 1000));
-    await stage('Now playing 1900x1000');
     await browse(library, AppSection.home, 1);
-    await stage('Home');
-    await stage('Home again');
     await visual('top_blur', false);
-    await stage('Home, no top blur');
     await visual('dock_blur', false);
-    await stage('Home, no blur at all');
+    await visual('background', 'solid');
+    await stage('Plain, no blur');
+    await visual('background', 'cover');
+    await stage('Cover colors, no blur');
+    await visual('background', 'blur');
+    await stage('Blurred cover, no blur');
+    await visual('background', 'solid');
     await visual('top_blur', true);
     await visual('dock_blur', true);
-    await stage('Home, everything on');
-    await windowManager.setSize(const Size(1000, 700));
-    await stage('Home, everything on, 1000x700');
-    await windowManager.setSize(const Size(1900, 1000));
+    await stage('Plain, blur');
+    await visual('background', 'cover');
+    await stage('Cover colors, blur');
+    // Busy: frames keep coming.
+    for (var i = 0; i < 120; i++) {
+      WidgetsBinding.instance.scheduleForcedFrame();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    await stage('Cover colors, blur, after 12 s of frames');
     await browse(library, AppSection.albums, 30);
     await stage('Albums');
     PaintingBinding.instance.imageCache..clear()..clearLiveImages();
