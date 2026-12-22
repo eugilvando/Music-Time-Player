@@ -50,6 +50,8 @@ void main() {
         ),
       ),
     );
+    await tester.ensureVisible(find.text('Salvar preset'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Salvar preset'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Meu som');
@@ -77,6 +79,8 @@ void main() {
       contains('Meu som'),
     );
     await tester.runAsync(store.close);
+    await tester.ensureVisible(find.text('Excluir preset'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Excluir preset'));
     await tester.pumpAndSettle();
     expect(

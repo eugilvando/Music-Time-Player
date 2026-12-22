@@ -21,19 +21,19 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Resetar todo o aplicativo'));
+      await tester.tap(find.text('Apagar tudo e recomeçar'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(resets, 0);
-      await tester.tap(find.text('Resetar todo o aplicativo'));
+      await tester.tap(find.text('Apagar tudo e recomeçar'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Resetar e reiniciar'),
+              find.widgetWithText(FilledButton, 'Apagar e reiniciar'),
             )
             .onPressed,
         isNull,
@@ -43,7 +43,7 @@ void main() {
         'RESETAR',
       );
       await tester.pump();
-      await tester.tap(find.text('Resetar e reiniciar'));
+      await tester.tap(find.text('Apagar e reiniciar'));
       await tester.pumpAndSettle();
       expect(resets, 0);
       expect(

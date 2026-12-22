@@ -124,7 +124,7 @@ class _StartupGateState extends State<StartupGate> {
                     ],
                     if (failed) ...[
                       const UiText(
-                        'Check whether another instance is still closing and that disk space is available. Your original files are preserved.',
+                        'Check whether another Music Time window is still closing and that there is disk space. Your original music is not changed.',
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),

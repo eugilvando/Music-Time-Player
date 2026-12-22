@@ -101,7 +101,6 @@ String? _fromTemplate(String value, {required bool toEnglish}) {
 
 final _portugueseLabels = <String, String>{
   for (final pair in englishLabels.entries) pair.value: pair.key,
-  'Musics': 'Músicas',
   'Artist mix': 'Mix de artista',
 };
 final _portugueseCaseLabels = {
@@ -236,154 +235,118 @@ const englishLabels = <String, String>{
   'Manutenção da biblioteca': 'Library maintenance',
   'Voltar para Fontes': 'Back to Sources',
   'Abrir manutenção': 'Open maintenance',
-  'Mostra e toca somente o que funciona sem internet: músicas locais acessíveis, downloads completos e cache válido. Nada é apagado.': 'Shows and plays only what works without internet: accessible local music, complete downloads and valid cache. Nothing is deleted.',
-  'Do mais seguro ao que mexe nos dados: primeiro veja a saúde da biblioteca (só leitura); depois use arquivos convertidos e os reparos, que pedem confirmação e salvam uma cópia do banco antes de mover ou remover dados.': 'From safest to the ones that change data: first check the library health (read only); then use converted files and the repairs, which ask for confirmation and save a copy of the database before moving or removing data.',
-  'Diagnóstico, correções e reparos. É de uso ocasional: abra só se algo estiver errado, como músicas que sumiram ou depois de converter arquivos.': 'Diagnostics, fixes and repairs. Occasional use: open it only if something is wrong, such as missing songs or after converting files.',
-  'Limpar faixas órfãs':
-      'Clean orphan tracks',
-  'Arquivar fonte mantendo os dados':
-      'Archive source keeping data',
+  'Mostra só o que toca sem internet: músicas deste computador, downloads e cache. Nada é apagado.':
+      'Shows only what plays without internet: music on this computer, downloads and cache. Nothing is deleted.',
+  'Comece pela saúde da biblioteca, que só mostra os problemas. Arquivos convertidos e reparos mudam os dados: pedem confirmação e guardam uma cópia antes.':
+      'Start with library health, which only shows problems. Converted files and repairs change data: they ask for confirmation and keep a copy first.',
+  'Diagnóstico, correções e reparos. É de uso ocasional: abra só se algo estiver errado, como músicas que sumiram ou depois de converter arquivos.':
+      'Diagnostics, fixes and repairs. Occasional use: open it only if something is wrong, such as missing songs or after converting files.',
+  'Limpar faixas órfãs': 'Clean orphan tracks',
+  'Arquivar fonte mantendo os dados': 'Archive source keeping data',
   'Não foi possível limpar. Pause a música e aguarde a sincronização terminar.':
       'Could not clean. Pause the music and wait for the sync to finish.',
   'Não foi possível arquivar. Pause a música e aguarde a sincronização terminar.':
       'Could not archive. Pause the music and wait for the sync to finish.',
-  'Sincronização completa':
-      'Full sync',
+  'Sincronização completa': 'Full sync',
   'Na próxima sincronização o app confere todas as pastas das fontes de novo. Pode demorar em bibliotecas grandes. Reproduções, favoritas e playlists não mudam.':
       'On the next sync the app checks every folder of every source again. It can take a while on large libraries. Plays, favorites and playlists are not changed.',
   'Pronto. A próxima sincronização vai conferir tudo.':
       'Done. The next sync will check everything.',
   'Não foi possível preparar a sincronização completa.':
       'Could not prepare the full sync.',
-  'Forçar sincronização completa':
-      'Force full sync',
-  'Nenhuma faixa indisponível.':
-      'No unavailable tracks.',
-  'Faixas indisponíveis':
-      'Unavailable tracks',
-  'Copiar lista':
-      'Copy list',
-  'Ver faixas indisponíveis':
-      'View unavailable tracks',
+  'Forçar sincronização completa': 'Force full sync',
+  'Nenhuma faixa indisponível.': 'No unavailable tracks.',
+  'Faixas indisponíveis': 'Unavailable tracks',
+  'Copiar lista': 'Copy list',
+  'Ver faixas indisponíveis': 'View unavailable tracks',
   'Não foi possível listar as faixas indisponíveis.':
       'Could not list the unavailable tracks.',
-  'Pasta dos dados':
-      'Data folder',
+  'Pasta dos dados': 'Data folder',
   'Aqui ficam o banco de dados, as capas e os arquivos do app. Feche o Music Time antes de mexer nesses arquivos.':
       'The database, covers and app files are kept here. Close Music Time before touching these files.',
-  'Abrir pasta':
-      'Open folder',
-  'Copiar caminho':
-      'Copy path',
-  'Caminho copiado.':
-      'Path copied.',
+  'Abrir pasta': 'Open folder',
+  'Copiar caminho': 'Copy path',
+  'Caminho copiado.': 'Path copied.',
   'Não foi possível localizar a pasta dos dados.':
       'Could not find the data folder.',
   'Não foi possível abrir a pasta. Copie o caminho e abra no gerenciador de arquivos.':
       'Could not open the folder. Copy the path and open it in your file manager.',
-  'Reparar a biblioteca':
-      'Repair the library',
-  'Busca reconstruída.':
-      'Search rebuilt.',
-  'Relatório copiado.':
-      'Report copied.',
+  'Reparar a biblioteca': 'Repair the library',
+  'Busca reconstruída.': 'Search rebuilt.',
+  'Relatório copiado.': 'Report copied.',
   'Não mudam reproduções, favoritas nem playlists. Reconstruir a busca resolve resultados que não aparecem.':
       'These do not change plays, favorites or playlists. Rebuilding the search fixes results that do not show up.',
   'Não foi possível reconstruir a busca. Aguarde a sincronização terminar.':
-      'Could not rebuild the search. Wait for synchronization to finish.',
-  'Não foi possível gerar o relatório.':
-      'Could not create the report.',
-  'Reconstruir a busca':
-      'Rebuild the search',
-  'Copiar relatório':
-      'Copy report',
-  'Arquivos de faixas antigas':
-      'Files of old tracks',
+      'Could not rebuild the search. Wait for sync to finish.',
+  'Não foi possível gerar o relatório.': 'Could not create the report.',
+  'Reconstruir a busca': 'Rebuild the search',
+  'Copiar relatório': 'Copy report',
+  'Arquivos de faixas antigas': 'Files of old tracks',
   'Cache e downloads de faixas que saíram da fonte ou foram vinculadas a outro arquivo, como os MP3 depois de converter para Opus.':
       'Cache and downloads of tracks that left the source or were linked to another file, such as the MP3 files after converting to Opus.',
-  'Nada para limpar.':
-      'Nothing to clean.',
-  'Procurar arquivos antigos':
-      'Search for old files',
-  'Limpar arquivos antigos?':
-      'Clean old files?',
+  'Nada para limpar.': 'Nothing to clean.',
+  'Procurar arquivos antigos': 'Search for old files',
+  'Limpar arquivos antigos?': 'Clean old files?',
   'Remove o cache e os downloads de faixas que saíram da fonte ou foram vinculadas a outro arquivo. Reproduções, favoritas e playlists não mudam.':
       'Removes the cache and downloads of tracks that left the source or were linked to another file. Plays, favorites and playlists do not change.',
   'Não foi possível procurar arquivos antigos.':
       'Could not search for old files.',
-  'Arquivos antigos removidos.':
-      'Old files removed.',
+  'Arquivos antigos removidos.': 'Old files removed.',
   'Não foi possível limpar. Pause a música e aguarde os downloads terminarem.':
       'Could not clean. Pause the music and wait for downloads to finish.',
-  'Armazenamento':
-      'Storage',
-  'Arquivos offline':
-      'Offline files',
-  'Backup e restauração':
-      'Backup and restore',
-  'Fontes e biblioteca':
-      'Sources and library',
-  'Manutenção e diagnóstico':
-      'Maintenance and diagnostics',
-  'Resumo e cache':
-      'Summary and cache',
+  'Armazenamento': 'Storage',
+  'Arquivos offline': 'Offline files',
+  'Backup e restauração': 'Backup and restore',
+  'Fontes e biblioteca': 'Sources and library',
+  'Manutenção e diagnóstico': 'Maintenance and diagnostics',
+  'Resumo e cache': 'Summary and cache',
   'Tema, cores, ícones, fontes e animações voltam ao padrão. O idioma, a biblioteca e as playlists são preservados.':
       'Theme, colors, icons, fonts and animations return to the defaults. Language, library and playlists are preserved.',
-  'Arquivos convertidos':
-      'Converted files',
-  'Vincular arquivos convertidos?':
-      'Link converted files?',
+  'Arquivos convertidos': 'Converted files',
+  'Vincular arquivos convertidos?': 'Link converted files?',
   'Reproduções, favoritas, playlists, fila e ajustes passam para os novos arquivos. Antes, o app salva uma cópia do banco de dados.':
       'Plays, favorites, playlists, queue and edits move to the new files. A copy of the database is saved first.',
-  'Vincular':
-      'Link',
+  'Vincular': 'Link',
   'Não foi possível procurar arquivos convertidos.':
       'Could not search for converted files.',
-  'Arquivos vinculados.':
-      'Files linked.',
+  'Arquivos vinculados.': 'Files linked.',
   'Não foi possível vincular. Pause a música, aguarde a sincronização terminar e confira o espaço livre em disco.':
-      'Could not link the files. Pause the music, wait for synchronization to finish and check the free disk space.',
+      'Could not link the files. Pause the music, wait for sync to finish and check the free disk space.',
   'Depois de converter músicas (por exemplo, de MP3 para Opus) e sincronizar, passe reproduções, favoritas e playlists para os novos arquivos. Vale para arquivos na mesma pasta e com o mesmo nome.':
-      'After converting songs (for example, from MP3 to Opus) and synchronizing, move plays, favorites and playlists to the new files. It works for files in the same folder with the same name.',
-  'Procurar arquivos convertidos':
-      'Search for converted files',
-  'Estabilidade do áudio':
-      'Audio stability',
-  'Reduzir cortes no áudio':
-      'Reduce audio dropouts',
+      'After converting songs (for example, from MP3 to Opus) and syncing, move plays, favorites and playlists to the new files. It works for files in the same folder with the same name.',
+  'Procurar arquivos convertidos': 'Search for converted files',
+  'Estabilidade do áudio': 'Audio stability',
+  'Reduzir cortes no áudio': 'Reduce audio dropouts',
   'Usa buffers maiores e reconecta quando a rede falha. Vale na próxima abertura do app.':
       'Uses larger buffers and reconnects when the network fails. Applies the next time the app opens.',
-  'Abrir as configurações':
-      'Open settings',
-  'Atalhos globais':
-      'Global shortcuts',
+  'Abrir as configurações': 'Open settings',
+  'Atalhos globais': 'Global shortcuts',
   'Funcionam mesmo com outro programa em primeiro plano.':
       'They work even while another program is in front.',
-  'Em uso por outro programa.':
-      'Used by another program.',
-  'Definir':
-      'Set',
-  'Mostrar o Music Time':
-      'Show Music Time',
+  'Em uso por outro programa.': 'Used by another program.',
+  'Definir': 'Set',
+  'Mostrar o Music Time': 'Show Music Time',
   'Pressione a nova combinação com Ctrl ou Alt. Esc cancela.':
       'Press the new combination with Ctrl or Alt. Esc cancels.',
-  'Remover atalho':
-      'Remove shortcut',
+  'Remover atalho': 'Remove shortcut',
   'Mini player': 'Mini player',
   'Voltar à janela completa': 'Back to the full window',
   'Nada tocando': 'Nothing playing',
-  'Ative a sincronização automática, programe o timer para dormir e confira a saúde da biblioteca.': 'Turn on automatic synchronization, set the sleep timer and check your library health.',
+  'Ative a sincronização automática, programe o timer para dormir e confira a saúde da biblioteca.':
+      'Turn on automatic sync, set the sleep timer and check your library health.',
   'Depois, em Configurações': 'Later, in Settings',
   'Ajuste a aparência': 'Adjust the appearance',
-  'Escolha pastas deste computador ou conecte uma nuvem. Os arquivos originais não são alterados.': 'Choose folders on this computer or connect a cloud. Your original files are not changed.',
+  'Escolha pastas deste computador ou conecte uma nuvem. Os arquivos originais não são alterados.':
+      'Choose folders on this computer or connect a cloud. Your original files are not changed.',
   'Adicione sua música': 'Add your music',
-  'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.': 'Updates local folders and connected sources while the app is open. It only starts when nothing is playing.',
+  'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.':
+      'Updates local folders and connected sources while the app is open. It only starts when nothing is playing.',
   'Uma vez por dia': 'Once a day',
   'A cada 6 horas': 'Every 6 hours',
   'A cada hora': 'Every hour',
   'Desligada': 'Off',
   'Intervalo': 'Interval',
-  'Sincronização automática': 'Automatic synchronization',
+  'Sincronização automática': 'Automatic sync',
   'Limite de faixas (opcional)': 'Track limit (optional)',
   'Ordem': 'Order',
   'Adicionar regra': 'Add rule',
@@ -394,13 +357,15 @@ const englishLabels = <String, String>{
   'Valor': 'Value',
   'Nova playlist inteligente': 'New smart playlist',
   'Nenhuma playlist inteligente criada.': 'No smart playlist yet.',
-  'Seleções por regras, recalculadas a partir da biblioteca.': 'Rule-based selections, recalculated from your library.',
+  'Seleções por regras, recalculadas a partir da biblioteca.':
+      'Rule-based selections, recalculated from your library.',
   'Playlists inteligentes': 'Smart playlists',
   'Editar regras': 'Edit rules',
   'Não foi possível salvar a playlist.': 'Could not save the playlist.',
   'Playlist salva.': 'Playlist saved.',
   'Excluir playlist inteligente?': 'Delete smart playlist?',
-  'Não foi possível calcular as playlists.': 'Could not calculate the playlists.',
+  'Não foi possível calcular as playlists.':
+      'Could not calculate the playlists.',
   'Aleatória': 'Random',
   'Mais tocadas': 'Most played',
   'Adicionadas recentemente': 'Recently added',
@@ -419,7 +384,8 @@ const englishLabels = <String, String>{
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
   'Esquecer reproduções lidas': 'Forget listens already read',
-  'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.': 'Use it only if you edited or deleted old listens on the website: the next Listening Insights update reads everything again.',
+  'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.':
+      'Use it only if you edited or deleted old listens on the website: the next Listening Insights update reads everything again.',
   'Desfoque na barra flutuante': 'Blur behind the floating bar',
   'Desfoca o que passa por baixo da barra. Desligue se a rolagem engasgar; a barra fica mais opaca.':
       'Blurs what scrolls under the bar. Turn it off if scrolling stutters; the bar becomes more opaque.',
@@ -479,7 +445,8 @@ const englishLabels = <String, String>{
   'Já ouvidas': 'Already played',
   'da biblioteca': 'of the library',
   'Sua biblioteca em números': 'Your library in numbers',
-  'Organize o menu: arraste para reordenar, desative itens e agrupe-os. Um grupo vira um botão com menu na barra superior e um título no menu lateral clássico.': 'Organize the menu: drag to reorder, switch items off and group them. A group becomes one button with a menu in the top bar and a heading in the classic sidebar.',
+  'Organize o menu: arraste para reordenar, desative itens e agrupe-os. Um grupo vira um botão com menu na barra superior e um título no menu lateral clássico.':
+      'Organize the menu: drag to reorder, switch items off and group them. A group becomes one button with a menu in the top bar and a heading in the classic sidebar.',
   'Novo grupo': 'New group',
   'Renomear grupo': 'Rename group',
   'Nome do grupo': 'Group name',
@@ -496,30 +463,41 @@ const englishLabels = <String, String>{
   'Suas reproduções': 'Your plays',
   'Ouvintes': 'Listeners',
   'Sair da tela cheia': 'Exit full screen',
-  'Timer de sono': 'Sleep timer',
+  'Timer para dormir': 'Sleep timer',
   'Tocando agora / tela cheia': 'Now playing / full screen',
   'Tela cheia': 'Full screen',
-  'A remoção não terminou. Pause a reprodução e tente novamente.': 'Removal did not finish. Pause playback and try again.',
+  'A remoção não terminou. Pause a reprodução e tente novamente.':
+      'Removal did not finish. Pause playback and try again.',
   'Diminuir': 'Decrease',
   'Aumentar': 'Increase',
-  'Atual: Material Symbols. Também Solar e Phosphor.': 'Current: Material Symbols. Also Solar and Phosphor.',
+  'Atual: Material Symbols. Também Solar e Phosphor.':
+      'Current: Material Symbols. Also Solar and Phosphor.',
   'Estilo': 'Style',
   'Tamanho dos ícones': 'Icon size',
   'Prévia': 'Preview',
-  'Biblioteca, Favoritos, Reproduzir, Aleatório, Configurações.': 'Library, Favorites, Play, Shuffle, Settings.',
-  'Suave reduz a música atual enquanto a próxima entra.': 'Smooth lowers the current song while the next one enters.',
-  'Sobrepõe as músicas sem alterar o volume.': 'Overlaps the songs without changing the volume.',
-  'Ajusta o ponto da transição quando possível.': 'Adjusts the transition point when possible.',
-  'Como funciona: a análise de início e final está disponível para arquivos WAV locais compatíveis. O automático usa a duração das músicas quando não pode analisá-las. Mix only é ignorado quando a sobreposição não pode ser validada.': 'How it works: start and end analysis is available for compatible local WAV files. Automatic uses song length when it cannot analyze them. Mix only is ignored when the overlap cannot be validated.',
-  'Português (Brasil) ou English. Aplica-se a toda a interface.': 'Português (Brasil) or English. Applies to the whole interface.',
-  'Escuro, Claro ou acompanhar o Sistema.': 'Dark, Light or follow the System.',
+  'Biblioteca, Favoritos, Reproduzir, Aleatório, Configurações.':
+      'Library, Favorites, Play, Shuffle, Settings.',
+  'Suave reduz a música atual enquanto a próxima entra.':
+      'Smooth lowers the current song while the next one enters.',
+  'Sobrepõe as músicas sem alterar o volume.':
+      'Overlaps the songs without changing the volume.',
+  'Ajusta o ponto da transição quando possível.':
+      'Adjusts the transition point when possible.',
+  'Como funciona: a análise de início e final está disponível para arquivos WAV locais compatíveis. O automático usa a duração das músicas quando não pode analisá-las. Mix only é ignorado quando a sobreposição não pode ser validada.':
+      'How it works: start and end analysis is available for compatible local WAV files. Automatic uses song length when it cannot analyze them. Mix only is ignored when the overlap cannot be validated.',
+  'Português (Brasil) ou English. Aplica-se a toda a interface.':
+      'Português (Brasil) or English. Applies to the whole interface.',
+  'Escuro, Claro ou acompanhar o Sistema.':
+      'Dark, Light or follow the System.',
   'Do Last.fm ou ListenBrainz': 'From Last.fm or ListenBrainz',
   'Scrobbles': 'Scrobbles',
   'Arquivos neste computador': 'Files on this computer',
   'Escolha faixas soltas': 'Pick single tracks',
   'Conecte com o seu Client ID': 'Connect with your own Client ID',
-  'Somente leitura, com subpastas': 'Read-only access, subfolders included',
-  'Endereço da pasta de música no servidor': 'Music folder URL on your server',
+  'Somente leitura, com subpastas':
+      'Read-only access, subfolders included',
+  'Endereço da pasta de música no servidor':
+      'Music folder URL on your server',
   'Seu servidor de mídia': 'Your media server',
   'Compartilhamento de rede do Windows': 'Windows network share',
   'Google Drive': 'Google Drive',
@@ -536,7 +514,7 @@ const englishLabels = <String, String>{
   'Nunca tocadas': 'Never played',
   'Playlists automáticas': 'Automatic playlists',
   'ESTILO DA TELA DE REPRODUÇÃO': 'PLAYBACK SCREEN STYLE',
-  'CAPA': 'ARTWORK',
+  'CAPA': 'COVER',
   'Só a capa': 'Only cover',
   'Só letras': 'Lyrics only',
   'Personalizar': 'Customize',
@@ -559,28 +537,33 @@ const englishLabels = <String, String>{
   'Abrir estatísticas': 'Open stats',
   'Músicas na biblioteca': 'Tracks in library',
   'na sua coleção': 'in your collection',
-  'Ouvido esta semana': 'Listened this week',
+  'Ouvido esta semana': 'Played this week',
   'vs semana passada': 'vs last week',
   'Artista do ano': 'Top artist this year',
   'Sequência': 'Streak',
   'dias seguidos ouvindo': 'days in a row',
-  'Mostrar só músicas offline na Início': 'Show only offline music on Home',
-  'A Início passa a listar apenas faixas já disponíveis offline.': 'Home lists only tracks already available offline.',
+  'Mostrar só músicas offline na Início':
+      'Show only offline music on Home',
+  'A Início passa a listar apenas faixas já disponíveis offline.':
+      'Home lists only tracks already available offline.',
   'Ir para': 'Jump to',
   'Sua escuta recente': 'Your recent listening',
   'Duração em minutos': 'Duration in minutes',
-  'Não foi possível exportar o catálogo.': 'Could not export the catalog.',
-  'Não foi possível analisar a biblioteca.': 'Could not analyze the library.',
+  'Não foi possível exportar o catálogo.':
+      'Could not export the catalog.',
+  'Não foi possível analisar a biblioteca.':
+      'Could not analyze the library.',
   'Catálogo exportado.': 'Catalog exported.',
   'Exportar catálogo em CSV': 'Export catalog as CSV',
   'Analisar biblioteca': 'Analyze library',
-  'Encontre faixas sem informações, sem capa ou possivelmente repetidas. Nenhum arquivo é alterado.': 'Find tracks with missing information, without artwork or possibly repeated. No file is changed.',
+  'Encontre faixas sem informações, sem capa ou possivelmente repetidas. Nenhum arquivo é alterado.':
+      'Find tracks with missing information, without covers or possibly repeated. No file is changed.',
   'Saúde da biblioteca': 'Library health',
   'Fim da faixa': 'End of track',
   'Desligado': 'Off',
-  'Pausa a reprodução depois de um tempo ou ao terminar a faixa.': 'Pauses playback after a while or when the track ends.',
-  'Timer para dormir': 'Sleep timer',
-  'Tentar sincronizar novamente': 'Try synchronizing again',
+  'Pausa a reprodução depois de um tempo ou ao terminar a faixa.':
+      'Pauses playback after a while or when the track ends.',
+  'Tentar sincronizar novamente': 'Try syncing again',
   'Ouvir rádio': 'Hear radio',
   'Ouvir mix': 'Hear mix',
   'Ver menos': 'Show less',
@@ -589,21 +572,27 @@ const englishLabels = <String, String>{
   'Essencial': 'Essential',
   'Completa': 'Complete',
   'Mostrar esta lista': 'Show this list',
-  'Limpar a busca ou sair da tela cheia': 'Clear the search or leave full screen',
+  'Limpar a busca ou sair da tela cheia':
+      'Clear the search or leave full screen',
   'Buscar': 'Search',
   'Diminuir o volume': 'Lower the volume',
   'Aumentar o volume': 'Raise the volume',
   'Reproduzir ou pausar': 'Play or pause',
   'Espaço': 'Space',
   'Atalhos de teclado': 'Keyboard shortcuts',
-  'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.': 'Fonts, Now Playing, menu and player bar return to their defaults. Your library and playlists are preserved.',
-  'Cores, fontes, menu, barra do player e demais ajustes visuais voltam ao padrão. A biblioteca e o idioma são preservados.': 'Colors, fonts, menu, player bar and other visual adjustments return to their defaults. Your library and language are preserved.',
+  'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.':
+      'Fonts, Now Playing, menu and player bar return to their defaults. Your library and playlists are preserved.',
+  'Cores, fontes, menu, barra do player e demais ajustes visuais voltam ao padrão. A biblioteca e o idioma são preservados.':
+      'Colors, fonts, menu, player bar and other visual adjustments return to their defaults. Your library and language are preserved.',
   'Crossfade': 'Crossfade',
   'Restaurar': 'Restore',
   'Capa': 'Cover',
-  'Quando a biblioteca não encontra similares, consulta a identificação e os gêneros do artista para procurar opções locais. Não modifica seus arquivos. Consultas são limitadas e os resultados ficam em cache.': 'When the library finds no similar artists, looks up the artist identity and genres to search for local options. Your files are not modified. Requests are rate limited and results are cached.',
-  'Permite consultas de similaridades, rankings e perfil. Não altera a chave existente nem as opções de envio.': 'Allows similarity, ranking and profile requests. Your key and submission options are not changed.',
-  'Registra faixas após metade da duração ou quatro minutos ouvidos. Pendências ficam vinculadas à conta que as criou; pausar o envio preserva a fila.': 'Records tracks after half their length or four minutes played. Pending items stay tied to the account that created them; pausing keeps the queue.',
+  'Quando faltam artistas parecidos na biblioteca, busca os gêneros do artista no MusicBrainz para achar outros. Seus arquivos não mudam.':
+      'When your library has no similar artists, looks up the artist\'s genres on MusicBrainz to find others. Your files are not changed.',
+  'Permite buscar artistas parecidos, rankings e dados do seu perfil. Não muda a chave nem os envios.':
+      'Allows looking up similar artists, charts and your profile data. The key and submissions are not changed.',
+  'Conta uma reprodução depois da metade da faixa ou de quatro minutos. Se você pausar o envio, a fila fica guardada.':
+      'Counts a play after half the track or four minutes. If you pause sending, the queue is kept.',
   'Imagens': 'Images',
   'músicas favoritas': 'favorite songs',
   'música favorita': 'favorite song',
@@ -617,7 +606,8 @@ const englishLabels = <String, String>{
   'Enviados': 'Sent',
   'Aguardando envio': 'Waiting to send',
   'Últimos 100 registros:': 'Last 100 records:',
-  'Salvo somente no cofre seguro do sistema': 'Saved only in the system secure vault',
+  'Salvo somente no cofre seguro do sistema':
+      'Saved only in the system secure vault',
   'Token ListenBrainz': 'ListenBrainz token',
   'scrobbles': 'scrobbles',
   'scrobble': 'scrobble',
@@ -629,36 +619,54 @@ const englishLabels = <String, String>{
   'Não foi possível alterar o volume.': 'Could not change the volume.',
   'Falha ao controlar reprodução.': 'Could not control playback.',
   'Falha ao avançar a faixa.': 'Could not skip the track.',
-  'O ListenBrainz não reconheceu este token. Copie o User token em listenbrainz.org/settings. Se acabou de criar a conta ou trocar o token, aguarde e tente novamente.': 'ListenBrainz did not recognize this token. Copy the User token at listenbrainz.org/settings. If you just created the account or changed the token, wait and try again.',
+  'O ListenBrainz não reconheceu este token. Copie o User token em listenbrainz.org/settings. Se acabou de criar a conta ou trocar o token, aguarde e tente novamente.':
+      'ListenBrainz did not recognize this token. Copy the User token at listenbrainz.org/settings. If you just created the account or changed the token, wait and try again.',
   'Método não permitido': 'Method not allowed',
   'Last.fm indisponível': 'Last.fm is unavailable',
-  'Confira o usuário e período Last.fm': 'Check the Last.fm user and period',
-  'Informe a chave da API e o usuário Last.fm': 'Enter the Last.fm API key and user',
-  'Favoritos excedem 20 mil itens; importação não concluída': 'Favorites exceed 20,000 items; import not completed',
+  'Confira o usuário e período Last.fm':
+      'Check the Last.fm user and period',
+  'Informe a chave da API e o usuário Last.fm':
+      'Enter the Last.fm API key and user',
+  'Favoritos excedem 20 mil itens; importação não concluída':
+      'Favorites exceed 20,000 items; import not completed',
   'Artista e título são obrigatórios': 'Artist and title are required',
-  'ListenBrainz: selecione um período de até 365 dias. A leitura de todo o histórico exige a exportação do serviço.': 'ListenBrainz: choose a period of up to 365 days. Reading the whole history requires the service export.',
+  'ListenBrainz: selecione um período de até 365 dias. A leitura de todo o histórico exige a exportação do serviço.':
+      'ListenBrainz: choose a period of up to 365 days. Reading the whole history requires the service export.',
   'vários artistas': 'various artists',
   'Pasta não informada': 'Folder not provided',
   'Década não informada': 'Decade not provided',
   'Índice inválido': 'Invalid index',
-  'Índice Last.fm indisponível. Confira usuário, chave e conexão.': 'Last.fm index unavailable. Check the user, key and connection.',
-  'Não foi possível ler a conexão ListenBrainz.': 'Could not read the ListenBrainz connection.',
-  'Saia do modo offline para conectar o ListenBrainz.': 'Leave offline mode to connect ListenBrainz.',
-  'O token foi validado, mas não foi possível salvar a conexão no cofre do sistema. Tente novamente.': 'The token was validated, but the connection could not be saved in the system vault. Try again.',
-  'Desconectado. As pendências foram preservadas.': 'Disconnected. Pending items were preserved.',
-  'Não foi possível enviar ao ListenBrainz. Confira a conexão.': 'Could not send to ListenBrainz. Check the connection.',
-  'Envio adiado. As reproduções continuam salvas.': 'Delivery postponed. Your plays remain saved.',
-  'Resposta desconhecida; envio não repetido para evitar duplicação.': 'Unknown response; delivery was not repeated to avoid duplicates.',
-  'Fila ListenBrainz indisponível. Tente novamente.': 'ListenBrainz queue unavailable. Try again.',
-  'Sincronização em andamento': 'Synchronization in progress',
+  'Dados do Last.fm indisponíveis. Confira usuário, chave e internet.':
+      'Last.fm data unavailable. Check the username, key and internet.',
+  'Não foi possível ler a conexão ListenBrainz.':
+      'Could not read the ListenBrainz connection.',
+  'Saia do modo offline para conectar o ListenBrainz.':
+      'Leave offline mode to connect ListenBrainz.',
+  'O token foi validado, mas não foi possível salvar a conexão no cofre do sistema. Tente novamente.':
+      'The token was validated, but the connection could not be saved in the system vault. Try again.',
+  'Desconectado. O que faltava enviar ficou salvo.':
+      'Disconnected. What was left to send is saved.',
+  'Não foi possível enviar ao ListenBrainz. Confira a conexão.':
+      'Could not send to ListenBrainz. Check the connection.',
+  'Envio adiado. As reproduções continuam salvas.':
+      'Sending postponed. Your plays remain saved.',
+  'O serviço não confirmou. O envio não foi repetido para não duplicar.':
+      'The service did not confirm. It was not sent again to avoid duplicates.',
+  'Fila ListenBrainz indisponível. Tente novamente.':
+      'ListenBrainz queue unavailable. Try again.',
+  'Sincronização em andamento': 'Sync in progress',
   'Pasta indisponível': 'Folder unavailable',
-  'Sincronização cancelada; lotes já lidos foram preservados. A reconciliação final não foi aplicada.': 'Synchronization cancelled; batches already read were preserved. Final reconciliation was not applied.',
-  'Fonte inacessível ou leitura interrompida. Confira a pasta e tente novamente; a reconciliação final não foi aplicada.': 'Source unreachable or reading interrupted. Check the folder and retry; final reconciliation was not applied.',
+  'Sincronização cancelada. O que já foi lido ficou salvo; sincronize de novo para terminar.':
+      'Sync canceled. What was already read is saved; sync again to finish.',
+  'A leitura da fonte parou. Confira se a pasta está acessível e sincronize de novo.':
+      'Reading the source stopped. Check that the folder is accessible and sync again.',
   'A playlist não contém faixas.': 'The playlist has no tracks.',
-  'A operação de dados não foi concluída. Confira o backup, espaço em disco e cofre do Windows; tente novamente em Configurações → Dados.': 'The data operation did not finish. Check the backup, disk space and Windows vault; try again in Settings → Data.',
+  'A operação não terminou. Confira o backup e o espaço em disco e tente de novo em Configurações → Sistema.':
+      'The operation did not finish. Check the backup and disk space, then try again in Settings → System.',
   'Faixa em uso': 'Track in use',
   'Diretório gerenciado inválido': 'Invalid managed directory',
-  'Arquivo fora do diretório gerenciado': 'File outside the managed directory',
+  'Arquivo fora do diretório gerenciado':
+      'File outside the managed directory',
   'Arquivo gerenciado inválido': 'Invalid managed file',
   'Download indisponível': 'Download unavailable',
   'Faixa em reprodução': 'Track is playing',
@@ -673,68 +681,95 @@ const englishLabels = <String, String>{
   'Solicitação inválida.': 'Invalid request.',
   'Solicitação incompatível.': 'Incompatible request.',
   'Ação inválida.': 'Invalid action.',
-  'Preparando catálogo e preferências…': 'Preparing catalog and preferences…',
+  'Preparando catálogo e preferências…':
+      'Preparing catalog and preferences…',
   'Preparando proteção do backup…': 'Preparing backup protection…',
-  'Uma imagem excede o limite do backup.': 'An image exceeds the backup limit.',
-  'Uma capa excede 32 MB. Exporte sem capas ou substitua essa imagem.': 'A cover exceeds 32 MB. Export without artwork or replace that image.',
+  'Uma imagem excede o limite do backup.':
+      'An image exceeds the backup limit.',
+  'Uma capa excede 32 MB. Exporte sem capas ou substitua essa imagem.':
+      'A cover exceeds 32 MB. Export without covers or replace that image.',
   'Registro de backup inválido.': 'Invalid backup record.',
   'Catálogo de backup inválido.': 'Invalid backup catalog.',
   'Seções de backup inválidas.': 'Invalid backup sections.',
-  'Backup incompleto ou com registros extras.': 'Incomplete backup or extra records.',
+  'Backup incompleto ou com registros extras.':
+      'Incomplete backup or extra records.',
   'Cabeçalho inválido.': 'Invalid header.',
-  'Capa inválida.': 'Invalid artwork.',
-  'Referência de capa inválida.': 'Invalid artwork reference.',
+  'Capa inválida.': 'Invalid cover.',
+  'Referência de capa inválida.': 'Invalid cover reference.',
   'Perfil AutoEQ indisponível.': 'AutoEQ profile unavailable.',
   'Preset indisponível.': 'Preset unavailable.',
   'Bandeja indisponível': 'Tray unavailable',
   'Abrir Music Time': 'Open Music Time',
   'Reproduzir/Pausar': 'Play/Pause',
   'Sair': 'Exit',
-  'Bandeja indisponível; fechar a janela encerrará o aplicativo.': 'Tray unavailable; closing the window will quit the application.',
-  'Os controles de mídia do Linux não puderam ser ativados.': 'Linux media controls could not be enabled.',
-  'Os controles de mídia do Windows não puderam ser ativados.': 'Windows media controls could not be enabled.',
-  'Não foi possível atualizar os controles de mídia do Windows.': 'Could not update the Windows media controls.',
+  'Bandeja indisponível; fechar a janela encerrará o aplicativo.':
+      'Tray unavailable; closing the window will quit the application.',
+  'Os controles de mídia do Linux não puderam ser ativados.':
+      'Linux media controls could not be enabled.',
+  'Os controles de mídia do Windows não puderam ser ativados.':
+      'Windows media controls could not be enabled.',
+  'Não foi possível atualizar os controles de mídia do Windows.':
+      'Could not update the Windows media controls.',
   'Dados e recomendações': 'Data and recommendations',
-  'As integrações são opcionais. A biblioteca, favoritos, histórico e seleção local de faixas continuam funcionando sem contas externas.': 'Integrations are optional. Your library, favorites, history and local track selection keep working without external accounts.',
-  'A seleção local usa gêneros e afinidade nas playlists; época e favoritos ajudam a ordenar. Sem informação suficiente, os modos de reprodução usam suas alternativas locais. Não há análise do áudio.': 'Local selection uses genres and playlist affinity; era and favorites help ordering. Without enough information, playback modes use local alternatives. Audio is not analyzed.',
-  'Registre suas reproduções em uma conta independente do Last.fm. Conectar não ativa os envios. O histórico anterior não é exportado automaticamente.': 'Record your plays in an account independent from Last.fm. Connecting does not enable submissions. Earlier history is not exported automatically.',
+  'As integrações são opcionais: tudo no app funciona sem contas externas.':
+      'Integrations are optional: everything in the app works without external accounts.',
+  'As sugestões da biblioteca usam gêneros, playlists, época e favoritos. O áudio não é analisado.':
+      'Library suggestions use genres, playlists, era and favorites. The audio is not analyzed.',
+  'Registra o que você ouve em uma conta separada do Last.fm. Depois de conectar, ative os envios. O histórico antigo não é enviado.':
+      'Records what you play in an account separate from Last.fm. After connecting, turn on submissions. Older history is not sent.',
   'Validar e conectar': 'Validate and connect',
   'Obter meu token': 'Get my token',
-  'Mostra a faixa que está tocando no ListenBrainz.': 'Shows the playing track on ListenBrainz.',
+  'Mostra a faixa que está tocando no ListenBrainz.':
+      'Shows the playing track on ListenBrainz.',
   'Enviar reproduções ao ListenBrainz': 'Send plays to ListenBrainz',
   'Reconexão necessária': 'Reconnection required',
-  'Resposta incerta (sem reenvio automático)': 'Uncertain response (not resent automatically)',
+  'Sem confirmação (não reenviado)': 'Not confirmed (not sent again)',
   'Nenhum envio nesta conta.': 'No submissions for this account.',
   'Envios ListenBrainz': 'ListenBrainz submissions',
-  'Consultar fila': 'Check queue',
-  'Complemento de metadados, sem scrobbling e sem necessidade de conectar uma conta. Não substitui o ListenBrainz.': 'Extra metadata, without scrobbling and without connecting an account. Does not replace ListenBrainz.',
+  'Ver fila': 'See queue',
+  'Completa os gêneros dos artistas. Não precisa de conta e não envia o que você ouve.':
+      'Fills in artist genres. It needs no account and does not send what you play.',
   'Complementar gêneros de artistas': 'Complete artist genres',
-  'Artistas com nomes ambíguos não são associados automaticamente. A opção “Usar apenas dados locais” bloqueia novas consultas.': 'Artists with ambiguous names are not matched automatically. The “Use only local data” option blocks new requests.',
+  'Artistas com nomes ambíguos não são associados automaticamente. A opção “Usar apenas dados locais” bloqueia novas consultas.':
+      'Artists with ambiguous names are not matched automatically. The “Use only local data” option blocks new requests.',
   'Mais músicas': 'More songs',
-  'Não foi possível concluir. Aguarde operações em andamento e tente novamente. Confira se o backup é válido e se há espaço no disco.': 'Could not finish. Wait for running operations and try again. Check that the backup is valid and there is disk space.',
-  'Não foi possível consultar os downloads.': 'Could not read the downloads.',
-  'Remove somente cache automático. Downloads explícitos, músicas originais e a faixa em reprodução são preservados.': 'Removes automatic cache only. Explicit downloads, original music and the playing track are preserved.',
+  'Não foi possível concluir. Aguarde operações em andamento e tente novamente. Confira se o backup é válido e se há espaço no disco.':
+      'Could not finish. Wait for running operations and try again. Check that the backup is valid and there is disk space.',
+  'Não foi possível consultar os downloads.':
+      'Could not read the downloads.',
+  'Remove somente cache automático. Downloads explícitos, músicas originais e a faixa em reprodução são preservados.':
+      'Removes automatic cache only. Explicit downloads, original music and the playing track are preserved.',
   'Não foi possível limpar o cache.': 'Could not clear the cache.',
-  'Remove somente esta cópia automática; original e downloads explícitos são preservados.': 'Removes this automatic copy only; the original and explicit downloads are preserved.',
-  'Não foi possível remover a cópia em cache.': 'Could not remove the cached copy.',
-  'Remove a seleção. Arquivos usados por outra seleção, cache automático e músicas originais são preservados.': 'Removes the selection. Files used by another selection, automatic cache and original music are preserved.',
+  'Remove somente esta cópia automática; original e downloads explícitos são preservados.':
+      'Removes this automatic copy only; the original and explicit downloads are preserved.',
+  'Não foi possível remover a cópia em cache.':
+      'Could not remove the cached copy.',
+  'Remove a seleção. Arquivos usados por outra seleção, cache automático e músicas originais são preservados.':
+      'Removes the selection. Files used by another selection, automatic cache and original music are preserved.',
   'Preferência não salva': 'Preference not saved',
-  'Não foi possível aplicar ou salvar o preset.': 'Could not apply or save the preset.',
+  'Não foi possível aplicar ou salvar o preset.':
+      'Could not apply or save the preset.',
   'O arquivo de perfil é muito grande.': 'The profile file is too large.',
-  'Informe um nome diferente para o perfil.': 'Enter a different name for the profile.',
-  'Já existe um preset com esse nome.': 'A preset with this name already exists.',
+  'Informe um nome diferente para o perfil.':
+      'Enter a different name for the profile.',
+  'Já existe um preset com esse nome.':
+      'A preset with this name already exists.',
   'Não foi possível salvar o preset.': 'Could not save the preset.',
   'Não foi possível remover o preset.': 'Could not remove the preset.',
-  'O motor não conseguiu aplicar o equalizador.': 'The engine could not apply the equalizer.',
+  'O motor não conseguiu aplicar o equalizador.':
+      'The engine could not apply the equalizer.',
   'Carregando início': 'Loading home',
-  'Não foi possível carregar os dados. Tente novamente.': 'Could not load the data. Try again.',
+  'Não foi possível carregar os dados. Tente novamente.':
+      'Could not load the data. Try again.',
   'Contagem não informada': 'Count not provided',
-  'Não foi possível restaurar o equalizador.': 'Could not restore the equalizer.',
-  'Não foi possível restaurar a biblioteca.': 'Could not restore the library.',
+  'Não foi possível restaurar o equalizador.':
+      'Could not restore the equalizer.',
+  'Não foi possível restaurar a biblioteca.':
+      'Could not restore the library.',
   'Não foi possível salvar a fila.': 'Could not save the queue.',
   'Operação em andamento': 'Operation in progress',
   'Aguarde as operações em andamento.': 'Wait for running operations.',
-  'Restaurando catálogo e capas…': 'Restoring catalog and artwork…',
+  'Restaurando catálogo e capas…': 'Restoring catalog and covers…',
   'Áudio': 'Audio',
   'Não foi possível registrar histórico.': 'Could not record history.',
   'Resumo indisponível': 'Summary unavailable',
@@ -747,39 +782,60 @@ const englishLabels = <String, String>{
   'Last.fm — Últimas tocadas': 'Last.fm — Recently played',
   'Navegador indisponível': 'Browser unavailable',
   'Downloads de áudio': 'Audio downloads',
-  'Capas no catálogo': 'Catalog artwork',
-  'As fotos serão buscadas novamente quando necessário. As músicas, capas do catálogo e downloads offline são preservados.': 'Photos will be fetched again when needed. Music, catalog artwork and offline downloads are preserved.',
-  'Remove apenas arquivos temporários de downloads interrompidos. Downloads concluídos e músicas originais são preservados.': 'Removes only temporary files from interrupted downloads. Completed downloads and original music are preserved.',
+  'Capas no catálogo': 'Library covers',
+  'As fotos serão buscadas novamente quando necessário. As músicas, capas do catálogo e downloads offline são preservados.':
+      'Photos will be fetched again when needed. Music, catalog covers and offline downloads are preserved.',
+  'Remove apenas arquivos temporários de downloads interrompidos. Downloads concluídos e músicas originais são preservados.':
+      'Removes only temporary files from interrupted downloads. Completed downloads and original music are preserved.',
   'Tipo de preferência inválido': 'Invalid preference type',
-  'Não foi possível salvar a configuração. Tente novamente.': 'Could not save the setting. Try again.',
-  'Não foi possível restaurar todas as preferências.': 'Could not restore all preferences.',
+  'Não foi possível salvar a configuração. Tente novamente.':
+      'Could not save the setting. Try again.',
+  'Não foi possível restaurar todas as preferências.':
+      'Could not restore all preferences.',
   'Não salvo': 'Not saved',
-  'Não foi possível salvar a aparência. Tente novamente.': 'Could not save the appearance. Try again.',
+  'Não foi possível salvar a aparência. Tente novamente.':
+      'Could not save the appearance. Try again.',
   'Perfil de equalização inválido.': 'Invalid equalizer profile.',
-  'O perfil contém mais de uma pré-amplificação.': 'The profile has more than one preamp value.',
-  'Use o arquivo ParametricEQ.txt exportado pelo AutoEQ. Filtros não reconhecidos não serão ignorados.': 'Use the ParametricEQ.txt file exported by AutoEQ. Unknown filters are not ignored.',
-  'Conexão cancelada.': 'Connection cancelled.',
-  'Resposta de autenticação inválida.': 'Invalid authentication response.',
-  'Não foi possível abrir a fila ListenBrainz.': 'Could not open the ListenBrainz queue.',
+  'O perfil contém mais de uma pré-amplificação.':
+      'The profile has more than one preamp value.',
+  'Use o arquivo ParametricEQ.txt exportado pelo AutoEQ. Filtros não reconhecidos não serão ignorados.':
+      'Use the ParametricEQ.txt file exported by AutoEQ. Unknown filters are not ignored.',
+  'Conexão cancelada.': 'Connection canceled.',
+  'Resposta de autenticação inválida.':
+      'Invalid authentication response.',
+  'Não foi possível abrir a fila ListenBrainz.':
+      'Could not open the ListenBrainz queue.',
   'Fonte não salva': 'Source not saved',
-  'Use um nome de 1 a 80 caracteres.': 'Use a name with 1 to 80 characters.',
+  'Use um nome de 1 a 80 caracteres.':
+      'Use a name with 1 to 80 characters.',
   'Nome não salvo': 'Name not saved',
-  'A pasta selecionada pertence a outra conta. Escolha a pasta musical desta conta antes de sincronizar.': 'The selected folder belongs to another account. Choose this account\'s music folder before synchronizing.',
-  'O OneDrive limitou as consultas. Aguarde um minuto e tente novamente.': 'OneDrive is limiting requests. Wait a minute and try again.',
-  'A conexão foi pausada pelo modo offline. Desative-o para conectar.': 'The connection is paused by offline mode. Turn it off to connect.',
-  'O ListenBrainz recusou a autenticação. Confira o User token em listenbrainz.org/settings.': 'ListenBrainz rejected the authentication. Check the User token at listenbrainz.org/settings.',
-  'O serviço Brainz negou o acesso (HTTP 403). Tente novamente mais tarde.': 'The Brainz service denied access (HTTP 403). Try again later.',
-  'O serviço Brainz limitou as consultas. Aguarde um minuto e tente novamente.': 'The Brainz service is limiting requests. Wait a minute and try again.',
+  'A pasta selecionada pertence a outra conta. Escolha a pasta musical desta conta antes de sincronizar.':
+      'The selected folder belongs to another account. Choose this account\'s music folder before syncing.',
+  'O OneDrive limitou as consultas. Aguarde um minuto e tente novamente.':
+      'OneDrive is limiting requests. Wait a minute and try again.',
+  'A conexão foi pausada pelo modo offline. Desative-o para conectar.':
+      'The connection is paused by offline mode. Turn it off to connect.',
+  'O ListenBrainz recusou a autenticação. Confira o User token em listenbrainz.org/settings.':
+      'ListenBrainz rejected the authentication. Check the User token at listenbrainz.org/settings.',
+  'O serviço Brainz negou o acesso (HTTP 403). Tente novamente mais tarde.':
+      'The Brainz service denied access (HTTP 403). Try again later.',
+  'O serviço Brainz limitou as consultas. Aguarde um minuto e tente novamente.':
+      'The Brainz service is limiting requests. Wait a minute and try again.',
   'Outra conta está fazendo login.': 'Another account is signing in.',
-  'Esta fonte pertence a outra conta. Reconecte a conta original ou use Adicionar fonte para uma nova conta.': 'This source belongs to another account. Reconnect the original account or use Add source for a new one.',
-  'Pasta selecionada: leitura autorizada.': 'Selected folder: read access confirmed.',
+  'Esta fonte pertence a outra conta. Reconecte a conta original ou use Adicionar fonte para uma nova conta.':
+      'This source belongs to another account. Reconnect the original account or use Add source for a new one.',
+  'Pasta selecionada: leitura autorizada.':
+      'Selected folder: read access confirmed.',
   'Selecione uma pasta': 'Select a folder',
   'Resumo não salvo': 'Summary not saved',
-  'Sincronização cancelada': 'Synchronization cancelled',
-  'Esta pasta pertence a outra conta. Abra o seletor novamente.': 'This folder belongs to another account. Open the picker again.',
+  'Sincronização cancelada': 'Sync canceled',
+  'Esta pasta pertence a outra conta. Abra o seletor novamente.':
+      'This folder belongs to another account. Open the picker again.',
   'Inicie a autorização primeiro': 'Start the authorization first',
-  'Não foi possível carregar a letra. Tentar novamente': 'Could not load lyrics. Retry',
-  'Nenhuma letra encontrada. Coloque um LRC/TXT ao lado do áudio ou inclua a letra nas tags. Tentar novamente': 'No lyrics found. Add a matching LRC/TXT beside the audio file, or embed lyrics in its tags. Retry',
+  'Não foi possível carregar a letra. Tentar novamente':
+      'Could not load lyrics. Retry',
+  'Nenhuma letra encontrada. Coloque um LRC/TXT ao lado do áudio ou inclua a letra nas tags. Tentar novamente':
+      'No lyrics found. Add a matching LRC/TXT beside the audio file, or embed lyrics in its tags. Retry',
   'Letra': 'Lyrics',
   'Insights locais': 'Local insights',
   'filtros': 'filters',
@@ -790,15 +846,23 @@ const englishLabels = <String, String>{
   'faixa da biblioteca': 'library track',
   'artista': 'artist',
   'playlist': 'playlist',
-  'A pasta não retornou uma lista WebDAV.': 'The server did not return a WebDAV listing.',
-  'Use uma URL HTTPS sem credenciais nem parâmetros. HTTP exige permissão explícita.': 'Use an HTTPS server URL without credentials or query parameters. HTTP requires explicit permission.',
-  'Use um caminho UNC do Windows, como \\\\servidor\\pasta\\Músicas. Autentique pelo Gerenciador de Credenciais do Windows.': 'Use a Windows UNC path such as \\\\server\\share\\Music. Authenticate through Windows Credential Manager.',
-  'O servidor não retornou uma sessão de usuário válida.': 'The server did not return a valid user session.',
+  'A pasta não retornou uma lista WebDAV.':
+      'The server did not return a WebDAV listing.',
+  'Use uma URL HTTPS sem credenciais nem parâmetros. HTTP exige permissão explícita.':
+      'Use an HTTPS server URL without credentials or query parameters. HTTP requires explicit permission.',
+  'Use um caminho UNC do Windows, como \\\\servidor\\pasta\\Músicas. Autentique pelo Gerenciador de Credenciais do Windows.':
+      'Use a Windows UNC path such as \\\\server\\share\\Music. Authenticate through Windows Credential Manager.',
+  'O servidor não retornou uma sessão de usuário válida.':
+      'The server did not return a valid user session.',
   'Endereço da API do Google inválido.': 'Invalid Google API endpoint.',
-  'O servidor retornou um endereço fora desta fonte.': 'The server returned a URL outside this source.',
-  'A resposta da fonte excede o limite de tamanho.': 'The source response exceeds its size limit.',
-  'A fonte está temporariamente indisponível. Tente mais tarde.': 'The source is temporarily unavailable. Retry later.',
-  'Reconecte a conta da fonte desta faixa.': 'Reconnect the source account for this track.',
+  'O servidor retornou um endereço fora desta fonte.':
+      'The server returned a URL outside this source.',
+  'A resposta da fonte excede o limite de tamanho.':
+      'The source response exceeds its size limit.',
+  'A fonte está temporariamente indisponível. Tente mais tarde.':
+      'The source is temporarily unavailable. Retry later.',
+  'Reconecte a conta da fonte desta faixa.':
+      'Reconnect the source account for this track.',
   'Abrir download e notas': 'Open download and release notes',
   'Não foi possível verificar. Confira sua conexão e tente novamente.':
       'Could not check for updates. Check your connection and try again.',
@@ -823,15 +887,14 @@ const englishLabels = <String, String>{
   'Pendente': 'Pending',
   'Baixando': 'Downloading',
   'Apenas letras': 'Lyrics only',
-  'Sair da tela inteira': 'Exit full screen',
   'Sua música, do seu jeito.': 'Your music, your way.',
   'Licenças, privacidade e informações técnicas':
       'Licenses, privacy and technical information',
   'Conta OneDrive conectada': 'OneDrive account connected',
   'Faixas no catálogo': 'Tracks in catalog',
   'Faixas processadas': 'Tracks processed',
-  'Com capa': 'With artwork',
-  'Sem capa': 'Without artwork',
+  'Com capa': 'With cover',
+  'Sem capa': 'Without cover',
   'Detalhes dos metadados': 'Metadata details',
   'Tags embutidas': 'Embedded tags',
   'Metadados do serviço ou catálogo': 'Service or catalog metadata',
@@ -841,69 +904,81 @@ const englishLabels = <String, String>{
   'Atualizar letras': 'Refresh lyrics',
   'Busca online de letras · LRCLIB / lyrics.ovh':
       'Online lyrics fallback · LRCLIB / lyrics.ovh',
-  'Prepara as letras das próximas faixas. Consulta LRCLIB e depois lyrics.ovh quando suas letras não estão disponíveis. Envia apenas os metadados da música; desativado no modo offline.': 'Preloads lyrics for upcoming tracks. Uses LRCLIB, then lyrics.ovh when your own lyrics are unavailable. Sends song metadata only; disabled in offline mode.',
+  'Quando a música não tem letra, busca no LRCLIB e no lyrics.ovh. Envia só artista, título, álbum e duração. Não funciona no modo offline.':
+      'When a song has no lyrics, looks them up on LRCLIB and lyrics.ovh. Sends only artist, title, album and duration. Does not work in offline mode.',
 
-  "Fila inteligente": "Intelligent queue",
-  "Modo da fila inteligente": "Intelligent queue mode",
-  "Smart Flow": "Smart Flow",
-  "Modo do Smart Flow": "Smart Flow mode",
-  "Dose dupla": "Double shot",
-  "Fã do artista": "Artist fan",
-  "Da era": "Era enthusiast",
-  "Era": "Era",
-  "Continua ao terminar a fila, considerando seus artistas, gêneros e épocas. Suas escolhas têm mais peso.": "Continues when the queue ends, considering its artists, genres and eras. Your choices carry more weight.",
-  "Intercala sugestões entre as músicas da fila. Não altera a playlist salva.": "Inserts suggestions between queued songs. Your saved playlist stays unchanged.",
-  "Forma duplas do mesmo artista, preservando as duplas que já existem.":
-      "Pairs songs by the same artist, keeping existing pairs.",
-  "Prioriza os artistas da fila e artistas semelhantes. Sem similaridade disponível, usa os gêneros locais.": "Prioritizes queued and similar artists. Uses local genres when similarity is unavailable.",
-  "Intercala músicas da mesma década, priorizando artistas semelhantes.":
-      "Inserts songs from the same decade, prioritizing similar artists.",
-  "Insere uma música aleatória entre as faixas escolhidas por você.":
-      "Inserts a random song between your chosen tracks.",
-  "Use os dois recursos juntos ou separadamente. As sugestões usam sua biblioteca e pausam durante a repetição.": "Use both features together or separately. Suggestions use your library and pause during repeat.",
+  'Fila inteligente': 'Intelligent queue',
+  'Modo da fila inteligente': 'Intelligent queue mode',
+  'Smart Flow': 'Smart Flow',
+  'Modo do Smart Flow': 'Smart Flow mode',
+  'Dose dupla': 'Double shot',
+  'Fã do artista': 'Artist fan',
+  'Da era': 'Era enthusiast',
+  'Era': 'Era',
+  'Continua ao terminar a fila, considerando seus artistas, gêneros e épocas. Suas escolhas têm mais peso.':
+      'Continues when the queue ends, considering its artists, genres and eras. Your choices carry more weight.',
+  'Intercala sugestões entre as músicas da fila. Não altera a playlist salva.':
+      'Inserts suggestions between queued songs. Your saved playlist stays unchanged.',
+  'Forma duplas do mesmo artista, preservando as duplas que já existem.':
+      'Pairs songs by the same artist, keeping existing pairs.',
+  'Prioriza os artistas da fila e artistas semelhantes. Sem similaridade disponível, usa os gêneros locais.':
+      'Prioritizes queued and similar artists. Uses local genres when similarity is unavailable.',
+  'Intercala músicas da mesma década, priorizando artistas semelhantes.':
+      'Inserts songs from the same decade, prioritizing similar artists.',
+  'Insere uma música aleatória entre as faixas escolhidas por você.':
+      'Inserts a random song between your chosen tracks.',
+  'Use os dois recursos juntos ou separadamente. As sugestões usam sua biblioteca e pausam durante a repetição.':
+      'Use both features together or separately. Suggestions use your library and pause during repeat.',
 
-  "Suavize a passagem de uma música para a próxima.":
-      "Smooth the transition from one song to the next.",
-  "Duração da transição": "Transition duration",
-  "Estilo da transição": "Transition style",
-  "Suave": "Smooth",
-  "Cada música termina antes de a próxima começar.":
-      "Each song ends before the next one starts.",
-  "O app escolhe uma transição de até 6 segundos conforme a duração das faixas e ajusta o ponto quando a análise está disponível.": "The app chooses a transition of up to 6 seconds based on track lengths and adjusts the timing when analysis is available.",
-  "Sobrepõe as músicas sem alterar o volume. Exige análise compatível e equalizador desativado.": "Overlaps songs without changing their volume. Requires compatible analysis and the equalizer turned off.",
-  "Ajusta o ponto da transição quando possível. Nos demais casos, usa a duração escolhida.": "Adjusts the transition timing when possible. Otherwise, uses the selected duration.",
-  "Reduz o volume da música atual enquanto a próxima entra.":
-      "Fades out the current song while fading in the next.",
-  "Álbuns em ordem sequencial mantêm a passagem original entre faixas.":
-      "Albums played in sequential order keep their original transitions.",
-  "Como funciona": "How it works",
-  "A análise de início e final está disponível para arquivos WAV locais compatíveis. O automático usa a duração das músicas quando não pode analisá-las. Mix only é ignorado quando a sobreposição não pode ser validada.": "Start and end analysis is available for compatible local WAV files. Automatic mode uses song lengths when analysis is unavailable. Mix only is skipped when overlap cannot be validated.",
-  "Continuar após o fim da fila": "Continue after the queue ends",
-  "Acrescenta músicas da sua biblioteca conforme o modo escolhido.":
-      "Adds songs from your library using the selected mode.",
-  "Você também pode trocar o modo pelo botão Play contínuo na barra de reprodução.": "You can also switch modes using the Continuous play button in the playback bar.",
-  "Importar perfil AutoEQ": "Import AutoEQ profile",
-  "Importar AutoEQ": "Import AutoEQ",
-  "A pré-amplificação pode ser reduzida para evitar saturação. O arquivo original será preservado.": "Preamp gain may be reduced to prevent clipping. The original file will be preserved.",
-  "Salvar e selecionar": "Save and select",
-  "Perfil por dispositivo de saída": "Profile per output device",
-  "Troca o equalizador quando a saída padrão do sistema muda.":
-      "Switches the equalizer when the system default output changes.",
-  "Saída atual": "Current output",
-  "Não identificada": "Not identified",
-  "Perfil desta saída": "Profile for this output",
-  "Sem equalização": "No equalization",
-  "Escolha a saída no sistema e associe um perfil aqui. Saídas sem associação ficam sem equalização.": "Choose the output in your system and assign a profile here. Outputs without an assigned profile use no equalization.",
-  "Perfil AutoEQ com filtros paramétricos e proteção de ganho.":
-      "AutoEQ profile with parametric filters and gain protection.",
-  "O perfil é aplicado integralmente. Os presets de cinco bandas continuam disponíveis.":
-      "The complete profile is applied. Five-band presets remain available.",
-  "Não foi possível identificar a saída de áudio.":
-      "Could not identify the audio output.",
-  "O perfil desta saída está indisponível. Equalização desativada.":
-      "The profile for this output is unavailable. Equalization is off.",
-  "Não foi possível importar o perfil AutoEQ.":
-      "Could not import the AutoEQ profile.",
+  'Suavize a passagem de uma música para a próxima.':
+      'Smooth the transition from one song to the next.',
+  'Duração da transição': 'Transition duration',
+  'Estilo da transição': 'Transition style',
+  'Suave': 'Smooth',
+  'Cada música termina antes de a próxima começar.':
+      'Each song ends before the next one starts.',
+  'O app escolhe uma transição de até 6 segundos conforme a duração das faixas e ajusta o ponto quando a análise está disponível.':
+      'The app chooses a transition of up to 6 seconds based on track lengths and adjusts the timing when analysis is available.',
+  'Sobrepõe as músicas sem alterar o volume. Exige análise compatível e equalizador desativado.':
+      'Overlaps songs without changing their volume. Requires compatible analysis and the equalizer turned off.',
+  'Ajusta o ponto da transição quando possível. Nos demais casos, usa a duração escolhida.':
+      'Adjusts the transition timing when possible. Otherwise, uses the selected duration.',
+  'Reduz o volume da música atual enquanto a próxima entra.':
+      'Fades out the current song while fading in the next.',
+  'Álbuns em ordem sequencial mantêm a passagem original entre faixas.':
+      'Albums played in sequential order keep their original transitions.',
+  'Como funciona': 'How it works',
+  'A análise de início e final está disponível para arquivos WAV locais compatíveis. O automático usa a duração das músicas quando não pode analisá-las. Mix only é ignorado quando a sobreposição não pode ser validada.':
+      'Start and end analysis is available for compatible local WAV files. Automatic mode uses song lengths when analysis is unavailable. Mix only is skipped when overlap cannot be validated.',
+  'Continuar após o fim da fila': 'Continue after the queue ends',
+  'Acrescenta músicas da sua biblioteca conforme o modo escolhido.':
+      'Adds songs from your library using the selected mode.',
+  'Você também pode trocar o modo pelo botão Play contínuo na barra de reprodução.':
+      'You can also switch modes using the Continuous play button in the playback bar.',
+  'Importar perfil AutoEQ': 'Import AutoEQ profile',
+  'Importar AutoEQ': 'Import AutoEQ',
+  'A pré-amplificação pode ser reduzida para evitar saturação. O arquivo original será preservado.':
+      'Preamp gain may be reduced to prevent clipping. The original file will be preserved.',
+  'Salvar e selecionar': 'Save and select',
+  'Perfil por dispositivo de saída': 'Profile per output device',
+  'Troca o equalizador quando a saída padrão do sistema muda.':
+      'Switches the equalizer when the system default output changes.',
+  'Saída atual': 'Current output',
+  'Não identificada': 'Not identified',
+  'Perfil desta saída': 'Profile for this output',
+  'Sem equalização': 'No equalization',
+  'Escolha a saída no sistema e associe um perfil aqui. Saídas sem associação ficam sem equalização.':
+      'Choose the output in your system and assign a profile here. Outputs without an assigned profile use no equalization.',
+  'Perfil AutoEQ com filtros paramétricos e proteção de ganho.':
+      'AutoEQ profile with parametric filters and gain protection.',
+  'O perfil é aplicado integralmente. Os presets de cinco bandas continuam disponíveis.':
+      'The complete profile is applied. Five-band presets remain available.',
+  'Não foi possível identificar a saída de áudio.':
+      'Could not identify the audio output.',
+  'O perfil desta saída está indisponível. Equalização desativada.':
+      'The profile for this output is unavailable. Equalization is off.',
+  'Não foi possível importar o perfil AutoEQ.':
+      'Could not import the AutoEQ profile.',
   'Mesmo gênero': 'Same genre',
   'Desativado': 'Disabled',
   'Transição entre faixas': 'Track transition',
@@ -916,9 +991,11 @@ const englishLabels = <String, String>{
   'Modo do play contínuo': 'Continuous play mode',
   'Ao terminar a fila, acrescenta faixas da biblioteca conforme o modo escolhido.':
       'When the queue ends, adds library tracks using the selected mode.',
-  'Smart fades analisa WAV PCM de 16 bits e usa a duração escolhida nos demais formatos. Mix only sobrepõe sem ajustar volume apenas quando a análise permite.': 'Smart fades analyzes 16-bit PCM WAV and uses the selected duration for other formats. Mix only overlaps without volume adjustment when analysis permits.',
+  'Smart fades analisa WAV PCM de 16 bits e usa a duração escolhida nos demais formatos. Mix only sobrepõe sem ajustar volume apenas quando a análise permite.':
+      'Smart fades analyzes 16-bit PCM WAV and uses the selected duration for other formats. Mix only overlaps without volume adjustment when analysis permits.',
   'Enviar novos favoritos ao Last.fm': 'Send new favorites to Last.fm',
-  'Ao favoritar uma faixa no app, marcar também no Last.fm conectado. Desfavoritar no app não remove o favorito no Last.fm.': 'Favoriting a track in the app also loves it on the connected Last.fm account. Unfavoriting in the app does not remove the Last.fm love.',
+  'Ao favoritar uma faixa no app, marcar também no Last.fm conectado. Desfavoritar no app não remove o favorito no Last.fm.':
+      'Favoriting a track in the app also loves it on the connected Last.fm account. Unfavoriting in the app does not remove the Last.fm love.',
   'Novos favoritos serão enviados ao Last.fm conectado.':
       'New favorites will be sent to the connected Last.fm account.',
   'Favorito salvo no app. Conecte o Last.fm para enviar novos favoritos.':
@@ -932,44 +1009,53 @@ const englishLabels = <String, String>{
   'Favoritos enviados ao Last.fm.': 'Favorites sent to Last.fm.',
   'Reconecte o Last.fm para enviar os favoritos pendentes.':
       'Reconnect Last.fm to send pending favorites.',
-  'Envio ao Last.fm pendente; uma nova tentativa será feita.':
-      'Last.fm delivery pending; it will be retried.',
+  'O envio ao Last.fm ficou pendente e será tentado de novo.':
+      'Sending to Last.fm is pending and will be retried.',
   'Ative a extensão AppIndicator do Ubuntu para usar a bandeja.':
       'Enable the Ubuntu AppIndicator extension to use the tray.',
 
   'Mix local do artista': 'Local artist mix',
   'Mix local do item': 'Local item mix',
   'artistas relacionados': 'related artists',
-  'Fallback local aplicado automaticamente por gêneros e participações.':
-      'Local fallback applied automatically from genres and artist credits.',
-  'Não havia faixas relacionadas disponíveis; continuando com o artista/item de referência.': 'No related tracks were available; continuing with the seed artist/items.',
-  'Chave Last.fm ausente ou inválida. Correspondência local usada quando possível.': 'Last.fm key is missing or invalid. Local matching is used when possible.',
-  'Last.fm indisponível. Dados salvos ou recomendações locais usados quando possível.': 'Last.fm is unavailable. Saved data or local recommendations are used when possible.',
-  'Last.fm não retornou recomendações. Correspondência local tentada automaticamente.': 'Last.fm returned no recommendations. Local matching was attempted automatically.',
+  'Seleção feita na sua biblioteca, por gêneros e participações.':
+      'Picked from your library by genres and guest appearances.',
+  'Sem faixas parecidas disponíveis. Continuando com o mesmo artista ou item.':
+      'No similar tracks available. Continuing with the same artist or item.',
+  'Falta uma chave válida do Last.fm. Usando os dados da sua biblioteca.':
+      'A valid Last.fm key is missing. Using data from your library.',
+  'Last.fm indisponível. Dados salvos ou recomendações locais usados quando possível.':
+      'Last.fm is unavailable. Saved data or local recommendations are used when possible.',
+  'Last.fm não retornou recomendações. Correspondência local tentada automaticamente.':
+      'Last.fm returned no recommendations. Local matching was attempted automatically.',
   'Iniciar rádio a partir deste item': 'Start radio from this item',
   'Mix do item': 'Item mix',
   'Rádio do item': 'Item radio',
   'Rádio local do item': 'Local item radio',
   'Artista de referência': 'Seed artist',
-  'Nenhum artista relacionado com faixas disponíveis foi encontrado localmente. Use mix de artista.': 'No related artists with eligible tracks were found locally. Use Artist mix.',
+  'Nenhum artista parecido com faixas na sua biblioteca. Use o Mix de artista.':
+      'No similar artist with tracks in your library. Use Artist mix.',
   'Rádio local do artista': 'Local artist radio',
   'Usar rádio local': 'Use local radio',
   'Atualizar Last.fm': 'Refresh Last.fm',
   'artistas similares': 'similar artists',
   'na sua biblioteca': 'in your library',
-  'Usa todas as fontes visíveis da biblioteca; a busca e os filtros da página não limitam esta seleção. Respeita o modo offline.': 'Uses all visible library sources; page search and filters do not limit this selection. Offline mode is respected.',
-  'Recomendações locais por gêneros e participações; não são similaridade do Last.fm.': 'Local recommendations from shared genres and artist credits; not Last.fm similarity.',
+  'Usa todas as fontes visíveis. A busca e os filtros da página não contam aqui; o modo offline conta.':
+      'Uses every visible source. The search and filters of the page do not count here; offline mode does.',
+  'Recomendações locais por gêneros e participações; não são similaridade do Last.fm.':
+      'Local recommendations from shared genres and artist credits; not Last.fm similarity.',
   'Usando artistas similares salvos.': 'Using saved similar artists.',
   'Configure uma chave de API Last.fm válida para buscar artistas similares.':
       'Configure a valid Last.fm API key to fetch similar artists.',
-  'Last.fm temporariamente indisponível. Recomendações salvas continuam disponíveis; tente Atualizar Last.fm ou rádio local.': 'Last.fm is temporarily unavailable. Saved recommendations remain usable; try Refresh Last.fm or local radio.',
-  'Modo offline: apenas artistas similares salvos e recomendações locais estão disponíveis.': 'Offline mode: only saved similar artists and local recommendations are available.',
+  'Last.fm temporariamente indisponível. Recomendações salvas continuam disponíveis; tente Atualizar Last.fm ou rádio local.':
+      'Last.fm is temporarily unavailable. Saved recommendations remain usable; try Refresh Last.fm or local radio.',
+  'Modo offline: só artistas parecidos já salvos e sugestões da sua biblioteca.':
+      'Offline mode: only saved similar artists and suggestions from your library.',
   'Last.fm não retornou artistas similares. Tente rádio local ou mix de artista.':
       'Last.fm returned no similar artists. Try local radio or Artist mix.',
   'Sobre': 'About',
   'Sobre o Music Time': 'About Music Time',
-  'Player pessoal para arquivos locais, nuvens e servidores de mídia.':
-      'A personal player for local files, cloud libraries and media servers.',
+  'Player para músicas do computador, da nuvem e de servidores de mídia.':
+      'A player for music on your computer, in the cloud and on media servers.',
   'Design e desenvolvimento: Gilvando Souza':
       'Design and development: Gilvando Souza',
   'Projeto pessoal desenvolvido com design engineering e assistência de IA.':
@@ -981,98 +1067,110 @@ const englishLabels = <String, String>{
       'MIT license · third-party components have their own licenses.',
   'Construído com Flutter, Dart, MediaKit/libmpv e SQLite.':
       'Built with Flutter, Dart, MediaKit/libmpv and SQLite.',
-  'Dados e biblioteca ficam no seu dispositivo. Conexões opcionais consultam os serviços configurados; backups não são enviados ao GitHub.': 'Your data and library stay on your device. Optional connections contact configured services; backups are not sent to GitHub.',
-  'OneDrive e Google Drive exigem seu próprio ID de aplicativo e autorização. A disponibilidade depende das regras de cada provedor.': 'OneDrive and Google Drive require your own application ID and authorization. Availability depends on each provider’s policies.',
+  'Dados e biblioteca ficam no seu dispositivo. Conexões opcionais consultam os serviços configurados; backups não são enviados ao GitHub.':
+      'Your data and library stay on your device. Optional connections contact configured services; backups are not sent to GitHub.',
+  'OneDrive e Google Drive exigem seu próprio ID de aplicativo e autorização. A disponibilidade depende das regras de cada provedor.':
+      'OneDrive and Google Drive require your own application ID and authorization. Availability depends on each provider’s policies.',
   'Licenças de terceiros': 'Third-party licenses',
   'Avisos legais': 'Legal notices',
   'Configurar provedores': 'Provider setup',
   'Não foi possível abrir o navegador.': 'Could not open the browser.',
-  'Estatísticas de escuta': 'Listening Insights',
-  'Somente capa': 'Cover Only',
-  'Somente letras': 'Lyrics Only',
+  'Estatísticas de escuta': 'Listening stats',
+  'Somente capa': 'Cover only',
+  'Somente letras': 'Lyrics only',
   'Espaçamento entre seções': 'Section spacing',
-  'Faixas em destaque': 'Top Tracks',
+  'Faixas em destaque': 'Top tracks',
   'Consultando ranking do Last.fm…': 'Loading Last.fm ranking…',
   'Ranking do Last.fm, complementado pelas reproduções locais.':
       'Last.fm ranking, completed with local play counts.',
   'Escolha o artista do mix': 'Choose the mix artist',
   'Ordenadas pelas reproduções na sua biblioteca.':
       'Ordered by plays in your library.',
-  'Prévia dos textos, menus e campos.': 'Preview of text, menus and fields.',
+  'Prévia dos textos, menus e campos.':
+      'Preview of text, menus and fields.',
   'Fonte primária': 'Primary font',
   'Fonte secundária': 'Secondary font',
-  'A fonte primária é usada nos títulos; a secundária, nos textos, menus e campos.': 'The primary font is used for headings; the secondary font is used for text, menus and fields.',
+  'A fonte primária é usada nos títulos; a secundária, nos textos, menus e campos.':
+      'The primary font is used for headings; the secondary font is used for text, menus and fields.',
   'As fontes do Google Fonts estão incluídas no app; Segoe UI, Arial, Verdana, Georgia, Times New Roman e Consolas dependem do sistema. Funnel Display, Syne e Unbounded são só para títulos.':
       'The Google Fonts are bundled with the app; Segoe UI, Arial, Verdana, Georgia, Times New Roman and Consolas depend on your system. Funnel Display, Syne and Unbounded are for titles only.',
   'Selecione biblioteca ou playlists para incluir capas.':
-      'Select library or playlists to include artwork.',
-  'Imagem compartilhada inválida.': 'Invalid shared artwork.',
+      'Select library or playlists to include covers.',
+  'Imagem compartilhada inválida.': 'Invalid shared cover.',
   'Backup excede 128 MB.': 'Backup exceeds 128 MB.',
   'Duração desconhecida': 'Unknown duration',
   'Faixas a adicionar': 'Tracks to add',
   'Limite': 'Limit',
-  "Geral e aparência": "General and appearance",
-  "Cache e offline": "Cache and offline",
-  "Backup e avançado": "Backup and advanced",
-  "Restaurar configurações gerais": "Reset general settings",
-  "Restaurar interface e player": "Reset interface and player",
-  "Espaçamento dos ícones": "Icon spacing",
-  "Limpeza de cache": "Cache cleanup",
-  "Extrapequeno": "Extra Small",
+  'Geral e aparência': 'General and appearance',
+  'Cache e offline': 'Cache and offline',
+  'Backup e avançado': 'Backup and advanced',
+  'Restaurar configurações gerais': 'Reset general settings',
+  'Restaurar interface e player': 'Reset interface and player',
+  'Espaçamento dos ícones': 'Icon spacing',
+  'Limpeza de cache': 'Cache cleanup',
+  'Extra pequeno': 'Extra Small',
   'Faixas aguardando pré-carregamento': 'Preloaded tracks',
   'Retenção': 'Retention',
   '30 dias': '30 days',
-  "Fontes e IDs de aplicativo": "Sources and application IDs",
-  "Credenciais e sessões": "Credentials and sessions",
-  "Senha do backup": "Backup password",
-  "Confirmar senha": "Confirm password",
-  "Importar dados do backup": "Import backup data",
-  "Criptografar com senha": "Encrypt with password",
-  "Escolha o conteúdo. Músicas e downloads físicos não são incluídos.": "Choose the content. Music files and physical downloads are not included.",
-  "Os itens selecionados serão importados sem apagar os demais dados. Playlists serão adicionadas como cópias.": "Selected items will be imported without deleting other data. Playlists will be added as copies.",
-  "Capas são opcionais para reduzir o tamanho. Sessões podem expirar; reconexão pode ser necessária em outro computador.": "Artwork is optional to reduce size. Sessions may expire; another computer may require reconnection.",
-  "Use pelo menos 12 caracteres. A senha não é salva e não pode ser recuperada.": "Use at least 12 characters. The password is not saved and cannot be recovered.",
-  "Backup exportado. Guarde o arquivo e a senha em um local seguro.":
-      "Backup exported. Keep the file and password in a safe place.",
-  "Escolha biblioteca, playlists, favoritos, histórico, fila, preferências e fontes. Capas são opcionais. Credenciais exigem um backup criptografado com senha. Músicas e downloads físicos não são incluídos.": "Choose your library, playlists, favorites, history, queue, preferences and sources. Artwork is optional. Credentials require a password-encrypted backup. Music files and physical downloads are not included.",
-  "Credenciais exigem fontes e senha de pelo menos 12 caracteres.": "Credentials require source settings and a password of at least 12 characters.",
-  "Capas excedem 64 MB. Exporte sem capas; elas podem ser coletadas novamente.": "Artwork exceeds 64 MB. Export without artwork; images can be collected again.",
-  "Backup excede 128 MB. Exporte sem capas.":
-      "Backup exceeds 128 MB. Export without artwork.",
-  "Senha incorreta ou backup danificado.":
-      "Incorrect password or damaged backup.",
-  "Cabeçalho de backup inválido.": "Invalid backup header.",
-  "Backup expandido excede 128 MB.": "Expanded backup exceeds 128 MB.",
-  "Configuração de fonte inválida.": "Invalid source configuration.",
-  "Formato de backup inválido.": "Invalid backup format.",
-  "Restaure fontes junto com as credenciais.":
-      "Restore sources together with credentials.",
-  "Configuração de criptografia incompatível ou senha ausente.":
-      "Unsupported encrypted backup or missing password.",
-  "Credenciais inválidas ou sem criptografia.":
-      "Unencrypted or invalid credentials.",
-  "Seção de backup indisponível.": "Unavailable backup section.",
-  "Referências de backup inválidas.": "Invalid backup references.",
+  'Fontes e IDs de aplicativo': 'Sources and application IDs',
+  'Credenciais e sessões': 'Credentials and sessions',
+  'Senha do backup': 'Backup password',
+  'Confirmar senha': 'Confirm password',
+  'Importar dados do backup': 'Import backup data',
+  'Criptografar com senha': 'Encrypt with password',
+  'Escolha o conteúdo. Músicas e downloads físicos não são incluídos.':
+      'Choose the content. Music files and physical downloads are not included.',
+  'Os itens selecionados serão importados sem apagar os demais dados. Playlists serão adicionadas como cópias.':
+      'Selected items will be imported without deleting other data. Playlists will be added as copies.',
+  'Capas são opcionais para reduzir o tamanho. Sessões podem expirar; reconexão pode ser necessária em outro computador.':
+      'Covers are optional and make the file larger. On another computer you may have to sign in again.',
+  'Use pelo menos 12 caracteres. A senha não é salva e não pode ser recuperada.':
+      'Use at least 12 characters. The password is not saved and cannot be recovered.',
+  'Backup exportado. Guarde o arquivo e a senha em um local seguro.':
+      'Backup exported. Keep the file and password in a safe place.',
+  'Escolha biblioteca, playlists, favoritos, histórico, fila, preferências e fontes. Capas são opcionais. Credenciais exigem um backup criptografado com senha. Músicas e downloads físicos não são incluídos.':
+      'Choose your library, playlists, favorites, history, queue, preferences and sources. Covers is optional. Credentials require a password-encrypted backup. Music files and physical downloads are not included.',
+  'Credenciais exigem fontes e senha de pelo menos 12 caracteres.':
+      'Credentials require source settings and a password of at least 12 characters.',
+  'Capas excedem 64 MB. Exporte sem capas; elas podem ser coletadas novamente.':
+      'Covers exceeds 64 MB. Export without covers; images can be collected again.',
+  'Backup excede 128 MB. Exporte sem capas.':
+      'Backup exceeds 128 MB. Export without covers.',
+  'Senha incorreta ou backup danificado.':
+      'Incorrect password or damaged backup.',
+  'Cabeçalho de backup inválido.': 'Invalid backup header.',
+  'Backup expandido excede 128 MB.': 'Expanded backup exceeds 128 MB.',
+  'Configuração de fonte inválida.': 'Invalid source configuration.',
+  'Formato de backup inválido.': 'Invalid backup format.',
+  'Restaure fontes junto com as credenciais.':
+      'Restore sources together with credentials.',
+  'Configuração de criptografia incompatível ou senha ausente.':
+      'Unsupported encrypted backup or missing password.',
+  'Credenciais inválidas ou sem criptografia.':
+      'Unencrypted or invalid credentials.',
+  'Seção de backup indisponível.': 'Unavailable backup section.',
+  'Referências de backup inválidas.': 'Invalid backup references.',
 
   'Prévia de design': 'Design review',
   'Perfil temporário com coleção de demonstração':
       'Temporary profile with a demonstration collection',
   'Todas as músicas': 'All music',
   'Somente offline': 'Offline only',
-  "Remover esta fonte?": "Remove this source?",
-  "A remoção exclui as faixas da fonte do catálogo, seus favoritos, histórico, downloads e cache. As entradas das playlists ficam pendentes de correção. Faixas compartilhadas com outra fonte e arquivos originais são preservados.": "Removing this source deletes its catalog tracks, favorites, history, downloads and cache. Playlist entries become missing references. Tracks shared with another source and original music files are preserved.",
-  "Somente áudios da pasta selecionada e das subpastas serão analisados.":
-      "Only audio in the selected folder and its subfolders will be scanned.",
-  "Não foi possível carregar as pastas. Confira a conexão e tente novamente.":
-      "Could not load folders. Check the connection and retry.",
-  "Nenhuma subpasta. Você pode selecionar esta pasta.":
-      "No subfolders. You can select this folder.",
-  "Aguarde o fim da sincronização.": "Wait for synchronization to finish.",
-  "Selecione uma pasta musical.": "Select a music folder.",
-  "Pause a reprodução antes de remover esta fonte.":
-      "Pause playback before removing this source.",
-  "Pare a reprodução e aguarde os downloads antes de remover esta fonte.":
-      "Stop playback and wait for downloads before removing this source.",
+  'Remover esta fonte?': 'Remove this source?',
+  'As faixas desta fonte saem da biblioteca, com favoritos, histórico, downloads e cache. Nas playlists elas ficam como não encontradas. Os arquivos originais e as faixas que também estão em outra fonte continuam.':
+      'The tracks of this source leave the library, with their favorites, history, downloads and cache. In playlists they show as not found. Original files and tracks that are also in another source stay.',
+  'Somente áudios da pasta selecionada e das subpastas serão analisados.':
+      'Only audio in the selected folder and its subfolders will be scanned.',
+  'Não foi possível carregar as pastas. Confira a conexão e tente novamente.':
+      'Could not load folders. Check the connection and retry.',
+  'Nenhuma subpasta. Você pode selecionar esta pasta.':
+      'No subfolders. You can select this folder.',
+  'Aguarde o fim da sincronização.': 'Wait for sync to finish.',
+  'Selecione uma pasta musical.': 'Select a music folder.',
+  'Pause a reprodução antes de remover esta fonte.':
+      'Pause playback before removing this source.',
+  'Pare a reprodução e aguarde os downloads antes de remover esta fonte.':
+      'Stop playback and wait for downloads before removing this source.',
   'Meu Drive': 'My Drive',
   'Mix de artista': 'Artist mix',
   'Rádio do artista': 'Artist radio',
@@ -1080,14 +1178,19 @@ const englishLabels = <String, String>{
   'Tamanho do mix de artista': 'Artist mix size',
   'Tamanho da rádio do artista': 'Artist radio size',
   'Informe um número de 1 a 500': 'Enter a number from 1 to 500',
-  'Seleções finitas, de 1 a 500 faixas. Alterações afetam apenas novas gerações. Play contínuo é independente.': 'Finite selections, from 1 to 500 tracks. Changes apply to new generations only. Continuous play is separate.',
-  'Somente faixas elegíveis da biblioteca. Inclui participações e créditos de artista de álbum.': 'Only eligible library tracks. Guests and album-artist credits are included.',
-  'Sem artistas similares com faixas elegíveis na biblioteca. Confira o Last.fm ou use Mix de artista.': 'No similar artists with eligible library tracks. Check Last.fm or use Artist mix.',
-  'Sem faixas elegíveis deste artista.': 'No eligible tracks for this artist.',
+  'De 1 a 500 faixas. Vale para os próximos mixes e rádios; o Play contínuo tem ajustes próprios.':
+      'From 1 to 500 tracks. Applies to the next mixes and radios; Continuous play has its own settings.',
+  'Só faixas disponíveis da biblioteca, incluindo participações e créditos de álbum.':
+      'Only available library tracks, including guest appearances and album credits.',
+  'Sem artistas similares com faixas elegíveis na biblioteca. Confira o Last.fm ou use Mix de artista.':
+      'No similar artists with eligible library tracks. Check Last.fm or use Artist mix.',
+  'Sem faixas disponíveis deste artista.':
+      'No available tracks by this artist.',
   'Usar Mix de artista': 'Use Artist mix',
-  'Não foi possível gerar a seleção. Tente novamente.':
-      'Cannot generate selection. Try again.',
-  'Artistas da biblioteca, ordenados por favoritos e histórico quando disponíveis.': 'Library artists, ordered by favorites and listening history when available.',
+  'Não foi possível criar a seleção. Tente novamente.':
+      'Could not create the selection. Try again.',
+  'Artistas da biblioteca, ordenados por favoritos e histórico quando disponíveis.':
+      'Library artists, ordered by favorites and listening history when available.',
   'Pesquisar artistas': 'Search artists',
   'solicitadas': 'requested',
   'Resumo da importação': 'Import summary',
@@ -1126,33 +1229,40 @@ const englishLabels = <String, String>{
   'Referência remota não suportada. Localize uma faixa da biblioteca.':
       'Unsupported remote reference. Link a library track.',
   'Há tarefas em andamento': 'Background tasks are running',
-  'Não foi possível concluir o salvamento': 'Saving could not be completed',
+  'Não foi possível concluir o salvamento':
+      'Saving could not be completed',
   'A fila ou posição mais recente pode não ser salva. Deseja sair mesmo assim?':
       'The latest queue or playback position may not be saved. Exit anyway?',
-  'Sair interrompe as tarefas em andamento. Downloads incompletos poderão ser tentados novamente; sincronizações poderão ser retomadas. Deseja sair mesmo assim?': 'Exiting interrupts background tasks. Incomplete downloads can be retried and synchronization can be resumed. Exit anyway?',
+  'Sair interrompe as tarefas em andamento. Downloads incompletos poderão ser tentados novamente; sincronizações poderão ser retomadas. Deseja sair mesmo assim?':
+      'Exiting interrupts background tasks. Incomplete downloads can be retried and sync can be resumed. Exit anyway?',
   'Manter aberto': 'Keep open',
   'Sair mesmo assim': 'Exit anyway',
   'Carregando biblioteca': 'Loading library',
-  'Sincronização local': 'Local synchronization',
-  'Sincronização ou conexão de fontes': 'Source synchronization or connection',
+  'Sincronização local': 'Local sync',
+  'Sincronização ou conexão de fontes': 'Source sync or connection',
   'Pré-carregamento de áudio': 'Audio preloading',
   'Salvando configurações': 'Saving settings',
-  'Otimização de capas': 'Artwork optimization',
-  'Armazenamento das capas': 'Artwork storage',
-  'Otimizar armazenamento das capas?': 'Optimize artwork storage?',
-  'Capas idênticas serão compartilhadas sem perder qualidade. A conversão é feita em lotes e pode ser interrompida. Ao final, a compactação reduz o arquivo do banco e precisa de espaço temporário em disco, que pode chegar a duas vezes o tamanho do banco atual. Músicas originais e preferências são preservadas.': 'Identical covers will be shared without losing quality. Conversion runs in batches and can be interrupted. Final compaction shrinks the database file and requires temporary disk space, which may be as large as twice the current database. Original music and preferences are preserved.',
-  'Novas capas idênticas são armazenadas uma única vez. Otimize para converter as capas antigas e recuperar espaço no banco.': 'New identical covers are stored once. Optimize to convert older covers and reclaim database space.',
+  'Otimização de capas': 'Cover optimization',
+  'Armazenamento das capas': 'Cover storage',
+  'Otimizar armazenamento das capas?': 'Optimize cover storage?',
+  'Capas idênticas serão compartilhadas sem perder qualidade. A conversão é feita em lotes e pode ser interrompida. Ao final, a compactação reduz o arquivo do banco e precisa de espaço temporário em disco, que pode chegar a duas vezes o tamanho do banco atual. Músicas originais e preferências são preservadas.':
+      'Identical covers will be shared without losing quality. Conversion runs in batches and can be interrupted. Final compaction shrinks the database file and requires temporary disk space, which may be as large as twice the current database. Original music and preferences are preserved.',
+  'Novas capas idênticas são armazenadas uma única vez. Otimize para converter as capas antigas e recuperar espaço no banco.':
+      'New identical covers are stored once. Optimize to convert older covers and reclaim database space.',
   'Aguarde as tarefas de sincronização e downloads antes de otimizar.':
-      'Wait for synchronization and download tasks before optimizing.',
+      'Wait for sync and download tasks before optimizing.',
   'Otimizar': 'Optimize',
-  'Otimizar capas e compactar banco': 'Optimize artwork and compact database',
+  'Otimizar capas e compactar banco':
+      'Optimize covers and compact database',
   'Interromper após este lote': 'Stop after this batch',
   'Compactando banco…': 'Compacting database…',
-  'Otimizando capas…': 'Optimizing artwork…',
-  'Otimização interrompida. Você pode continuar depois; capas já convertidas foram preservadas.': 'Optimization stopped. You can continue later; converted covers have been preserved.',
+  'Otimizando capas…': 'Optimizing covers…',
+  'Otimização interrompida. Você pode continuar depois; capas já convertidas foram preservadas.':
+      'Optimization stopped. You can continue later; converted covers have been preserved.',
   'Capas compartilhadas e banco compactado.':
       'Covers shared and database compacted.',
-  'Não foi possível concluir a otimização. Confira o espaço livre e tente novamente. As capas já convertidas foram preservadas.': 'Optimization could not be completed. Check free disk space and try again. Converted covers have been preserved.',
+  'Não foi possível concluir a otimização. Confira o espaço livre e tente novamente. As capas já convertidas foram preservadas.':
+      'Optimization could not be completed. Check free disk space and try again. Converted covers have been preserved.',
   'Minimalista': 'Minimalist',
   'Galeria': 'Gallery',
   'Foco': 'Focus',
@@ -1163,7 +1273,7 @@ const englishLabels = <String, String>{
   'Progresso': 'Progress',
   'Ações': 'Actions',
 
-  'Sincronização e índices': 'Synchronization and indexes',
+  'Atualização dos dados': 'Data updates',
   'Pendências': 'Pending submissions',
 
   'Aparência e acessibilidade': 'Appearance and accessibility',
@@ -1209,7 +1319,7 @@ const englishLabels = <String, String>{
 
   'Não foi possível pesquisar. Tente novamente.':
       'Could not search. Try again.',
-  'Capas muito grandes': 'Extra large covers',
+  'Capas muito grandes': 'Extra Large covers',
   'Em reprodução': 'Now playing',
   'Disponibilidade da faixa': 'Track availability',
   'Download permanente': 'Permanent download',
@@ -1226,7 +1336,8 @@ const englishLabels = <String, String>{
 
   'Não foi possível remover o download. A faixa pode estar em uso.':
       'Could not remove the download. The track may be in use.',
-  'Remove esta cópia permanente de todas as seleções offline. A faixa continua no catálogo e nas playlists; originais e cache automático são preservados.': 'Removes this permanent copy from all offline selections. The track stays in your catalog and playlists; originals and automatic cache are preserved.',
+  'Remove esta cópia permanente de todas as seleções offline. A faixa continua no catálogo e nas playlists; originais e cache automático são preservados.':
+      'Removes this permanent copy from all offline selections. The track stays in your catalog and playlists; originals and automatic cache are preserved.',
   'Remover download desta faixa': 'Remove this track download',
   'Mix iniciado.': 'Mix started.',
   'Não há faixas similares disponíveis na biblioteca.':
@@ -1238,7 +1349,7 @@ const englishLabels = <String, String>{
   'Reconectar': 'Reconnect',
   'Sem faixas correspondentes': 'No matching tracks',
   'Restaurar e reiniciar': 'Restore and restart',
-  'Resetar e reiniciar': 'Reset and restart',
+  'Apagar e reiniciar': 'Erase and restart',
   'Renomear playlist': 'Rename playlist',
   'Recolher barra lateral': 'Collapse sidebar',
   'Nenhuma faixa retornada pelo Last.fm': 'No tracks returned by Last.fm',
@@ -1252,25 +1363,26 @@ const englishLabels = <String, String>{
   'Downloads incompletos': 'Incomplete downloads',
   'Banco da biblioteca': 'Library database',
   'Arquivos locais': 'Local files',
-  'Ano mais recente': 'Newest year',
+  'Mais recentes primeiro': 'Newest first',
   'Caminho de imagem inseguro': 'Unsafe image path',
   'Redirecionamento inválido': 'Invalid redirect',
   'Imagem inválida': 'Invalid image',
   'Imagem muito grande': 'Image too large',
   'A fonte redirecionou para fora da origem autorizada.':
       'Source redirected outside its authorized origin.',
-  'Compartilhamento indisponível. Abra este caminho UNC no Windows e configure o Gerenciador de Credenciais do Windows; depois tente novamente.': 'Share unavailable. Open this UNC path in Windows and configure Windows Credential Manager, then retry.',
+  'Compartilhamento indisponível. Abra este caminho UNC no Windows e configure o Gerenciador de Credenciais do Windows; depois tente novamente.':
+      'Share unavailable. Open this UNC path in Windows and configure Windows Credential Manager, then retry.',
   'Reconecte este servidor.': 'Reconnect this server.',
   'Desative o modo offline para sincronizar fontes.':
-      'Turn off offline mode to synchronize sources.',
+      'Turn off offline mode to sync sources.',
   'Reconecte esta fonte antes de sincronizar.':
-      'Reconnect this source before synchronizing.',
+      'Reconnect this source before syncing.',
   'Cancele a sincronização e aguarde antes de remover esta fonte.':
-      'Cancel synchronization and wait before removing this source.',
+      'Cancel sync and wait before removing this source.',
   'A origem da mídia não corresponde à fonte.': 'Media origin mismatch.',
   'Caminho de arquivo WebDAV inválido.': 'Invalid WebDAV file path.',
   'Caminho de compartilhamento inválido.': 'Invalid share path.',
-  'Sincronize esta fonte novamente.': 'Synchronize this source again.',
+  'Sincronize esta fonte novamente.': 'Sync this source again.',
   'Esta fonte não está disponível no modo offline.':
       'This source is unavailable in offline mode.',
   'Reconecte a fonte original desta faixa.':
@@ -1279,31 +1391,38 @@ const englishLabels = <String, String>{
       'The source session changed. Retry.',
   'Fonte desconectada.': 'Source disconnected.',
   'Reconecte o Google Drive.': 'Reconnect Google Drive.',
-  'O login do Google expirou ou foi rejeitado. Confira o registro OAuth para desktop e reconecte.': 'Google login expired or was rejected. Check the desktop OAuth registration and reconnect.',
+  'O login do Google expirou ou foi rejeitado. Confira o registro OAuth para desktop e reconecte.':
+      'Google login expired or was rejected. Check the desktop OAuth registration and reconnect.',
   'O Google não retornou acesso offline. Autorize novamente.':
       'Google did not return offline access. Authorize again.',
   'Não foi possível abrir o navegador do sistema.':
       'Could not open the system browser.',
-  'A autorização do Google foi recusada.': 'Google authorization was declined.',
+  'A autorização do Google foi recusada.':
+      'Google authorization was declined.',
   'Informe um Client ID OAuth do Google para desktop.':
       'Enter a Google OAuth desktop client ID.',
   'Reconecte este servidor de mídia.': 'Reconnect this media server.',
   'Não foi possível salvar a configuração da fonte.':
-      'Could not save source configuration.',
+      'Could not save the source settings.',
   'Acesso negado. Reconecte esta fonte ou confira suas permissões.':
       'Access denied. Reconnect this source or check its permissions.',
   'Cancelado. Catálogo existente preservado.':
-      'Cancelled. Existing catalog preserved.',
+      'Canceled. Existing catalog preserved.',
   'Conectando…': 'Connecting…',
-  'Fonte indisponível. Confira o endereço, as permissões da conta e a conexão e tente novamente.': 'Source unavailable. Check the address, account permissions and connection, then retry.',
+  'Fonte indisponível. Confira o endereço, as permissões da conta e a conexão e tente novamente.':
+      'Source unavailable. Check the address, account permissions and connection, then retry.',
   'Pronto. Sincronize para verificar a conexão e atualizar o catálogo.':
-      'Ready. Synchronize to check this connection and update the catalog.',
-  'Desconectado. Reconecte para restaurar o acesso à biblioteca e às playlists.': 'Disconnected. Reconnect to restore access to your library and playlists.',
-  'Não foi possível conectar. Confira endereço, credenciais e registro do provedor e tente novamente.': 'Could not connect. Check the address, credentials and provider registration, then retry.',
+      'Ready. Sync to check this connection and update the catalog.',
+  'Desconectado. Reconecte para restaurar o acesso à biblioteca e às playlists.':
+      'Disconnected. Reconnect to restore access to your library and playlists.',
+  'Não foi possível conectar. Confira endereço, credenciais e registro do provedor e tente novamente.':
+      'Could not connect. Check the address, credentials and provider registration, then retry.',
   'Deixe vazio para incluir a biblioteca de áudio acessível a este usuário.':
       'Leave empty to include the audio library accessible to this user.',
-  'Consulta título, artista, álbum e duração quando suas letras não estão disponíveis. Desativado no modo offline.': 'Looks up the track title, artist, album and duration when your own lyrics are unavailable. Disabled in offline mode.',
-  'Buscar uma breve biografia do artista no TheAudioDB. Descrições em cache ficam disponíveis offline.': 'Fetch a short artist biography from TheAudioDB. Cached descriptions are available offline.',
+  'Consulta título, artista, álbum e duração quando suas letras não estão disponíveis. Desativado no modo offline.':
+      'Looks up the track title, artist, album and duration when your own lyrics are unavailable. Disabled in offline mode.',
+  'Buscar uma breve biografia do artista no TheAudioDB. Descrições em cache ficam disponíveis offline.':
+      'Fetch a short artist biography from TheAudioDB. Cached descriptions are available offline.',
   'Client ID OAuth para desktop': 'Desktop OAuth client ID',
   'Abrindo o Music Time': 'Opening Music Time',
   'Não foi possível iniciar o Music Time': 'Could not start Music Time',
@@ -1325,7 +1444,7 @@ const englishLabels = <String, String>{
   'Downloads disponíveis': 'Available downloads',
   'Downloads permanentes': 'Permanent downloads',
   'Duração total': 'Total duration',
-  'Faixas catalogadas': 'Catalogued tracks',
+  'Faixas na biblioteca': 'Tracks in the library',
   'Integrações': 'Integrations',
   'Personalização': 'Customization',
   'Geral': 'General',
@@ -1334,20 +1453,27 @@ const englishLabels = <String, String>{
   'Começar novamente e reiniciar': 'Start again and restart',
   'Fonte indisponível. Verifique o status e tente novamente.':
       'Source unavailable. Check its status and retry.',
-  'Registre um aplicativo OAuth para desktop no Google Cloud, ative a API Drive e permita sua conta na tela de consentimento. O Music Time solicita acesso somente para leitura pelo navegador.': 'Register an OAuth desktop application in Google Cloud, enable the Drive API and allow your account on the consent screen. Music Time requests read-only access through your browser.',
+  'Registre um aplicativo OAuth para desktop no Google Cloud, ative a API Drive e permita sua conta na tela de consentimento. O Music Time solicita acesso somente para leitura pelo navegador.':
+      'Register an OAuth desktop application in Google Cloud, enable the Drive API and allow your account on the consent screen. Music Time requests read-only access through your browser.',
   'Atualizar resumo': 'Refresh summary',
   'Nenhum artista similar encontrado na sua biblioteca.':
       'No similar artists found in your library.',
   'Mais deste artista': 'More by this artist',
-  'Entendo que os dados do app, as sessões e os downloads gerenciados serão removidos. As músicas originais serão preservadas.': 'I understand that app data, sessions and managed downloads will be removed. Original music files will be preserved.',
-  'HTTP envia credenciais e áudio sem criptografia. Use apenas em uma rede confiável.': 'HTTP sends credentials and audio without encryption. Use only on a trusted network.',
-  'Configuração OAuth do Google para desktop': 'Google desktop OAuth setup',
+  'Entendo que os dados do app, os acessos e os downloads serão apagados. As músicas originais não serão apagadas.':
+      'I understand that app data, sign-ins and downloads will be deleted. Original music will not be deleted.',
+  'HTTP envia credenciais e áudio sem criptografia. Use apenas em uma rede confiável.':
+      'HTTP sends credentials and audio without encryption. Use only on a trusted network.',
+  'Configuração OAuth do Google para desktop':
+      'Google desktop OAuth setup',
   'Desconectar esta fonte?': 'Disconnect this source?',
-  'As credenciais serão removidas e o catálogo será ocultado. A definição da conexão é mantida para que Reconectar restaure as mesmas faixas e playlists. As músicas originais são preservadas.': 'Credentials will be removed and the catalog hidden. The connection definition is kept so Reconnect can restore the same track IDs and playlists. Original music files are preserved.',
-  'As credenciais ficam no cofre do sistema e não entram no backup. A sincronização lê a fonte sem modificar suas músicas.': 'Credentials are stored in the system vault and excluded from backups. Synchronization reads the source without modifying your music files.',
+  'O acesso é apagado e as faixas ficam ocultas. Ao reconectar, elas e as playlists voltam como estavam.':
+      'Access is removed and the tracks are hidden. When you reconnect, they and the playlists come back as they were.',
+  'As credenciais ficam no cofre do sistema e não entram no backup. A sincronização lê a fonte sem modificar suas músicas.':
+      'Credentials are stored in the system vault and excluded from backups. Sync reads the source without modifying your music files.',
   'Não foi possível calcular o resumo da coleção.':
       'Could not calculate collection summary.',
-  'Verifique se outra instância ainda está fechando e se há espaço em disco. Seus arquivos originais são preservados.': 'Check whether another instance is still closing and that disk space is available. Your original files are preserved.',
+  'Veja se outra janela do Music Time ainda está fechando e se há espaço no disco. Suas músicas originais não são alteradas.':
+      'Check whether another Music Time window is still closing and that there is disk space. Your original music is not changed.',
   'Permitir HTTP para este servidor': 'Allow HTTP for this server',
   'Lista': 'List',
   'Cards pequenos': 'Small cards',
@@ -1356,8 +1482,8 @@ const englishLabels = <String, String>{
   'Cards': 'Cards',
   'Detalhada': 'Detailed',
   'Cards compactos': 'Compact cards',
-  'Grade de cards compacta': 'Compact Card Grid',
-  'Grade de cards': 'Card Grid',
+  'Grade de cards compacta': 'Compact card grid',
+  'Grade de cards': 'Card grid',
   'faixas disponíveis': 'available tracks',
   'Tipo de visualização': 'View type',
   'Digite a palavra de confirmação': 'Type the confirmation word',
@@ -1372,26 +1498,28 @@ const englishLabels = <String, String>{
   'Nenhum arquivo': 'No files',
   'Reproduções globais': 'Global plays',
   'Revisão final · 3 de 3': 'Final review · 3 of 3',
-  'Favorite playlists na página Playlists para exibi-las aqui.':
-      'Favorite playlists in Playlists to show them here.',
+  'Marque playlists como favoritas para vê-las aqui.':
+      'Mark playlists as favorites to see them here.',
   'Ouvintes na comunidade': 'Community listeners',
   'Reproduções do álbum na comunidade': 'Community album plays',
-  'Limpa os dados do Music Time e desconecta as contas. Os arquivos de música originais são preservados. São necessárias três confirmações.': 'Clears Music Time data and disconnects accounts. Original music files are preserved. Three confirmations are required.',
+  'Apaga os dados do Music Time e desconecta as contas. Suas músicas originais não são apagadas. Pede três confirmações.':
+      'Deletes Music Time data and disconnects accounts. Your original music is not deleted. Asks for confirmation three times.',
   'Biografia · TheAudioDB': 'Biography · TheAudioDB',
   'Cache automático': 'Automatic cache',
   'Ativar disponíveis offline': 'Activate Available Offline',
   'Ouvindo agora': 'Now listening',
   'Artistas mais ouvidos': 'Most played artists',
-  'Álbuns adicionados recentemente': 'Recently Added Albums',
-  'Artistas adicionados recentemente': 'Recently Added Artists',
-  'Descobrir artistas': 'Discover Artists',
-  'Descobrir álbuns': 'Discover Albums',
-  'Artistas favoritos': 'Favorite Artists',
-  'Faixas favoritas': 'Favorite Tracks',
-  'Playlists favoritas': 'Favorite Playlists',
+  'Álbuns adicionados recentemente': 'Recently added albums',
+  'Artistas adicionados recentemente': 'Recently added artists',
+  'Descobrir artistas': 'Discover artists',
+  'Descobrir álbuns': 'Discover albums',
+  'Artistas favoritos': 'Favorite artists',
+  'Faixas favoritas': 'Favorite songs',
+  'Playlists favoritas': 'Favorite playlists',
   'Informações': 'Information',
   'Fontes locais': 'Local sources',
-  'Sessão Last.fm salva no cofre': 'Last.fm session stored in the system vault',
+  'Sessão Last.fm salva no cofre':
+      'Last.fm session stored in the system vault',
   'Last.fm desconectado': 'Last.fm disconnected',
   'Preparando o Music Time…': 'Preparing Music Time…',
   'Preparando o motor de áudio…': 'Preparing the audio engine…',
@@ -1407,14 +1535,17 @@ const englishLabels = <String, String>{
   'Raiz do OneDrive': 'OneDrive root',
   'Last.fm ativo': 'Last.fm active',
   'Last.fm inativo': 'Last.fm inactive',
-  'Registro Microsoft de aplicativo desktop. Não use senha ou segredo.': 'Microsoft desktop app registration. Do not enter a password or client secret.',
+  'Registro Microsoft de aplicativo desktop. Não use senha ou segredo.':
+      'Microsoft desktop app registration. Do not enter a password or client secret.',
   'Salvo no cofre do sistema': 'Stored in the system credential vault',
   'API key Last.fm': 'Last.fm API key',
   'API secret Last.fm': 'Last.fm API secret',
   'Animações da reprodução': 'Playback animations',
-  'Preserva edições/identificadores diferentes e os arquivos originais. Requer numeração e duração conhecidas.': 'Preserves different editions, identifiers and original files. Requires known track numbers and durations.',
+  'Preserva edições/identificadores diferentes e os arquivos originais. Requer numeração e duração conhecidas.':
+      'Preserves different editions, identifiers and original files. Requires known track numbers and durations.',
   'Escolha uma música': 'Choose a track',
-  'Sua coleção aparece na Biblioteca': 'Your collection appears in Library',
+  'Sua coleção aparece na Biblioteca':
+      'Your collection appears in Library',
   '0 músicas': '0 tracks',
   'Não foi possível atualizar a biblioteca. Tente novamente.':
       'Could not refresh the library. Try again.',
@@ -1423,7 +1554,7 @@ const englishLabels = <String, String>{
   'Gênero': 'Genre',
   'Ano de lançamento': 'Release year',
   'Não ouvidas': 'Unplayed',
-  'Álbuns favoritos': 'Favorite Albums',
+  'Álbuns favoritos': 'Favorite albums',
   'Sessão atual': 'Current session',
   'A sessão mudou durante o login. Tente novamente.':
       'The session changed during sign-in. Try again.',
@@ -1433,12 +1564,16 @@ const englishLabels = <String, String>{
       'The saved Microsoft session is invalid. Reconnect in your browser.',
   'A sessão Microsoft mudou durante a operação. Tente novamente.':
       'The Microsoft session changed during this action. Try again.',
-  'O OneDrive retornado não corresponde à sessão salva. Reconecte a conta pelo navegador.': 'This OneDrive does not match the saved session. Reconnect the account in your browser.',
+  'O OneDrive retornado não corresponde à sessão salva. Reconecte a conta pelo navegador.':
+      'This OneDrive does not match the saved session. Reconnect the account in your browser.',
   'O login Microsoft não está configurado corretamente nesta instalação do Music Time.':
       'Microsoft sign-in is not configured correctly in this installation.',
-  'O registro Microsoft não permite este login. Confira o Client ID, o suporte a contas pessoais e habilite fluxos de cliente público em Autenticação.': 'The Microsoft app registration does not allow this sign-in. Check the client ID, personal account support and public client flows under Authentication.',
-  'O registro Microsoft precisa da permissão delegada Files.Read do Microsoft Graph.': 'The Microsoft registration needs the delegated Microsoft Graph Files.Read permission.',
-  'A autorização foi recusada. Inicie novamente e permita a leitura dos seus arquivos.': 'Authorization was declined. Start again and allow read access to your files.',
+  'O registro Microsoft não permite este login. Confira o Client ID, o suporte a contas pessoais e habilite fluxos de cliente público em Autenticação.':
+      'The Microsoft app registration does not allow this sign-in. Check the client ID, personal account support and public client flows under Authentication.',
+  'O registro Microsoft precisa da permissão delegada Files.Read do Microsoft Graph.':
+      'The Microsoft registration needs the delegated Microsoft Graph Files.Read permission.',
+  'A autorização foi recusada. Inicie novamente e permita a leitura dos seus arquivos.':
+      'Authorization was declined. Start again and allow read access to your files.',
   'O código expirou. Clique em Conectar para gerar outro.':
       'The code expired. Click Connect to generate another.',
   'O código não é mais válido. Inicie uma nova conexão.':
@@ -1449,30 +1584,40 @@ const englishLabels = <String, String>{
       'Microsoft requires new authorization. Reconnect in your browser.',
   'A Microsoft está temporariamente indisponível. Tente novamente mais tarde.':
       'Microsoft is temporarily unavailable. Try again later.',
-  'A Microsoft não concluiu o login. Confira o registro do aplicativo e tente novamente.': 'Microsoft did not complete sign-in. Check the app registration and try again.',
-  'O retorno do navegador não corresponde ao registro. Registre http://localhost:42813/oauth em Aplicativos móveis e desktop.': 'The browser callback does not match the registration. Register http://localhost:42813/oauth under Mobile and desktop applications.',
-  'O registro do Music Time não foi encontrado. Confira a configuração do aplicativo.': 'The Music Time app registration was not found. Check the app configuration.',
-  'Este registro não aceita a conta escolhida. Use uma conta Microsoft pessoal e um registro que aceite contas pessoais.': 'This registration does not accept the selected account. Use a personal Microsoft account and a registration supporting personal accounts.',
-  'Uma política da organização bloqueou o acesso. Use a conta pessoal ou consulte o administrador.': 'An organization policy blocked access. Use your personal account or contact the administrator.',
-  'O registro exige segredo de cliente. Configure o Music Time como aplicativo público/nativo.': 'The registration requires a client secret. Configure Music Time as a public/native application.',
+  'A Microsoft não concluiu o login. Confira o registro do aplicativo e tente novamente.':
+      'Microsoft did not complete sign-in. Check the app registration and try again.',
+  'O retorno do navegador não corresponde ao registro. Registre http://localhost:42813/oauth em Aplicativos móveis e desktop.':
+      'The browser callback does not match the registration. Register http://localhost:42813/oauth under Mobile and desktop applications.',
+  'O registro do Music Time não foi encontrado. Confira a configuração do aplicativo.':
+      'The Music Time app registration was not found. Check the app configuration.',
+  'Este registro não aceita a conta escolhida. Use uma conta Microsoft pessoal e um registro que aceite contas pessoais.':
+      'This registration does not accept the selected account. Use a personal Microsoft account and a registration supporting personal accounts.',
+  'Uma política da organização bloqueou o acesso. Use a conta pessoal ou consulte o administrador.':
+      'An organization policy blocked access. Use your personal account or contact the administrator.',
+  'O registro exige segredo de cliente. Configure o Music Time como aplicativo público/nativo.':
+      'The registration requires a client secret. Configure Music Time as a public/native application.',
   'A Microsoft retornou uma resposta inválida. Tente novamente.':
       'Microsoft returned an invalid response. Try again.',
   'A Microsoft não retornou um código válido. Tente novamente.':
       'Microsoft did not return a valid code. Try again.',
-  'Não foi possível receber o retorno do navegador. A porta local pode estar em uso. Feche outras tentativas de conexão e tente novamente pelo navegador.': 'Could not receive the browser callback. The local port may be in use. Close other sign-in attempts and try again.',
+  'Não foi possível receber o retorno do navegador. A porta local pode estar em uso. Feche outras tentativas de conexão e tente novamente pelo navegador.':
+      'Could not receive the browser callback. The local port may be in use. Close other sign-in attempts and try again.',
   'Não foi possível abrir o navegador. Feche outras tentativas de conexão e tente novamente pelo navegador.':
       'Could not open the browser. Close other sign-in attempts and try again.',
-  'O login demorou demais. Feche outras tentativas de conexão e tente novamente pelo navegador.': 'Sign-in timed out. Close other sign-in attempts and try again in your browser.',
+  'O login demorou demais. Feche outras tentativas de conexão e tente novamente pelo navegador.':
+      'Sign-in timed out. Close other sign-in attempts and try again in your browser.',
   'Microsoft não retornou uma sessão válida.':
       'Microsoft did not return a valid session.',
-  'A sessão Microsoft mudou. A renovação anterior foi descartada; tente novamente.': 'The Microsoft session changed. The earlier refresh was discarded; try again.',
+  'A sessão Microsoft mudou. A renovação anterior foi descartada; tente novamente.':
+      'The Microsoft session changed. The earlier refresh was discarded; try again.',
   'Conecte o OneDrive pelo navegador em Configurações → Fontes.':
       'Connect OneDrive in your browser through Settings → Sources.',
   'A conta Microsoft mudou durante a operação. Tente novamente.':
       'The Microsoft account changed during this action. Try again.',
   'O endereço do arquivo musical não é válido. Tente novamente.':
       'The music file address is invalid. Try again.',
-  'O servidor não aceitou a leitura parcial. O teste foi interrompido para evitar baixar o arquivo inteiro; a reprodução ainda pode funcionar.': 'The server did not accept partial reading. The check stopped to avoid downloading the entire file; playback may still work.',
+  'O servidor não aceitou a leitura parcial. O teste foi interrompido para evitar baixar o arquivo inteiro; a reprodução ainda pode funcionar.':
+      'The server did not accept partial reading. The check stopped to avoid downloading the entire file; playback may still work.',
   'A leitura parcial retornou uma resposta inválida. Tente novamente.':
       'Partial reading returned an invalid response. Try again.',
   'O arquivo musical não retornou a amostra esperada. Tente novamente.':
@@ -1481,13 +1626,16 @@ const englishLabels = <String, String>{
       'The music file address could not be accessed. Try again.',
   'O OneDrive retornou uma identificação inválida. Tente novamente.':
       'OneDrive returned an invalid identifier. Try again.',
-  'O OneDrive negou a leitura. Confira o consentimento Files.Read e as permissões da pasta.': 'OneDrive denied read access. Check Files.Read consent and folder permissions.',
-  'Esta conta não possui um OneDrive disponível. Abra o OneDrive no navegador para configurar o drive.': 'This account has no available OneDrive. Open OneDrive in your browser to set it up.',
+  'O OneDrive negou a leitura. Confira o consentimento Files.Read e as permissões da pasta.':
+      'OneDrive denied read access. Check Files.Read consent and folder permissions.',
+  'Esta conta não possui um OneDrive disponível. Abra o OneDrive no navegador para configurar o drive.':
+      'This account has no available OneDrive. Open OneDrive in your browser to set it up.',
   'A pasta ou arquivo não foi encontrado. Escolha novamente a pasta musical.':
       'The folder or file was not found. Select your music folder again.',
   'O OneDrive não respondeu corretamente. Tente novamente mais tarde.':
       'OneDrive did not respond correctly. Try again later.',
-  'Chave Last.fm inválida ou suspensa. Consulte suas chaves no site e atualize a configuração.': 'The Last.fm API key is invalid or suspended. Check your keys on the website and update the configuration.',
+  'Chave Last.fm inválida ou suspensa. Consulte suas chaves no site e atualize a configuração.':
+      'The Last.fm API key is invalid or suspended. Check your keys on the website and update the configuration.',
   'Perfil Last.fm não encontrado. Confira o nome de usuário.':
       'Last.fm profile not found. Check the username.',
   'Sessão Last.fm expirada. Autorize novamente pelo navegador.':
@@ -1498,7 +1646,8 @@ const englishLabels = <String, String>{
       'Connection failed. Check your internet connection and try again.',
   'A conexão demorou demais. Tente novamente.':
       'The connection timed out. Try again.',
-  'Operação não concluída. Confira a configuração e a conexão; tente novamente.': 'The action did not finish. Check the configuration and connection, then try again.',
+  'Não foi possível terminar. Confira os dados e a internet e tente novamente.':
+      'Could not finish. Check the details and the internet, then try again.',
   'Não foi possível salvar o Client ID. Tente novamente.':
       'Could not save the client ID. Try again.',
   'Outra conta está fazendo login. Conclua ou cancele antes de iniciar novamente.':
@@ -1511,53 +1660,62 @@ const englishLabels = <String, String>{
       'Select your music folder to check read access.',
   'A seleção não corresponde a uma pasta. Escolha novamente a pasta musical.':
       'The selection is not a folder. Select your music folder again.',
-  'A pasta não pertence ao OneDrive desta sessão. Escolha novamente a pasta musical.': 'The folder does not belong to this session’s OneDrive. Select your music folder again.',
-  'Nenhuma música indexada nesta pasta. Sincronize e repita a verificação.': 'No tracks are indexed in this folder. Synchronize it and repeat the check.',
-  'Agora teste reproduzir e avançar na música. Repita após fechar e abrir o aplicativo.': 'Now test playback and seeking. Repeat after closing and reopening the app.',
-  'Now playing não foi enviado. Confira a sessão Last.fm.':
-      'Now playing was not sent. Check your Last.fm session.',
-  'Não foi possível registrar scrobble localmente.':
-      'Could not save the scrobble locally.',
-  'Serviço temporariamente indisponível.': 'Service temporarily unavailable.',
-  'Resposta desconhecida. Envio não será repetido automaticamente.':
-      'Unknown response. The submission will not be retried automatically.',
-  'Fila Last.fm não processada. Confira conexão e sessão.':
-      'The Last.fm queue was not processed. Check the connection and session.',
-  'A conta desta música não está conectada. Reconecte a fonte correspondente; downloads locais continuam disponíveis.': 'This track’s account is not connected. Reconnect its source; local downloads remain available.',
-  'Esta música pertence a outra conta OneDrive. Conecte a conta correspondente para reproduzi-la; os downloads locais continuam disponíveis.': 'This track belongs to another OneDrive account. Connect that account to play it; local downloads remain available.',
+  'A pasta não pertence ao OneDrive desta sessão. Escolha novamente a pasta musical.':
+      'The folder does not belong to this session’s OneDrive. Select your music folder again.',
+  'Nenhuma música indexada nesta pasta. Sincronize e repita a verificação.':
+      'No tracks are indexed in this folder. Sync it and repeat the check.',
+  'Agora teste reproduzir e avançar na música. Repita após fechar e abrir o aplicativo.':
+      'Now test playback and seeking. Repeat after closing and reopening the app.',
+  'A faixa atual não foi enviada. Confira a conexão com o Last.fm.':
+      'The current track was not sent. Check your Last.fm connection.',
+  'Não foi possível guardar a reprodução para envio.':
+      'Could not save the play for sending.',
+  'O serviço está fora do ar por enquanto.':
+      'Service temporarily unavailable.',
+  'O serviço não confirmou. O envio não será repetido.':
+      'The service did not confirm. It will not be sent again.',
+  'A fila do Last.fm não foi enviada. Confira a internet e a conexão da conta.':
+      'The Last.fm queue was not sent. Check the internet and the account connection.',
+  'A conta desta música não está conectada. Reconecte a fonte correspondente; downloads locais continuam disponíveis.':
+      'This track’s account is not connected. Reconnect its source; local downloads remain available.',
+  'Esta música pertence a outra conta OneDrive. Conecte a conta correspondente para reproduzi-la; os downloads locais continuam disponíveis.':
+      'This track belongs to another OneDrive account. Connect that account to play it; local downloads remain available.',
   'Download não concluído. Confira rede e espaço disponível.':
       'Download incomplete. Check the network and available disk space.',
-  'Esta faixa não está disponível offline. Desative o modo offline para acessar a nuvem.': 'This track is not available offline. Turn off offline mode to access its source.',
+  'Esta faixa não está disponível offline. Desative o modo offline para acessar a nuvem.':
+      'This track is not available offline. Turn off offline mode to access its source.',
   'O modo offline está ativo. Escolha uma faixa disponível neste dispositivo.':
       'Offline mode is on. Choose a track available on this device.',
-  'Não foi possível reproduzir este arquivo.': 'Could not play this file.',
+  'Não foi possível reproduzir este arquivo.':
+      'Could not play this file.',
   'Formato ou versão de backup incompatível.':
       'Incompatible backup format or version.',
   'Não foi possível salvar preferências.': 'Could not save preferences.',
   'Backup restaurado. Reconecte fontes quando necessário; a reprodução permanece pausada.':
       'Backup restored. Reconnect sources if needed; playback remains paused.',
-  'Music Time resetado. Adicione suas fontes para começar novamente.':
-      'Music Time was reset. Add your sources to start again.',
+  'O Music Time voltou ao início. Adicione suas fontes para começar.':
+      'Music Time was erased. Add your sources to start.',
   'Preparando leitura rápida de metadados sem capas…':
-      'Preparing a fast metadata read without artwork…',
+      'Preparing a fast metadata read without covers…',
   'Use uma imagem PNG ou JPEG de até 4 MB.':
       'Use a PNG or JPEG image up to 4 MB.',
   'Ordenação deve conter todas as ocorrências da playlist.':
       'The order must contain every playlist occurrence.',
   'Aguardando inicialização': 'Waiting for startup',
-  'Informe seu usuário Last.fm para atualizar os índices.':
-      'Enter your Last.fm username to refresh indexes.',
+  'Informe seu usuário do Last.fm para atualizar os dados.':
+      'Enter your Last.fm username to update the data.',
   'Atualização automática desativada': 'Automatic refresh is off',
   'Atualização agendada após a inicialização':
       'Refresh scheduled after startup',
   'Atualização adiada: modo offline ativo':
       'Refresh postponed: offline mode is on',
-  'Índices preservados; modo offline ativo.':
-      'Indexes preserved; offline mode is on.',
+  'Modo offline ativo: usando os dados salvos.':
+      'Offline mode is on: using saved data.',
   'Informe seu usuário Last.fm.': 'Enter your Last.fm username.',
-  'Atualizando índices Last.fm…': 'Refreshing Last.fm indexes…',
-  'Índices Last.fm atualizados': 'Last.fm indexes updated',
-  'Não foi possível atualizar os índices Last.fm. Confira usuário, chave e conexão; os dados anteriores foram preservados.': 'Could not refresh Last.fm indexes. Check your username, API key and connection. Previous data was preserved.',
+  'Atualizando os dados do Last.fm…': 'Updating Last.fm data…',
+  'Dados do Last.fm atualizados': 'Last.fm data updated',
+  'Não foi possível atualizar os dados do Last.fm. Confira usuário, chave e internet. Os dados anteriores continuam.':
+      'Could not update Last.fm data. Check the username, key and internet. The previous data stays.',
   'favoritos': 'loved tracks',
   'recentes': 'recent plays',
   'mais ouvidas': 'top tracks',
@@ -1569,7 +1727,8 @@ const englishLabels = <String, String>{
   'faixas aguardando cache': 'tracks waiting for caching',
   'arquivos disponíveis. Não expiram automaticamente.':
       'files available. They do not expire automatically.',
-  'arquivos completos. Removidos após 30 dias sem uso ou ao atingir o limite.': 'complete files. Removed after 30 days without use or when the size limit is reached.',
+  'arquivos completos. Removidos após 30 dias sem uso ou ao atingir o limite.':
+      'complete files. Removed after 30 days without use or when the size limit is reached.',
   'arquivos': 'files',
   'Downloads ativos': 'Active downloads',
   'Arquivos baixados · permanentes': 'Downloaded files · permanent',
@@ -1629,8 +1788,7 @@ const englishLabels = <String, String>{
   'Pré-carregamento automático': 'Automatic preloading',
   'Cache automático · 30 dias': 'Automatic cache · 30 days',
   'Remover seleção offline': 'Remove offline selection',
-  'Alterações aplicadas em tempo real':
-      'Changes apply live. Scroll Home to preview your edits.',
+  'As mudanças aparecem na hora.': 'Changes show right away.',
   'Não foi possível criar o mix. Confira os filtros e a configuração Last.fm.':
       'Could not create the mix. Check the filters and Last.fm setup.',
   'Ações da seleção': 'Selection actions',
@@ -1643,23 +1801,30 @@ const englishLabels = <String, String>{
   'Incluir itens ocultos': 'Include hidden items',
   'Somente itens ocultos': 'Hidden items only',
   'Caminho do arquivo na fonte': 'File path in source',
-  'Editar informações no catálogo': 'Edit catalog information',
+  'Editar informações': 'Edit information',
   'Filtros da página': 'Page filters',
   'Ações da fonte': 'Source actions',
   'Editar informações no Music Time': 'Edit information in Music Time',
-  'Salvar no catálogo': 'Save to catalog',
-  'Escolha o destino. Apenas os metadados do catálogo serão unificados; arquivos e referências serão preservados.': 'Choose a destination. Only catalog metadata is merged; files and references are preserved.',
-  'Nenhuma playlist corresponde à busca.': 'No playlists match your search.',
+  'Salvar no app': 'Save in the app',
+  'Escolha com qual juntar. A mudança vale só no app: os arquivos não são alterados.':
+      'Choose what to merge with. It only changes the app: your files stay as they are.',
+  'Nenhuma playlist corresponde à busca.':
+      'No playlists match your search.',
   'Client ID público do Music Time': 'Music Time public client ID',
-  'Importe favoritos e até 200 reproduções recentes usando a chave da API e seu nome de usuário. Não exige conexão para scrobbling; perfis privados podem restringir a consulta.': 'Import loved tracks and up to 200 recent plays using your API key and username. Scrobbling authorization is not required; private profiles may restrict access.',
+  'Importe favoritos e até 200 reproduções recentes usando a chave da API e seu nome de usuário. Não exige conexão para scrobbling; perfis privados podem restringir a consulta.':
+      'Import loved tracks and up to 200 recent plays using your API key and username. Scrobbling authorization is not required; private profiles may restrict access.',
   'Usuário Last.fm': 'Last.fm username',
-  'Favoritos, recentes e rankings ficam disponíveis para consulta. A importação para favoritos e playlists continua separada.': 'Loved tracks, recent plays and charts can be viewed. Importing favorites and playlists is a separate action.',
+  'Favoritos, recentes e rankings ficam disponíveis para consulta. A importação para favoritos e playlists continua separada.':
+      'Loved tracks, recent plays and charts can be viewed. Importing favorites and playlists is a separate action.',
   'Não foi possível atualizar a fonte.': 'Could not update this source.',
-  'Confira se outra instância ainda está encerrando e se há espaço disponível no disco. Seus arquivos originais não são alterados.': 'Check whether another instance is still closing and that disk space is available. Your original files are preserved.',
-  'Capas fazem parte do banco; seu tamanho está incluído no banco da biblioteca. Downloads explícitos são removidos em Downloads; cache automático é separado. Arquivos originais e credenciais não são limpos.': 'Artwork is included in the library database size. Manage permanent downloads in Downloads; automatic cache is separate. Original files and credentials are preserved.',
-  'Downloads explícitos, músicas originais e faixa em reprodução são preservados.': 'Permanent downloads, original files and the currently playing track are preserved.',
-  'Mixes por década': 'Period mix',
-  'Mixes por artista': 'Artist mix',
+  'Veja se outra janela do Music Time ainda está fechando e se há espaço no disco. Suas músicas não são alteradas.':
+      'Check whether another Music Time window is still closing and that there is disk space. Your music is not changed.',
+  'O tamanho das capas já está no banco da biblioteca. Para apagar downloads, use Biblioteca → Downloads. Suas músicas originais nunca são apagadas.':
+      'The size of the covers is part of the library database. To delete downloads, use Library → Downloads. Your original music is never deleted.',
+  'Os downloads permanentes, as músicas originais e a faixa que está tocando não são apagados.':
+      'Permanent downloads, original music and the track playing are not deleted.',
+  'Mixes por década': 'Decade mixes',
+  'Mixes por artista': 'Artist mixes',
   'Mixes por gênero': 'Genre mixes',
   'Last.fm · Mais ouvidas': 'Last.fm · Top tracks',
   'Last.fm · Último mês': 'Last.fm · Last month',
@@ -1675,35 +1840,54 @@ const englishLabels = <String, String>{
   'Suas mais ouvidas · Último mês': 'Your top tracks · Last month',
   'Popularidade do álbum': 'Album popularity',
   'Artistas relacionados': 'Related artists',
-  'Consultando rankings…': 'Loading rankings…',
-  'Ranking online, complementado pelas reproduções locais.': 'Online ranking, completed with local play counts.',
-  'O serviço de recomendações está indisponível. Dados salvos ou recomendações locais usados quando possível.': 'The recommendation service is unavailable. Saved data or local recommendations are used when possible.',
-  'Nenhuma recomendação retornada. Correspondência local tentada automaticamente.': 'No recommendations were returned. Local matching was attempted automatically.',
-  'Sem artistas similares com faixas elegíveis na biblioteca. Confira as Integrações ou use Mix de artista.': 'No similar artists with eligible library tracks. Check Integrations or use Artist mix.',
+  'Buscando o ranking…': 'Loading the chart…',
+  'Ranking online, completado com as suas reproduções.':
+      'Online chart, completed with your plays.',
+  'O serviço de recomendações não respondeu. Usando os dados salvos ou a sua biblioteca.':
+      'The recommendation service did not respond. Using saved data or your library.',
+  'O serviço não trouxe recomendações. Usando sua biblioteca.':
+      'The service returned no recommendations. Using your library.',
+  'Nenhum artista parecido com faixas na sua biblioteca. Confira as Integrações ou use o Mix de artista.':
+      'No similar artist with tracks in your library. Check Integrations or use Artist mix.',
   'Atualizar recomendações': 'Refresh recommendations',
   'Priorizar dados de': 'Prioritize data from',
   'só dados salvos': 'saved data only',
-  'Vale para rankings, mixes, semelhantes, card do álbum e a fonte inicial das Estatísticas. Se faltar um dado, o outro serviço é usado. Os envios não mudam.': 'Applies to rankings, mixes, similar artists, the album card and the first source shown in Statistics. When data is missing, the other service is used. Submissions are not affected.',
-  'Consultar recomendações do ListenBrainz': 'Use ListenBrainz recommendations',
-  'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.': 'Rankings, similar artists, albums, tags and your top tracks. Sends artist names to MusicBrainz and ListenBrainz. Requires a connected account.',
-  'Usar recomendações do ListenBrainz': 'Use ListenBrainz recommendations',
-  'Enviar novos favoritos ao ListenBrainz': 'Send new favorites to ListenBrainz',
-  'Ao favoritar uma faixa no app, marcar também no ListenBrainz. Desfavoritar no app não remove o favorito no serviço.': 'Favoriting a track in the app also loves it on ListenBrainz. Unfavoriting in the app does not remove it there.',
+  'Vale para rankings, mixes, semelhantes, card do álbum e a fonte inicial das Estatísticas. Se faltar um dado, o outro serviço é usado. Os envios não mudam.':
+      'Applies to rankings, mixes, similar artists, the album card and the first source shown in Statistics. When data is missing, the other service is used. Submissions are not affected.',
+  'Consultar recomendações do ListenBrainz':
+      'Use ListenBrainz recommendations',
+  'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.':
+      'Rankings, similar artists, albums, tags and your top tracks. Sends artist names to MusicBrainz and ListenBrainz. Requires a connected account.',
+  'Usar recomendações do ListenBrainz':
+      'Use ListenBrainz recommendations',
+  'Enviar novos favoritos ao ListenBrainz':
+      'Send new favorites to ListenBrainz',
+  'Ao favoritar uma faixa no app, marcar também no ListenBrainz. Desfavoritar no app não remove o favorito no serviço.':
+      'Favoriting a track in the app also loves it on ListenBrainz. Unfavoriting in the app does not remove it there.',
   'Importar favoritos do ListenBrainz': 'Import ListenBrainz favorites',
   'Importar favoritos do ListenBrainz?': 'Import ListenBrainz favorites?',
-  'Nenhum favorito retornado pelo ListenBrainz': 'No favorites returned by ListenBrainz',
-  'Não foi possível criar o mix. Confira os filtros.': 'Could not create the mix. Check the filters.',
-  'Não há dados para este mix. Ouça músicas ou confira as integrações.': 'No data for this mix. Play some music or check the integrations.',
-  'Envio de favoritos adiado.': 'Favorite delivery postponed.',
-  'Favoritos enviados ao ListenBrainz.': 'Favorites sent to ListenBrainz.',
-  'Fila de favoritos indisponível. Tente novamente.': 'Favorites queue unavailable. Try again.',
+  'Nenhum favorito retornado pelo ListenBrainz':
+      'No favorites returned by ListenBrainz',
+  'Não foi possível criar o mix. Confira os filtros.':
+      'Could not create the mix. Check the filters.',
+  'Não há dados para este mix. Ouça músicas ou confira as integrações.':
+      'No data for this mix. Play some music or check the integrations.',
+  'Envio de favoritos adiado.': 'Sending favorites postponed.',
+  'Favoritos enviados ao ListenBrainz.':
+      'Favorites sent to ListenBrainz.',
+  'Fila de favoritos indisponível. Tente novamente.':
+      'Favorites queue unavailable. Try again.',
   'Reconecte o ListenBrainz.': 'Reconnect ListenBrainz.',
-  'Uma faixa favorita não foi identificada no ListenBrainz.': 'A favorite track could not be identified on ListenBrainz.',
-  'Somente arquivos completos. Cache automático é limpo após 30 dias sem uso, respeitando o limite. Downloads explícitos são permanentes até você removê-los.': 'Only completed files are available. Automatic cache expires after 30 unused days within its size limit. Explicit downloads remain until you remove them.',
-  'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Exporte um backup antes se quiser guardar seu catálogo. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.': 'Remove the library, sources, playlists, favorites, history, queue, preferences, sessions and app-managed downloads. Original music on your computer and in the cloud is preserved. Export a backup first to keep your catalog. The Last.fm API key and saved Last.fm data are removed too: a new key requires Pro, and a free account cannot download the data again. Export it first under Integrations. The app will restart.',
+  'Uma faixa favorita não foi identificada no ListenBrainz.':
+      'A favorite track could not be identified on ListenBrainz.',
+  'O cache sai sozinho após 30 dias sem uso ou quando chega ao limite. Os downloads ficam até você remover.':
+      'The cache clears itself after 30 days without use or at the limit. Downloads stay until you remove them.',
+  'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Exporte um backup antes se quiser guardar seu catálogo. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.':
+      'Remove the library, sources, playlists, favorites, history, queue, preferences, sessions and app-managed downloads. Original music on your computer and in the cloud is preserved. Export a backup first to keep your catalog. The Last.fm API key and saved Last.fm data are removed too: a new key requires Pro, and a free account cannot download the data again. Export it first under Integrations. The app will restart.',
   'RESETAR': 'RESET',
   'RESTAURAR': 'RESTORE',
-  'Selecione uma faixa para ver a letra.': 'Select a track to see its lyrics.',
+  'Selecione uma faixa para ver a letra.':
+      'Select a track to see its lyrics.',
   'Adiantar letra em 250 ms': 'Move lyrics forward by 250 ms',
   'Atrasar letra em 250 ms': 'Delay lyrics by 250 ms',
   'Letra sem sincronização': 'Unsynchronized lyrics',
@@ -1718,9 +1902,9 @@ const englishLabels = <String, String>{
   'Limpar cache de áudio': 'Clear audio cache',
   'Limpar cache de áudio?': 'Clear audio cache?',
   'Remover arquivos gerenciados?': 'Remove managed files?',
-  'Resetar todo o Music Time?': 'Reset all Music Time data?',
+  'Apagar todos os dados do Music Time?': 'Erase all Music Time data?',
   'Restaurar backup?': 'Restore backup?',
-  'Confirmar mesclagem no catálogo?': 'Confirm catalog merge?',
+  'Mesclar na biblioteca?': 'Merge in the library?',
   'Pesquisar destino': 'Search destination',
   'Carregando músicas…': 'Loading tracks…',
   'Adicione uma fonte para começar sua biblioteca.':
@@ -1732,17 +1916,24 @@ const englishLabels = <String, String>{
   'Selecionar todas as pastas': 'Select all folders',
   'Gêneros · nenhum selecionado usa todos':
       'Genres · no selection includes all',
-  'Deixe vazio para manter a chave salva': 'Leave empty to keep the saved key',
+  'Deixe vazio para manter a chave salva':
+      'Leave empty to keep the saved key',
   'Faixas presentes neste álbum entre as mais ouvidas do artista':
       'Tracks on this album among the artist’s most popular',
-  'Contagens globais por faixa; não representam suas reproduções locais ou uma edição específica.': 'Global track counts; these are not your local plays or counts for a specific edition.',
-  'Exibe e reproduz somente músicas locais acessíveis, downloads completos e cache válido.': 'Show and play only accessible local music, completed downloads and valid cache.',
-  'Ocultar afeta a visualização; não remove fontes, arquivos, playlists ou downloads.': 'Hiding changes visibility; it does not remove sources, files, playlists or downloads.',
-  'Normaliza somente caixa e espaços. Não divide nomes por vírgula, ponto ou &. Use mesclar para correções explícitas.': 'Normalize only letter case and spaces. Names are not split on commas, periods or &. Use merge for explicit corrections.',
-  'Não foi possível usar esta imagem. Use PNG, JPEG ou WebP de até 5 MB e link HTTPS acessível.': 'Could not use this image. Choose PNG, JPEG or WebP up to 5 MB, or an accessible HTTPS link.',
+  'Reproduções de todos os ouvintes do serviço, não as suas.':
+      'Plays by everyone on the service, not yours.',
+  'Exibe e reproduz somente músicas locais acessíveis, downloads completos e cache válido.':
+      'Show and play only accessible local music, completed downloads and valid cache.',
+  'Ocultar afeta a visualização; não remove fontes, arquivos, playlists ou downloads.':
+      'Hiding changes visibility; it does not remove sources, files, playlists or downloads.',
+  'Normaliza somente caixa e espaços. Não divide nomes por vírgula, ponto ou &. Use mesclar para correções explícitas.':
+      'Normalize only letter case and spaces. Names are not split on commas, periods or &. Use merge for explicit corrections.',
+  'Não foi possível usar esta imagem. Use PNG, JPEG ou WebP de até 5 MB e link HTTPS acessível.':
+      'Could not use this image. Choose PNG, JPEG or WebP up to 5 MB, or an accessible HTTPS link.',
   'Ao terminar a fila, acrescenta faixas do mesmo gênero da sua biblioteca, sem reproduzir músicas externas.':
       'When the queue ends, add tracks of the same genre from your library.',
-  'Salvo apenas no catálogo. Artistas aceitam ; , : & feat. e ft. como separadores. Gêneros usam ;. A barra / é preservada.': 'Saved only in the catalog. Artist separators: ; , : & feat. and ft. Genres use ;. The slash / is preserved.',
+  'Vale só no app; o arquivo não muda. Separe artistas com ; , : & feat. ou ft. e gêneros com ;. A barra / faz parte do nome.':
+      'It only changes the app, not the file. Separate artists with ; , : & feat. or ft. and genres with ;. A slash / is part of the name.',
   'Organizar barra de reprodução': 'Organize playback bar',
   'Arraste para ordenar. Ative ou desative cada item; a barra muda imediatamente.':
       'Drag to reorder. Show or hide each item; the bar updates immediately.',
@@ -1778,12 +1969,12 @@ const englishLabels = <String, String>{
   'Fontes visíveis': 'Visible sources',
   'Textos e espaçamento das letras': 'Lyrics text and spacing',
   'Visualização e ordenação': 'View and sorting',
-  'Mesclar no catálogo': 'Merge in the catalogue',
   'Ações da playlist': 'Playlist actions',
   'Revisar importação': 'Review import',
   'faixas localizadas': 'matched tracks',
   'referências pendentes': 'unresolved references',
-  'Localize as referências não encontradas ou remova-as somente desta importação. Os arquivos originais são preservados.': 'Match missing references or remove them from this import only. Original files are preserved.',
+  'Localize as referências não encontradas ou remova-as somente desta importação. Os arquivos originais são preservados.':
+      'Match missing references or remove them from this import only. Original files are preserved.',
   'Referência remota não suportada': 'Unsupported remote reference',
   'Removida da importação': 'Removed from import',
   'Referência ambígua': 'Ambiguous reference',
@@ -1817,7 +2008,6 @@ const englishLabels = <String, String>{
   'Cassete': 'Cassette',
   'Recolher sidebar': 'Collapse sidebar',
   'Expandir sidebar': 'Expand sidebar',
-  'Repetição': 'Repeat',
   'Favoritar': 'Favorite',
   'Remover favorito': 'Unfavorite',
   'Ações da faixa': 'Track actions',
@@ -1831,7 +2021,7 @@ const englishLabels = <String, String>{
   'Limpar seleção': 'Clear selection',
   'Álbuns do artista': 'Artist albums',
   'Colunas da lista detalhada': 'Detailed list columns',
-  'Capa e título sempre visíveis.': 'Artwork and title are always visible.',
+  'Capa e título sempre visíveis.': 'Cover and title are always visible.',
   'Aplicar': 'Apply',
   'Tudo': 'All',
   'Filtros da biblioteca': 'Library filters',
@@ -1846,17 +2036,20 @@ const englishLabels = <String, String>{
       'No collections found. Add music in Settings or adjust the filters.',
   'Confirmação final': 'Final confirmation',
   'Backup e dados': 'Backup and data',
-  'Backup versionado do catálogo, capas, playlists, favoritos, histórico, fila e preferências, até 128 MB. Credenciais, músicas e downloads físicos não entram no arquivo.': 'Versioned backup of the catalog, artwork, playlists, favorites, history, queue and preferences, up to 128 MB. Credentials, music files and downloaded files are excluded.',
+  'Backup versionado do catálogo, capas, playlists, favoritos, histórico, fila e preferências, até 128 MB. Credenciais, músicas e downloads físicos não entram no arquivo.':
+      'Versioned backup of the catalog, covers, playlists, favorites, history, queue and preferences, up to 128 MB. Credentials, music files and downloaded files are excluded.',
   'Exportar backup': 'Export backup',
   'Restaurar backup': 'Restore backup',
   'Começar novamente': 'Start again',
-  'Limpa os dados do Music Time e desconecta as contas. Músicas originais são preservadas. Duas confirmações são obrigatórias.': 'Clears Music Time data and disconnects accounts. Original music files are preserved. Two confirmations are required.',
-  'Resetar todo o aplicativo': 'Reset the entire app',
+  'Limpa os dados do Music Time e desconecta as contas. Músicas originais são preservadas. Duas confirmações são obrigatórias.':
+      'Clears Music Time data and disconnects accounts. Original music files are preserved. Two confirmations are required.',
+  'Apagar tudo e recomeçar': 'Erase everything and start over',
   'Remover download?': 'Remove download?',
-  'Remove esta seleção offline. Arquivos usados por outras seleções e músicas originais são preservados.': 'Removes this offline selection. Files used by other selections and original music files are preserved.',
+  'Remove esta seleção offline. Arquivos usados por outras seleções e músicas originais são preservados.':
+      'Removes this offline selection. Files used by other selections and original music files are preserved.',
   'Selecione músicas ou coleções para disponibilizar offline.':
       'Select songs or collections to make available offline.',
-  'Processar pendentes': 'Process pending downloads',
+  'Enviar pendentes': 'Send pending',
   'Cinco bandas; redução automática de ganho para compensar reforços.':
       'Five bands; automatic gain reduction to compensate for boosts.',
   'Tentar carregar o histórico novamente': 'Retry loading history',
@@ -1870,7 +2063,8 @@ const englishLabels = <String, String>{
   'Sua música, em todo lugar': 'Your music, everywhere',
   'Fontes e filtros': 'Sources and filters',
   'Continue ouvindo': 'Keep listening',
-  'Seleções da sua coleção; diversidade de artistas, sem análise sonora.': 'Selections from your collection with a variety of artists, without audio analysis.',
+  'Escolhas da sua coleção, com artistas variados.':
+      'Picks from your collection, with a variety of artists.',
   'Explore sua biblioteca': 'Explore your library',
   'Ouça músicas para preencher o histórico e as seções Mais ouvidos e Ouça novamente.':
       'Listen to music to populate your history, Most played and Listen again.',
@@ -1888,20 +2082,23 @@ const englishLabels = <String, String>{
   'Criar playlist com a seleção': 'Create playlist from selection',
   'Não foi possível concluir a ação da seleção.':
       'Could not complete the selection action.',
-  'Salvar seleção como playlist manual': 'Save selection as a manual playlist',
+  'Salvar seleção como playlist manual':
+      'Save selection as a manual playlist',
   'Criar': 'Create',
   'Remover fonte local?': 'Remove local source?',
-  'As faixas desta fonte sairão da biblioteca. Arquivos originais, favoritos e referências em playlists serão preservados.': 'Tracks from this source will leave the library. Original files, favorites and playlist references are preserved.',
+  'As faixas desta fonte sairão da biblioteca. Arquivos originais, favoritos e referências em playlists serão preservados.':
+      'Tracks from this source will leave the library. Original files, favorites and playlist references are preserved.',
   'Fontes ativas': 'Active sources',
   'Adicione pastas ou grupos de arquivos deste computador.':
       'Add folders or groups of files from this computer.',
   'Cancelar sincronização local': 'Cancel local sync',
-  'Sincronizar tags e capas': 'Sync tags and artwork',
+  'Sincronizar tags e capas': 'Sync tags and covers',
   'Linhas anteriores': 'Previous lines',
   'Letra da faixa': 'Track lyrics',
   'Próximas linhas': 'Next lines',
   'Adicionar música': 'Add song',
-  'Adicione músicas em Configurações primeiro.': 'Add music in Settings first.',
+  'Adicione músicas em Configurações primeiro.':
+      'Add music in Settings first.',
   'Fonte OneDrive da playlist': 'Playlist OneDrive source',
   'Excluir playlist?': 'Delete playlist?',
   'As músicas e os arquivos originais serão preservados.':
@@ -1914,7 +2111,8 @@ const englishLabels = <String, String>{
   'Renomear': 'Rename',
   'Exportar playlist': 'Export playlist',
   'Excluir playlist': 'Delete playlist',
-  'Letras locais LRC/TXT e letras embutidas quando legíveis. Ajuste de sincronização por faixa em Tocando agora → Letras. Nenhum serviço externo de letras está conectado.': 'Local LRC/TXT and readable embedded lyrics. Adjust track timing in Now playing → Lyrics. No external lyrics service is connected.',
+  'Letras locais LRC/TXT e letras embutidas quando legíveis. Ajuste de sincronização por faixa em Tocando agora → Letras. Nenhum serviço externo de letras está conectado.':
+      'Local LRC/TXT and readable embedded lyrics. Adjust track timing in Now playing → Lyrics. No external lyrics service is connected.',
   'Selecionar pasta musical': 'Select music folder',
   'Só arquivos de áudio desta pasta e de suas subpastas.':
       'Only audio files from this folder and its subfolders.',
@@ -1926,28 +2124,34 @@ const englishLabels = <String, String>{
   'Nenhum envio registrado.': 'No submissions recorded.',
   'Nome da fonte OneDrive': 'OneDrive source name',
   'Conecte seu OneDrive pessoal': 'Connect your personal OneDrive',
-  'Entre na sua conta Microsoft pelo navegador e autorize o acesso às músicas. Depois, escolha a pasta musical. A conexão será concluída automaticamente no Music Time.': 'Sign in to Microsoft in your browser and authorize access to music. Then choose your music folder. Music Time completes the connection automatically.',
-  'O login Microsoft ainda precisa ser configurado nesta instalação do Music Time.': 'Microsoft sign-in still needs to be configured in this installation of Music Time.',
+  'Entre na sua conta Microsoft pelo navegador e autorize o acesso às músicas. Depois, escolha a pasta musical. A conexão será concluída automaticamente no Music Time.':
+      'Sign in to Microsoft in your browser and authorize access to music. Then choose your music folder. Music Time completes the connection automatically.',
+  'O login Microsoft ainda precisa ser configurado nesta instalação do Music Time.':
+      'Microsoft sign-in still needs to be configured in this installation of Music Time.',
   'Conectar pelo navegador': 'Connect in browser',
   'Cancelar conexão': 'Cancel connection',
   'Pasta musical': 'Music folder',
   'Escolher pasta': 'Choose folder',
   'Sincronizar músicas': 'Sync music',
-  'Verificar conexão, pasta e leitura': 'Check connection, folder and reading',
-  'Desconectar remove apenas a sessão desta conta. Catálogo e downloads locais são preservados.': 'Disconnecting removes only this account session. Catalog and local downloads are preserved.',
-  'Inclui todas as subpastas. Lê tags e capas MP3/FLAC em trechos limitados da nuvem, sem baixar músicas inteiras.': 'Includes all subfolders. Reads MP3/FLAC tags and artwork in limited cloud ranges, without downloading entire songs.',
+  'Verificar conexão, pasta e leitura':
+      'Check connection, folder and reading',
+  'Desconectar só encerra o acesso a esta conta. A biblioteca e os downloads continuam.':
+      'Disconnecting only ends access to this account. The library and downloads stay.',
+  'Inclui as subpastas. Lê só as informações e a capa de cada arquivo, sem baixar a música inteira.':
+      'Includes subfolders. Reads only the information and cover of each file, without downloading the whole song.',
   'Cancelar sincronização': 'Cancel sync',
-  'Sincronização interrompida por erro. Tente novamente; o último resumo concluído permanece abaixo.': 'Sync stopped due to an error. Retry; the last completed summary remains below.',
-  'Sincronização cancelada. Algumas páginas podem ter sido catalogadas; execute novamente para concluir.':
-      'Sync canceled. Some pages may have been cataloged; run again to finish.',
+  'A sincronização parou por um erro. Tente novamente. Abaixo está o resumo da última que terminou.':
+      'The sync stopped because of an error. Try again. Below is the summary of the last one that finished.',
+  'Sincronização cancelada. Parte das faixas pode ter entrado; sincronize de novo para terminar.':
+      'Sync canceled. Some tracks may have been added; sync again to finish.',
   'Autorizar Last.fm': 'Authorize Last.fm',
   'Concluir após autorizar no navegador':
       'Complete after authorizing in browser',
-  'Enviar música atual': 'Submit current song',
+  'Mostrar o que está tocando': 'Show what is playing',
   'Ativar scrobbling': 'Enable scrobbling',
-  'Registra as reproduções elegíveis e processa a fila offline.':
-      'Records eligible plays and processes the offline queue.',
-  'Consultar fila de envios': 'View submission queue',
+  'Envia o que você ouve, inclusive o que ficou na fila sem internet.':
+      'Sends what you play, including what was queued while offline.',
+  'Ver fila de envios': 'See submission queue',
   'Pasta deste computador': 'Folder on this computer',
   'Arquivos deste computador': 'Files on this computer',
   'Idioma': 'Language',
@@ -1960,7 +2164,8 @@ const englishLabels = <String, String>{
   'Ver letra': 'View lyrics',
   'Tocando agora': 'Now playing',
   'Playlist': 'Playlist',
-  'Usa o menu lateral e a barra de reprodução da versão 3 no lugar da barra superior. O restante do novo visual continua.': 'Uses the version 3 side menu and player bar instead of the top bar. The rest of the new design stays.',
+  'Usa o menu lateral e a barra de reprodução da versão 3 no lugar da barra superior. O restante do novo visual continua.':
+      'Uses the version 3 side menu and player bar instead of the top bar. The rest of the new design stays.',
   'Todos': 'All',
   'Artistas': 'Artists',
   'Álbuns': 'Albums',
@@ -1973,8 +2178,10 @@ const englishLabels = <String, String>{
   'Boa noite': 'Good evening',
   'Visual 4.0': 'Design 4.0',
   'Cores Papel e coral': 'Paper and coral colors',
-  'Desligue para voltar às cores da versão 3': 'Turn off to go back to the version 3 colors',
-  'Desligado: navegação no topo da versão 4': 'Off: version 4 top navigation',
+  'Desligue para voltar às cores da versão 3':
+      'Turn off to go back to the version 3 colors',
+  'Desligado: navegação no topo da versão 4':
+      'Off: version 4 top navigation',
   'Aparência': 'Appearance',
   'Reprodução': 'Playback',
   'Fontes': 'Sources',
@@ -1991,7 +2198,7 @@ const englishLabels = <String, String>{
       'Your choice applies immediately and is saved on this device.',
   'Tema e cores': 'Theme and colors',
   'Visual da reprodução': 'Now playing design',
-  'Capas e fundo': 'Artwork and background',
+  'Capas e fundo': 'Covers and background',
   'Informações e acessibilidade': 'Information and accessibility',
   'Tipografia e letras': 'Typography and lyrics',
   'Restaurar aparência': 'Reset appearance',
@@ -2008,19 +2215,19 @@ const englishLabels = <String, String>{
   'Rosa': 'Pink',
   'Âmbar': 'Amber',
   'Turquesa': 'Teal',
-  'Formato da capa': 'Artwork shape',
+  'Formato da capa': 'Cover shape',
   'Arredondada': 'Rounded',
   'Quadrada': 'Square',
   'Circular': 'Circle',
-  'Posição da capa': 'Artwork position',
+  'Posição da capa': 'Cover position',
   'À esquerda': 'Left',
   'À direita': 'Right',
   'Acima das informações': 'Above information',
-  'Tamanho da capa': 'Artwork size',
+  'Tamanho da capa': 'Cover size',
   'Fundo': 'Background',
   'Sólido': 'Solid',
-  'Cores da capa': 'Artwork colors',
-  'Capa desfocada': 'Blurred artwork',
+  'Cores da capa': 'Cover colors',
+  'Capa desfocada': 'Blurred cover',
   'Intensidade do fundo': 'Background intensity',
   'Mostrar fila lateral': 'Show side queue',
   'No Now Playing quando houver espaço suficiente.':
@@ -2048,8 +2255,10 @@ const englishLabels = <String, String>{
   'Sua coleção': 'Your collection',
   'Baixar fotos de artistas automaticamente':
       'Automatically download artist photos',
-  'Consulta o nome do artista no TheAudioDB e salva a foto neste dispositivo. Fotos já baixadas funcionam offline.': 'Looks up the artist in TheAudioDB and saves the photo on this device. Saved photos work offline.',
-  'Os arquivos originais são preservados. Biblioteca e fila ficam salvas neste dispositivo.': 'Original files are preserved. Your library and queue are saved on this device.',
+  'Consulta o nome do artista no TheAudioDB e salva a foto neste dispositivo. Fotos já baixadas funcionam offline.':
+      'Looks up the artist in TheAudioDB and saves the photo on this device. Saved photos work offline.',
+  'Os arquivos originais são preservados. Biblioteca e fila ficam salvas neste dispositivo.':
+      'Original files are preserved. Your library and queue are saved on this device.',
   'Janela e segundo plano': 'Window and background',
   'Ao fechar, manter na bandeja': 'Keep in tray when closing',
   'Use Sair no menu da bandeja para encerrar o aplicativo.':
@@ -2057,7 +2266,8 @@ const englishLabels = <String, String>{
   'Minimizar para a bandeja': 'Minimize to tray',
   'A reprodução continua com a janela oculta.':
       'Playback continues while the window is hidden.',
-  'Os controles de mídia do Windows funcionam enquanto o app estiver aberto, inclusive na bandeja.': 'Windows media controls work while the app is open, including in the tray.',
+  'Os controles de mídia do Windows funcionam enquanto o app estiver aberto, inclusive na bandeja.':
+      'Windows media controls work while the app is open, including in the tray.',
   'Provedor indisponível.': 'Provider unavailable.',
   'Downloads indisponíveis.': 'Downloads unavailable.',
   'Gestão de dados indisponível.': 'Data management unavailable.',
@@ -2079,7 +2289,7 @@ const englishLabels = <String, String>{
   'Favorito': 'Favorite',
   'Reproduções': 'Play count',
   'Última reprodução': 'Last played',
-  'Inclusão': 'Date added',
+  'Data de adição': 'Date added',
 
   'Visualização': 'View',
   'Lista compacta': 'Compact list',
@@ -2090,8 +2300,8 @@ const englishLabels = <String, String>{
   'Alternar grade / lista de coleções': 'Toggle collection grid / list',
   'Densidade confortável': 'Comfortable density',
   'Densidade compacta': 'Compact density',
-  'Capas pequenas': 'Small artwork',
-  'Capas grandes': 'Large artwork',
+  'Capas pequenas': 'Small covers',
+  'Capas grandes': 'Large covers',
   'Ordem decrescente': 'Descending order',
   'Ordem crescente': 'Ascending order',
   'Atualizar biblioteca e offline': 'Refresh library and offline status',
@@ -2142,7 +2352,7 @@ const englishLabels = <String, String>{
   'Ouça novamente': 'Listen again',
   'Adicionados recentemente': 'Recently added',
   'Mais ouvidos': 'Most played',
-  'Últimas reproduções': 'Last Played',
+  'Últimas reproduções': 'Recently played',
   'Feito para você': 'Made for you',
   'Fila de reprodução': 'Playback queue',
   'Pausar': 'Pause',
@@ -2175,9 +2385,9 @@ const englishLabels = <String, String>{
   'Excluir preset': 'Delete preset',
   'Nome do preset': 'Preset name',
   'Personalizado': 'Custom',
-  'Atualizar índices após iniciar': 'Refresh indexes after startup',
-  'Atualizar índices agora': 'Refresh indexes now',
-  'Atualizando índices': 'Refreshing indexes',
+  'Atualizar ao abrir o app': 'Update when the app opens',
+  'Atualizar agora': 'Update now',
+  'Atualizando dados': 'Updating data',
   'Faixa confirmada': 'Track confirmed',
   'Alterar faixa confirmada': 'Change confirmed track',
   'Recolher faixa confirmada': 'Collapse confirmed track',
@@ -2195,7 +2405,8 @@ const englishLabels = <String, String>{
   'Revisar faixas': 'Review tracks',
   'Valores diferentes; mantenha desmarcado para preservar':
       'Mixed values; leave unchecked to preserve',
-  'Somente campos marcados serão aplicados a todas as faixas. Títulos, artistas de faixa e números de disco/faixa serão preservados. Arquivos originais não serão alterados.': 'Only checked fields apply to every track. Track titles, track artists and disc/track numbers are preserved. Original files are not changed.',
+  'Só os campos marcados mudam, em todas as faixas do álbum. Títulos, artistas e números das faixas continuam iguais, e os arquivos não são alterados.':
+      'Only the checked fields change, on every track of the album. Titles, artists and track numbers stay the same, and your files are not changed.',
   'Salvar fila como playlist': 'Save queue as playlist',
   'Barra lateral': 'Sidebar',
   'Restaurar barra lateral': 'Restore sidebar',
@@ -2203,25 +2414,212 @@ const englishLabels = <String, String>{
       'Organize sidebar items. Settings remains available in the footer.',
   'Faixa esperada': 'Expected track',
   'Usar': 'Use',
-  'As sugestões usam título, artista, duração e nome do arquivo. Confirme a gravação correta.': 'Suggestions use title, artist, duration and file name. Confirm the correct recording.',
+  'As sugestões usam título, artista, duração e nome do arquivo. Confirme a gravação correta.':
+      'Suggestions use title, artist, duration and file name. Confirm the correct recording.',
   'Mover para cima': 'Move up',
   'Mover para baixo': 'Move down',
-  'Este recurso do Last.fm exige uma conta Pro. Os dados salvos foram preservados.': 'This Last.fm feature requires a Pro account. Saved data was preserved.',
-  'Favorito salvo no app. O envio de favoritos ao Last.fm exige conta Pro.': 'Favorite saved in the app. Sending favorites to Last.fm requires a Pro account.',
-  'Conta grátis: o app mostra só os dados do Last.fm já salvos.': 'Free account: the app only shows the Last.fm data already saved.',
-  'Novas recomendações do Last.fm exigem conta Pro. Correspondência local tentada automaticamente.': 'New Last.fm recommendations require a Pro account. Local matching was attempted automatically.',
-  'Não há dados salvos do Last.fm para este mix. Atualizá-los exige conta Pro.': 'There is no saved Last.fm data for this mix. Updating it requires a Pro account.',
-  'Favoritos pendentes continuam salvos no app.': 'Pending favorites stay saved in the app.',
+  'Este recurso do Last.fm exige uma conta Pro. Os dados salvos foram preservados.':
+      'This Last.fm feature requires a Pro account. Saved data was preserved.',
+  'Favorito salvo no app. O envio de favoritos ao Last.fm exige conta Pro.':
+      'Favorite saved in the app. Sending favorites to Last.fm requires a Pro account.',
+  'Conta grátis: o app mostra só os dados do Last.fm já salvos.':
+      'Free account: the app only shows the Last.fm data already saved.',
+  'Novas recomendações do Last.fm exigem conta Pro. Usando sua biblioteca.':
+      'New Last.fm recommendations require a Pro account. Using your library.',
+  'Não há dados salvos do Last.fm para este mix. Atualizá-los exige conta Pro.':
+      'There is no saved Last.fm data for this mix. Updating it requires a Pro account.',
+  'Favoritos pendentes continuam salvos no app.':
+      'Pending favorites stay saved in the app.',
   'Requer Last.fm Pro': 'Requires Last.fm Pro',
-  'Disponível quando a opção de conta Pro estiver ativada em Avançado.': 'Available when the Pro account option is turned on under Advanced.',
+  'Disponível quando a opção de conta Pro estiver ativada em Avançado.':
+      'Available when the Pro account option is turned on under Advanced.',
   'Minha conta Last.fm é Pro': 'My Last.fm account is Pro',
-  'Ative somente se sua conta tiver a assinatura Pro. O app não consegue verificar o tipo da conta.': 'Turn on only if your account has a Pro subscription. The app cannot check the account type.',
-  'Desde dezembro de 2026, contas grátis do Last.fm permitem conectar, enviar a música atual e fazer scrobbling. Os outros recursos exigem Pro, e os dados já salvos continuam no app.': 'Since December 2026, free Last.fm accounts can connect, send now playing and scrobble. Other features require Pro, and data already saved stays in the app.',
+  'Ative somente se sua conta tiver a assinatura Pro. O app não consegue verificar o tipo da conta.':
+      'Turn on only if your account has a Pro subscription. The app cannot check the account type.',
+  'Desde dezembro de 2026, contas grátis do Last.fm permitem conectar, enviar a música atual e fazer scrobbling. Os outros recursos exigem Pro, e os dados já salvos continuam no app.':
+      'Since December 2026, free Last.fm accounts can connect, send now playing and scrobble. Other features require Pro, and data already saved stays in the app.',
   'Entendi': 'Got it',
   'Dados salvos do Last.fm': 'Saved Last.fm data',
-  'Exporta em CSV os favoritos, recentes, rankings, relatórios e artistas relacionados guardados neste computador, sem chaves nem sessões. O backup do app não inclui esses dados.': 'Exports to CSV the loved tracks, recent plays, rankings, reports and related artists saved on this computer, without keys or sessions. The app backup does not include this data.',
+  'Exporta em CSV os favoritos, recentes, rankings, relatórios e artistas relacionados guardados neste computador, sem chaves nem sessões. O backup do app não inclui esses dados.':
+      'Exports to CSV the loved tracks, recent plays, rankings, reports and related artists saved on this computer, without keys or sessions. The app backup does not include this data.',
   'Exportar dados salvos do Last.fm': 'Export saved Last.fm data',
-  'Não há dados salvos do Last.fm para exportar.': 'There is no saved Last.fm data to export.',
+  'Não há dados salvos do Last.fm para exportar.':
+      'There is no saved Last.fm data to export.',
   'Dados do Last.fm exportados.': 'Last.fm data exported.',
-  'Também apaga a chave da API e os dados salvos do Last.fm. Criar outra chave exige conta Pro.': 'Also removes the API key and saved Last.fm data. Creating another key requires a Pro account.',
+  'Também apaga a chave da API e os dados salvos do Last.fm. Criar outra chave exige conta Pro.':
+      'Also removes the API key and saved Last.fm data. Creating another key requires a Pro account.',
+  'Ver os downloads na Biblioteca': 'See the downloads in the Library',
+  'As músicas continuam na biblioteca e nas playlists. Só a cópia deste computador é apagada.':
+      'The songs stay in the library and in playlists. Only the copy on this computer is deleted.',
+  'O que está tocando agora não foi removido.':
+      'What is playing now was not removed.',
+  'Último uso': 'Last used',
+  'Remover os downloads do álbum': 'Remove the album downloads',
+  'Na fila': 'Queued',
+  'Não manter offline': 'Stop keeping offline',
+  'Deixa de manter estas faixas offline. As que você baixou por outra playlist ou seleção continuam.':
+      'Stops keeping these tracks offline. The ones downloaded by another playlist or selection stay.',
+  'Playlists e seleções': 'Playlists and selections',
+  'some após 30 dias sem uso ou no limite de espaço':
+      'clears after 30 days without use or at the space limit',
+  'O cache guarda sozinho o que você ouve e as próximas da fila.':
+      'The cache keeps what you play and the next in the queue by itself.',
+  'Nada baixado ainda. Use Disponibilizar offline no menu de uma faixa, álbum ou playlist.':
+      'Nothing downloaded yet. Use Make available offline in the menu of a track, album or playlist.',
+  'Nada encontrado nos downloads.': 'Nothing found in the downloads.',
+  'em andamento': 'in progress',
+  'parado': 'stopped',
+  'parados': 'stopped',
+  'Retomar todos': 'Resume all',
+  'Playlist removida': 'Removed playlist',
+  'Faixas escolhidas': 'Chosen tracks',
+  'Buscar nos downloads': 'Search downloads',
+  'Baixados': 'Downloaded',
+  'Faixas baixadas': 'Downloaded tracks',
+  'Downloads e cache': 'Downloads and cache',
+  'Tamanho': 'Size',
+  'Remover tudo': 'Remove all',
+  'Remover encontrados': 'Remove found',
+  'Remover download': 'Remove download',
+  'Limite de 50 perfis AutoEQ.': 'Limit of 50 AutoEQ profiles.',
+  'Limite de 50 presets.': 'Limit of 50 presets.',
+  'Um perfil para cada saída de áudio': 'A profile for each audio output',
+  'Fone, caixas e outros aparelhos guardam o próprio perfil, trocado quando a saída do sistema muda.':
+      'Headphones, speakers and other devices keep their own profile, switched when the system output changes.',
+  'Saída não identificada': 'Unidentified output',
+  'Saída atual. Os ajustes abaixo valem só para ela.':
+      'Current output. The settings below apply only to it.',
+  'Saída atual. Os ajustes abaixo valem para todas as saídas.':
+      'Current output. The settings below apply to every output.',
+  'Usar o equalizador': 'Use the equalizer',
+  'Perfil': 'Profile',
+  'Pré-amplificação': 'Preamp',
+  'Aumenta ou reduz o volume deste perfil. Use quando a saída ficar baixa ou alta demais.':
+      'Raises or lowers the volume of this profile. Use it when the output is too quiet or too loud.',
+  'Trechos muito altos podem distorcer.':
+      'Very loud passages may distort.',
+  'Sem risco de distorção.': 'No risk of distortion.',
+  'Curva para caixas: corta o grave que elas não reproduzem e reforça a voz e o brilho.':
+      'Curve for speakers: cuts the bass they cannot play and lifts voice and brightness.',
+  'Curva do AutoEQ para o seu fone.': 'AutoEQ curve for your headphones.',
+  'Cinco bandas que você também pode mudar abaixo.':
+      'Five bands you can also change below.',
+  'Caixas do computador': 'Computer speakers',
+  'Alto-falantes de notebook': 'Laptop speakers',
+  'Volume baixo': 'Low volume',
+  'Traços arredondados e suaves.': 'Soft, rounded lines.',
+  'Traços firmes e geométricos.': 'Firm, geometric lines.',
+  'O conjunto padrão do app.': 'The default set of the app.',
+  'Setas, menus e outros ícones de linha são iguais nos dois.':
+      'Arrows, menus and other line icons are the same in both.',
+  'Flutuante': 'Floating',
+  'Largura total': 'Full width',
+  'Compacta': 'Compact',
+  'Cartão': 'Card',
+  'Em destaque': 'Accent',
+  'Voltar ao padrão': 'Back to default',
+  'Estilo da barra de reprodução': 'Player bar style',
+  'Movimento e transparência': 'Motion and transparency',
+  'Fonte dos títulos': 'Title font',
+  'Fonte dos textos': 'Text font',
+  'Usada também nos menus, botões e campos.':
+      'Also used in menus, buttons and fields.',
+  'Nome da faixa, menus e campos': 'Track name, menus and fields',
+  'Artista, duração e descrições': 'Artist, duration and descriptions',
+  'Tamanho dos títulos': 'Title size',
+  'Nomes de páginas, seções, álbuns e artistas.':
+      'Names of pages, sections, albums and artists.',
+  'Tamanho dos textos': 'Text size',
+  'Nomes de faixas, botões e campos.': 'Track names, buttons and fields.',
+  'Tamanho das informações secundárias': 'Secondary information size',
+  'Descrições, durações e legendas.':
+      'Descriptions, durations and captions.',
+  'Tamanho do menu': 'Menu size',
+  'Abas do topo e menu lateral.': 'Top tabs and sidebar.',
+  'Tamanho das letras': 'Lyrics size',
+  'Espaço entre as linhas': 'Line spacing',
+  'Menu lateral clássico': 'Classic sidebar',
+  'O que aparece atrás de todas as páginas.':
+      'What shows behind every page.',
+  'Cor lisa': 'Plain color',
+  'Degradês suaves com a cor principal da capa. Sem capa, vale a cor de destaque.':
+      'Soft gradients with the main color of the cover. Without a cover, the accent color is used.',
+  'A própria capa, fora de foco. Sem capa, a página fica lisa.':
+      'The cover itself, out of focus. Without a cover, the page is plain.',
+  'A cor do tema, sem imagem.': 'The theme color, without a picture.',
+  'Intensidade': 'Intensity',
+  'Em janelas estreitas ela fica acima.':
+      'In narrow windows it goes above.',
+  'Em relação ao espaço livre da página.':
+      'Relative to the free space of the page.',
+  'Este estilo mostra só as letras. O tamanho delas está em Letras, logo abaixo.':
+      'This style shows only the lyrics. Their size is under Lyrics, right below.',
+  'Baixar as próximas da fila': 'Download the next in the queue',
+  'Faixas preparadas antes de tocar.': 'Tracks prepared before they play.',
+  'Nomes e cópias': 'Names and copies',
+  'Juntar nomes de artistas iguais': 'Join equal artist names',
+  'Ignora maiúsculas e espaços a mais. Para os outros casos, use Mesclar no artista.':
+      'Ignores capital letters and extra spaces. For other cases, use Merge on the artist.',
+  'Juntar cópias do mesmo álbum': 'Join copies of the same album',
+  'Compara as faixas e a duração. Edições diferentes continuam separadas.':
+      'Compares tracks and durations. Different editions stay separate.',
+  'Barra do topo transparente': 'Transparent top bar',
+  'A página passa desfocada por baixo dela.':
+      'The page passes under it, blurred.',
+  'Barra de reprodução transparente': 'Transparent player bar',
+  'Se a rolagem engasgar, desligue as duas.':
+      'If scrolling stutters, turn both off.',
+  'Disco girando em Tocando agora': 'Spinning record in Now playing',
+  'No estilo Vinil, enquanto a música toca.':
+      'In the Vinyl style, while music plays.',
+  'Tira as animações do app. A opção do sistema também vale.':
+      'Removes the animations of the app. The system option also applies.',
+  'O menu lateral clássico usa a barra dele. Desligue-o para escolher um estilo.':
+      'The classic sidebar uses its own bar. Turn it off to choose a style.',
+  'Tema, cores, ícones e fontes voltam ao padrão. O idioma, a biblioteca e as playlists não mudam.':
+      'Theme, colors, icons and fonts go back to default. Language, library and playlists do not change.',
+  'Tocando agora, menu, barra de reprodução, movimento e transparência voltam ao padrão. A biblioteca e as playlists não mudam.':
+      'Now playing, menu, player bar, motion and transparency go back to default. Library and playlists do not change.',
+  'Neste computador': 'On this computer',
+  'Fontes na biblioteca': 'Sources in the library',
+  'Nenhuma fonte adicionada.': 'No source added.',
+  'Ocultar só tira da vista: nada é apagado.':
+      'Hiding only removes it from view: nothing is deleted.',
+  'Nuvem': 'Cloud',
+  'Volume': 'Volume',
+  'Barra de progresso': 'Progress bar',
+  'O ListenBrainz não reconheceu este token. Copie o User token em listenbrainz.org/settings. Se acabou de criar a conta ou trocar o token, aguarde e tente novamente. Nenhum dado foi enviado.':
+      'ListenBrainz did not recognize this token. Copy the User token at listenbrainz.org/settings. If you just created the account or changed the token, wait and try again. No data was sent.',
+  'Impede novas consultas de metadados, rankings e similaridades. Dados já salvos continuam disponíveis. Os envios de reproduções e favoritos são controlados separadamente abaixo.':
+      'Stops new lookups of genres, charts and similar artists. Saved data stays available. Sending plays and favorites is set separately below.',
+  'Consultar dados do Last.fm': 'Look up Last.fm data',
+  'Prontas para vincular': 'Ready to link',
+  'Ausentes sem substituto': 'Missing without a replacement',
+  'Com mais de um substituto': 'With more than one replacement',
+  'Sem artista ou álbum': 'Without artist or album',
+  'Tags não lidas na sincronização': 'Tags not read during sync',
+  'Sem duração': 'Without duration',
+  'Possíveis duplicadas': 'Possible duplicates',
+  'Não foi possível atualizar as fontes.': 'Could not update the sources.',
+  'Atualizando gêneros…': 'Updating genres…',
+  'Atualizando a ordenação…': 'Updating the sort order…',
+  'Aguarde os downloads terminarem': 'Wait for the downloads to finish',
+  'Backup maior que 128 MB.': 'Backup larger than 128 MB.',
+  'Informe a senha do backup.': 'Enter the backup password.',
+  'Playlist não encontrada': 'Playlist not found',
+  'Filtro fora dos limites permitidos.':
+      'Filter outside the allowed limits.',
+  'O perfil precisa informar Preamp em dB.':
+      'The profile must include Preamp in dB.',
+  'Pastas não salvas': 'Folders not saved',
+  'O acesso ao OneDrive expirou. Conecte novamente pelo navegador.':
+      'OneDrive access expired. Connect again in the browser.',
+  'Last.fm negou a consulta. Confira a privacidade do perfil ou autorize a conta.':
+      'Last.fm denied the request. Check the profile privacy or authorize the account.',
+  'Last.fm limitou as consultas. Aguarde e tente novamente.':
+      'Last.fm is limiting requests. Wait and try again.',
+  'Baseada nos dados carregados; histórico incompleto.':
+      'Based on the loaded data; the history is incomplete.',
+  'Agrupados dentro do intervalo escolhido; períodos do calendário podem estar parciais.':
+      'Grouped inside the chosen range; calendar periods may be partial.',
 };

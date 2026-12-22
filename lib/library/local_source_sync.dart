@@ -170,10 +170,10 @@ class LocalSourceSync extends ChangeNotifier {
         }),
       );
     } on LocalSyncCancelled {
-      error = 'Sincronização cancelada; lotes já lidos foram preservados. A reconciliação final não foi aplicada.';
+      error = 'Sincronização cancelada. O que já foi lido ficou salvo; sincronize de novo para terminar.';
       rethrow;
     } catch (_) {
-      error = 'Fonte inacessível ou leitura interrompida. Confira a pasta e tente novamente; a reconciliação final não foi aplicada.';
+      error = 'A leitura da fonte parou. Confira se a pasta está acessível e sincronize de novo.';
       rethrow;
     } finally {
       running = false;

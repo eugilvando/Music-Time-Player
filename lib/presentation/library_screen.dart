@@ -1172,7 +1172,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'edit',
-          child: UiText('Editar informações no catálogo'),
+          child: UiText('Editar informações'),
         ),
       ],
     );
@@ -1289,7 +1289,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 (track.libraryHidden ? 'unhide' : 'hide'): track.libraryHidden
                     ? 'Reexibir na biblioteca'
                     : 'Ocultar da biblioteca',
-                'edit': 'Editar informações no catálogo',
+                'edit': 'Editar informações',
               }.entries)
                 ListTile(
                   title: UiText(entry.value),

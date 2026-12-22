@@ -233,7 +233,7 @@ class _StorageSettingsState extends State<StorageSettings> {
         const SizedBox(height: 24),
       ],
       const UiText(
-        'Capas fazem parte do banco; seu tamanho está incluído no banco da biblioteca. Downloads explícitos são removidos em Downloads; cache automático é separado. Arquivos originais e credenciais não são limpos.',
+        'O tamanho das capas já está no banco da biblioteca. Para apagar downloads, use Biblioteca → Downloads. Suas músicas originais nunca são apagadas.',
       ),
       if (widget.showCleanup)
         Wrap(
@@ -271,7 +271,7 @@ class _StorageSettingsState extends State<StorageSettings> {
                             ),
                             title: const UiText('Limpar cache de áudio?'),
                             content: const UiText(
-                              'Downloads explícitos, músicas originais e faixa em reprodução são preservados.',
+                              'Os downloads permanentes, as músicas originais e a faixa que está tocando não são apagados.',
                             ),
                             actions: [
                               TextButton(

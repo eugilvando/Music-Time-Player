@@ -18,7 +18,7 @@ Future<bool> confirmDataChange(
       contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       scrollable: true,
-      title: UiText(reset ? 'Resetar todo o Music Time?' : 'Restaurar backup?'),
+      title: UiText(reset ? 'Apagar todos os dados do Music Time?' : 'Restaurar backup?'),
       content: UiText(
         reset
             ? 'Remove biblioteca, fontes, playlists, favoritos, histórico, fila, preferências, sessões e downloads gerenciados pelo app. As músicas originais no computador e nas nuvens são preservadas. Exporte um backup antes se quiser guardar seu catálogo. A chave da API Last.fm e os dados salvos do Last.fm também são apagados: criar outra chave exige Pro, e na conta grátis eles não podem ser baixados de novo. Exporte-os antes em Integrações. O app será reiniciado.'
@@ -78,7 +78,7 @@ Future<bool> confirmDataChange(
                 ? () => Navigator.pop(context, true)
                 : null,
             child: UiText(
-              reset ? 'Resetar e reiniciar' : 'Restaurar e reiniciar',
+              reset ? 'Apagar e reiniciar' : 'Restaurar e reiniciar',
             ),
           ),
         ],
@@ -104,7 +104,7 @@ Future<bool> confirmDataChange(
           value: acknowledged,
           onChanged: (value) => update(() => acknowledged = value ?? false),
           title: const UiText(
-            'I understand that app data, sessions and managed downloads will be removed. Original music files will be preserved.',
+            'I understand that app data, sign-ins and downloads will be deleted. Original music will not be deleted.',
           ),
         ),
         actions: [
@@ -213,7 +213,7 @@ class _DataSettingsState extends State<DataSettings> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const UiText(
-              'Clears Music Time data and disconnects accounts. Original music files are preserved. Three confirmations are required.',
+              'Deletes Music Time data and disconnects accounts. Your original music is not deleted. Asks for confirmation three times.',
             ),
             const SizedBox(height: 8),
             const UiText(
@@ -234,7 +234,7 @@ class _DataSettingsState extends State<DataSettings> {
                         }
                       },
                 icon: const MtIcon(Icons.delete_forever),
-                label: const UiText('Resetar todo o aplicativo'),
+                label: const UiText('Apagar tudo e recomeçar'),
               ),
             ),
           ],

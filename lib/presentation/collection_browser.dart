@@ -424,7 +424,7 @@ class _CollectionBrowserState extends State<CollectionBrowser> {
                       DropdownMenuItem(
                         value: widget.albums ? 'year' : 'count',
                         child: Text(
-                          widget.albums ? 'Ano mais recente' : 'Mais músicas',
+                          widget.albums ? 'Mais recentes primeiro' : 'Mais músicas',
                         ),
                       ),
                     ],

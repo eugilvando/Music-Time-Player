@@ -190,7 +190,7 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
     } catch (_) {
       if (mounted && request == generation) {
         firstGeneration = false;
-        setState(() => failure = 'Cannot generate selection. Try again.');
+        setState(() => failure = 'Could not create the selection. Try again.');
       }
     } finally {
       if (mounted && request == generation) setState(() => loading = false);
@@ -228,10 +228,10 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const UiText(
-                        'Only eligible library tracks. Guests and album-artist credits are included.',
+                        'Only available library tracks, including guest appearances and album credits.',
                       ),
                       const UiText(
-                        'Uses all visible library sources; page search and filters do not limit this selection. Offline mode is respected.',
+                        'Uses every visible source. The search and filters of the page do not count here; offline mode does.',
                       ),
                       if (!loading && !radio)
                         if (localRadio)
@@ -246,22 +246,22 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                         ),
                         if (localRadio)
                           const UiText(
-                            'Local fallback applied automatically from genres and artist credits.',
+                            'Picked from your library by genres and guest appearances.',
                           ),
                         if (fallbackMix && selection.isNotEmpty)
                           const UiText(
-                            'No related tracks were available; continuing with the seed artist/items.',
+                            'No similar tracks available. Continuing with the same artist or item.',
                           ),
                         if (similarityResult?.cached == true)
                           const UiText('Using saved similar artists.'),
                         if (similarityResult != null &&
                             similarityResult!.issue != SimilarityIssue.none)
                           UiText(switch (similarityResult!.issue) {
-                            SimilarityIssue.missingKey => 'Last.fm key is missing or invalid. Local matching is used when possible.',
-                            SimilarityIssue.network => 'The recommendation service is unavailable. Saved data or local recommendations are used when possible.',
-                            SimilarityIssue.offline => 'Offline mode: only saved similar artists and local recommendations are available.',
-                            SimilarityIssue.noResults => 'No recommendations were returned. Local matching was attempted automatically.',
-                            SimilarityIssue.requiresPro => 'New Last.fm recommendations require a Pro account. Local matching was attempted automatically.',
+                            SimilarityIssue.missingKey => 'A valid Last.fm key is missing. Using data from your library.',
+                            SimilarityIssue.network => 'The recommendation service did not respond. Using saved data or your library.',
+                            SimilarityIssue.offline => 'Offline mode: only saved similar artists and suggestions from your library.',
+                            SimilarityIssue.noResults => 'The service returned no recommendations. Using your library.',
+                            SimilarityIssue.requiresPro => 'New Last.fm recommendations require a Pro account. Using your library.',
                             SimilarityIssue.none => '',
                           }),
                       ],
@@ -271,12 +271,12 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                           !widget.eligible.any(
                                 (t) => trackByArtist(t, widget.artist),
                               )
-                              ? 'No eligible tracks for this artist.'
+                              ? 'No available tracks by this artist.'
                               : radio && localRadio
-                              ? 'No related artists with eligible tracks were found locally. Use Artist mix.'
+                              ? 'No similar artist with tracks in your library. Use Artist mix.'
                               : radio
-                              ? 'No similar artists with eligible library tracks. Check Integrations or use Artist mix.'
-                              : 'No eligible tracks for this artist.',
+                              ? 'No similar artist with tracks in your library. Check Integrations or use Artist mix.'
+                              : 'No available tracks by this artist.',
                         ),
                       ],
                     ],

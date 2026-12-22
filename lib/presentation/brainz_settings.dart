@@ -168,7 +168,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
       if (widget.policyOnly) {
         return card('Dados e recomendações', [
           const UiText(
-            'As integrações são opcionais. A biblioteca, favoritos, histórico e seleção local de faixas continuam funcionando sem contas externas.',
+            'As integrações são opcionais: tudo no app funciona sem contas externas.',
           ),
           const SizedBox(height: 16),
           ...priority(),
@@ -180,7 +180,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
           toggle(
             'lastfm.recommendations',
             'Consultar dados do Last.fm',
-            'Permite consultas de similaridades, rankings e perfil. Não altera a chave existente nem as opções de envio.',
+            'Permite buscar artistas parecidos, rankings e dados do seu perfil. Não muda a chave nem os envios.',
             fallback: true,
           ),
           toggle(
@@ -189,7 +189,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.',
           ),
           const UiText(
-            'A seleção local usa gêneros e afinidade nas playlists; época e favoritos ajudam a ordenar. Sem informação suficiente, os modos de reprodução usam suas alternativas locais. Não há análise do áudio.',
+            'As sugestões da biblioteca usam gêneros, playlists, época e favoritos. O áudio não é analisado.',
           ),
         ]);
       }
@@ -198,7 +198,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
         children: [
           card('ListenBrainz', [
             const UiText(
-              'Registre suas reproduções em uma conta independente do Last.fm. Conectar não ativa os envios. O histórico anterior não é exportado automaticamente.',
+              'Registra o que você ouve em uma conta separada do Last.fm. Depois de conectar, ative os envios. O histórico antigo não é enviado.',
             ),
             const SizedBox(height: 12),
             UiText(
@@ -256,13 +256,13 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             const SizedBox(height: 16),
             toggle(
               'listenbrainz.now_playing',
-              'Enviar música atual',
+              'Mostrar o que está tocando',
               'Mostra a faixa que está tocando no ListenBrainz.',
             ),
             toggle(
               'listenbrainz.scrobbling',
               'Enviar reproduções ao ListenBrainz',
-              'Registra faixas após metade da duração ou quatro minutos ouvidos. Pendências ficam vinculadas à conta que as criou; pausar o envio preserva a fila.',
+              'Conta uma reprodução depois da metade da faixa ou de quatro minutos. Se você pausar o envio, a fila fica guardada.',
             ),
             toggle(
               'listenbrainz.sync_favorites',
@@ -305,7 +305,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
               children: [
                 OutlinedButton(
                   onPressed: p.busy ? null : () => p.run(lb.flush),
-                  child: const UiText('Processar pendentes'),
+                  child: const UiText('Enviar pendentes'),
                 ),
                 TextButton(
                   onPressed: () async {
@@ -320,7 +320,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                       'pending': 'Aguardando envio',
                       'sent': 'Enviados',
                       'auth_required': 'Reconexão necessária',
-                      'ambiguous': 'Resposta incerta (sem reenvio automático)',
+                      'ambiguous': 'Sem confirmação (não reenviado)',
                       'rejected': 'Recusados',
                       'sending': 'Enviando',
                     };
@@ -342,19 +342,19 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                       ),
                     );
                   },
-                  child: const UiText('Consultar fila'),
+                  child: const UiText('Ver fila'),
                 ),
               ],
             ),
           ]),
           card('MusicBrainz', [
             const UiText(
-              'Complemento de metadados, sem scrobbling e sem necessidade de conectar uma conta. Não substitui o ListenBrainz.',
+              'Completa os gêneros dos artistas. Não precisa de conta e não envia o que você ouve.',
             ),
             toggle(
               'musicbrainz.enabled',
               'Complementar gêneros de artistas',
-              'Quando a biblioteca não encontra similares, consulta a identificação e os gêneros do artista para procurar opções locais. Não modifica seus arquivos. Consultas são limitadas e os resultados ficam em cache.',
+              'Quando faltam artistas parecidos na biblioteca, busca os gêneros do artista no MusicBrainz para achar outros. Seus arquivos não mudam.',
             ),
             const UiText(
               'Artistas com nomes ambíguos não são associados automaticamente. A opção “Usar apenas dados locais” bloqueia novas consultas.',

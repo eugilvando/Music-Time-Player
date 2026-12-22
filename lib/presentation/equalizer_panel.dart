@@ -442,11 +442,11 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const UiText(
-              'Um ajuste para cada saída de áudio',
+              'Um perfil para cada saída de áudio',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             subtitle: UiText(
-              'Fone, caixas e outros aparelhos guardam o próprio ajuste, trocado quando a saída do sistema muda.',
+              'Fone, caixas e outros aparelhos guardam o próprio perfil, trocado quando a saída do sistema muda.',
               style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
             value: outputs.automatic,
@@ -561,7 +561,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
           sliderKey: const ValueKey('equalizer.preamp'),
           label: 'Pré-amplificação',
           description:
-              'Aumenta ou reduz o volume deste ajuste. Use quando a saída ficar baixa ou alta demais.',
+              'Aumenta ou reduz o volume deste perfil. Use quando a saída ficar baixa ou alta demais.',
           value: preamp,
           min: -12,
           max: 12,
@@ -677,7 +677,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
         ),
         PlaybackSettingField<String>(
           key: ValueKey('equalizer:$selection'),
-          label: 'Ajuste',
+          label: 'Perfil',
           description: switch (selection) {
             _ when selection.startsWith('speaker:') =>
               'Curva para caixas: corta o grave que elas não reproduzem e reforça a voz e o brilho.',

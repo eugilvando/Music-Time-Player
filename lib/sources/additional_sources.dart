@@ -197,7 +197,7 @@ class AdditionalSources extends ChangeNotifier
       'additional_sources',
       jsonEncode(connections.map((s) => s.toJson()).toList()),
     )) {
-      throw const MediaSourceFailure('Could not save source configuration.');
+      throw const MediaSourceFailure('Could not save the source settings.');
     }
     for (final s in connections) {
       await store.saveCloudSource(
@@ -543,7 +543,7 @@ class AdditionalSources extends ChangeNotifier
     }
     final s = sourceFor(track), item = track.itemId;
     if (item == null || item.isEmpty) {
-      throw const MediaSourceFailure('Synchronize this source again.');
+      throw const MediaSourceFailure('Sync this source again.');
     }
     if (s.type == 'google') {
       return Uri.https(
@@ -594,7 +594,7 @@ class AdditionalSources extends ChangeNotifier
   Future<void> disconnect(SourceConnection s) async {
     if (busy.contains(s.id)) {
       throw const MediaSourceFailure(
-        'Cancel synchronization and wait before removing this source.',
+        'Cancel sync and wait before removing this source.',
       );
     }
     s.connected = false;
@@ -607,7 +607,7 @@ class AdditionalSources extends ChangeNotifier
   Future<void> remove(SourceConnection s) async {
     if (busy.contains(s.id)) {
       throw const MediaSourceFailure(
-        'Cancel synchronization and wait before removing this source.',
+        'Cancel sync and wait before removing this source.',
       );
     }
     busy.add(s.id);
@@ -635,7 +635,7 @@ class AdditionalSources extends ChangeNotifier
   ) async {
     if (s.type != 'google' || !s.connected) {
       throw const MediaSourceFailure(
-        'Reconnect this source before synchronizing.',
+        'Reconnect this source before syncing.',
       );
     }
     final result = <Map<String, dynamic>>[];
@@ -668,7 +668,7 @@ class AdditionalSources extends ChangeNotifier
     String name,
   ) async {
     if (s.type != 'google' || busy.contains(s.id)) {
-      throw const MediaSourceFailure('Wait for synchronization to finish.');
+      throw const MediaSourceFailure('Wait for sync to finish.');
     }
     // Validate access and type before changing the scan scope.
     final data = await requestJson(
@@ -703,12 +703,12 @@ class AdditionalSources extends ChangeNotifier
     if (busy.contains(s.id)) return;
     if (!s.connected) {
       throw const MediaSourceFailure(
-        'Reconnect this source before synchronizing.',
+        'Reconnect this source before syncing.',
       );
     }
     if (preferences.getBool('visual.offline_only') ?? false) {
       throw const MediaSourceFailure(
-        'Turn off offline mode to synchronize sources.',
+        'Turn off offline mode to sync sources.',
       );
     }
     busy.add(s.id);
@@ -740,7 +740,7 @@ class AdditionalSources extends ChangeNotifier
       await for (final track in stream) {
         if (cancelled.contains(s.id) || disposed) {
           throw const MediaSourceFailure(
-            'Cancelled. Existing catalog preserved.',
+            'Canceled. Existing catalog preserved.',
           );
         }
         if (!seen.add(track.id)) continue;
@@ -754,7 +754,7 @@ class AdditionalSources extends ChangeNotifier
       }
       if (cancelled.contains(s.id) || disposed) {
         throw const MediaSourceFailure(
-          'Cancelled. Existing catalog preserved.',
+          'Canceled. Existing catalog preserved.',
         );
       }
       if (batch.isNotEmpty) await store.addTracks(batch, preserveCovers: true);
@@ -953,7 +953,7 @@ class AdditionalSources extends ChangeNotifier
     var start = 0;
     while (start < jobs.length) {
       if (cancelled.contains(s.id) || disposed) {
-        throw const MediaSourceFailure('Cancelled. Existing catalog preserved.');
+        throw const MediaSourceFailure('Canceled. Existing catalog preserved.');
       }
       final end = start + throttle.workers < jobs.length
           ? start + throttle.workers

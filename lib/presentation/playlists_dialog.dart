@@ -528,7 +528,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                   value: 'count',
                   child: UiText('Quantidade de faixas'),
                 ),
-                DropdownMenuItem(value: 'added', child: UiText('Inclusão')),
+                DropdownMenuItem(value: 'added', child: UiText('Data de adição')),
               ],
               onChanged: (value) {
                 if (value == null) return;

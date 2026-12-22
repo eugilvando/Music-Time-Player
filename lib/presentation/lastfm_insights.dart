@@ -382,7 +382,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
                     'Faixas presentes neste álbum entre as mais ouvidas do artista',
                   ),
                   const UiText(
-                    'Contagens globais por faixa; não representam suas reproduções locais ou uma edição específica.',
+                    'Reproduções de todos os ouvintes do serviço, não as suas.',
                   ),
                   for (final row in known)
                     ListTile(

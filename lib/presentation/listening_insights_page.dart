@@ -1238,7 +1238,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    t('Listening Insights', 'Estatísticas de escuta'),
+                    t('Listening stats', 'Estatísticas de escuta'),
                     style: TextStyle(
                       fontFamily: MtDesign.headingFont,
                       fontWeight: FontWeight.w700,

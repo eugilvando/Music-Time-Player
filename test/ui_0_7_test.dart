@@ -147,7 +147,7 @@ void main() {
         hasLength(1),
       );
       expect(englishLabel('Mixes por artista'), 'Artist mix');
-      expect(englishLabel('Mixes por década'), 'Period mix');
+      expect(englishLabel('Mixes por década'), 'Decade mixes');
       expect(englishLabel('Faixas: 25'), 'Tracks: 25');
       expect(englishLabel('Quantidade de itens: 12'), 'Item count: 12');
     },
@@ -179,7 +179,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Artist mix'), findsOneWidget);
-      expect(find.text('Period mix'), findsOneWidget);
+      expect(find.text('Decade mixes'), findsOneWidget);
       expect(find.text('Recently added'), findsNothing);
       await tester.tap(find.text('Artist mix'));
       await tester.pumpAndSettle();
@@ -192,7 +192,7 @@ void main() {
       await tester.tap(find.byTooltip('Customize home'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Changes apply live. Scroll Home to preview your edits.'),
+        find.text('Changes show right away.'),
         findsOneWidget,
       );
       expect(find.textContaining('Item count:'), findsWidgets);

@@ -115,7 +115,7 @@ class ListenBrainzSync {
     await vault.delete('listenbrainz.session');
     user = '';
     _token = null;
-    status = 'Desconectado. As pendências foram preservadas.';
+    status = 'Desconectado. O que faltava enviar ficou salvo.';
     _observed.clear();
     _now.clear();
     _notify();
@@ -264,7 +264,7 @@ class ListenBrainzSync {
           status = 'ListenBrainz recusou um envio (${e.code}).';
         } catch (_) {
           await mark('ambiguous');
-          status = 'Resposta desconhecida; envio não repetido para evitar duplicação.';
+          status = 'O serviço não confirmou. O envio não foi repetido para não duplicar.';
           break;
         }
       }

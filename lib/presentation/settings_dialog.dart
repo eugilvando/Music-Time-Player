@@ -841,9 +841,9 @@ class _SettingsPageState extends State<SettingsPage> {
               keyPrefix: 'cover_position',
               value: settings.visualChoice('cover_position', 'left'),
               items: const {
-                'left': 'Esquerda',
-                'center': 'Centro',
-                'right': 'Direita',
+                'left': 'À esquerda',
+                'center': 'Centralizada',
+                'right': 'À direita',
                 'above': 'Acima',
               },
               onChanged: (value) =>
@@ -933,7 +933,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const SizedBox(height: 8),
       const UiText(
-        'Somente arquivos completos. Cache automático é limpo após 30 dias sem uso, respeitando o limite. Downloads explícitos são permanentes até você removê-los.',
+        'O cache sai sozinho após 30 dias sem uso ou quando chega ao limite. Os downloads ficam até você remover.',
       ),
     ]);
   List<Widget> controls() => [
@@ -1078,7 +1078,7 @@ class _SettingsPageState extends State<SettingsPage> {
       'offline_only',
       'Modo offline',
       fallback: false,
-      subtitle: 'Mostra e toca somente o que funciona sem internet: músicas locais acessíveis, downloads completos e cache válido. Nada é apagado.',
+      subtitle: 'Mostra só o que toca sem internet: músicas deste computador, downloads e cache. Nada é apagado.',
     ),
   ]);
   Widget artistDataCard() => subsection('Dados de artistas', [
@@ -1097,7 +1097,7 @@ class _SettingsPageState extends State<SettingsPage> {
     visualSwitch(
       'online_lyrics',
       'Busca online de letras · LRCLIB / lyrics.ovh',
-      subtitle: 'Prepara as letras das próximas faixas. Consulta LRCLIB e depois lyrics.ovh quando suas letras não estão disponíveis. Envia apenas os metadados da música; desativado no modo offline.',
+      subtitle: 'Quando a música não tem letra, busca no LRCLIB e no lyrics.ovh. Envia só artista, título, álbum e duração. Não funciona no modo offline.',
     ),
   ]);
   List<Widget> windows() => [
@@ -1260,7 +1260,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             subsection('Manutenção da biblioteca', [
               const UiText(
-                'Do mais seguro ao que mexe nos dados: primeiro veja a saúde da biblioteca (só leitura); depois use arquivos convertidos e os reparos, que pedem confirmação e salvam uma cópia do banco antes de mover ou remover dados.',
+                'Comece pela saúde da biblioteca, que só mostra os problemas. Arquivos convertidos e reparos mudam os dados: pedem confirmação e guardam uma cópia antes.',
               ),
             ]),
             subsection('Saúde da biblioteca', [

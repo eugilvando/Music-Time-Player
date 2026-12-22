@@ -13,7 +13,7 @@ import 'ui_language.dart';
 
 /// Names the services behind a ranking.
 String rankingNote(BuildContext context, String source) => source.isEmpty
-    ? ui(context, 'Ranking online, complementado pelas reproduções locais.')
+    ? ui(context, 'Ranking online, completado com as suas reproduções.')
     : uiFormat(
         context,
         'Ranking do $source, complementado pelas reproduções locais.',
@@ -131,7 +131,7 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
           else
             UiText(
               loading
-                  ? 'Consultando rankings…'
+                  ? 'Buscando o ranking…'
                   : 'Ordenadas pelas reproduções na sua biblioteca.',
             ),
           const SizedBox(height: 12),

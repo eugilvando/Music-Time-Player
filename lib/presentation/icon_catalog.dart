@@ -116,7 +116,7 @@ final iconCatalog = <IconData, (String, String)>{
 /// Drawings made only of lines. The filled versions of the packs turn them
 /// into boxes and triangles (a menu, an ✕ or a + inside a square), so both
 /// styles use the line version.
-final lineIcons = <IconData>{
+final lineOnly = <IconData>{
   Icons.add,
   Icons.arrow_back,
   Icons.arrow_downward,

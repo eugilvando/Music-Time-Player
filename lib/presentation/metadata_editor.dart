@@ -61,7 +61,7 @@ Future<bool> editAlbumMetadata(
               children: [
                 Text(uiCount(context, tracks.length, 'faixa', 'faixas')),
                 const UiText(
-                  'Somente campos marcados serão aplicados a todas as faixas. Títulos, artistas de faixa e números de disco/faixa serão preservados. Arquivos originais não serão alterados.',
+                  'Só os campos marcados mudam, em todas as faixas do álbum. Títulos, artistas e números das faixas continuam iguais, e os arquivos não são alterados.',
                 ),
                 for (final entry in labels.entries)
                   Padding(
@@ -142,7 +142,7 @@ Future<bool> editAlbumMetadata(
             onPressed: () {
               if (form.currentState!.validate()) Navigator.pop(context, true);
             },
-            child: const UiText('Salvar no catálogo'),
+            child: const UiText('Salvar no app'),
           ),
         ],
       ),
@@ -288,7 +288,7 @@ Future<bool> editCatalogMetadata(
           child: Column(
             children: [
               const UiText(
-                'Salvo apenas no catálogo. Artistas aceitam ; , : & feat. e ft. como separadores. Gêneros usam ;. A barra / é preservada.',
+                'Vale só no app; o arquivo não muda. Separe artistas com ; , : & feat. ou ft. e gêneros com ;. A barra / faz parte do nome.',
               ),
               for (final entry in {
                 'title': 'Título',
@@ -345,7 +345,7 @@ Future<bool> editCatalogMetadata(
           onPressed: () {
             if (form.currentState!.validate()) Navigator.pop(context, 'save');
           },
-          child: const UiText('Salvar no catálogo'),
+          child: const UiText('Salvar no app'),
         ),
       ],
     ),
@@ -437,7 +437,7 @@ Future<bool> mergeCatalogCollection(
           child: Column(
             children: [
               const UiText(
-                'Escolha o destino. Apenas os metadados do catálogo serão unificados; arquivos e referências serão preservados.',
+                'Escolha com qual juntar. A mudança vale só no app: os arquivos não são alterados.',
               ),
               TextField(
                 controller: input,
@@ -497,7 +497,7 @@ Future<bool> mergeCatalogCollection(
       titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
       contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      title: const UiText('Confirmar mesclagem no catálogo?'),
+      title: const UiText('Mesclar na biblioteca?'),
       content: Text(
         uiFormat(
           context,

@@ -124,7 +124,7 @@ void main() {
             .take(3),
         ['Old album', 'New album', 'Unknown album'],
       );
-      expect(find.text('Top Tracks'), findsOneWidget);
+      expect(find.text('Top tracks'), findsOneWidget);
       expect(find.text('New track'), findsOneWidget);
       state.openGroup(
         CatalogGroup('New album', 'New album', [songs.first]),

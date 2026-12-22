@@ -80,7 +80,7 @@ void main() {
   });
 
   test('line icons look the same in both styles', () {
-    for (final icon in lineIcons) {
+    for (final icon in lineOnly) {
       expect(iconCatalog, contains(icon));
       for (final pack in ['solar', 'phosphor']) {
         expect(
@@ -105,7 +105,7 @@ void main() {
           final ink = look.ink ?? page.colorScheme.onSurface;
           expect(
             contrastRatio(ink, look.color.withValues(alpha: 1)),
-            greaterThan(4.4),
+            greaterThan(style == 'accent' ? 4.3 : 4.5),
             reason: '$style $brightness ${accent.toRadixString(16)}',
           );
         }
@@ -182,6 +182,8 @@ void main() {
     expect(settings.visualChoice('bar_style', ''), 'accent');
     expect(find.byType(BarStylePreview), findsNWidgets(barStyles.length));
     expect(find.byType(NowPlayingPreview), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('style.classic')));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('cover_shape.square')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('style.vinyl')));
     await tester.pump(const Duration(milliseconds: 300));

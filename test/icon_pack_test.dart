@@ -217,7 +217,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('icons.scale.plus')));
     await tester.pumpAndSettle();
     expect(settings.visualNumber('icon_scale', 1), closeTo(1.1, .001));
-    expect(find.byType(SvgPicture), findsNWidgets(5));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('icons.preview')),
+        matching: find.byType(SvgPicture),
+      ),
+      findsNWidgets(15),
+    );
     expect(tester.takeException(), isNull);
     settings.dispose();
   });

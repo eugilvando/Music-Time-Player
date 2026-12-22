@@ -232,7 +232,7 @@ class ProviderConnections extends ChangeNotifier
   Future<void> removeMicrosoftSource() async {
     final root = microsoftAccountRoot;
     if (root.anyMicrosoftBusy || root.anyMicrosoftLoginPending) {
-      throw StateError('Wait for synchronization to finish.');
+      throw StateError('Wait for sync to finish.');
     }
     busy = true;
     _notify();
@@ -256,7 +256,7 @@ class ProviderConnections extends ChangeNotifier
           .where((id) => id != sourceId)
           .toList();
       if (!await preferences.setStringList(microsoftSourcesPreference, ids)) {
-        throw StateError('Could not save source configuration.');
+        throw StateError('Could not save the source settings.');
       }
       for (final key
           in preferences
@@ -721,7 +721,7 @@ class ProviderConnections extends ChangeNotifier
       errorCode = 'timeout';
       error = 'A conexão demorou demais. Tente novamente.';
     } catch (_) {
-      error = 'Operação não concluída. Confira a configuração e a conexão; tente novamente.';
+      error = 'Não foi possível terminar. Confira os dados e a internet e tente novamente.';
     } finally {
       busy = false;
       _notify();
@@ -1736,7 +1736,7 @@ class ProviderConnections extends ChangeNotifier
         lastfm().then((api) => api.nowPlaying(session.track)).catchError((
           Object _,
         ) {
-          error = 'Now playing não foi enviado. Confira a sessão Last.fm.';
+          error = 'A faixa atual não foi enviada. Confira a conexão com o Last.fm.';
           _notify();
         }),
       );
@@ -1755,7 +1755,7 @@ class ProviderConnections extends ChangeNotifier
           .then((_) => flushScrobbles())
           .catchError((Object _) {
             _observed.remove(id);
-            error = 'Não foi possível registrar scrobble localmente.';
+            error = 'Não foi possível guardar a reprodução para envio.';
             _notify();
           }),
     );
@@ -1820,7 +1820,7 @@ class ProviderConnections extends ChangeNotifier
               id,
               'pending',
               attempts,
-              error: 'Serviço temporariamente indisponível.',
+              error: 'O serviço está fora do ar por enquanto.',
               nextAttempt: DateTime.now().toUtc().add(Duration(seconds: delay)),
             );
           } else {
@@ -1836,14 +1836,14 @@ class ProviderConnections extends ChangeNotifier
             id,
             'ambiguous',
             attempts,
-            error: 'Resposta desconhecida. Envio não será repetido automaticamente.',
+            error: 'O serviço não confirmou. O envio não será repetido.',
           );
         }
       }
     } on MicrosoftAuthFailure catch (failure) {
       error = failure.message;
     } catch (_) {
-      error = 'Fila Last.fm não processada. Confira conexão e sessão.';
+      error = 'A fila do Last.fm não foi enviada. Confira a internet e a conexão da conta.';
     } finally {
       _flushing = false;
       _notify();

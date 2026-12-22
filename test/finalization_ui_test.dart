@@ -168,8 +168,8 @@ void main() {
       await tester.tap(find.text('Editar'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Título'), 'Título corrigido');
-      await tester.ensureVisible(find.text('Salvar no catálogo'));
-      await tester.tap(find.text('Salvar no catálogo'));
+      await tester.ensureVisible(find.text('Salvar no app'));
+      await tester.tap(find.text('Salvar no app'));
       await waitForCatalog(tester, () => changed);
       final result = (await tester.runAsync(() => store.loadTracks()))!.single;
       expect(result.title, 'Título corrigido');
@@ -239,7 +239,7 @@ void main() {
       );
       await tester.tap(find.text('Destino'));
       await tester.pumpAndSettle();
-      expect(find.text('Confirmar mesclagem no catálogo?'), findsOneWidget);
+      expect(find.text('Mesclar na biblioteca?'), findsOneWidget);
       expect(changed, false);
       await tester.tap(find.text('Mesclar'));
       await waitForCatalog(tester, () => changed);

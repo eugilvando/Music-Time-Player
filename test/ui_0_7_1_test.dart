@@ -164,7 +164,7 @@ void main() {
     for (final label in [
       'Export backup',
       'Storage Fixture',
-      'Reset the entire app',
+      'Erase everything and start over',
     ]) {
       final item = find.text(label);
       expect(item, findsOneWidget);

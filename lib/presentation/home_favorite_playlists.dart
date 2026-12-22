@@ -230,7 +230,7 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
             final rows = snapshot.data!;
             if (rows.isEmpty) {
               return const UiText(
-                'Favorite playlists in Playlists to show them here.',
+                'Mark playlists as favorites to see them here.',
               );
             }
             if (widget.mode == 'detailed') {

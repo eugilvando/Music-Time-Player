@@ -48,7 +48,7 @@ class LastFmProfileIndex extends ChangeNotifier {
     }
     if (!automatic || user.isEmpty) {
       status = automatic
-          ? 'Informe seu usuário Last.fm para atualizar os índices.'
+          ? 'Informe seu usuário do Last.fm para atualizar os dados.'
           : 'Atualização automática desativada';
       _notify();
       return;
@@ -79,7 +79,7 @@ class LastFmProfileIndex extends ChangeNotifier {
     if (last != null &&
         counts.length == 4 &&
         DateTime.now().toUtc().difference(last.toUtc()) < fresh) {
-      status = 'Índices Last.fm atualizados';
+      status = 'Dados do Last.fm atualizados';
       _notify();
       return;
     }
@@ -148,7 +148,7 @@ class LastFmProfileIndex extends ChangeNotifier {
     final result = await cached(kind);
     if (result == null) {
       throw StateError(
-        'Índice Last.fm indisponível. Confira usuário, chave e conexão.',
+        'Dados do Last.fm indisponíveis. Confira usuário, chave e internet.',
       );
     }
     return result;
@@ -174,14 +174,14 @@ class LastFmProfileIndex extends ChangeNotifier {
     }
     if (offline || user.isEmpty) {
       status = offline
-          ? 'Índices preservados; modo offline ativo.'
+          ? 'Modo offline ativo: usando os dados salvos.'
           : 'Informe seu usuário Last.fm.';
       _notify();
       return;
     }
     final profile = user;
     running = true;
-    status = 'Atualizando índices Last.fm…';
+    status = 'Atualizando os dados do Last.fm…';
     _notify();
     try {
       final client = await api();
@@ -227,9 +227,9 @@ class LastFmProfileIndex extends ChangeNotifier {
       });
       updatedAt = now;
       counts = snapshots.map((key, value) => MapEntry(key, value.length));
-      status = 'Índices Last.fm atualizados';
+      status = 'Dados do Last.fm atualizados';
     } catch (_) {
-      status = 'Não foi possível atualizar os índices Last.fm. Confira usuário, chave e conexão; os dados anteriores foram preservados.';
+      status = 'Não foi possível atualizar os dados do Last.fm. Confira usuário, chave e internet. Os dados anteriores continuam.';
     } finally {
       running = false;
       _notify();

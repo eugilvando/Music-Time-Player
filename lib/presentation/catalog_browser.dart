@@ -148,7 +148,7 @@ const catalogColumns = {
   'favorite': 'Favorito',
   'plays': 'Reproduções',
   'last': 'Última reprodução',
-  'added': 'Inclusão',
+  'added': 'Data de adição',
 };
 String catalogTime(Duration v) => v <= Duration.zero
     ? 'Não informada'
@@ -326,7 +326,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         'artist': 'Artista',
         'album': 'Álbum',
         if (dated) 'year': 'Ano',
-        if (added) 'added': 'Inclusão',
+        if (added) 'added': 'Data de adição',
         if (played) 'last': 'Última reprodução',
         if (played) 'plays': 'Reproduções',
         if (timed) 'duration': 'Duração',
@@ -345,7 +345,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       if ({'artists', 'albumArtists'}.contains(category))
         'albums': 'Número de álbuns',
       'count': 'Número de faixas',
-      if (added) 'added': 'Inclusão',
+      if (added) 'added': 'Data de adição',
       if (played) 'last': 'Última reprodução',
       if (played) 'plays': 'Reproduções',
       if (timed) 'duration': 'Duração',
@@ -3217,7 +3217,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             if (artist || album)
                               const PopupMenuItem(
                                 value: 'merge',
-                                child: UiText('Mesclar no catálogo'),
+                                child: UiText('Mesclar'),
                               ),
                             PopupMenuItem(
                               value: values.every((t) => t.libraryHidden)
@@ -4166,7 +4166,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                           value: favoriteTab,
                           items: const {
                             'all': 'All',
-                            'songs': 'Musics',
+                            'songs': 'Songs',
                             'artists': 'Artists',
                             'albums': 'Albums',
                           },
@@ -4287,8 +4287,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                         offlineKeyFor(category, filters),
                         widget.query,
                         filters.toJson(),
-                        activeSort,
-                        activeDescending,
+                        // The order of an opened group is not Home's.
+                        sort,
+                        descending,
                         widget.settings.visualBool(
                           'offline_only',
                           fallback: false,

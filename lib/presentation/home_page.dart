@@ -112,8 +112,8 @@ List<String> selectedHomeSections(AppSettings settings) =>
 
 const homeViewStyles = {
   'grid': {
-    'grid': 'Card Grid',
-    'compact_grid': 'Compact Card Grid',
+    'grid': 'Card grid',
+    'compact_grid': 'Compact card grid',
     'compact_cards_grid': 'Compact cards',
   },
   'list': {
@@ -546,7 +546,7 @@ Future<void> customizeHome(BuildContext context, AppSettings settings) {
                                           ),
                                         ),
                                         UiText(
-                                          'Alterações aplicadas em tempo real',
+                                          'As mudanças aparecem na hora.',
                                           style: TextStyle(
                                             fontSize: 13,
                                             color: Theme.of(
@@ -2181,7 +2181,7 @@ class _HomePageState extends State<HomePage> {
       child: LayoutBuilder(
         builder: (context, space) {
           final scale = MediaQuery.textScalerOf(context).scale(1);
-          if (space.maxWidth < 860 * scale ||
+          if (space.maxWidth < 1000 * scale ||
               !available ||
               widget.upNext.isEmpty) {
             return hero;
@@ -2629,7 +2629,7 @@ class _HomePageState extends State<HomePage> {
                           },
                         ),
                         const UiText(
-                          'Seleções da sua coleção; diversidade de artistas, sem análise sonora.',
+                          'Escolhas da sua coleção, com artistas variados.',
                         ),
                         const SizedBox(height: 24),
                         MixCards(

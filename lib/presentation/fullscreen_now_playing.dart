@@ -283,7 +283,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               key: const ValueKey('fullscreen.exit'),
               icon: Icons.fullscreen_exit,
               label: narrow ? null : 'Sair da tela cheia',
-              tooltip: 'Sair da tela inteira',
+              tooltip: 'Sair da tela cheia',
               onPressed: widget.onExit,
             ),
           ],

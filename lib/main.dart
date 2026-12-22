@@ -194,7 +194,7 @@ Future<Widget> initializeMusicTime(
     );
     maintenanceSucceeded = startupNotice != null;
   } catch (_) {
-    startupNotice = 'A operação de dados não foi concluída. Confira o backup, espaço em disco e cofre do Windows; tente novamente em Configurações → Dados.';
+    startupNotice = 'A operação não terminou. Confira o backup e o espaço em disco e tente de novo em Configurações → Sistema.';
   }
   if (validation && maintenanceRequested) {
     await File(path.join(directory.path, 'maintenance-validation-result.txt'))

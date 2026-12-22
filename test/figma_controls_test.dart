@@ -72,7 +72,7 @@ void main() {
             child: ViewStyleButton(
               value: 'grid',
               families: const {
-                'grid': {'grid': 'Card Grid'},
+                'grid': {'grid': 'Card grid'},
                 'list': {'compact': 'Compact List'},
               },
               onChanged: (_) {},

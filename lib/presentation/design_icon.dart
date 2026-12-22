@@ -500,7 +500,7 @@ class MtIcon extends Icon {
   }) {
     final names = iconCatalog[icon];
     if (names == null) return null;
-    if (lineIcons.contains(icon)) outlined = true;
+    if (lineOnly.contains(icon)) outlined = true;
     return switch (pack) {
       'solar' =>
         'assets/icons/solar/${names.$1}-${outlined ? 'linear' : 'bold'}.svg',

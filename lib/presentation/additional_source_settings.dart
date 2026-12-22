@@ -223,7 +223,7 @@ class _SourceFormState extends State<_SourceForm> {
               ],
             ],
             const UiText(
-              'Credentials are stored in the system vault and excluded from backups. Synchronization reads the source without modifying your music files.',
+              'Credentials are stored in the system vault and excluded from backups. Sync reads the source without modifying your music files.',
             ),
             if (busy)
               const Padding(
@@ -348,7 +348,7 @@ class AdditionalSourceSettings extends StatelessWidget {
                       UiText(
                         !source.connected
                             ? 'Disconnected. Reconnect to restore access to your library and playlists.'
-                            : sources.messages[source.id] ?? 'Ready. Synchronize to check this connection and update the catalog.',
+                            : sources.messages[source.id] ?? 'Ready. Sync to check this connection and update the catalog.',
                       ),
                       Wrap(
                         spacing: 12,
@@ -447,7 +447,7 @@ class AdditionalSourceSettings extends StatelessWidget {
                                           'Disconnect this source?',
                                         ),
                                         content: const UiText(
-                                          'Credentials will be removed and the catalog hidden. The connection definition is kept so Reconnect can restore the same track IDs and playlists. Original music files are preserved.',
+                                          'Access is removed and the tracks are hidden. When you reconnect, they and the playlists come back as they were.',
                                         ),
                                         actions: [
                                           TextButton(
@@ -500,7 +500,7 @@ class AdditionalSourceSettings extends StatelessWidget {
 }
 
 const sourceRemovalWarning =
-    'Removing this source deletes its catalog tracks, favorites, history, downloads and cache. Playlist entries become missing references. Tracks shared with another source and original music files are preserved.';
+    'The tracks of this source leave the library, with their favorites, history, downloads and cache. In playlists they show as not found. Original files and tracks that are also in another source stay.';
 
 Future<bool> confirmSourceRemoval(BuildContext context) async =>
     await showDialog<bool>(

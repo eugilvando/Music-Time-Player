@@ -193,7 +193,7 @@ class _CleanupPanelState extends State<CleanupPanel> {
             onTap: () => act(
               title: t('Limpar cache de áudio?', 'Clear audio cache?'),
               body: t(
-                'Downloads explícitos, músicas originais e faixa em reprodução são preservados.',
+                'Os downloads permanentes, as músicas originais e a faixa que está tocando não são apagados.',
                 'Explicit downloads, original music and the playing track are kept.',
               ),
               action: t('Limpar', 'Clear'),
@@ -366,8 +366,8 @@ class _CleanupPanelState extends State<CleanupPanel> {
                     );
                     final after = await file.length();
                     return t(
-                      'Banco compactado: de ${storageSize(before, context)} para ${storageSize(after, context)}.',
-                      'Database compacted: from ${storageSize(before, context)} to ${storageSize(after, context)}.',
+                      'Banco compactado: de ${storageSize(before)} para ${storageSize(after)}.',
+                      'Database compacted: from ${storageSize(before)} to ${storageSize(after)}.',
                     );
                   },
                 ),

@@ -129,7 +129,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
             ),
             const SizedBox(height: 24),
             const UiText(
-              'Player pessoal para arquivos locais, nuvens e servidores de mídia.',
+              'Player para músicas do computador, da nuvem e de servidores de mídia.',
             ),
             const SizedBox(height: 16),
             const UiText('Design e desenvolvimento: Gilvando Souza'),

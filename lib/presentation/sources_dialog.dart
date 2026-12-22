@@ -603,11 +603,11 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
           title: UiText('Como funciona esta fonte'),
           children: [
             UiText(
-              'Desconectar remove apenas a sessão desta conta. Catálogo e downloads locais são preservados.',
+              'Desconectar só encerra o acesso a esta conta. A biblioteca e os downloads continuam.',
             ),
             SizedBox(height: 12),
             UiText(
-              'Inclui todas as subpastas. Lê tags e capas MP3/FLAC em trechos limitados da nuvem, sem baixar músicas inteiras.',
+              'Inclui as subpastas. Lê só as informações e a capa de cada arquivo, sem baixar a música inteira.',
             ),
           ],
         ),
@@ -650,11 +650,11 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
         ],
         if (p.syncStatus == 'failed')
           const UiText(
-            'Sincronização interrompida por erro. Tente novamente; o último resumo concluído permanece abaixo.',
+            'A sincronização parou por um erro. Tente novamente. Abaixo está o resumo da última que terminou.',
           ),
         if (p.syncStatus == 'cancelled')
           const UiText(
-            'Sincronização cancelada. Algumas páginas podem ter sido catalogadas; execute novamente para concluir.',
+            'Sincronização cancelada. Parte das faixas pode ter entrado; sincronize de novo para terminar.',
           ),
         if (!p.syncingMicrosoft &&
             (p.syncStatus == 'failed' || p.syncStatus == 'cancelled'))
@@ -1011,13 +1011,13 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     ),
     const Divider(height: 40),
     UiText(
-      'Sincronização e índices',
+      'Atualização dos dados',
       style: Theme.of(context).textTheme.titleMedium
           ?.copyWith(fontWeight: FontWeight.bold),
     ),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const UiText('Atualizar índices após iniciar'),
+      title: const UiText('Atualizar ao abrir o app'),
       subtitle: const UiText(
         'Favoritos, recentes e rankings ficam disponíveis para consulta. A importação para favoritos e playlists continua separada.',
       ),
@@ -1081,8 +1081,8 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
       icon: const MtIcon(Icons.sync),
       label: UiText(
         p.profileIndex.running
-            ? 'Atualizando índices'
-            : 'Atualizar índices agora',
+            ? 'Atualizando dados'
+            : 'Atualizar agora',
       ),
       onPressed: !p.lastfmPro || p.profileIndex.running || p.busy
           ? null
@@ -1131,7 +1131,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     ),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const UiText('Enviar música atual'),
+      title: const UiText('Mostrar o que está tocando'),
       value: p.preferences.getBool('lastfm.now_playing') ?? false,
       onChanged: p.busy
           ? null
@@ -1143,7 +1143,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
       contentPadding: EdgeInsets.zero,
       title: const UiText('Ativar scrobbling'),
       subtitle: const UiText(
-        'Registra as reproduções elegíveis e processa a fila offline.',
+        'Envia o que você ouve, inclusive o que ficou na fila sem internet.',
       ),
       value: p.preferences.getBool('lastfm.scrobbling') ?? false,
       onChanged: p.busy
@@ -1163,11 +1163,11 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
       children: [
         TextButton(
           onPressed: showOutbox,
-          child: const UiText('Consultar fila de envios'),
+          child: const UiText('Ver fila de envios'),
         ),
         TextButton(
           onPressed: p.busy ? null : p.flushScrobbles,
-          child: const UiText('Processar pendentes'),
+          child: const UiText('Continuar downloads'),
         ),
       ],
     ),

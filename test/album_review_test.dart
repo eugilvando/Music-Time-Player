@@ -233,8 +233,8 @@ void main() {
         (w) => w is TextField && w.decoration?.labelText == 'Ano',
       );
       await tester.enterText(field, '2020');
-      await tester.ensureVisible(find.text('Salvar no catálogo'));
-      await tester.tap(find.text('Salvar no catálogo'));
+      await tester.ensureVisible(find.text('Salvar no app'));
+      await tester.tap(find.text('Salvar no app'));
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         final values = {

@@ -157,10 +157,10 @@ class LastFmFavoriteSync {
       _status(
         error.requiresLogin
             ? 'Reconecte o Last.fm para enviar os favoritos pendentes.'
-            : 'Envio ao Last.fm pendente; uma nova tentativa será feita.',
+            : 'O envio ao Last.fm ficou pendente e será tentado de novo.',
       );
     } catch (_) {
-      _status('Envio ao Last.fm pendente; uma nova tentativa será feita.');
+      _status('O envio ao Last.fm ficou pendente e será tentado de novo.');
     } finally {
       _running = false;
     }

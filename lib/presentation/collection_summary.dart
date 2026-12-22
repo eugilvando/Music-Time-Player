@@ -36,7 +36,7 @@ class _CollectionSummaryState extends State<CollectionSummary> {
     final favorites = (await widget.store.favoriteIds()).length;
     final duration = Duration(milliseconds: (base['duration'] as num).toInt());
     return {
-      'Catalogued tracks': '${base['tracks']}',
+      'Tracks in the library': '${base['tracks']}',
       'Albums': '${base['albums']}',
       'Artists': '$artists',
       'Genres': '$genres',

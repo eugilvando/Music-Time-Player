@@ -52,7 +52,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
             ),
             const SizedBox(height: 8),
             UiText(
-              'Seleções finitas, de 1 a 500 faixas. Alterações afetam apenas novas gerações. Play contínuo é independente.',
+              'De 1 a 500 faixas. Vale para os próximos mixes e rádios; o Play contínuo tem ajustes próprios.',
               style: TextStyle(
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
