@@ -261,6 +261,42 @@ void main() {
     expect(find.byType(ToneBackground), findsNothing);
   });
 
+  testWidgets('the colors of the cover are one small picture', (tester) async {
+    await tester.runAsync(() async {
+      final image = await toneImage(
+        const Color(0xffff5c45),
+        .2,
+        const Color(0xfffaf6ee),
+        16 / 9,
+      );
+      expect(image.width / image.height, closeTo(16 / 9, .02));
+      expect(image.width * image.height, lessThan(200000));
+      final pixels = (await image.toByteData())!;
+      // Opaque, warmer at the top left than in the middle of the bottom left.
+      expect(pixels.getUint8(3), 255);
+      expect(pixels.getUint8(2), lessThan(0xee - 10));
+      image.dispose();
+    });
+    // A change of color goes from one picture to the other and lets go of it.
+    Future<void> show(Color color) async {
+      await tester.pumpWidget(
+        MaterialApp(home: ToneBackground(color: color, strength: .2)),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+      await tester.pump();
+    }
+
+    await show(Colors.red);
+    await show(Colors.blue);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the top bar is glass only with the blur on', (tester) async {
     for (final blur in [true, false]) {
       await tester.pumpWidget(
