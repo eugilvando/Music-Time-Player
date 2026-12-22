@@ -18,7 +18,6 @@ import 'package:vm_service/vm_service_io.dart';
 import 'package:music_time/main.dart' as app;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/platform/background_mode.dart';
-import 'package:music_time/platform/native_memory.dart';
 import 'package:music_time/presentation/navigation.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -184,111 +183,59 @@ Future<void> browse(dynamic library, AppSection section, int pages) async {
   }
 }
 
+Future<int> stage(String name) async {
+  await wait(6);
+  await heap(name, gc: true);
+  await wait(3);
+  await heap(name);
+  return privateBytes;
+}
+
 Future<void> check() async {
   try {
     WidgetsBinding.instance.addPersistentFrameCallback((_) => frames++);
     await wait(45);
-    await windowManager.setSize(const Size(1900, 1000));
     final dynamic library = stateNamed('LibraryScreen');
-    write('tracks: ${library.tracks.length}, view ${WidgetsBinding.instance.platformDispatcher.views.first.physicalSize.width}x${WidgetsBinding.instance.platformDispatcher.views.first.physicalSize.height}');
-    await measure('Now playing');
-    await heap('Now playing');
-    await browse(library, AppSection.home, 4);
-    await browse(library, AppSection.albums, 40);
-    await browse(library, AppSection.artists, 15);
-    await browse(library, AppSection.songs, 40);
-    await measure('Browsed', 8);
-    await heap('Browsed');
-    await heap('Browsed', gc: true);
-
-    final folder = Directory('D:/probe/OneDrive/Playlists')..createSync(recursive: true);
-    for (var p = 0; p < 105; p++) {
-      final lines = StringBuffer('#EXTM3U\n');
-      for (var t = 0; t < 75; t++) {
-        final i = (p * 251 + t * 37) % 28000;
-        final album = i ~/ 12, artist = album ~/ 3, n = i % 12 + 1;
-        lines.writeln('/Músicas/Artista Fictício $artist/Álbum inventado $album/$n - Música inventada número $i.flac');
-      }
-      File('${folder.path}/Lista $p.m3u8').writeAsStringSync('$lines');
-      File('D:/probe/covers/$p.jpg').copySync('${folder.path}/Lista $p.jpg');
-    }
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('playlists.folder', folder.path);
-    var peak = 0;
-    final watch = Timer.periodic(const Duration(milliseconds: 300), (_) {
-      final now = privateBytes;
-      if (now > peak) peak = now;
-    });
-    final clock = Stopwatch()..start();
-    var worst = 0, reads = 0, going = true;
-    unawaited(() async {
-      while (going) {
-        final one = Stopwatch()..start();
-        final id = 'onedrive:fakedrive:${((reads * 977) % 28000).toRadixString(16).padLeft(34, '0')}';
-        await library.widget.store.trackCover(id);
-        reads++;
-        if (one.elapsedMilliseconds > worst) worst = one.elapsedMilliseconds;
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-    }());
-    final dynamic report = await library.playlistFolder.sync();
-    going = false;
-    write('covers during the sync: $reads reads, slowest $worst ms');
-    write('sync 1: ${clock.elapsed.inSeconds}s imported ${report?.imported} covers ${report?.covers} failed ${report?.failed.length} peak private $peak');
-    await heap('Synced');
-    await wait(20);
-    await heap('Synced 20 s later');
-    await heap('Synced', gc: true);
-    peak = 0; clock.reset();
-    await library.playlistFolder.sync();
-    write('sync 2: ${clock.elapsed.inSeconds}s peak private $peak');
-    await browse(library, AppSection.playlists, 10);
-    await measure('Playlists page', 8);
-    await heap('Playlists page');
-    await heap('Playlists page', gc: true);
-    peak = 0; clock.reset();
-    final dynamic file = await library.autoBackup.make();
-    write('backup: ${clock.elapsed.inSeconds}s ${file == null ? library.autoBackup.error : file.lengthSync() ~/ 1024} KB peak private $peak');
-    await heap('Backup');
-    await wait(20);
-    await heap('Backup 20 s later');
-    await browse(library, AppSection.albums, 20);
-    await heap('Albums again');
+    final dynamic settings = library.widget.settings;
+    Future<void> visual(String key, Object value) async => await settings.updateVisual(key, value);
+    await stage('Now playing, first window');
+    await windowManager.setSize(const Size(1900, 1000));
+    await stage('Now playing 1900x1000');
+    await browse(library, AppSection.home, 1);
+    await stage('Home');
+    await visual('top_blur', false);
+    await stage('Home, no top blur');
+    await visual('dock_blur', false);
+    await stage('Home, no blur at all');
+    await visual('background', 'solid');
+    await stage('Home, plain background');
+    await visual('background', 'gradient');
+    await stage('Home, gradient background');
+    await visual('background', 'blur');
+    await stage('Home, blurred cover');
+    await visual('top_blur', true);
+    await visual('dock_blur', true);
+    await stage('Home, everything on');
+    await windowManager.setSize(const Size(1000, 700));
+    await stage('Home, everything on, 1000x700');
+    await windowManager.setSize(const Size(1900, 1000));
+    await browse(library, AppSection.albums, 30);
+    await stage('Albums');
+    PaintingBinding.instance.imageCache..clear()..clearLiveImages();
+    await stage('Albums, images cleared');
     BackgroundMode.instance.enter();
     await windowManager.hide();
-    await wait(10);
-    await heap('Hidden 10 s');
+    await wait(12);
+    await heap('Hidden, before');
+    await wait(14);
+    await heap('Hidden, after the trim');
     await wait(20);
-    await heap('Hidden 30 s');
-    await wait(60);
-    await heap('Hidden 90 s');
-    await releaseNativeMemory();
-    await heap('Hidden, native heaps released again');
-    peak = 0;
-    await library.playlistFolder.sync();
-    write('sync hidden, peak $peak');
-    await wait(30);
-    await heap('Hidden after a sync');
-    await heap('Hidden', gc: true);
-    await top('hidden');
-    await SystemChannels.skia.invokeMethod<Object?>('Skia.setResourceCacheMaxBytes', 1024 * 1024);
-    await wait(5);
-    await heap('Hidden, skia 1 MB');
-    library.widget.store.remembered.clear();
-    await wait(1);
-    await heap('Hidden, remembered cleared', gc: true);
-    final dynamic catalog = library.catalogMemory;
-    for (final m in [catalog.pages, catalog.derived, catalog.home, catalog.homeMixes, catalog.favorites, catalog.letters]) {
-      m.clear();
-    }
-    catalog.index = null;
-    await heap('Hidden, catalog memory cleared', gc: true);
-    await library.widget.store.database.rawQuery('PRAGMA shrink_memory');
-    await heap('Hidden, sqlite');
-    await library.controller.toggle();
-    await wait(5);
-    await heap('Hidden, paused');
-    watch.cancel();
+    final frame = frames;
+    await stage('Hidden, later');
+    write('frames while hidden: ${frames - frame}');
+    await windowManager.show();
+    BackgroundMode.instance.leave();
+    await stage('Back');
   } catch (error, stack) {
     write('FAIL: $error\n$stack');
   }
