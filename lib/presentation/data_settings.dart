@@ -210,12 +210,12 @@ class _DataSettingsState extends State<DataSettings> {
               spacing: 12,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
+                OutlinedButton.icon(
                   onPressed: busy ? null : () => run(widget.onBackup),
                   icon: const MtIcon(Icons.save_alt),
                   label: const UiText('Exportar backup'),
                 ),
-                TextButton.icon(
+                OutlinedButton.icon(
                   onPressed: busy ? null : () => run(widget.onRestore),
                   icon: const MtIcon(Icons.restore),
                   label: const UiText('Restaurar backup'),
@@ -238,6 +238,7 @@ class _DataSettingsState extends State<DataSettings> {
               'Começar novamente',
               style: Theme.of(context).textTheme.titleLarge,
             ),
+            const SizedBox(height: 16),
             const UiText(
               'Deletes Music Time data and disconnects accounts. Your original music is not deleted. Asks for confirmation three times.',
             ),
