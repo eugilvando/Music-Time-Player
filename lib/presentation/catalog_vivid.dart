@@ -2013,7 +2013,7 @@ extension VividCatalog on CatalogBrowserState {
       final end = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ?link,
+          if (link != null) Flexible(child: link),
           if (controls && detailControls) ...[
             const SizedBox(width: 8),
             Flexible(child: toolbar(detail: true)),
@@ -2071,7 +2071,7 @@ extension VividCatalog on CatalogBrowserState {
       detailDescending = false;
       clearSelection();
     }),
-    child: Text(label),
+    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 
   Widget topSongs(List<Track> top, {bool artist = true}) => Column(
