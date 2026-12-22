@@ -303,8 +303,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('playlist_folder.choose')));
     await work();
-    expect(find.text('1 playlist na pasta'), findsOneWidget);
-    expect(find.text('1 entra no app'), findsOneWidget);
+    expect(
+      find.text('1 playlist na pasta. Nada mudou ainda.'),
+      findsOneWidget,
+    );
+    expect(find.text('vão entrar no app'), findsOneWidget);
     expect(chosen.folder, isNull);
     await tester.tap(
       find.byKey(const ValueKey('playlist_folder.send_existing')),
@@ -321,6 +324,8 @@ void main() {
     expect(live.last?.failed, isEmpty);
     expect(live.shown?.imported, 1);
     expect(find.textContaining('1 nova no app'), findsOneWidget);
+    expect(live.totals, (both: 1, onlyInApp: 1));
+    expect(find.text('iguais nos dois lados'), findsOneWidget);
     expect(await tester.runAsync(() => file('Só no app.m3u8').exists()), false);
     await tester.tap(find.byKey(const ValueKey('playlist_folder.stop')));
     await work();

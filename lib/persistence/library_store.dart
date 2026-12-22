@@ -1351,6 +1351,23 @@ END''');
     [id],
   )).map(trackFromRow).toList();
 
+  /// Which of [ids] each playlist already has.
+  Future<Map<int, Set<String>>> playlistsHolding(List<String> ids) async {
+    final result = <int, Set<String>>{};
+    for (var i = 0; i < ids.length; i += 500) {
+      final part = ids.skip(i).take(500).toList();
+      for (final row in await database.rawQuery(
+        'SELECT DISTINCT playlist_id,track_id FROM playlist_entries WHERE track_id IN (${List.filled(part.length, '?').join(',')})',
+        part,
+      )) {
+        result
+            .putIfAbsent(row['playlist_id'] as int, () => {})
+            .add(row['track_id'] as String);
+      }
+    }
+    return result;
+  }
+
   Future<List<String>> playlistTrackIds(int id) async =>
       (await database.rawQuery(
         'SELECT track_id FROM playlist_entries WHERE playlist_id=? AND track_id IS NOT NULL ORDER BY ordinal,id',
@@ -1401,6 +1418,18 @@ END''');
       }
     });
     playlistsVersion.value++;
+  }
+
+  /// How many times one track was played and when it last was.
+  Future<({int plays, DateTime? last})> trackListening(String id) async {
+    final rows = await database.rawQuery(
+      'SELECT play_count, last_played FROM track_stats WHERE track_id=?',
+      [id],
+    );
+    return (
+      plays: rows.firstOrNull?['play_count'] as int? ?? 0,
+      last: DateTime.tryParse(rows.firstOrNull?['last_played'] as String? ?? ''),
+    );
   }
 
   Future<Map<String, Map<String, Object?>>> listeningStats() async {

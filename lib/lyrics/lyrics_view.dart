@@ -455,7 +455,7 @@ class _LyricsViewState extends State<LyricsView> {
     // The size chosen in Settings, in proportion to the room of the page.
     final base =
         widget.settings.visualNumber('lyrics_font', 26) *
-        (box.maxWidth / 620).clamp(.8, 1.35);
+        (box.maxWidth / 620).clamp(.66, 1.35);
     final spacing = widget.settings.visualNumber('lyrics_spacing', 1.25);
     TextStyle style(bool current) => TextStyle(
       fontSize: current && lyrics.synchronized ? base * 1.42 : base,

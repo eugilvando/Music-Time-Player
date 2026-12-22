@@ -173,9 +173,7 @@ void main() {
           await tester.tap(reports);
           await tester.pump();
           expect(
-            find.text(
-              language == 'en' ? 'Listening reports' : 'Relatórios de escuta',
-            ),
+            find.byKey(const ValueKey('insights.reports')),
             findsOneWidget,
           );
           if (language == 'en' && width == 480) {

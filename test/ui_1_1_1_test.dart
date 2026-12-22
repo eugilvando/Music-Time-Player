@@ -278,7 +278,8 @@ void main() {
         // The menu takes the whole height; the player is beside it.
         expect(footer.bottom, greaterThan(bar.top));
         expect(bar.left, greaterThan(footer.right));
-        expect(bar.right, 1600);
+        // And beside the queue, which goes down to the bottom.
+        expect(bar.right, closeTo(queue.left, 9));
         if (section == 'playlists') {
           final header = tester.getRect(
             find.byKey(const ValueKey('playlists.heading')),

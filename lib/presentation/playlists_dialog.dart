@@ -12,6 +12,7 @@ import 'media_indicators.dart';
 import 'item_action_region.dart';
 import 'view_style_selector.dart';
 import 'design_tokens.dart';
+import 'dialog_fields.dart';
 import 'ui_language.dart';
 import 'artwork_placeholder.dart';
 import 'bounded_artwork.dart';
@@ -250,7 +251,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
 
   Future<void> openSmartPlaylists() => showDialog<void>(
     context: context,
-    builder: (_) => SmartPlaylistsDialog(
+    builder: (_) => coversOf(context)(SmartPlaylistsDialog(
       store: widget.store,
       settings: widget.settings!,
       tracks: widget.tracks,
@@ -267,7 +268,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         widget.onChanged?.call();
         refresh();
       },
-    ),
+    )),
   );
 
   Future<void> create() async {

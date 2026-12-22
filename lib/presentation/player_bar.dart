@@ -998,6 +998,17 @@ class _CenteredBar extends MultiChildLayoutDelegate {
 
 /// Body of the bar. With the blur on (Settings → Interface → Movement and
 /// transparency) what scrolls under it shows out of focus.
+/// Whether something is right beside the bar, which then ends close to it
+/// instead of keeping its margin to the edge of the window.
+class BarRoom extends InheritedWidget {
+  const BarRoom({super.key, required this.beside, required super.child});
+  final bool beside;
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BarRoom>()?.beside ?? false;
+  @override
+  bool updateShouldNotify(BarRoom old) => beside != old.beside;
+}
+
 class BarSurface extends StatelessWidget {
   const BarSurface({super.key, required this.look, required this.child});
   final BarLook look;
@@ -1049,8 +1060,11 @@ class BarSurface extends StatelessWidget {
         ),
       );
     }
-    return look.margin == EdgeInsets.zero
+    final margin = BarRoom.of(context) && look.margin.right > 0
+        ? look.margin.copyWith(right: 0)
+        : look.margin;
+    return margin == EdgeInsets.zero
         ? body
-        : Padding(padding: look.margin, child: body);
+        : Padding(padding: margin, child: body);
   }
 }

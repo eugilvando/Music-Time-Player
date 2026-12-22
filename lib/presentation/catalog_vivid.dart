@@ -94,12 +94,7 @@ extension VividCatalog on CatalogBrowserState {
         ),
       ],
     );
-    final controls = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          flex: 2,
-          child: favoritesPage
+    final tabs = favoritesPage
               ? MtSegments<String>(
                   value: favoriteTab,
                   items: const {
@@ -116,11 +111,16 @@ extension VividCatalog on CatalogBrowserState {
                   value: quickFavorites,
                   items: const {false: 'All', true: 'Favorites'},
                   onChanged: setQuickFavorites,
-                ),
-        ),
+                );
+    // The tabs are always whole; the order and the view scroll when there is
+    // little room.
+    Widget controls(double width) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (width < 560) Flexible(child: tabs) else tabs,
         const SizedBox(width: 8),
         if (controlsExpanded) ...[
-          Flexible(flex: 5, child: toolbar()),
+          Flexible(child: toolbar()),
           const SizedBox(width: 8),
         ],
         IconButton.outlined(
@@ -144,20 +144,20 @@ extension VividCatalog on CatalogBrowserState {
               children: [
                 title,
                 const SizedBox(height: 14),
-                Align(alignment: Alignment.centerRight, child: controls),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: controls(box.maxWidth),
+                ),
               ],
             )
           : Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(flex: controlsExpanded ? 2 : 3, child: title),
+                Expanded(child: title),
                 const SizedBox(width: 20),
-                Expanded(
-                  flex: controlsExpanded ? 5 : 3,
-                  child: Align(
-                    alignment: Alignment.bottomRight,
-                    child: controls,
-                  ),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * .74),
+                  child: controls(box.maxWidth),
                 ),
               ],
             ),

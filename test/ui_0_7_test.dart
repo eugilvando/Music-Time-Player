@@ -195,7 +195,8 @@ void main() {
         find.text('Changes show right away.'),
         findsOneWidget,
       );
-      expect(find.textContaining('Item count:'), findsWidgets);
+      // Each section says how it looks; the options are inside it.
+      expect(find.text('How many items'), findsNothing);
       final homeScroll = tester.state<ScrollableState>(
         find
             .descendant(

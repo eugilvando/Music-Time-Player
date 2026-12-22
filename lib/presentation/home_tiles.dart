@@ -527,11 +527,12 @@ class LovedPanel extends StatelessWidget {
             );
             return CardCarousel(
               width: box.maxWidth,
-              least: math.min(box.maxWidth, 370),
-              // Two columns at most, as wide as the card lets them.
-              most: columns.length == 1
-                  ? box.maxWidth
-                  : math.max(370, (box.maxWidth - 20) / 2),
+              // Three columns at most, as wide as the card lets them.
+              least: math.min(
+                box.maxWidth,
+                math.max(350, (box.maxWidth - 40) / 3),
+              ),
+              most: double.infinity,
               height: each * math.min(rows, entries.length),
               heading: (arrows) {
                 final name = Semantics(

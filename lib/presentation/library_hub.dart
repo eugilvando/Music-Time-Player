@@ -413,10 +413,10 @@ class LibraryHub extends StatelessWidget {
                 return LayoutBuilder(
                   key: const ValueKey('library.recent'),
                   builder: (context, box) {
-                    const rows = 3, gap = 24.0;
+                    const rows = 3, gap = 32.0;
                     final columns = ((box.maxWidth + gap) / (300 + gap))
                         .floor()
-                        .clamp(1, 5);
+                        .clamp(1, 4);
                     final shown = items.take(rows * columns).toList();
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,6 +425,7 @@ class LibraryHub extends StatelessWidget {
                         for (var column = 0; column < columns; column++)
                           Expanded(
                             child: Column(
+                              spacing: 10,
                               children: [
                                 for (
                                   var i = column * rows;
@@ -460,55 +461,59 @@ class LibraryHub extends StatelessWidget {
 }
 
 
-/// A song of the history in one line.
+/// A song of the history: its cover, its name and who sings it.
 class _RecentRow extends StatelessWidget {
   const _RecentRow({required this.track, required this.onTap});
   final Track track;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox.square(
-                dimension: 34,
-                child: TrackCover(track: track),
-              ),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(20),
+    child: Padding(
+      padding: const EdgeInsets.all(6),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox.square(
+              dimension: 64,
+              child: TrackCover(track: track, rounded: false),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  text: track.title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                  children: [
-                    TextSpan(
-                      text: '  ${track.artist}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w400,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 3,
+              children: [
+                Text(
+                  track.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14),
-              ),
+                Text(
+                  track.artist,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 typedef LibraryCounts = ({

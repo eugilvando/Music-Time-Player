@@ -134,8 +134,12 @@ void main() {
       await settle();
       expect(find.byKey(const ValueKey('queue.floating')), findsOneWidget);
       final bar = tester.getRect(find.byType(PlayerBar));
-      expect(bar.left, 0);
-      expect(bar.right, 1440);
+      // Between the side menu and the queue.
+      expect(bar.left, 252);
+      expect(
+        bar.right,
+        closeTo(tester.getRect(find.byKey(const ValueKey('queue.floating'))).left, 17),
+      );
       await capture('home-queue');
       await tester.tap(find.byTooltip('Enable lyrics'));
       await settle();

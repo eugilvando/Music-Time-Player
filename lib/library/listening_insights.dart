@@ -37,6 +37,8 @@ class ListeningRank {
 String listeningTrackKey(String artist, String title) =>
     '${searchKey(artist.trim())}\u0000${searchKey(title.trim())}';
 
+typedef MonthPlays = ({Map<String, int> artists, Map<String, int> albums});
+
 class ListeningReport {
   const ListeningReport({
     required this.user,
@@ -55,6 +57,7 @@ class ListeningReport {
     required this.days,
     required this.previousTracks,
     this.invalid = 0,
+    this.months = const {},
   });
   final String user;
   final DateTime from, until, previousFrom, updatedAt;
@@ -62,6 +65,10 @@ class ListeningReport {
   final bool complete;
   final List<ListeningRank> tracks, artists, albums;
   final Map<String, int> days, previousTracks;
+
+  /// The most played of each month ("2026-12"): plays by the key of the
+  /// artist or of the album. Reports saved before 5.0 have none.
+  final Map<String, MonthPlays> months;
   Map<String, Object?> toJson() => {
     'user': user,
     'from': from.toIso8601String(),
@@ -79,6 +86,13 @@ class ListeningReport {
     'albums': albums.map((r) => r.toJson()).toList(),
     'days': days,
     'previousTracks': previousTracks,
+    'months': {
+      for (final entry in months.entries)
+        entry.key: {
+          'artists': entry.value.artists,
+          'albums': entry.value.albums,
+        },
+    },
   };
   factory ListeningReport.fromJson(Map<String, dynamic> v) => ListeningReport(
     user: v['user'] as String,
@@ -103,6 +117,13 @@ class ListeningReport {
         .toList(),
     days: Map<String, int>.from(v['days'] as Map),
     previousTracks: Map<String, int>.from(v['previousTracks'] as Map),
+    months: {
+      for (final entry in (v['months'] as Map? ?? const {}).entries)
+        entry.key as String: (
+          artists: Map<String, int>.from(entry.value['artists'] as Map),
+          albums: Map<String, int>.from(entry.value['albums'] as Map),
+        ),
+    },
   );
 }
 
@@ -132,6 +153,15 @@ ListeningReport aggregateListening(ListeningWork work) {
   final days = Map<String, int>.of(base?.days ?? {});
   final previous = Map<String, int>.of(base?.previousTracks ?? {});
   var count = base?.scrobbles ?? 0, oldCount = base?.previousScrobbles ?? 0;
+  final months = {
+    for (final entry in (base?.months ?? const <String, MonthPlays>{}).entries)
+      entry.key: (
+        artists: Map.of(entry.value.artists),
+        albums: Map.of(entry.value.albums),
+      ),
+  };
+  void once(Map<String, int> plays, String key) =>
+      plays.update(key, (n) => n + 1, ifAbsent: () => 1);
   void add(Map<String, ListeningRank> values, String key, ListeningRank rank) {
     final old = values[key];
     values[key] = ListeningRank(
@@ -162,7 +192,12 @@ ListeningReport aggregateListening(ListeningWork work) {
     final day =
         '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
     days.update(day, (v) => v + 1, ifAbsent: () => 1);
+    final month = months.putIfAbsent(
+      day.substring(0, 7),
+      () => (artists: <String, int>{}, albums: <String, int>{}),
+    );
     if (event.artist.trim().isNotEmpty) {
+      once(month.artists, searchKey(event.artist));
       add(
         artists,
         searchKey(event.artist),
@@ -177,6 +212,7 @@ ListeningReport aggregateListening(ListeningWork work) {
       );
     }
     if (event.album.trim().isNotEmpty && event.artist.trim().isNotEmpty) {
+      once(month.albums, listeningTrackKey(event.artist, event.album));
       add(
         albums,
         listeningTrackKey(event.artist, event.album),
@@ -189,6 +225,13 @@ ListeningReport aggregateListening(ListeningWork work) {
         final order = b.count.compareTo(a.count);
         return order != 0 ? order : a.key.compareTo(b.key);
       });
+  // Enough to compare one month with another without keeping everything.
+  Map<String, int> top(Map<String, int> plays) => plays.length <= 80
+      ? plays
+      : Map.fromEntries(
+          (plays.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+              .take(80),
+        );
   return ListeningReport(
     user: work.user,
     from: work.from,
@@ -206,6 +249,13 @@ ListeningReport aggregateListening(ListeningWork work) {
     albums: sorted(albums),
     days: days,
     previousTracks: previous,
+    months: {
+      for (final entry in months.entries)
+        entry.key: (
+          artists: top(entry.value.artists),
+          albums: top(entry.value.albums),
+        ),
+    },
   );
 }
 

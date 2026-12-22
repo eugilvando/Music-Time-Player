@@ -1,4 +1,5 @@
-import 'vivid_dialog.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
@@ -8,7 +9,11 @@ import '../settings/app_settings.dart';
 import 'auto_playlists.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
+import 'dialog_fields.dart';
+import 'settings_controls.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_dialog.dart';
 
 /// Kept with the other collection preferences, so it is part of backups and
 /// earlier versions simply ignore it.
@@ -73,6 +78,8 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
   late List<SmartPlaylist> playlists = loadSmartPlaylists(widget.settings);
   Map<String, List<Track>>? results;
   String? message;
+  Set<String> favorites = const {};
+  Map<String, Map<String, Object?>> stats = const {};
 
   @override
   void initState() {
@@ -82,8 +89,8 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
 
   Future<void> calculate() async {
     try {
-      final favorites = await widget.store.favoriteIds();
-      final stats = await widget.store.listeningStats();
+      favorites = await widget.store.favoriteIds();
+      stats = await widget.store.listeningStats();
       if (!mounted) return;
       final now = DateTime.now();
       setState(
@@ -120,7 +127,14 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
   Future<void> edit([SmartPlaylist? current]) async {
     final value = await showDialog<SmartPlaylist>(
       context: context,
-      builder: (_) => SmartPlaylistEditor(initial: current),
+      builder: (_) => coversOf(context)(
+        SmartPlaylistEditor(
+          initial: current,
+          tracks: widget.tracks,
+          favorites: favorites,
+          stats: stats,
+        ),
+      ),
     );
     if (value == null || !mounted) return;
     await save([
@@ -133,8 +147,17 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => MtDialog(
-        title: const UiText('Excluir playlist inteligente?'),
-        content: Text(playlist.name),
+        tone: coralTone,
+        title: Text(
+          uiFormat(
+            context,
+            'Excluir ${playlist.name}?',
+            'Delete ${playlist.name}?',
+          ),
+        ),
+        content: const UiText(
+          'As regras somem. As músicas continuam na biblioteca.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -171,42 +194,62 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
   Widget item(SmartPlaylist p) {
     final tracks = results?[p.id] ?? const <Track>[];
     final usable = tracks.isNotEmpty;
-    return ListTile(
+    final colors = Theme.of(context).colorScheme;
+    void close(VoidCallback after) {
+      Navigator.pop(context);
+      after();
+    }
+
+    return DialogLine(
       key: ValueKey('smart.item.${p.id}'),
-      title: Text(p.name),
-      subtitle: Text(
+      picture: ColoredBox(
+        color: smartTone(p).paper,
+        child: Center(
+          child: MtIcon(smartIcon(p), size: 25, color: smartTone(p).ink),
+        ),
+      ),
+      pictureSize: 56,
+      title: p.name,
+      detail: [
         results == null
             ? '…'
             : uiCount(context, tracks.length, 'faixa', 'faixas'),
-      ),
-      trailing: Row(
+        smartSummary(context, p),
+      ].join(' · '),
+      onTap: () => edit(p),
+      end: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: 4,
         children: [
           IconButton(
             key: ValueKey('smart.play.${p.id}'),
             tooltip: ui(context, 'Reproduzir'),
+            style: IconButton.styleFrom(
+              backgroundColor: colors.onSurface,
+              foregroundColor: colors.surface,
+              disabledBackgroundColor: colors.onSurface.withValues(alpha: .12),
+              minimumSize: const Size.square(44),
+            ),
             onPressed: !usable
                 ? null
-                : () {
-                    Navigator.pop(context);
-                    widget.onPlay(p.name, tracks);
-                  },
-            icon: const MtIcon(Icons.play_arrow),
+                : () => close(() => widget.onPlay(p.name, tracks)),
+            icon: MtIcon(
+              Icons.play_arrow,
+              color: usable ? colors.surface : null,
+            ),
           ),
           if (widget.onShuffle != null)
             IconButton(
               tooltip: ui(context, 'Aleatório'),
               onPressed: !usable
                   ? null
-                  : () {
-                      Navigator.pop(context);
-                      widget.onShuffle!(tracks);
-                    },
+                  : () => close(() => widget.onShuffle!(tracks)),
               icon: const MtIcon(Icons.shuffle),
             ),
           PopupMenuButton<String>(
             key: ValueKey('smart.menu.${p.id}'),
             tooltip: ui(context, 'Ações da coleção'),
+            icon: const MtIcon(Icons.more_horiz),
             onSelected: (action) {
               if (action == 'edit') {
                 edit(p);
@@ -233,43 +276,102 @@ class _SmartPlaylistsDialogState extends State<SmartPlaylistsDialog> {
 
   @override
   Widget build(BuildContext context) => MtDialog(
+    tone: violetTone,
     title: const UiText('Playlists inteligentes'),
+    detail: const UiText('Regras que escolhem as faixas sozinhas.'),
     content: SizedBox(
-      width: 520,
+      width: 600,
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const UiText(
-              'Seleções por regras, recalculadas a partir da biblioteca.',
-            ),
-            const SizedBox(height: 8),
             if (playlists.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: UiText('Nenhuma playlist inteligente criada.'),
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: UiText(
+                  'Nenhuma playlist inteligente ainda. Crie uma com as músicas que você não ouve há meses, por exemplo.',
+                  textAlign: TextAlign.center,
+                ),
               ),
             for (final p in playlists) item(p),
-            if (message case final text?) UiText(text),
+            if (message case final text?)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: UiText(text),
+              ),
           ],
         ),
       ),
     ),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const UiText('Fechar'),
-      ),
       FilledButton.icon(
         key: const ValueKey('smart.new'),
         onPressed: edit,
-        icon: const MtIcon(Icons.add),
+        icon: MtIcon(
+          Icons.add,
+          size: 18,
+          color: Theme.of(context).colorScheme.surface,
+        ),
         label: const UiText('Nova playlist inteligente'),
       ),
     ],
   );
 }
+
+/// The color of a smart playlist, always the same for each one.
+Tone smartTone(SmartPlaylist p) {
+  var sum = 0;
+  for (final unit in p.id.codeUnits) {
+    sum = (sum * 31 + unit) & 0xffff;
+  }
+  return const [
+    coralTone,
+    tealTone,
+    roseTone,
+    blueTone,
+    amberTone,
+    limeTone,
+  ][sum % 6];
+}
+
+/// What the first rule is about.
+IconData smartIcon(SmartPlaylist p) => switch (p.rules.firstOrNull?.field) {
+  SmartField.artist => Icons.person,
+  SmartField.album => Icons.album,
+  SmartField.genre => Icons.category,
+  SmartField.year => Icons.calendar_month,
+  SmartField.favorite => Icons.favorite,
+  SmartField.added => Icons.download,
+  SmartField.played || SmartField.plays => Icons.history,
+  SmartField.minutes => Icons.graphic_eq,
+  _ => Icons.auto_awesome,
+};
+
+/// The rules in one line: "Gênero é igual a Rock, Reproduções maior que 5".
+String smartSummary(BuildContext context, SmartPlaylist p) => [
+  for (final rule in p.rules)
+    [
+      ui(context, smartFieldLabels[rule.field]!),
+      if (rule.field.kind == SmartKind.flag)
+        ui(context, smartOpLabels[rule.op]!)
+      else ...[
+        ui(context, smartOpLabels[rule.op]!).replaceAll(RegExp(r' \(.*\)$'), ''),
+        rule.value,
+        if (smartUnit(rule.field, rule.op) case final unit?) ui(context, unit),
+      ],
+    ].join(' '),
+].join(p.matchAll ? ', ' : uiFormat(context, ' ou ', ' or '));
+
+/// What the number of a rule counts.
+String? smartUnit(SmartField field, SmartOp op) =>
+    op == SmartOp.within || op == SmartOp.notWithin
+    ? 'dias'
+    : switch (field) {
+        SmartField.minutes => 'min',
+        SmartField.plays => 'vezes',
+        _ => null,
+      };
 
 class _RuleDraft {
   _RuleDraft(SmartRule rule)
@@ -287,8 +389,19 @@ class _RuleDraft {
 }
 
 class SmartPlaylistEditor extends StatefulWidget {
-  const SmartPlaylistEditor({super.key, this.initial});
+  const SmartPlaylistEditor({
+    super.key,
+    this.initial,
+    this.tracks = const [],
+    this.favorites = const {},
+    this.stats = const {},
+  });
   final SmartPlaylist? initial;
+
+  /// What the rules are tried on while they are written.
+  final List<Track> tracks;
+  final Set<String> favorites;
+  final Map<String, Map<String, Object?>> stats;
   @override
   State<SmartPlaylistEditor> createState() => _SmartPlaylistEditorState();
 }
@@ -308,8 +421,66 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
   ];
   final removed = <_RuleDraft>[];
 
+  /// What the rules choose now; null while they are not complete.
+  List<Track>? found;
+  Timer? _count;
+  late final genres = _values((t) => t.genreNames);
+  late final formats = _values((t) => [t.format]);
+
+  /// The values of the library, the most common first.
+  List<String> _values(Iterable<String> Function(Track) of) {
+    final times = <String, int>{};
+    for (final track in widget.tracks) {
+      for (final value in of(track)) {
+        if (value.isNotEmpty) times.update(value, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    final names = times.keys.toList()
+      ..sort((a, b) => times[b]!.compareTo(times[a]!));
+    return names.take(200).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    count();
+  }
+
+  /// Tries the rules when the writing pauses: the library can be large.
+  void count() {
+    _count?.cancel();
+    _count = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      setState(
+        () => found = rules.every((draft) => draft.rule.complete)
+            ? result().evaluate(
+                tracks: widget.tracks,
+                favorites: widget.favorites,
+                stats: widget.stats,
+                now: DateTime.now(),
+              )
+            : null,
+      );
+    });
+  }
+
+  void change(VoidCallback act) {
+    setState(act);
+    count();
+  }
+
+  SmartPlaylist result() => SmartPlaylist(
+    id: widget.initial?.id ?? '${DateTime.now().microsecondsSinceEpoch}',
+    name: name.text.trim(),
+    matchAll: matchAll,
+    sort: sort,
+    limit: (int.tryParse(limit.text.trim()) ?? 0).clamp(0, 100000),
+    rules: [for (final draft in rules) draft.rule],
+  );
+
   @override
   void dispose() {
+    _count?.cancel();
     name.dispose();
     limit.dispose();
     for (final draft in [...rules, ...removed]) {
@@ -323,123 +494,239 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
       rules.isNotEmpty &&
       rules.every((draft) => draft.rule.complete);
 
-  DropdownButtonFormField<T> dropdown<T>(
-    Key key,
-    T value,
-    Map<T, String> options,
-    ValueChanged<T> changed, [
-    String? label,
-  ]) => DropdownButtonFormField<T>(
-    borderRadius: BorderRadius.circular(16),
-    key: key,
-    isExpanded: true,
-    initialValue: value,
-    decoration: InputDecoration(
-      labelText: label == null ? null : ui(context, label),
-    ),
-    items: [
-      for (final entry in options.entries)
-        DropdownMenuItem(value: entry.key, child: UiText(entry.value)),
-    ],
-    onChanged: (next) {
-      if (next != null) setState(() => changed(next));
-    },
-  );
+  Widget value(int i, _RuleDraft draft) {
+    if (draft.field.kind == SmartKind.flag) return const SizedBox.shrink();
+    final known = switch (draft.field) {
+      SmartField.genre => genres,
+      SmartField.format => formats,
+      _ => const <String>[],
+    };
+    final exact = draft.op == SmartOp.equals || draft.op == SmartOp.notEquals;
+    if (exact && known.isNotEmpty) {
+      final chosen = draft.value.text;
+      return MtSelect<String>(
+        key: ValueKey('smart.pick.$i'),
+        value: chosen,
+        translate: false,
+        items: {
+          if (!known.contains(chosen))
+            chosen: chosen.isEmpty ? ui(context, 'Escolher') : chosen,
+          for (final name in known) name: name,
+        },
+        onChanged: (next) => change(() => draft.value.text = next),
+      );
+    }
+    final unit = smartUnit(draft.field, draft.op);
+    return TextField(
+      key: ValueKey('smart.value.$i'),
+      controller: draft.value,
+      keyboardType: draft.field.kind == SmartKind.text
+          ? TextInputType.text
+          : TextInputType.number,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: ui(context, 'Valor'),
+        suffixText: unit == null ? null : ui(context, unit),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 13,
+        ),
+      ),
+      onChanged: (_) => change(() {}),
+    );
+  }
 
   Widget ruleRow(int i) {
     final draft = rules[i];
+    final tone = const [
+      coralTone,
+      amberTone,
+      tealTone,
+      roseTone,
+      blueTone,
+      limeTone,
+    ][i % 6];
+    final field = MtSelect<SmartField>(
+      key: ValueKey('smart.field.$i'),
+      value: draft.field,
+      items: smartFieldLabels,
+      onChanged: (next) => change(() {
+        draft.field = next;
+        if (!next.operators.contains(draft.op)) {
+          draft.op = next.operators.first;
+        }
+        draft.value.clear();
+      }),
+    );
+    final op = MtSelect<SmartOp>(
+      key: ValueKey('smart.op.$i'),
+      value: draft.op,
+      items: {
+        for (final op in draft.field.operators)
+          // The unit goes beside the number.
+          op: smartOpLabels[op]!.replaceAll(' (dias)', ''),
+      },
+      onChanged: (next) => change(() => draft.op = next),
+    );
+    final number = ExcludeSemantics(
+      child: Container(
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: tone.paper, shape: BoxShape.circle),
+        child: Text(
+          '${i + 1}',
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: tone.ink,
+          ),
+        ),
+      ),
+    );
+    final remove = IconButton(
+      key: ValueKey('smart.remove.$i'),
+      tooltip: ui(context, 'Remover regra'),
+      onPressed: rules.length == 1
+          ? null
+          : () => change(() => removed.add(rules.removeAt(i))),
+      icon: const MtIcon(Icons.close, size: 18),
+    );
+    final wide = MediaQuery.sizeOf(context).width >= 760;
     return Padding(
       key: ObjectKey(draft),
       padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: dropdown(
-              ValueKey('smart.field.$i'),
-              draft.field,
-              smartFieldLabels,
-              (next) {
-                draft.field = next;
-                if (!next.operators.contains(draft.op)) {
-                  draft.op = next.operators.first;
-                  draft.value.clear();
-                }
-              },
+      child: wide
+          ? Row(
+              spacing: 8,
+              children: [
+                number,
+                Expanded(flex: 10, child: field),
+                Expanded(flex: 11, child: op),
+                Expanded(flex: 10, child: value(i, draft)),
+                remove,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [number, Expanded(child: field), remove],
+                ),
+                op,
+                value(i, draft),
+              ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 3,
-            child: dropdown(
-              ValueKey('smart.op.$i.${draft.field.name}'),
-              draft.op,
-              {for (final op in draft.field.operators) op: smartOpLabels[op]!},
-              (next) => draft.op = next,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 3,
-            child: draft.field.kind == SmartKind.flag
-                ? const SizedBox.shrink()
-                : TextField(
-                    key: ValueKey('smart.value.$i'),
-                    controller: draft.value,
-                    keyboardType: draft.field.kind == SmartKind.text
-                        ? TextInputType.text
-                        : TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: ui(context, 'Valor'),
-                    ),
-                    onChanged: (_) => setState(() {}),
+    );
+  }
+
+  /// How many tracks the rules choose now, with some of their covers.
+  Widget preview() {
+    final tracks = found;
+    final hours = tracks == null
+        ? 0
+        : tracks.fold(0, (sum, t) => sum + t.duration.inSeconds) ~/ 3600;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const ValueKey('smart.preview'),
+        height: 132,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: coralTone.paper,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Stack(
+          children: [
+            if (tracks != null)
+              Positioned(
+                right: 18,
+                bottom: 4,
+                child: ExcludeSemantics(
+                  child: CoverFan(coverSamples(tracks, 3), 166),
+                ),
+              ),
+            Positioned(
+              left: 24,
+              top: 22,
+              right: 190,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BigNumber(
+                    tracks == null ? '–' : thousands(context, tracks.length),
+                    50,
+                    coralTone.ink,
                   ),
-          ),
-          IconButton(
-            tooltip: ui(context, 'Remover regra'),
-            onPressed: rules.length == 1
-                ? null
-                : () => setState(() => removed.add(rules.removeAt(i))),
-            icon: const MtIcon(Icons.delete_outline),
-          ),
-        ],
+                  const SizedBox(height: 6),
+                  Text(
+                    tracks == null
+                        ? ui(context, 'Complete as regras')
+                        : [
+                            ui(
+                              context,
+                              tracks.length == 1 ? 'faixa agora' : 'faixas agora',
+                            ),
+                            if (hours > 0)
+                              uiFormat(
+                                context,
+                                '$hours h de música',
+                                '$hours h of music',
+                              ),
+                          ].join(', '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14.5, color: coralTone.ink),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => MtDialog(
+    tone: violetTone,
     title: const UiText('Regras da playlist'),
     content: SizedBox(
-      width: 640,
+      width: 680,
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              key: const ValueKey('smart.name'),
-              controller: name,
-              decoration: InputDecoration(labelText: ui(context, 'Nome')),
-              onChanged: (_) => setState(() {}),
+            FieldLabel(
+              'Nome',
+              child: TextField(
+                key: const ValueKey('smart.name'),
+                controller: name,
+                onChanged: (_) => setState(() {}),
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             MtSegments<bool>(
-              items: const {
-                true: 'Todas as regras (E)',
-                false: 'Qualquer regra (OU)',
-              },
+              keyPrefix: 'smart.match',
+              items: const {true: 'Todas as regras', false: 'Qualquer regra'},
               value: matchAll,
-              onChanged: (value) => setState(() => matchAll = value),
+              onChanged: (value) => change(() => matchAll = value),
             ),
+            const SizedBox(height: 4),
             for (var i = 0; i < rules.length; i++) ruleRow(i),
+            const SizedBox(height: 14),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 key: const ValueKey('smart.rule.add'),
                 onPressed: rules.length >= 20
                     ? null
-                    : () => setState(
+                    : () => change(
                         () => rules.add(
                           _RuleDraft(
                             const SmartRule(
@@ -449,26 +736,44 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
                           ),
                         ),
                       ),
-                icon: const MtIcon(Icons.add),
+                icon: const MtIcon(Icons.add, size: 18),
                 label: const UiText('Adicionar regra'),
               ),
             ),
-            const SizedBox(height: 8),
-            dropdown(
-              const ValueKey('smart.sort'),
-              sort,
-              smartSortLabels,
-              (next) => sort = next,
-              'Ordem',
+            const SizedBox(height: 18),
+            FieldRow(
+              children: [
+                FieldLabel(
+                  'Ordem',
+                  child: MtSelect<SmartSort>(
+                    key: const ValueKey('smart.sort'),
+                    value: sort,
+                    items: smartSortLabels,
+                    onChanged: (next) => change(() => sort = next),
+                  ),
+                ),
+                FieldLabel(
+                  'Limite',
+                  child: TextField(
+                    key: const ValueKey('smart.limit'),
+                    controller: limit,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => change(() {}),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: ui(context, 'Sem limite'),
+                      suffixText: ui(context, 'faixas'),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: limit,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: ui(context, 'Limite de faixas (opcional)'),
-              ),
-            ),
+            const SizedBox(height: 18),
+            preview(),
           ],
         ),
       ),
@@ -480,21 +785,7 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
       ),
       FilledButton(
         key: const ValueKey('smart.save'),
-        onPressed: !valid
-            ? null
-            : () => Navigator.pop(
-                context,
-                SmartPlaylist(
-                  id:
-                      widget.initial?.id ??
-                      '${DateTime.now().microsecondsSinceEpoch}',
-                  name: name.text.trim(),
-                  matchAll: matchAll,
-                  sort: sort,
-                  limit: (int.tryParse(limit.text.trim()) ?? 0).clamp(0, 100000),
-                  rules: [for (final draft in rules) draft.rule],
-                ),
-              ),
+        onPressed: !valid ? null : () => Navigator.pop(context, result()),
         child: const UiText('Salvar'),
       ),
     ],

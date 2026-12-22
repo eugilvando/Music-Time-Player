@@ -1,6 +1,5 @@
 import 'vivid.dart';
 import 'vivid_dialog.dart';
-import 'rounded_select.dart';
 import 'design_icon.dart';
 import 'media_card_size.dart';
 
@@ -101,17 +100,8 @@ class ViewStyleButton extends StatelessWidget {
   );
 }
 
-/// The button chooses a layout family; the adjacent field lists its styles.
-class ViewStyleSelector extends StatelessWidget {
-  const ViewStyleSelector({
-    super.key,
-    required this.value,
-    required this.families,
-    required this.onChanged,
-  });
-  final String value;
-  final Map<String, Map<String, String>> families;
-  final ValueChanged<String> onChanged;
+/// Names and icons of the ways to show a list.
+abstract final class ViewStyleSelector {
   static const labels = {
     'list': 'List',
     'grid': 'Grid',
@@ -124,77 +114,4 @@ class ViewStyleSelector extends StatelessWidget {
     'cards': Icons.view_agenda_outlined,
     'carousel': Icons.view_carousel_outlined,
   };
-  @override
-  Widget build(BuildContext context) {
-    final family = families.keys.firstWhere(
-      (key) => families[key]!.containsKey(value),
-      orElse: () => families.keys.first,
-    );
-    final styles = families[family]!;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        PopupMenuButton<String>(
-          key: const ValueKey('view.family'),
-          tooltip: ui(context, 'View type'),
-          onSelected: (key) => onChanged(families[key]!.keys.first),
-          itemBuilder: (_) => [
-            for (final key in families.keys)
-              PopupMenuItem(
-                value: key,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 12,
-                  children: [MtIcon(icons[key]), UiText(labels[key] ?? key)],
-                ),
-              ),
-          ],
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                MtIcon(icons[family], size: 20),
-                UiText(labels[family] ?? family),
-                const MtIcon(Icons.expand_more, size: 18),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(
-          width: 154,
-          child: RoundedSelect(
-            child: DropdownButton<String>(
-              borderRadius: BorderRadius.circular(16),
-              key: const ValueKey('view.style'),
-              isExpanded: true,
-              value: styles.containsKey(value) ? value : styles.keys.first,
-              items: [
-                for (final entry in styles.entries)
-                  DropdownMenuItem(
-                    value: entry.key,
-                    child: UiText(entry.value, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (style) {
-                if (style != null) onChanged(style);
-              },
-            ),
-          ),
-        ),
-        if (MediaCardSizeScope.of(context) case final sizes?)
-          SizedBox(width: 210, child: MediaCardSizePicker(scope: sizes)),
-      ],
-    );
-  }
 }

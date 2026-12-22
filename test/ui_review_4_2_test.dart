@@ -1,6 +1,11 @@
 import 'dart:async';
 import 'support/flutter_sdk.dart';
 import 'support/wide_library.dart';
+import 'package:music_time/library/playlist_folder.dart';
+import 'package:music_time/library/smart_playlist.dart';
+import 'package:music_time/presentation/metadata_editor.dart';
+import 'package:music_time/presentation/playlist_folder_panel.dart';
+import 'package:music_time/presentation/smart_playlists_dialog.dart';
 import 'package:music_time/library/local_metadata.dart' show albumKey;
 
 import 'package:package_info_plus/package_info_plus.dart';
@@ -205,6 +210,8 @@ void main() {
       await shot('home-quick-cards');
       await tapKey('home.customize');
       await shot('home-customize');
+      await tapKey('home.open.favorite_tracks');
+      await shot('home-customize-open');
       final closeHome = find.byTooltip('Fechar').evaluate().isEmpty
           ? find.byTooltip('Close')
           : find.byTooltip('Fechar');
@@ -416,6 +423,8 @@ void main() {
         await tapKey('insights.tab.$tab');
         await shot('insights-$tab');
       }
+      await tapKey('insights.group.week');
+      await shot('insights-reports-week');
       tester.view.physicalSize = const Size(1440, 900);
       await settle();
       await tapKey('navigation.nowPlaying');
@@ -464,6 +473,9 @@ void main() {
       await visual('now_playing_content', 'cover');
       await visual('show_queue', true);
       await shot('home-queue');
+      await tapKey('navigation.albums');
+      await shot('albums-queue');
+      await tapKey('navigation.home');
       await visual('show_queue', false);
       tester.view.physicalSize = const Size(1440, 2400);
       await tapKey('navigation.settings');
@@ -591,6 +603,133 @@ void main() {
       await shot('side-light');
       await tester.runAsync(() => settings.update(theme: ThemeMode.dark));
       await visual('classic_navigation', false);
+      final here = tester.element(find.byType(LibraryScreen));
+      final songs = (await tester.runAsync(
+        () => store.loadTracks(includeCovers: false),
+      ))!;
+      final dynamic screen = tester.state(find.byType(LibraryScreen));
+      Future<void> window(String name, void Function() open) async {
+        if (only.isNotEmpty && !RegExp(only).hasMatch(name)) return;
+        open();
+        await settle();
+        await settle();
+        await shot(name);
+      }
+
+      Future<void> leave() async {
+        Navigator.of(here, rootNavigator: true).popUntil((r) => r.isFirst);
+        await settle();
+      }
+
+      for (final (suffix, size) in const [
+        ('', Size(1440, 1000)),
+        ('-narrow', Size(520, 860)),
+      ]) {
+        tester.view.physicalSize = size;
+        await settle();
+        await window(
+          'edit-track$suffix',
+          () => screen.performTrackAction(songs.first, 'edit'),
+        );
+        await leave();
+        await window(
+          'edit-details$suffix',
+          () => screen.showTrackDetails(songs.first),
+        );
+        await leave();
+        await window(
+          'edit-playlist$suffix',
+          () => screen.addToPlaylist([songs.first]),
+        );
+        await leave();
+        await window(
+          'edit-album$suffix',
+          () => editAlbumMetadata(
+            here,
+            store,
+            songs.where((t) => t.album == songs.first.album).toList(),
+          ),
+        );
+        await leave();
+        for (final album in [true, false]) {
+          await window(
+            'edit-merge-${album ? 'album' : 'artist'}$suffix',
+            () => mergeCatalogCollection(
+              here,
+              store,
+              songs
+                  .where(
+                    (t) => album
+                        ? t.album == songs.first.album
+                        : t.artist == songs.first.artist,
+                  )
+                  .toList(),
+              album: album,
+              originName: album ? null : songs.first.artist,
+            ),
+          );
+          await leave();
+        }
+        if (only.isEmpty || RegExp(only).hasMatch('smart-list')) {
+          await prefs.setString(
+            'collections.smart_playlists',
+            SmartPlaylist.encode(const [
+              SmartPlaylist(
+                id: '1',
+                name: 'Rock que eu esqueci',
+                rules: [
+                  SmartRule(SmartField.genre, SmartOp.equals, 'Alternative'),
+                  SmartRule(SmartField.played, SmartOp.notWithin, '180'),
+                ],
+              ),
+              SmartPlaylist(
+                id: '22',
+                name: 'Favoritas',
+                rules: [SmartRule(SmartField.favorite, SmartOp.yes)],
+              ),
+            ]),
+          );
+          await window(
+            'smart-list$suffix',
+            () => showDialog<void>(
+              context: here,
+              builder: (_) => screen.withCovers(
+                SmartPlaylistsDialog(
+                  store: store,
+                  settings: settings,
+                  tracks: songs,
+                  onPlay: (_, _) {},
+                  onShuffle: (_) {},
+                ),
+              ) as Widget,
+            ),
+          );
+          await tester.tap(find.byKey(const ValueKey('smart.item.1')));
+          await settle();
+          await shot('smart-rules$suffix');
+          await leave();
+        }
+      }
+      tester.view.physicalSize = const Size(1440, 1000);
+      final folder = PlaylistFolder(
+        store: store,
+        folder: () => prefs.getString('playlists.folder'),
+        sendNew: () => true,
+      );
+      await window(
+        'folder-first',
+        () => showPlaylistFolder(here, folder, prefs),
+      );
+      await leave();
+      await window('folder-problem', () {
+        prefs.setString('playlists.folder', '${directory.path}/Gone');
+        folder.sync();
+        showPlaylistFolder(here, folder, prefs);
+      });
+      await leave();
+      await prefs.remove('playlists.folder');
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
       await tester.pump(const Duration(seconds: 6));
       await settle();
       await tester.pumpWidget(const SizedBox());

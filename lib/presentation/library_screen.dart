@@ -30,6 +30,8 @@ import 'track_availability_button.dart';
 
 
 import 'metadata_editor.dart';
+import 'playlist_picker.dart';
+import 'track_details.dart';
 import '../offline/media_cache.dart';
 import '../platform/background_mode.dart';
 import '../platform/native_memory.dart';
@@ -1356,7 +1358,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           await widget.store.setLibraryHidden([track.id], action == 'hide');
           await reloadCatalog();
         case 'edit':
-          if (await editCatalogMetadata(context, widget.store, track)) {
+          if (await editCatalogMetadata(
+            context,
+            widget.store,
+            track,
+            covers: withCovers,
+          )) {
             await reloadCatalog();
           }
         case 'artist':
@@ -1391,27 +1398,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             await save();
           }
         case 'playlist':
-          final lists = await widget.store.playlists();
-          if (!mounted) return;
-          final id = await showDialog<int>(
-            context: context,
-            builder: (context) => MtChoices(
-              title: const UiText('Adicionar à playlist'),
-              children: [
-                if (lists.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: UiText('Crie uma playlist na página Playlists.'),
-                  ),
-                for (final list in lists)
-                  SimpleDialogOption(
-                    onPressed: () => Navigator.pop(context, list['id'] as int),
-                    child: Text(list['name'] as String),
-                  ),
-              ],
-            ),
-          );
-          if (id != null) await widget.store.appendToPlaylist(id, track.id);
+          await addToPlaylist([track]);
       }
     } catch (_) {
       if (mounted) {
@@ -1464,75 +1451,40 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  /// The covers of the library inside a window opened from here.
+  Widget withCovers(Widget child) => CatalogCoverScope(
+    cache: coverCache,
+    revision: libraryRevision,
+    child: child,
+  );
+
+  Future<void> addToPlaylist(List<Track> tracks) => showDialog<void>(
+    context: context,
+    builder: (_) => withCovers(
+      PlaylistPicker(store: widget.store, tracks: tracks),
+    ),
+  );
+
   Future<void> showTrackDetails(Track track) async {
-    if (track.cover == null && track.hasArtwork) {
-      track = track.withCover(await coverCache.load(track.id));
-    }
+    final stats = await widget.store.trackListening(track.id);
     if (!mounted) return;
-    showDialog<void>(
+    void act(String action) => unawaited(performTrackAction(track, action));
+    await showDialog<void>(
       context: context,
-      builder: (context) => MtDialog(
-        title: Text(track.title),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (track.cover != null)
-                Image(
-                  image: ArtworkImage(track.cover!, edge: 512),
-                  height: 160,
-                  errorBuilder: (_, __, ___) =>
-                      const MtIcon(Icons.album, size: 80),
-                ),
-              Text('${ui(context, 'Artista')}: ${track.artist}'),
-              Text(
-                '${ui(context, 'Álbum')}: ${track.album.isEmpty ? ui(context, 'Sem álbum') : track.album}',
-              ),
-              Text(
-                '${ui(context, 'Ano')}: ${track.year ?? ui(context, 'Não informado')} • ${ui(context, 'Gênero')}: ${track.genre.isEmpty ? ui(context, 'Não informado') : track.genre}',
-              ),
-              Text(
-                '${ui(context, 'Origem')}: ${track.localPath == null ? track.provider : ui(context, 'Arquivo local')}',
-              ),
-              Text('${ui(context, 'Duração')}: ${time(track.duration)}'),
-              const SizedBox(height: 12),
-              UiText('Caminho do arquivo na fonte'),
-              SelectableText(
-                track.sourceFilePath.isEmpty
-                    ? ui(context, 'Não informado')
-                    : track.sourceFilePath,
-              ),
-            ],
-          ),
+      builder: (_) => withCovers(
+        TrackDetails(
+          track: track,
+          plays: stats.plays,
+          lastPlayed: stats.last,
+          offline:
+              track.localPath != null ||
+              catalogMemory.offline.contains(track.id),
+          onPlay: () => act('play'),
+          onNext: () => act('next'),
+          onQueue: () => act('queue'),
+          onOffline: () => act('offline'),
+          onEdit: () => act('edit'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              controller.enqueue(track, asNext: true).then((_) => save());
-            },
-            child: const UiText('Tocar a seguir'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              controller.enqueue(track).then((_) => save());
-            },
-            child: const UiText('Adicionar à fila'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              downloads.select('track:${track.id}', [track]);
-            },
-            child: const UiText('Disponibilizar offline'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const UiText('Fechar'),
-          ),
-        ],
       ),
     );
   }
@@ -1637,14 +1589,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  /// The queue or the lyrics open beside the page; 0 when there is none.
+  final sideWidth = ValueNotifier<double>(0);
+  String? sideName;
+
+  /// One panel can take the place of the other: the end of the old one must
+  /// not hide the new one.
+  ValueChanged<double> sidePanelWidth(String name) => (width) {
+    if (!mounted || (width == 0 && sideName != name)) return;
+    sideName = width == 0 ? null : name;
+    sideWidth.value = width;
+  };
+
   Widget sidePanel({bool drawer = false}) => lyricsPanel
       ? Padding(
           padding: EdgeInsets.fromLTRB(
-            24,
+            6,
             8,
             12,
-            8 +
-                dockClearance,
+            drawer ? 8 + dockClearance : 12,
           ),
           child: Material(
           key: const ValueKey('lyrics.side-panel'),
@@ -1653,40 +1616,38 @@ class _LibraryScreenState extends State<LibraryScreen> {
           shadowColor: const Color(0x2916140f),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(34),
             side: BorderSide(
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 16, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        controller.current?.title ?? ui(context, 'Letras'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: ui(context, 'Fechar'),
-                      icon: const MtIcon(Icons.close),
-                      onPressed: () {
-                        setState(() => lyricsOpen = false);
-                        if (drawer) {
-                          queueScaffoldKey.currentState?.closeEndDrawer();
-                        }
-                      },
-                    ),
-                  ],
+              Builder(
+                builder: (context) => DialogHeading(
+                  tone: accentTone(context),
+                  size: 26,
+                  title: const UiText('Letra'),
+                  detail: controller.current == null
+                      ? null
+                      : Text(
+                          controller.current!.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                  closeTip: 'Fechar',
+                  onClose: () {
+                    setState(() => lyricsOpen = false);
+                    if (drawer) {
+                      queueScaffoldKey.currentState?.closeEndDrawer();
+                    }
+                  },
                 ),
               ),
+              const SizedBox(height: 8),
               Expanded(
                 child: LyricsView(
+                  large: true,
                   controller: controller,
                   settings: widget.settings,
                   loader: libraryLyrics.load,
@@ -1842,6 +1803,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     downloads.dispose();
     providers.dispose();
     localSync.dispose();
+    sideWidth.dispose();
     super.dispose();
   }
 
@@ -2382,33 +2344,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         case 'save':
           await saveSelection(values);
         case 'playlist':
-          final lists = await widget.store.playlists();
-          if (!mounted) return;
-          final id = await showDialog<int>(
-            context: context,
-            builder: (context) => MtChoices(
-              title: const UiText('Adicionar seleção à playlist'),
-              children: [
-                SimpleDialogOption(
-                  onPressed: () => Navigator.pop(context, -1),
-                  child: const UiText('Criar playlist com a seleção'),
-                ),
-                for (final list in lists)
-                  SimpleDialogOption(
-                    onPressed: () => Navigator.pop(context, list['id'] as int),
-                    child: Text(list['name'] as String),
-                  ),
-              ],
-            ),
-          );
-          if (id == -1) {
-            await saveSelection(values);
-          } else if (id != null) {
-            await widget.store.appendTracksToPlaylist(
-              id,
-              values.map((t) => t.id).toList(),
-            );
-          }
+          await addToPlaylist(values);
       }
     } catch (_) {
       if (mounted) {
@@ -3308,6 +3244,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 ? MtDesign.lyrics
                                                 : MtDesign.queue,
                                             maxWidth: constraints.maxWidth * .6,
+                                            onWidth: sidePanelWidth(
+                                              lyricsPanel ? 'lyrics' : 'queue',
+                                            ),
                                             child: Padding(
                                               padding: EdgeInsets.only(
                                                 top: topBar ? topBarHeight : 0,
@@ -3327,7 +3266,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             Radius.circular(24),
                                                       ),
                                                 ),
-                                                child: sidePanel(),
+                                                // Down to the bottom of the
+                                                // window: the player stays
+                                                // beside it.
+                                                child: DockInset(
+                                                  value: 4,
+                                                  child: sidePanel(),
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -3451,7 +3396,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: content,
           ),
         ),
-        Positioned(left: 0, right: 0, bottom: 0, child: bar),
+        // The queue and the lyrics go down to the bottom of the window; the
+        // player takes the width they leave.
+        ValueListenableBuilder(
+          valueListenable: sideWidth,
+          builder: (context, side, _) => Positioned(
+            left: 0,
+            right: side,
+            bottom: 0,
+            child: BarRoom(beside: side > 0, child: bar),
+          ),
+        ),
       ],
     );
   }

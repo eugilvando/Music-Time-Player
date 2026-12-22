@@ -16,10 +16,6 @@ import 'provider_auth_test.dart' show MemoryVault;
 
 import 'catalog_widget_test.dart' show waitForCatalog;
 
-Finder field(String label) => find.byWidgetPredicate(
-  (w) => w is TextField && w.decoration?.labelText == label,
-);
-
 void main() {
   testWidgets('filtro inclui fonte e modo offline oculta música só na nuvem', (
     tester,
@@ -167,7 +163,10 @@ void main() {
       );
       await tester.tap(find.text('Editar'));
       await tester.pumpAndSettle();
-      await tester.enterText(field('Título'), 'Título corrigido');
+      await tester.enterText(
+        find.byKey(const ValueKey('metadata.title')),
+        'Título corrigido',
+      );
       await tester.ensureVisible(find.text('Salvar no app'));
       await tester.tap(find.text('Salvar no app'));
       await waitForCatalog(tester, () => changed);
@@ -178,8 +177,8 @@ void main() {
       changed = false;
       await tester.tap(find.text('Editar'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Restaurar tags originais'));
-      await tester.tap(find.text('Restaurar tags originais'));
+      await tester.ensureVisible(find.text('Restaurar originais'));
+      await tester.tap(find.text('Restaurar originais'));
       await waitForCatalog(tester, () => changed);
       expect(
         (await tester.runAsync(() => store.loadTracks()))!.single.title,
@@ -237,11 +236,16 @@ void main() {
         tester,
         () => find.text('Destino').evaluate().isNotEmpty,
       );
+      await tester.pumpAndSettle();
+      final confirm = find.byKey(const ValueKey('merge.confirm'));
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      // What is being merged is not one of the choices.
+      expect(find.text('Sem album'), findsNothing);
       await tester.tap(find.text('Destino'));
       await tester.pumpAndSettle();
-      expect(find.text('Mesclar na biblioteca?'), findsOneWidget);
+      expect(find.text('Mesclar 2 faixas'), findsOneWidget);
       expect(changed, false);
-      await tester.tap(find.text('Mesclar'));
+      await tester.tap(confirm);
       await waitForCatalog(tester, () => changed);
       final result = (await tester.runAsync(() => store.loadTracks()))!;
       expect(result.map((t) => t.album), ['Destino', 'Destino']);
@@ -281,17 +285,23 @@ void main() {
       );
       await tester.tap(find.text('Configurar'));
       await tester.pumpAndSettle();
-      final slider = tester.widget<Slider>(
-        find.descendant(
-          of: find.byKey(const ValueKey('mixes')),
-          matching: find.byType(Slider),
-        ),
-      );
-      slider.onChanged!(17);
+      // The options of a section are inside its line.
+      expect(find.byKey(const ValueKey('home.count.mixes.plus')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('home.open.mixes')));
       await tester.pumpAndSettle();
-      expect(settings.visualNumber('home_count_mixes', 0), 17);
+      await tester.tap(find.byKey(const ValueKey('home.count.mixes.plus')));
+      await tester.pumpAndSettle();
+      expect(settings.visualNumber('home_count_mixes', 0), 15);
       expect(settings.visualNumber('home_count_recent', 0), 0);
-      expect(find.text('Quantidade de itens: 17'), findsOneWidget);
+      expect(find.textContaining('15 itens'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('home.open.favorite_tracks')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('home.look.list')));
+      await tester.pumpAndSettle();
+      expect(homeSectionMode(settings, 'favorite_tracks'), 'detailed');
+      expect(find.byKey(const ValueKey('home.count.mixes.plus')), findsNothing);
       await tester.tap(find.byTooltip('Fechar').first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

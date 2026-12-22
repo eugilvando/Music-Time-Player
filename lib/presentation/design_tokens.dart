@@ -9,7 +9,7 @@ abstract final class MtDesign {
   static const topbar = 64.0;
   static const pageInset = 24.0;
   static const queue = 300.0;
-  static const lyrics = 480.0;
+  static const lyrics = 380.0;
   static const cardRadius = 16.0;
   static const coverRadius = 12.0;
   /// Title family: the primary font chosen in Settings, kept up to date by

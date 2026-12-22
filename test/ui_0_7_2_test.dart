@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/application/player_controller.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/catalog.dart';
+import 'package:music_time/presentation/home_editor.dart';
 import 'package:music_time/presentation/home_page.dart';
 import 'package:music_time/presentation/home_tiles.dart';
 import 'package:music_time/presentation/compact_media_card.dart';
@@ -86,7 +87,7 @@ void main() {
     });
   }
 
-  for (final mode in homeViewStyles.values.expand((f) => f.keys)) {
+  for (final mode in homeLooks('recent').values.expand((f) => f.keys)) {
     testWidgets(
       'Home $mode renders tracks, mixes and collections with actions',
       (tester) async {

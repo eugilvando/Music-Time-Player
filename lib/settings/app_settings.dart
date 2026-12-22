@@ -328,6 +328,9 @@ class AppSettings extends ChangeNotifier {
           // Not readable: Home already falls back to its own look.
         }
       }
+      // The lyrics open as narrow as they are now designed; a new width
+      // chosen by hand is kept.
+      await preferences.remove('visual.lyrics_panel_width');
       await updateVisual('home_looks_5', true);
     }
     if (preferences.getBool('visual.artist_radio_1_2') != true) {

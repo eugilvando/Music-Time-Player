@@ -17,6 +17,7 @@ import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
+import 'listening_reports.dart';
 import 'rounded_select.dart';
 import 'listening_playlist_dialog.dart';
 import 'now_playing_artwork.dart';
@@ -1220,109 +1221,23 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         : '${dateText(at)}, $time';
   }
 
-  Widget reports(ListeningReport report) {
-    final groups = <String, int>{};
-    for (final row in report.days.entries) {
-      final date = DateTime.parse(row.key);
-      final key = switch (reportGroup) {
-        'year' => row.key.substring(0, 4),
-        'month' => row.key.substring(0, 7),
-        _ => DateTime(
-          date.year,
-          date.month,
-          date.day - date.weekday + 1,
-        ).toIso8601String().substring(0, 10),
-      };
-      groups.update(key, (v) => v + row.value, ifAbsent: () => row.value);
-    }
-    final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
-    return card(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          title(t('Listening reports', 'Relatórios de escuta')),
-          Text(
-            t(
-              'Grouped within the selected period; calendar periods may be partial.',
-              'Agrupados dentro do intervalo escolhido; períodos do calendário podem estar parciais.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: MtSegments<String>(
-              keyPrefix: 'insights.group',
-              value: reportGroup,
-              items: {
-                'week': t('Weekly', 'Semanal'),
-                'month': t('Monthly', 'Mensal'),
-                'year': t('Yearly', 'Anual'),
-              },
-              onChanged: (v) => setState(() => reportGroup = v),
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final date in dates.take(100))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 170,
-                    child: Text(
-                      switch (reportGroup) {
-                        'year' => date,
-                        'month' => MaterialLocalizations.of(
-                          context,
-                        ).formatMonthYear(DateTime.parse('$date-01')),
-                        _ => dateText(DateTime.parse(date)),
-                      },
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: (groups[date]! /
-                                groups.values.reduce(math.max))
-                            .clamp(.02, 1.0),
-                        child: Container(
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 150,
-                    child: Text(
-                      '${thousands(context, groups[date]!)} scrobbles',
-                      textAlign: TextAlign.end,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (dates.length > 100)
-            Text(
-              t(
-                'Showing 100 groups. Export CSV for all data.',
-                'Exibindo 100 grupos. Exporte CSV para todos os dados.',
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget reports(ListeningReport report) => ListeningReports(
+    report: report,
+    group: reportGroup,
+    onGroup: (value) => setState(() => reportGroup = value),
+    picture: (kind, row) => rankPicture(kind, row, localTracks(kind, row)),
+    onOpen: (kind, row) {
+      final found = localTracks(kind, row);
+      return found.isEmpty ? null : () => openRank(kind, row, found);
+    },
+    onPlay: (kind, row) {
+      final found = localTracks(kind, row);
+      return found.isEmpty ? null : () => widget.onPlay(found, 0, row.title);
+    },
+    onWiden: offline || period == 'all' || period == '365'
+        ? null
+        : () => choosePeriod('365'),
+  );
 
   void openTab(String value) => setState(() {
     tab = value;

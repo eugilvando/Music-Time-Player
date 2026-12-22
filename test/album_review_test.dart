@@ -231,12 +231,10 @@ void main() {
       );
       await tester.tap(find.text('review'));
       await tester.pumpAndSettle();
-      final field = find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.labelText == 'Ano',
-      );
+      final field = find.byKey(const ValueKey('album.year'));
       await tester.enterText(field, '2020');
-      await tester.ensureVisible(find.text('Salvar no app'));
-      await tester.tap(find.text('Salvar no app'));
+      await tester.ensureVisible(find.text('Salvar 1 campo'));
+      await tester.tap(find.text('Salvar 1 campo'));
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         final values = {

@@ -122,6 +122,13 @@ class PlaylistFolder extends ChangeNotifier {
   /// The current check was not asked for by the person.
   bool quiet = false;
   String? error;
+
+  /// How both sides are since the last check: playlists with a file in the
+  /// folder and playlists that are only in the app.
+  ({int both, int onlyInApp})? totals;
+
+  /// The file being read now, for a long check.
+  final step = ValueNotifier<({int done, int total, String name})?>(null);
   Timer? _timer;
   StreamSubscription<FileSystemEvent>? _watch;
   String? _watched;
@@ -291,6 +298,7 @@ class PlaylistFolder extends ChangeNotifier {
       }
     }
     last = null;
+    totals = null;
     shown = null;
     shownAt = null;
     error = null;
@@ -371,6 +379,7 @@ class PlaylistFolder extends ChangeNotifier {
       _follow();
       report = await _sync(folder()!);
       last = report;
+      totals = await _count();
       final now = DateTime.now();
       final recent =
           shown?.empty == false &&
@@ -385,6 +394,7 @@ class PlaylistFolder extends ChangeNotifier {
       error = 'Não foi possível sincronizar as playlists.';
     } finally {
       running = false;
+      if (!_closed) step.value = null;
     }
     if (_closed) return report;
     if (report?.changedLibrary == true) onChanged?.call();
@@ -394,6 +404,19 @@ class PlaylistFolder extends ChangeNotifier {
       schedule();
     }
     return report;
+  }
+
+  Future<({int both, int onlyInApp})> _count() async {
+    final ids = {for (final list in await _playlists()) list.id};
+    final linked = {
+      for (final row in await store.database.query(
+        'playlist_files',
+        columns: ['playlist_id'],
+        where: 'playlist_id IS NOT NULL',
+      ))
+        if (ids.contains(row['playlist_id'])) row['playlist_id'] as int,
+    };
+    return (both: linked.length, onlyInApp: ids.length - linked.length);
   }
 
   Future<PlaylistFolderReport> _sync(String path) async {
@@ -615,7 +638,10 @@ class PlaylistFolder extends ChangeNotifier {
     ];
 
     // Files: new, renamed or changed in the folder; playlists changed here.
-    for (final file in files) {
+    for (final (i, file) in files.indexed) {
+      if (!_closed) {
+        step.value = (done: i, total: files.length, name: file.base);
+      }
       try {
         final row = rows[file.key];
         if (row == null) {

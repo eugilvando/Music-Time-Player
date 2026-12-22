@@ -1,4 +1,3 @@
-import 'vivid_dialog.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as image_ui;
@@ -11,6 +10,9 @@ import '../library/artwork.dart';
 import '../library/playlist_folder.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_dialog.dart';
+import 'vivid_rows.dart';
 
 /// Choices about the folder. They belong to this computer, so they are not
 /// part of backups.
@@ -144,56 +146,196 @@ class _PlaylistFolderPanelState extends State<PlaylistFolderPanel> {
         : parts.join(' · ');
   }
 
+  /// What the folder does, before there is one.
+  Widget about(IconData icon, Tone tone, String title, String detail) => Row(
+    children: [
+      Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: tone.paper,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        alignment: Alignment.center,
+        child: MtIcon(icon, size: 24, color: tone.ink),
+      ),
+      const SizedBox(width: 16),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
+          children: [
+            UiText(
+              title,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+            UiText(
+              detail,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  /// The check going on: how many files were read and which one is next.
+  Widget progress() => ValueListenableBuilder(
+    valueListenable: sync.step,
+    builder: (context, step, _) {
+      final colors = Theme.of(context).colorScheme;
+      return Column(
+        key: const ValueKey('playlist_folder.progress'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: LinearProgressIndicator(
+              minHeight: 14,
+              value: step == null || step.total == 0
+                  ? null
+                  : step.done / step.total,
+              color: blueTone.ghost,
+              backgroundColor: colors.surfaceContainerHighest,
+            ),
+          ),
+          Text(
+            step == null
+                ? ui(context, 'Sincronizando…')
+                : uiFormat(
+                    context,
+                    'Sincronizando, ${step.done} de ${step.total}. Agora: ${step.name}',
+                    'Syncing, ${step.done} of ${step.total}. Now: ${step.name}',
+                  ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+          ),
+        ],
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: sync,
     builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
-      final muted = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
+      final muted = TextStyle(fontSize: 13.5, color: colors.onSurfaceVariant);
       final path = choice.folder, report = sync.shown;
       final failed = sync.last?.failed ?? const <String>[];
       final working = busy || sync.running;
       final error = problem ?? sync.error;
+      final totals = sync.totals;
+      final arrived = (report?.imported ?? 0) + (report?.updated ?? 0);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
+        spacing: 16,
         children: [
-          const UiText(
-            'As playlists do app e os arquivos M3U8 desta pasta ficam iguais. Dentro do OneDrive, elas chegam ao Symfonium no celular, e o que mudar lá volta para cá.',
-          ),
-          const SizedBox(height: 8),
-          UiText(
-            'A imagem com o mesmo nome da playlist, ao lado do arquivo, vira a capa.',
-            style: muted,
-          ),
-          const SizedBox(height: 16),
-          if (path != null) ...[
+          if (path == null) ...[
+            about(
+              Icons.sync,
+              blueTone,
+              'Vai e volta',
+              'Dentro do OneDrive, as playlists chegam ao Symfonium no celular, e o que mudar lá volta para cá.',
+            ),
+            about(
+              Icons.palette_outlined,
+              amberTone,
+              'Com a capa',
+              'A imagem com o mesmo nome do arquivo vira a capa.',
+            ),
+            about(
+              Icons.check,
+              tealTone,
+              'Nada some',
+              'Se mudar nos dois lados, fica uma cópia.',
+            ),
+          ] else ...[
+            if (error != null)
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  key: const ValueKey('playlist_folder.error'),
+                  padding: const EdgeInsets.fromLTRB(12, 11, 18, 11),
+                  decoration: BoxDecoration(
+                    color: coralTone.paper,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Row(
+                    children: [
+                      ToneIcon(
+                        Icons.info_outline,
+                        Tone(coralTone.ink, coralTone.paper, coralTone.ghost),
+                        size: 40,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: UiText(
+                          error,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: coralTone.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (sync.running && (!sync.quiet || report == null))
+              progress()
+            else if (totals != null)
+              NumberTiles([
+                (
+                  totals.both,
+                  uiFormat(context, 'iguais nos dois lados', 'equal on both sides'),
+                  tealTone,
+                ),
+                (
+                  arrived,
+                  uiFormat(context, 'vieram da pasta', 'came from the folder'),
+                  amberTone,
+                ),
+                (
+                  totals.onlyInApp,
+                  uiFormat(context, 'só no app', 'only in the app'),
+                  roseTone,
+                ),
+              ]),
             Container(
               key: const ValueKey('playlist_folder.path'),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
               decoration: BoxDecoration(
                 color: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(26),
                 border: Border.all(color: colors.outlineVariant),
               ),
               child: Row(
                 children: [
-                  MtIcon(Icons.folder, size: 22, color: colors.primary),
-                  const SizedBox(width: 12),
+                  const MtIcon(Icons.folder, size: 22),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 3,
                       children: [
                         Text(
                           path,
                           style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (sync.running && (!sync.quiet || report == null))
-                          UiText('Sincronizando…', style: muted)
-                        else if (report != null)
+                        if (report != null)
                           Text(
                             '${TimeOfDay.fromDateTime(sync.shownAt!).format(context)} · ${summary(context, report)}',
                             key: const ValueKey('playlist_folder.summary'),
@@ -205,24 +347,26 @@ class _PlaylistFolderPanelState extends State<PlaylistFolderPanel> {
                 ],
               ),
             ),
-            if (failed.isNotEmpty) ...[
-              const SizedBox(height: 8),
+            if (failed.isNotEmpty)
               Text(
                 uiFormat(
                   context,
                   'Não foi possível sincronizar: ${failed.take(5).join(', ')}',
                   'Could not sync: ${failed.take(5).join(', ')}',
                 ),
-                style: TextStyle(fontSize: 13, color: colors.error),
+                style: TextStyle(fontSize: 13.5, color: colors.error),
               ),
-            ],
-            const SizedBox(height: 4),
+            if (error != null)
+              UiText(
+                'As playlists do app continuam aqui. Quando a pasta voltar, o que mudou é acertado.',
+                style: muted,
+              ),
             SwitchListTile(
               key: const ValueKey('playlist_folder.send_new'),
               contentPadding: EdgeInsets.zero,
               title: const UiText(
                 'Salvar na pasta as playlists criadas no app',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
               value: choice.sendNew,
               onChanged: (value) async {
@@ -235,17 +379,15 @@ class _PlaylistFolderPanelState extends State<PlaylistFolderPanel> {
               },
             ),
           ],
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: UiText(
-                error,
-                style: TextStyle(fontSize: 13, color: colors.error),
-              ),
+          if (path == null && error != null)
+            UiText(
+              error,
+              style: TextStyle(fontSize: 13.5, color: colors.error),
             ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
+            alignment: WrapAlignment.end,
             children: [
               if (path == null)
                 FilledButton.icon(
@@ -255,20 +397,22 @@ class _PlaylistFolderPanelState extends State<PlaylistFolderPanel> {
                   label: const UiText('Escolher pasta'),
                 )
               else ...[
-                FilledButton.icon(
-                  key: const ValueKey('playlist_folder.sync'),
-                  onPressed: working ? null : () => sync.sync(),
-                  icon: const MtIcon(Icons.sync, size: 18),
-                  label: const UiText('Sincronizar agora'),
+                TextButton(
+                  key: const ValueKey('playlist_folder.stop'),
+                  onPressed: working ? null : stop,
+                  child: const UiText('Parar de sincronizar'),
                 ),
                 OutlinedButton(
                   onPressed: working ? null : choose,
                   child: const UiText('Mudar pasta'),
                 ),
-                TextButton(
-                  key: const ValueKey('playlist_folder.stop'),
-                  onPressed: working ? null : stop,
-                  child: const UiText('Parar de sincronizar'),
+                FilledButton.icon(
+                  key: const ValueKey('playlist_folder.sync'),
+                  onPressed: working ? null : () => sync.sync(),
+                  icon: const MtIcon(Icons.sync, size: 18),
+                  label: UiText(
+                    error == null ? 'Sincronizar agora' : 'Tentar de novo',
+                  ),
                 ),
               ],
             ],
@@ -294,90 +438,83 @@ class _FolderPreviewDialogState extends State<_FolderPreviewDialog> {
   @override
   Widget build(BuildContext context) {
     final p = widget.preview, fresh = p.files - p.alreadyHere;
-    Widget line(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          MtIcon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 12),
-          Expanded(child: Text(text)),
-        ],
-      ),
+    final muted = TextStyle(
+      fontSize: 14,
+      height: 1.45,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     return MtDialog(
-      title: const UiText('Usar esta pasta?'),
+      tone: blueTone,
+      title: const UiText('Antes de começar'),
+      detail: Text(
+        uiFormat(
+          context,
+          '${p.files} ${p.files == 1 ? 'playlist' : 'playlists'} na pasta. Nada mudou ainda.',
+          '${p.files} ${p.files == 1 ? 'playlist' : 'playlists'} in the folder. Nothing has changed yet.',
+        ),
+      ),
       content: SizedBox(
-        width: 460,
+        width: 520,
         child: SingleChildScrollView(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
+            spacing: 16,
             children: [
+              NumberTiles([
+                (
+                  p.alreadyHere,
+                  uiFormat(context, 'já estão no app', 'already in the app'),
+                  tealTone,
+                ),
+                (
+                  fresh,
+                  uiFormat(context, 'vão entrar no app', 'will join the app'),
+                  amberTone,
+                ),
+                (
+                  p.onlyInApp,
+                  uiFormat(context, 'só no app', 'only in the app'),
+                  roseTone,
+                ),
+              ]),
               Text(
-                widget.path,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                [
+                  widget.path,
+                  if (p.covers > 0)
+                    uiCount(context, p.covers, 'capa ao lado', 'capas ao lado'),
+                ].join(' · '),
+                style: muted,
               ),
-              const SizedBox(height: 12),
-              line(
-                Icons.playlist_play,
-                uiFormat(
-                  context,
-                  p.files == 1
-                      ? '1 playlist na pasta'
-                      : '${p.files} playlists na pasta',
-                  p.files == 1
-                      ? '1 playlist in the folder'
-                      : '${p.files} playlists in the folder',
-                ),
-              ),
-              if (fresh > 0)
-                line(
-                  Icons.add,
-                  uiFormat(
-                    context,
-                    fresh == 1 ? '1 entra no app' : '$fresh entram no app',
-                    fresh == 1
-                        ? '1 will be added to the app'
-                        : '$fresh will be added to the app',
-                  ),
-                ),
               if (p.alreadyHere > 0)
-                line(
-                  Icons.sync,
-                  uiFormat(
-                    context,
-                    '${p.alreadyHere} ${p.alreadyHere == 1 ? 'já existe' : 'já existem'} no app com o mesmo nome. Se as músicas forem diferentes, vale a da pasta e a do app fica guardada como cópia.',
-                    '${p.alreadyHere} already in the app with the same name. If the songs differ, the folder wins and the one in the app is kept as a copy.',
-                  ),
-                ),
-              if (p.covers > 0)
-                line(
-                  Icons.album,
-                  uiFormat(
-                    context,
-                    p.covers == 1 ? '1 capa ao lado' : '${p.covers} capas ao lado',
-                    p.covers == 1
-                        ? '1 cover beside them'
-                        : '${p.covers} covers beside them',
-                  ),
+                UiText(
+                  'Nas que têm o mesmo nome, vale a da pasta. Se as músicas forem diferentes, a do app fica guardada como cópia.',
+                  style: muted,
                 ),
               if (p.onlyInApp > 0)
-                CheckboxListTile(
+                SwitchListTile(
                   key: const ValueKey('playlist_folder.send_existing'),
                   contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
                   value: send,
-                  onChanged: (value) => setState(() => send = value ?? false),
+                  onChanged: (value) => setState(() => send = value),
                   title: Text(
                     uiFormat(
                       context,
                       p.onlyInApp == 1
-                          ? 'Salvar na pasta a playlist que só existe no app'
-                          : 'Salvar na pasta as ${p.onlyInApp} playlists que só existem no app',
+                          ? 'Enviar a do app para a pasta'
+                          : 'Enviar as ${p.onlyInApp} do app para a pasta',
                       p.onlyInApp == 1
-                          ? 'Save to the folder the playlist that is only in the app'
-                          : 'Save to the folder the ${p.onlyInApp} playlists that are only in the app',
+                          ? 'Send the one in the app to the folder'
+                          : 'Send the ${p.onlyInApp} in the app to the folder',
                     ),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: UiText(
+                    'Se desligar, continuam só aqui.',
+                    style: muted,
                   ),
                 ),
             ],
@@ -392,7 +529,7 @@ class _FolderPreviewDialogState extends State<_FolderPreviewDialog> {
         FilledButton(
           key: const ValueKey('playlist_folder.confirm'),
           onPressed: () => Navigator.pop(context, send),
-          child: const UiText('Usar pasta'),
+          child: const UiText('Começar'),
         ),
       ],
     );
@@ -406,18 +543,16 @@ Future<void> showPlaylistFolder(
 ) => showDialog<void>(
   context: context,
   builder: (context) => MtDialog(
+    tone: blueTone,
     title: const UiText('Pasta de playlists'),
+    detail: const UiText(
+      'As playlists do app e os arquivos de uma pasta ficam iguais.',
+    ),
     content: SizedBox(
       width: 560,
       child: SingleChildScrollView(
         child: PlaylistFolderPanel(folder: folder, preferences: preferences),
       ),
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const UiText('Fechar'),
-      ),
-    ],
   ),
 );
