@@ -84,6 +84,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../sources/provider_connections.dart';
 import '../offline/download_manager.dart';
+import 'discover_page.dart';
 import 'downloads_page.dart';
 import 'search_launcher.dart';
 import 'history_page.dart';
@@ -1957,6 +1958,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
     providers.lastfm,
     community: providers.community,
   );
+  /// Favorite artists by [artistNameKey].
+  Set<String> get favoriteArtistKeys => {
+    for (final id in widget.settings.collectionFavorites)
+      if (id.startsWith('artist:')) artistNameKey(id.substring(7)),
+  };
+
+  Future<List<String>> similarForDiscover(String artist) =>
+      artistSimilarity.names(
+        artist,
+        offline: widget.settings.visualBool('offline_only', fallback: false),
+      );
+
   Future<void> openArtistSelection(
     String artist,
     bool radio,
@@ -2607,19 +2620,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 AppSection.nowPlaying,
                                                 AppSection.playlists,
                                                 AppSection.insights,
+                                                AppSection.discover,
                                                 AppSection.downloads,
                                               }.contains(widget.section))
                                                 Padding(
                                                   key: const ValueKey(
                                                     'page.heading',
                                                   ),
-                                                  padding:
-                                                      const EdgeInsets.fromLTRB(
-                                                        24,
-                                                        12,
-                                                        24,
-                                                        24,
-                                                      ),
+                                                  padding: topPadding(
+                                                    context,
+                                                    const EdgeInsets.fromLTRB(
+                                                      24,
+                                                      12,
+                                                      24,
+                                                      24,
+                                                    ),
+                                                  ),
                                                   child: UiText(
                                                     widget.section.label,
                                                     style: Theme.of(context)
@@ -2899,6 +2915,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             onOpen:
                                                                 openSearchResult,
                                                           ),
+                                                        AppSection.discover =>
+                                                          DiscoverPage(
+                                                            store: widget.store,
+                                                            tracks: tracks,
+                                                            revision:
+                                                                libraryRevision,
+                                                            loading: loading,
+                                                            photos: widget
+                                                                .settings
+                                                                .visualBool(
+                                                                  'artist_photos',
+                                                                ),
+                                                            favoriteArtists:
+                                                                favoriteArtistKeys,
+                                                            similar:
+                                                                similarForDiscover,
+                                                            onPlay: playNamed,
+                                                            onAlbum: (track) =>
+                                                                openCollection(
+                                                                  track,
+                                                                  true,
+                                                                ),
+                                                            onArtist: (track) =>
+                                                                openCollection(
+                                                                  track,
+                                                                  false,
+                                                                  preferAlbumArtist:
+                                                                      true,
+                                                                ),
+                                                          ),
                                                         AppSection.history =>
                                                           HistoryPage(
                                                             store: widget.store,
@@ -3104,11 +3150,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// The others are placed below it.
   Widget underTopBar(Widget page) {
     if (!topBar) return page;
+    // Its heading, above the page, already leaves the room of the bar.
+    if (widget.section == AppSection.history) {
+      return TopInset(value: 0, child: page);
+    }
     final searching = globalSearch && (searchOpen || query.trim().isNotEmpty);
     final scrolls =
         !searching &&
         const {
           AppSection.home,
+          AppSection.discover,
           AppSection.library,
           AppSection.songs,
           AppSection.favorites,

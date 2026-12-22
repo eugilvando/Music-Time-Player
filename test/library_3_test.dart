@@ -18,6 +18,7 @@ void main() {
       await settings.migrateHomeLayout();
       expect(settings.preferences.getStringList('visual.sidebar_items'), [
         'albums',
+        'discover',
         'library',
         'songs',
         'years',
@@ -25,6 +26,7 @@ void main() {
       ]);
       expect(settings.preferences.getStringList('visual.sidebar_order'), [
         'albums',
+        'discover',
         'library',
         'songs',
         'years',

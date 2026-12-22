@@ -220,7 +220,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Move up').last);
       await tester.pumpAndSettle();
-      expect(settings.visualList('sidebar_order', sidebarItems)[1], 'library');
+      expect(settings.visualList('sidebar_order', sidebarItems)[2], 'library');
       await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
       await tester.pumpAndSettle();
       expect(

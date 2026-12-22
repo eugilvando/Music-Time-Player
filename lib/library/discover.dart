@@ -1,0 +1,678 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
+import '../domain/track.dart';
+import '../persistence/library_store.dart';
+import '../persistence/scrobble_archive.dart';
+import 'catalog.dart';
+import 'local_metadata.dart' show albumKey;
+import 'scrobble_match.dart';
+
+/// Plays of a track: in the app and in the listening service, whichever saw
+/// more of them. What is played here is usually sent there too, so adding the
+/// two would count it twice.
+class TrackPlays {
+  TrackPlays();
+  int count = 0;
+  DateTime? last;
+  final byYear = <int, int>{};
+
+  void merge(TrackPlays other) {
+    count = math.max(count, other.count);
+    if (other.last != null && (last == null || other.last!.isAfter(last!))) {
+      last = other.last;
+    }
+    for (final entry in other.byYear.entries) {
+      byYear[entry.key] = math.max(byYear[entry.key] ?? 0, entry.value);
+    }
+  }
+}
+
+/// Plays grouped by the database: one row for each name and year.
+typedef PlayedName = ({Scrobble play, int year, int count, DateTime last});
+typedef PlayedTrack = ({String id, int year, int count, DateTime last});
+
+typedef DiscoverInput = ({
+  List<Track> tracks,
+  List<PlayedTrack> local,
+  List<PlayedName> online,
+  Set<String> favoriteArtists,
+  int seed,
+  DateTime now,
+});
+
+/// Part of the library: songs of a genre in a decade.
+class DiscoverCell {
+  const DiscoverCell(this.genre, this.decade, this.total, this.heard, this.unheard);
+  final String genre;
+  final int decade, total, heard;
+
+  /// Some of the songs never played, ready to play.
+  final List<String> unheard;
+  double get share => total == 0 ? 0 : heard / total;
+
+  Map<String, Object?> toJson() => {
+    'g': genre,
+    'd': decade,
+    't': total,
+    'h': heard,
+    'u': unheard,
+  };
+  static DiscoverCell fromJson(Map<String, dynamic> json) => DiscoverCell(
+    json['g'] as String,
+    json['d'] as int,
+    json['t'] as int,
+    json['h'] as int,
+    (json['u'] as List).cast<String>(),
+  );
+}
+
+class DiscoverAlbum {
+  const DiscoverAlbum(
+    this.tracks, {
+    this.heard = 0,
+    this.plays = 0,
+    this.year,
+    this.yearPlays = 0,
+    this.last,
+    this.added,
+  });
+
+  /// Track IDs in album order.
+  final List<String> tracks;
+  final int heard, plays;
+
+  /// Year it was played the most.
+  final int? year;
+  final int yearPlays;
+  final DateTime? last, added;
+
+  Map<String, Object?> toJson() => {
+    't': tracks,
+    'h': heard,
+    'p': plays,
+    'y': year,
+    'c': yearPlays,
+    'l': last?.toIso8601String(),
+    'a': added?.toIso8601String(),
+  };
+  static DiscoverAlbum fromJson(Map<String, dynamic> json) => DiscoverAlbum(
+    (json['t'] as List).cast<String>(),
+    heard: json['h'] as int,
+    plays: json['p'] as int,
+    year: json['y'] as int?,
+    yearPlays: json['c'] as int,
+    last: DateTime.tryParse('${json['l']}'),
+    added: DateTime.tryParse('${json['a']}'),
+  );
+}
+
+class DiscoverArtist {
+  const DiscoverArtist(this.name, this.total, this.heard, this.unheard, this.sample);
+  final String name;
+  final int total, heard;
+  final List<String> unheard;
+
+  /// A track that lends the cover and opens the artist.
+  final String sample;
+
+  Map<String, Object?> toJson() => {
+    'n': name,
+    't': total,
+    'h': heard,
+    'u': unheard,
+    's': sample,
+  };
+  static DiscoverArtist fromJson(Map<String, dynamic> json) => DiscoverArtist(
+    json['n'] as String,
+    json['t'] as int,
+    json['h'] as int,
+    (json['u'] as List).cast<String>(),
+    json['s'] as String,
+  );
+}
+
+/// An artist of the library and the one played lately that it resembles.
+typedef NearbyArtist = ({DiscoverArtist artist, String like});
+
+class DiscoverResult {
+  const DiscoverResult({
+    required this.total,
+    required this.heard,
+    required this.albums,
+    required this.genres,
+    required this.decades,
+    required this.cells,
+    required this.unheardByDecade,
+    required this.fresh,
+    required this.recentArtists,
+    this.artists = const {},
+    this.nearby = const [],
+    required this.forgotten,
+    required this.discography,
+    required this.discographyArtist,
+  });
+  final int total, heard;
+
+  /// Albums never or barely played, drawn for the day.
+  final List<DiscoverAlbum> albums;
+  final List<String> genres;
+  final List<int> decades;
+  final List<DiscoverCell> cells;
+
+  /// Songs of a decade never played. Its genre is empty.
+  final List<DiscoverCell> unheardByDecade;
+
+  /// About an hour of songs never played.
+  final List<String> fresh;
+
+  /// Artists played the most lately, to look for similar ones.
+  final List<String> recentArtists;
+
+  /// Artists with many songs never played, by [artistNameKey]. Only while
+  /// the page is prepared: what is kept is [nearby].
+  final Map<String, DiscoverArtist> artists;
+  final List<NearbyArtist> nearby;
+  final List<DiscoverAlbum> forgotten;
+  final List<DiscoverAlbum> discography;
+  final String? discographyArtist;
+
+  double get share => total == 0 ? 0 : heard / total;
+  DiscoverCell? cell(String genre, int decade) {
+    for (final cell in cells) {
+      if (cell.genre == genre && cell.decade == decade) return cell;
+    }
+    return null;
+  }
+
+  DiscoverResult withNearby(List<NearbyArtist> values) => DiscoverResult(
+    total: total,
+    heard: heard,
+    albums: albums,
+    genres: genres,
+    decades: decades,
+    cells: cells,
+    unheardByDecade: unheardByDecade,
+    fresh: fresh,
+    recentArtists: recentArtists,
+    nearby: values,
+    forgotten: forgotten,
+    discography: discography,
+    discographyArtist: discographyArtist,
+  );
+
+  Map<String, Object?> toJson() => {
+    'total': total,
+    'heard': heard,
+    'albums': [for (final a in albums) a.toJson()],
+    'genres': genres,
+    'decades': decades,
+    'cells': [for (final c in cells) c.toJson()],
+    'unheard': [for (final c in unheardByDecade) c.toJson()],
+    'fresh': fresh,
+    'recent': recentArtists,
+    'nearby': [
+      for (final n in nearby) {'a': n.artist.toJson(), 'l': n.like},
+    ],
+    'forgotten': [for (final a in forgotten) a.toJson()],
+    'discography': [for (final a in discography) a.toJson()],
+    'artist': discographyArtist,
+  };
+
+  static DiscoverResult fromJson(Map<String, dynamic> json) {
+    List<T> list<T>(String key, T Function(Map<String, dynamic>) read) => [
+      for (final item in json[key] as List) read(item as Map<String, dynamic>),
+    ];
+    return DiscoverResult(
+      total: json['total'] as int,
+      heard: json['heard'] as int,
+      albums: list('albums', DiscoverAlbum.fromJson),
+      genres: (json['genres'] as List).cast<String>(),
+      decades: (json['decades'] as List).cast<int>(),
+      cells: list('cells', DiscoverCell.fromJson),
+      unheardByDecade: list('unheard', DiscoverCell.fromJson),
+      fresh: (json['fresh'] as List).cast<String>(),
+      recentArtists: (json['recent'] as List).cast<String>(),
+      nearby: list(
+        'nearby',
+        (n) => (
+          artist: DiscoverArtist.fromJson(n['a'] as Map<String, dynamic>),
+          like: n['l'] as String,
+        ),
+      ),
+      forgotten: list('forgotten', DiscoverAlbum.fromJson),
+      discography: list('discography', DiscoverAlbum.fromJson),
+      discographyArtist: json['artist'] as String?,
+    );
+  }
+}
+
+/// The page of the day, kept between openings of the app, so it is worked
+/// out once a day and shows at once in all the others.
+class DiscoverMemory {
+  const DiscoverMemory(this.store);
+  final LibraryStore store;
+  static const _read = 'discover';
+
+  static String day(DateTime now) => '${now.year}-${now.month}-${now.day}';
+
+  Future<void> _table() => store.database.execute(
+    'CREATE TABLE IF NOT EXISTS discover_page(id INTEGER PRIMARY KEY CHECK(id=1),day TEXT NOT NULL,body TEXT NOT NULL)',
+  );
+
+  /// What is already in memory, for the first frame of the page.
+  DiscoverResult? peek(DateTime now) {
+    final kept = store.remembered.peek<(String, DiscoverResult)>(_read);
+    return kept?.$1 == day(now) ? kept!.$2 : null;
+  }
+
+  /// The page of the day, if it still matches the library: an import or a
+  /// new source changes the number of songs too much to keep it.
+  Future<DiscoverResult?> load(DateTime now, int songs) async {
+    bool fits(DiscoverResult value) =>
+        (value.total - songs).abs() <= math.max(20, songs * .03);
+    final known = peek(now);
+    if (known != null) return fits(known) ? known : null;
+    try {
+      await _table();
+      final row = (await store.database.query('discover_page')).firstOrNull;
+      if (row == null || row['day'] != day(now)) return null;
+      final value = DiscoverResult.fromJson(
+        jsonDecode(row['body'] as String) as Map<String, dynamic>,
+      );
+      if (!fits(value)) return null;
+      store.remembered.put(_read, (day(now), value));
+      return value;
+    } catch (_) {
+      return null; // Saved by another version: worked out again.
+    }
+  }
+
+  Future<void> save(DateTime now, DiscoverResult value) async {
+    store.remembered.put(_read, (day(now), value));
+    await _table();
+    await store.database.rawInsert(
+      'INSERT OR REPLACE INTO discover_page(id,day,body) VALUES(1,?,?)',
+      [day(now), jsonEncode(value.toJson())],
+    );
+  }
+}
+
+/// Reads the plays. Only names and counts leave the database.
+Future<(List<PlayedTrack>, List<PlayedName>)> readPlays(
+  LibraryStore store,
+) async {
+  DateTime date(Object? value) =>
+      DateTime.tryParse('$value')?.toUtc() ?? DateTime.utc(1970);
+  final local = [
+    for (final row in await store.database.rawQuery(
+      "SELECT track_id, CAST(strftime('%Y',started_at) AS INTEGER) AS year, COUNT(*) AS plays, MAX(started_at) AS last FROM history GROUP BY track_id, year",
+    ))
+      (
+        id: row['track_id'] as String,
+        year: (row['year'] as int?) ?? 0,
+        count: row['plays'] as int,
+        last: date(row['last']),
+      ),
+  ];
+  final known = await store.database.rawQuery(
+    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scrobble_archive'",
+  );
+  if (known.isEmpty) return (local, <PlayedName>[]);
+  final online = [
+    for (final row in await store.database.rawQuery(
+      "SELECT artist,title,album,MAX(duration_ms) AS duration_ms,mapped_title,mapped_artist,CAST(strftime('%Y',at,'unixepoch') AS INTEGER) AS year,COUNT(*) AS plays,MAX(at) AS last FROM scrobble_archive GROUP BY artist,title,album,mapped_title,mapped_artist,year",
+    ))
+      () {
+        final last = DateTime.fromMillisecondsSinceEpoch(
+          (row['last'] as int) * 1000,
+          isUtc: true,
+        );
+        return (
+          play: Scrobble(
+            row['title'] as String,
+            row['artist'] as String,
+            row['album'] as String,
+            last,
+            duration: Duration(milliseconds: row['duration_ms'] as int),
+            mappedTitle: row['mapped_title'] as String,
+            mappedArtist: row['mapped_artist'] as String,
+          ),
+          year: row['year'] as int,
+          count: row['plays'] as int,
+          last: last,
+        );
+      }(),
+  ];
+  return (local, online);
+}
+
+/// Everything the Discover page shows. Runs in another isolate.
+Future<DiscoverResult> loadDiscover(
+  LibraryStore store,
+  List<Track> tracks, {
+  Set<String> favoriteArtists = const {},
+  required int seed,
+  DateTime? now,
+}) async {
+  final (local, online) = await readPlays(store);
+  return compute(prepareDiscover, (
+    tracks: [
+      for (final track in tracks)
+        if (!track.libraryHidden) track,
+    ],
+    local: local,
+    online: online,
+    favoriteArtists: favoriteArtists,
+    seed: seed,
+    now: now ?? DateTime.now(),
+  ));
+}
+
+Map<String, TrackPlays> _plays(DiscoverInput input) {
+  void add(TrackPlays plays, int year, int count, DateTime last) {
+    plays.count += count;
+    plays.byYear[year] = (plays.byYear[year] ?? 0) + count;
+    if (plays.last == null || last.isAfter(plays.last!)) plays.last = last;
+  }
+
+  final result = <String, TrackPlays>{};
+  for (final row in input.local) {
+    add(
+      result.putIfAbsent(row.id, TrackPlays.new),
+      row.year,
+      row.count,
+      row.last,
+    );
+  }
+  if (input.online.isEmpty) return result;
+  final matcher = LibraryMatcher(input.tracks);
+  final names = <String, String?>{};
+  final remote = <String, TrackPlays>{};
+  for (final row in input.online) {
+    final play = row.play;
+    final id = names.putIfAbsent(
+      '${play.artist}\u0000${play.title}\u0000${play.album}',
+      () => matcher.find(play).firstOrNull?.id,
+    );
+    if (id == null) continue;
+    add(
+      remote.putIfAbsent(id, TrackPlays.new),
+      row.year,
+      row.count,
+      row.last,
+    );
+  }
+  for (final entry in remote.entries) {
+    result.putIfAbsent(entry.key, TrackPlays.new).merge(entry.value);
+  }
+  return result;
+}
+
+DiscoverResult prepareDiscover(DiscoverInput input) {
+  final plays = _plays(input);
+  final random = math.Random(input.seed);
+  bool heard(Track track) => (plays[track.id]?.count ?? 0) > 0;
+  int playsOf(Track track) => plays[track.id]?.count ?? 0;
+  List<T> drawn<T>(Iterable<T> values, int count) =>
+      (values.toList()..shuffle(random)).take(count).toList();
+
+  // Albums.
+  final albums = <String, List<Track>>{};
+  for (final track in input.tracks) {
+    if (track.album.trim().isEmpty) continue;
+    (albums[albumKey(track)] ??= []).add(track);
+  }
+  DiscoverAlbum describe(List<Track> tracks) {
+    final byYear = <int, int>{};
+    DateTime? last, added;
+    for (final track in tracks) {
+      final own = plays[track.id];
+      for (final entry in own?.byYear.entries ?? const <MapEntry<int, int>>[]) {
+        byYear[entry.key] = (byYear[entry.key] ?? 0) + entry.value;
+      }
+      if (own?.last != null && (last == null || own!.last!.isAfter(last))) {
+        last = own!.last;
+      }
+      final date = track.addedAt;
+      if (date != null && (added == null || date.isBefore(added))) {
+        added = date;
+      }
+    }
+    final best = byYear.entries.fold<MapEntry<int, int>?>(
+      null,
+      (best, entry) => best == null || entry.value > best.value ? entry : best,
+    );
+    return DiscoverAlbum(
+      [for (final t in List.of(tracks)..sort(compareAlbumTracks)) t.id],
+      heard: tracks.where(heard).length,
+      plays: tracks.fold(0, (sum, t) => sum + playsOf(t)),
+      year: best?.key,
+      yearPlays: best?.value ?? 0,
+      last: last,
+      added: added,
+    );
+  }
+
+  final whole = [
+    for (final tracks in albums.values)
+      if (tracks.length >= 4) tracks,
+  ];
+  final artwork = whole.where((tracks) => tracks.any((t) => t.hasArtwork));
+  final candidates = (artwork.isEmpty ? whole : artwork).toList();
+  final untouched = candidates.where((tracks) => !tracks.any(heard)).toList();
+  final barely = candidates
+      .where(
+        (tracks) =>
+            tracks.any(heard) &&
+            tracks.where(heard).length <= tracks.length * .25,
+      )
+      .toList();
+  final picks = [...drawn(untouched, 30), ...drawn(barely, 12)];
+  // The first one is always an album never played, when there is one.
+  final rest = picks.skip(1).toList()..shuffle(random);
+
+  final yearAgo = input.now.subtract(const Duration(days: 365));
+  final loved = [
+    for (final tracks in whole)
+      if (describe(tracks) case final album
+          when album.plays >= math.max(8, tracks.length) &&
+              album.last != null &&
+              album.last!.isBefore(yearAgo))
+        album,
+  ]..sort((a, b) => b.plays.compareTo(a.plays));
+
+  // Genres by decade.
+  final genreCount = <String, int>{}, decadeCount = <int, int>{};
+  int? decadeOf(Track track) => (track.year ?? 0) >= 1900 ? track.year! ~/ 10 * 10 : null;
+  for (final track in input.tracks) {
+    if (decadeOf(track) case final decade?) {
+      decadeCount[decade] = (decadeCount[decade] ?? 0) + 1;
+    }
+    for (final genre in track.genreNames) {
+      if (genre.trim().isEmpty) continue;
+      genreCount[genre] = (genreCount[genre] ?? 0) + 1;
+    }
+  }
+  List<K> top<K>(Map<K, int> counts, int length) =>
+      ((counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+              .take(length))
+          .map((entry) => entry.key)
+          .toList();
+  final genres = top(genreCount, 5);
+  final decades = top(decadeCount, 7)..sort();
+  final cellTracks = <(String, int), List<Track>>{};
+  for (final track in input.tracks) {
+    final decade = decadeOf(track);
+    if (decade == null || !decades.contains(decade)) continue;
+    for (final genre in track.genreNames) {
+      if (genres.contains(genre)) (cellTracks[(genre, decade)] ??= []).add(track);
+    }
+  }
+  final cells = [
+    for (final genre in genres)
+      for (final decade in decades)
+        if (cellTracks[(genre, decade)] case final tracks?)
+          DiscoverCell(
+            genre,
+            decade,
+            tracks.length,
+            tracks.where(heard).length,
+            [
+              for (final t in drawn(tracks.where((t) => !heard(t)), 60)) t.id,
+            ],
+          ),
+  ];
+
+  final unheardByDecade = [
+    for (final decade in decadeCount.keys)
+      if (input.tracks
+              .where((t) => decadeOf(t) == decade && !heard(t))
+              .toList()
+          case final tracks when tracks.length >= 10)
+        DiscoverCell('', decade, tracks.length, 0, [
+          for (final t in drawn(tracks, 60)) t.id,
+        ]),
+  ]..shuffle(random);
+
+  // An hour of songs never played, few of the same artist.
+  final fresh = <String>[], perArtist = <String, int>{};
+  var time = Duration.zero;
+  for (final track in input.tracks.where((t) => !heard(t)).toList()
+    ..shuffle(random)) {
+    if (time >= const Duration(minutes: 60)) break;
+    final artist = artistNameKey(track.artist);
+    if ((perArtist[artist] ?? 0) >= 2) continue;
+    perArtist[artist] = (perArtist[artist] ?? 0) + 1;
+    fresh.add(track.id);
+    time += track.duration > Duration.zero
+        ? track.duration
+        : const Duration(minutes: 4);
+  }
+
+  // Artists.
+  final artistTracks = <String, List<Track>>{}, artistNames = <String, String>{};
+  for (final track in input.tracks) {
+    final names = track.albumArtistNames.isEmpty
+        ? track.artistNames
+        : track.albumArtistNames;
+    for (final name in names) {
+      final key = artistNameKey(name);
+      if (key.isEmpty) continue;
+      artistNames.putIfAbsent(key, () => name);
+      (artistTracks[key] ??= []).add(track);
+    }
+  }
+  const various = {'various artists', 'varios artistas', 'vários artistas'};
+  final season = input.now.subtract(const Duration(days: 90));
+  int lately(List<Track> tracks) => tracks.fold(0, (sum, track) {
+    final own = plays[track.id];
+    return own?.last != null && own!.last!.isAfter(season)
+        ? sum + math.min(own.count, 20)
+        : sum;
+  });
+  final recent = {
+    for (final entry in artistTracks.entries)
+      if (!various.contains(entry.key))
+        if (lately(entry.value) case final value when value > 0)
+          entry.key: value,
+  };
+  final artists = {
+    for (final entry in artistTracks.entries)
+      if (!various.contains(entry.key))
+        if (entry.value.where(heard).length case final known
+            when entry.value.length >= 5 && known <= entry.value.length * .35)
+          entry.key: DiscoverArtist(
+            artistNames[entry.key]!,
+            entry.value.length,
+            known,
+            [
+              for (final t in drawn(entry.value.where((t) => !heard(t)), 40))
+                t.id,
+            ],
+            (entry.value.where((t) => t.hasArtwork).firstOrNull ??
+                    entry.value.first)
+                .id,
+          ),
+  };
+
+  // A discography already begun: some albums known, others never opened.
+  final started = <(String, List<List<Track>>)>[];
+  for (final entry in artistTracks.entries) {
+    if (various.contains(entry.key)) continue;
+    final own = <String, List<Track>>{};
+    for (final track in entry.value) {
+      if (track.album.trim().isEmpty) continue;
+      (own[albumKey(track)] ??= []).add(track);
+    }
+    final records = own.values.where((t) => t.length >= 4).toList();
+    if (records.length < 3 || records.length > 24) continue;
+    bool known(List<Track> t) => t.where(heard).length >= t.length * .5;
+    final done = records.where(known).length;
+    if (done == 0 || done == records.length) continue;
+    final favorite = input.favoriteArtists.contains(entry.key);
+    if (!favorite && done / records.length < .34) continue;
+    records.sort((a, b) => (a.first.year ?? 0).compareTo(b.first.year ?? 0));
+    started.add((entry.key, records));
+  }
+  started.sort((a, b) {
+    int weight((String, List<List<Track>>) item) =>
+        (input.favoriteArtists.contains(item.$1) ? 10000 : 0) +
+        item.$2.fold(0, (sum, t) => sum + t.fold(0, (s, x) => s + playsOf(x)));
+    return weight(b).compareTo(weight(a));
+  });
+  final chosen = started.isEmpty
+      ? null
+      : started[random.nextInt(math.min(8, started.length))];
+
+  return DiscoverResult(
+    total: input.tracks.length,
+    heard: input.tracks.where(heard).length,
+    albums: [
+      for (final tracks in [...picks.take(1), ...rest]) describe(tracks),
+    ],
+    genres: genres,
+    decades: decades,
+    cells: cells,
+    unheardByDecade: unheardByDecade,
+    fresh: fresh,
+    recentArtists: [for (final key in top(recent, 8)) artistNames[key]!],
+    artists: artists,
+    forgotten: drawn(loved.take(20), 4),
+    discography: [for (final record in chosen?.$2 ?? const <List<Track>>[]) describe(record)],
+    discographyArtist: chosen == null ? null : artistNames[chosen.$1],
+  );
+}
+
+/// Library artists close to the ones played lately. [similar] answers with
+/// the names related to an artist; what is asked first weighs more.
+Future<List<NearbyArtist>> nearbyArtists(
+  DiscoverResult data,
+  Future<List<String>> Function(String artist) similar, {
+  int count = 4,
+}) async {
+  final found = <String, NearbyArtist>{};
+  final known = {for (final name in data.recentArtists) artistNameKey(name)};
+  final lists = <(String, List<String>)>[];
+  for (final artist in data.recentArtists) {
+    try {
+      lists.add((artist, await similar(artist)));
+    } catch (_) {
+      /* Without this one, the others still answer. */
+    }
+  }
+  // One suggestion of each artist at a time, so they come from all of them.
+  for (var turn = 0; turn < 40 && found.length < count; turn++) {
+    for (final (artist, names) in lists) {
+      if (turn >= names.length || found.length >= count) continue;
+      final key = artistNameKey(names[turn]);
+      final match = data.artists[key];
+      if (match != null && !known.contains(key)) {
+        found.putIfAbsent(key, () => (artist: match, like: artist));
+      }
+    }
+  }
+  return found.values.toList();
+}

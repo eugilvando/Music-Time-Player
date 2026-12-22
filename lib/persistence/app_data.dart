@@ -278,6 +278,7 @@ class AppData {
     const flags = {
       'home_layout_0_7_3',
       'library_3',
+      'discover_4_2',
       'artist_radio_1_2',
       'system_accent',
       'eq_enabled',

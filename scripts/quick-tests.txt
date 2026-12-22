@@ -95,3 +95,4 @@ test/output_equalizer_test.dart
 test/icon_pack_test.dart
 test/ui_0_7_1_test.dart
 test/interface_update_test.dart
+test/discover_4_2_test.dart

@@ -37,7 +37,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
   Widget build(BuildContext context) => SettingsCard(
     padding: 0,
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       child: Form(
         key: form,
         child: Column(

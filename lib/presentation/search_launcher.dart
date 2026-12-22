@@ -22,6 +22,7 @@ class SearchLauncher extends StatelessWidget {
   final ValueChanged<String>? onRecent;
 
   static const targets = [
+    AppSection.discover,
     AppSection.library,
     AppSection.playlists,
     AppSection.insights,

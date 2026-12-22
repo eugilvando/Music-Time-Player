@@ -285,6 +285,20 @@ class AppSettings extends ChangeNotifier {
       }
       await updateVisual('library_3', true);
     }
+    if (preferences.getBool('visual.discover_4_2') != true) {
+      for (final key in ['sidebar_items', 'sidebar_order']) {
+        final saved = preferences.getStringList('visual.$key');
+        if (saved != null && !saved.contains('discover')) {
+          final at = saved.indexOf('library');
+          await updateVisual(
+            key,
+            List<String>.of(saved)
+              ..insert(at < 0 ? saved.length : at, 'discover'),
+          );
+        }
+      }
+      await updateVisual('discover_4_2', true);
+    }
     if (preferences.getBool('visual.artist_radio_1_2') != true) {
       final types = preferences.getStringList('visual.home_mix_types');
       if (types != null && !types.contains('artist_radio')) {

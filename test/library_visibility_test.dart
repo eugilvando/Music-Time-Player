@@ -220,7 +220,7 @@ void main() {
         find.byKey(const ValueKey('sidebar.organizer')),
       );
       // Exercise the callback that Flutter invokes after dropping a dragged item.
-      reorder.onReorderItem!(2, 0);
+      reorder.onReorderItem!(3, 0);
       await tester.pumpAndSettle();
       expect(
         settings.visualList('sidebar_order', sidebarItems).first,

@@ -2158,6 +2158,26 @@ const englishLabels = <String, String>{
   'Idioma do aplicativo': 'App language',
   'Início': 'Home',
   'Biblioteca': 'Library',
+  'Descobrir': 'Discover',
+  'Adicione músicas para começar a descobrir.':
+      'Add music to start discovering.',
+  'Não foi possível montar esta página.':
+      'This page could not be put together.',
+  'Vendo o que você ainda não ouviu…':
+      'Looking for what you have not heard yet…',
+  'Sortear a página de novo': 'Shuffle this page',
+  'Escolha pelo acaso': 'Leave it to chance',
+  'Mapa da sua coleção': 'Map of your collection',
+  'Quanto maior o disco, mais músicas. O anel aceso mostra quanto você já ouviu.':
+      'The bigger the disc, the more songs. The lit ring shows how much you have heard.',
+  'Tocar o que falta': 'Play the rest',
+  'Perto do que você tem ouvido': 'Close to what you have been playing',
+  'Você amava e esqueceu': 'Loved and forgotten',
+  'Termine a discografia': 'Finish the discography',
+  'Tocar agora': 'Play now',
+  'Sortear outro': 'Draw another',
+  'Ouvido': 'Heard',
+  'Falta ouvir': 'Not heard',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

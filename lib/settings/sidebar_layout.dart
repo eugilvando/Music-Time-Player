@@ -1,6 +1,6 @@
 /// Sidebar sections in their default order, grouped as the menu shows them.
 const sidebarGroups = <String, List<String>>{
-  'Ouvir': ['home', 'nowPlaying'],
+  'Ouvir': ['home', 'nowPlaying', 'discover'],
   'Biblioteca': [
     'library',
     'songs',
@@ -16,6 +16,7 @@ const sidebarGroups = <String, List<String>>{
 const sidebarItems = [
   'home',
   'nowPlaying',
+  'discover',
   'library',
   'songs',
   'albums',

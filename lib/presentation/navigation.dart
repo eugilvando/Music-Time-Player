@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 enum AppSection {
   home('Início', Icons.home),
   nowPlaying('Tocando agora', Icons.play_circle),
+  discover('Descobrir', Icons.explore),
   library('Biblioteca', Icons.library_music),
   songs('Músicas', Icons.music_note),
   years('Anos', Icons.calendar_month),
