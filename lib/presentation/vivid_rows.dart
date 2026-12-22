@@ -97,19 +97,26 @@ class SongColumns {
     bool year = true,
     bool genre = true,
     this.plays = false,
+    bool time = true,
   }) : artist = artist && width >= 820,
        album = album && width >= 820,
        year = year && width >= 1000,
        genre = genre && width >= 1120,
-       time = width >= 460,
+       time = time && width >= 460,
        wide = width >= 820;
   final bool artist, album, year, genre, plays, time, wide;
 }
 
 /// Names of the columns, over a list of [SongLine].
 class SongHeader extends StatelessWidget {
-  const SongHeader(this.columns, {super.key});
+  const SongHeader(this.columns, {super.key, this.when, this.tail = 52});
   final SongColumns columns;
+
+  /// Name of what [SongLine.when] shows.
+  final String? when;
+
+  /// Room of the buttons at the end of the rows.
+  final double tail;
   @override
   Widget build(BuildContext context) {
     Widget label(String text) => UiText(
@@ -156,7 +163,8 @@ class SongHeader extends StatelessWidget {
                   child: label('Tempo'),
                 ),
               ),
-            const SizedBox(width: 52),
+            if (when != null) SizedBox(width: 92, child: label(when!)),
+            SizedBox(width: tail),
           ],
         ),
       ),
@@ -357,9 +365,14 @@ class SongLine extends StatelessWidget {
                 : null,
           ),
         if (when != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(when!, style: TextStyle(fontSize: 13, color: soft)),
+          SizedBox(
+            width: 92,
+            child: Text(
+              when!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: soft),
+            ),
           ),
         if (columns.time)
           SizedBox(

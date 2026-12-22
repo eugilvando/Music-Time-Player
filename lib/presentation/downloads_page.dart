@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,8 @@ import 'now_playing_artwork.dart';
 import 'settings_controls.dart';
 import 'storage_settings.dart' show storageSize;
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
 
 /// Downloads, automatic copies and what was asked to stay offline.
 class OfflineCopies {
@@ -453,8 +456,10 @@ class _DownloadsPageState extends State<DownloadsPage>
     Key? key,
   }) => ItemActionRegion(
     key: key,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+      borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.fromLTRB(8 + indent, 8, 8, 8),
@@ -494,61 +499,56 @@ class _DownloadsPageState extends State<DownloadsPage>
           ],
         ),
       ),
+      ),
     ),
   );
 
   Widget trackLine(
     (Map<String, Object?>, Track) item,
     List<Track> queue,
-    int index, {
+    int index,
+    SongColumns fields, {
     bool nested = false,
+    bool last = false,
   }) {
     final (row, track) = item;
     final cached = tab == 'cache';
     final id = idOf(row);
     final playing = manager.cache?.pinned == id;
-    return line(
+    return Padding(
       key: ValueKey('downloads.track.$id'),
-      indent: nested ? 24 : 0,
-      art: TrackCover(track: track, indicators: false),
-      title: track.title,
-      detail: [
-        track.artist,
-        if (!nested && track.album.isNotEmpty) track.album,
-      ].where((part) => part.isNotEmpty).join(' · '),
-      onTap: widget.onPlay == null ? null : () => widget.onPlay!(queue, index),
-      trailing: [
-        if (cached && day(row).isNotEmpty)
-          SizedBox(
-            width: 92,
-            child: Tooltip(
-              message: ui(context, 'Último uso'),
-              child: Text(day(row), textAlign: TextAlign.end, style: muted),
+      padding: EdgeInsets.only(left: nested ? 40 : 0),
+      child: SongLine(
+        track: track,
+        columns: fields,
+        last: last,
+        when: storageSize(OfflineCopies.size(row), context),
+        detail: cached && day(row).isNotEmpty
+            ? '${track.artist} · ${ui(context, 'Último uso')} ${day(row)}'
+            : null,
+        actions: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.trackActions != null && byId.containsKey(id))
+              widget.trackActions!(track)
+            else
+              const SizedBox(width: 40),
+            iconButton(
+              playing
+                  ? 'Tocando agora'
+                  : cached
+                  ? 'Remover do cache'
+                  : 'Remover download',
+              Icons.delete_outline,
+              playing ? null : () => removeAll([id], cached: cached),
+              key: ValueKey('download.remove.$id'),
             ),
-          ),
-        SizedBox(
-          width: 76,
-          child: Text(
-            storageSize(OfflineCopies.size(row), context),
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            style: muted,
-          ),
+          ],
         ),
-        const SizedBox(width: 8),
-        if (widget.trackActions != null && byId.containsKey(id))
-          widget.trackActions!(track),
-        iconButton(
-          playing
-              ? 'Tocando agora'
-              : cached
-              ? 'Remover do cache'
-              : 'Remover download',
-          Icons.delete_outline,
-          playing ? null : () => removeAll([id], cached: cached),
-          key: ValueKey('download.remove.$id'),
-        ),
-      ],
+        onTap: widget.onPlay == null
+            ? () {}
+            : () => widget.onPlay!(queue, index),
+      ),
     );
   }
 
@@ -591,8 +591,8 @@ class _DownloadsPageState extends State<DownloadsPage>
   /// Downloads waiting, running, paused or failed, above the list.
   Widget? inProgress() {
     final active = copies.active, stopped = copies.stopped;
-    if (tab != 'downloads' || active.isEmpty && stopped.isEmpty) return null;
-    final colors = Theme.of(context).colorScheme;
+    // Up to two are already in the card.
+    if (tab != 'downloads' || active.length + stopped.length < 3) return null;
     Widget task(Map<String, Object?> row) {
       final track = trackOf(row);
       final status = row['status'];
@@ -636,13 +636,11 @@ class _DownloadsPageState extends State<DownloadsPage>
     }
 
     final rows = [...active, ...stopped];
-    return Container(
-      margin: const EdgeInsets.fromLTRB(8, 0, 8, 20),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-      decoration: BoxDecoration(
-        color: colors.onSurface.withValues(alpha: .05),
-        borderRadius: BorderRadius.circular(16),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: PaperPanel(
+      radius: 32,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -696,6 +694,281 @@ class _DownloadsPageState extends State<DownloadsPage>
             ),
         ],
       ),
+      ),
+    );
+  }
+
+  /// What is ready, what is coming and the room all of it takes.
+  Widget cards() {
+    final complete = copies.complete, cached = copies.cached;
+    final active = copies.active, stopped = copies.stopped;
+    final albums = {
+      for (final row in complete)
+        if (trackOf(row) case final t when t.album.isNotEmpty)
+          '${t.albumArtist.isEmpty ? t.artist : t.albumArtist}|${t.album}',
+    }.length;
+    final down = _bytes(complete), auto = _bytes(cached);
+    final night = nightTone(context);
+    final ready = VividCard(
+      key: const ValueKey('downloads.card.ready'),
+      tone: tealTone,
+      onTap: complete.isEmpty || widget.onPlay == null
+          ? null
+          : () => widget.onPlay!([for (final row in complete) trackOf(row)], 0),
+      art: [
+        Positioned(
+          right: 4,
+          bottom: -26,
+          child: MtIcon(Icons.download, size: 200, color: tealTone.ghost),
+        ),
+      ],
+      children: [
+        Positioned(
+          left: 28,
+          right: 24,
+          top: 26,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                uiFormat(
+                  context,
+                  'Prontas para ouvir offline',
+                  'Ready to play offline',
+                ),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: tealTone.ink,
+                ),
+              ),
+              const SizedBox(height: 6),
+              BigNumber(
+                thousands(context, complete.length),
+                104,
+                tealTone.ink,
+              ),
+              const SizedBox(height: 8),
+              if (albums > 0)
+                Text(
+                  uiFormat(
+                    context,
+                    'faixas de ${albums == 1 ? '1 álbum' : '$albums álbuns'}',
+                    'tracks from ${albums == 1 ? '1 album' : '$albums albums'}',
+                  ),
+                  style: TextStyle(fontSize: 14, color: tealTone.ink),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final rows = [...active, ...stopped];
+    Widget task(Map<String, Object?> row) {
+      final track = trackOf(row);
+      final id = idOf(row), status = row['status'];
+      final total = (row['total'] as num?)?.toInt() ?? 0;
+      final share = total > 0
+          ? (OfflineCopies.size(row) / total).clamp(0.0, 1.0)
+          : 0.0;
+      final running = status == 'downloading' || status == 'pending';
+      return Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Row(
+          children: [
+            ToneCover(track, 52),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: amberTone.ink,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        switch (status) {
+                          'failed' => ui(context, 'Falhou'),
+                          'paused' => ui(context, 'Pausado'),
+                          'pending' => ui(context, 'Na fila'),
+                          _ => '${(share * 100).round()}%',
+                        },
+                        style: TextStyle(fontSize: 13, color: amberTone.ink),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(4),
+                    color: amberTone.ink,
+                    backgroundColor: amberTone.ghost,
+                    value: status == 'downloading' && total == 0 ? null : share,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            PlayDot(
+              key: ValueKey('downloads.card.task.$id'),
+              tooltip: running ? 'Pausar' : 'Tentar novamente',
+              icon: running ? Icons.pause : Icons.refresh,
+              size: 40,
+              onPressed: () => running ? manager.pause(id) : manager.retry(id),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final coming = rows.isEmpty
+        ? null
+        : VividCard(
+            key: const ValueKey('downloads.card.active'),
+            tone: amberTone,
+            children: [
+              Positioned(
+                left: 28,
+                right: 24,
+                top: 22,
+                bottom: 8,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              active.isEmpty
+                                  ? uiFormat(context, 'Parados', 'Stopped')
+                                  : uiFormat(
+                                      context,
+                                      'Baixando agora',
+                                      'Downloading now',
+                                    ),
+                              maxLines: 1,
+                              style: displayStyle(26, color: amberTone.ink),
+                            ),
+                          ),
+                          if (rows.length > 2)
+                            Text(
+                              uiFormat(
+                                context,
+                                'Mais ${rows.length - 2} na fila',
+                                '${rows.length - 2} more in the queue',
+                              ),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: amberTone.ink,
+                              ),
+                            ),
+                        ],
+                      ),
+                      for (final row in rows.take(2)) task(row),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+    Widget legend(Color color, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(text, style: TextStyle(fontSize: 13, color: night.ink)),
+      ],
+    );
+    const mint = Color(0xff53c2ae), lilac = Color(0xffc9b6ff);
+    final space = VividCard(
+      key: const ValueKey('downloads.card.space'),
+      tone: night,
+      children: [
+        Positioned(
+          left: 28,
+          right: 28,
+          top: 26,
+          bottom: 24,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                uiFormat(context, 'Espaço usado', 'Space used'),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: night.ink,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: BigNumber(
+                    storageSize(down + auto, context),
+                    64,
+                    night.ink,
+                  ),
+                ),
+              ),
+              if (down + auto > 0)
+                ExcludeSemantics(
+                  child: Row(
+                    spacing: 4,
+                    children: [
+                      for (final (bytes, color) in [
+                        (down, mint),
+                        (auto, lilac),
+                      ])
+                        if (bytes > 0)
+                          Expanded(
+                            flex: math.max(1, bytes * 1000 ~/ (down + auto)),
+                            child: Container(
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: color,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 18,
+                runSpacing: 6,
+                children: [
+                  legend(mint, 'Downloads ${storageSize(down, context)}'),
+                  legend(lilac, 'Cache ${storageSize(auto, context)}'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final shown = [ready, ?coming, space];
+    return EvenGrid(
+      least: 300,
+      most: shown.length,
+      row: 240,
+      children: shown,
     );
   }
 
@@ -752,21 +1025,9 @@ class _DownloadsPageState extends State<DownloadsPage>
   Widget heading(int count, int bytes) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16,
-        runSpacing: 12,
-        children: [
-          UiText(
-            'Downloads',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              fontSize: 40,
-              height: 1.3,
-            ),
-          ),
-          Row(
+      PageHeading(
+        'Downloads',
+        controls: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
@@ -787,10 +1048,12 @@ class _DownloadsPageState extends State<DownloadsPage>
               ),
               if (tab != 'selections') ...[
                 const SizedBox(width: 8),
-                IconButton.filledTonal(
+                RoundButton(
                   key: const ValueKey('downloads.controls.toggle'),
-                  tooltip: ui(context, 'Busca e ordenação'),
-                  isSelected: controls,
+                  tooltip: 'Busca e ordenação',
+                  selected: controls,
+                  size: 40,
+                  icon: controls ? Icons.expand_less : Icons.tune,
                   onPressed: () => setState(() {
                     controls = !controls;
                     // Hidden, a search would keep files out of sight.
@@ -799,14 +1062,14 @@ class _DownloadsPageState extends State<DownloadsPage>
                       searchController.clear();
                     }
                   }),
-                  icon: MtIcon(controls ? Icons.expand_less : Icons.tune),
                 ),
               ],
             ],
           ),
-        ],
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 24),
+      cards(),
+      const SizedBox(height: 24),
       if (tab != 'selections') ...[
         if (controls) ...[
         Wrap(
@@ -886,8 +1149,12 @@ class _DownloadsPageState extends State<DownloadsPage>
               ),
             ),
             if (count > 0)
-              TextButton.icon(
+              OutlinedButton.icon(
                 key: ValueKey('downloads.clear.$tab'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  shape: const StadiumBorder(),
+                ),
                 onPressed: () => removeAll([
                   for (final item in ordered(
                     tab == 'cache' ? copies.cached : copies.complete,
@@ -901,7 +1168,7 @@ class _DownloadsPageState extends State<DownloadsPage>
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
       ],
       if (error != null || copiesError != null)
         Padding(
@@ -922,10 +1189,10 @@ class _DownloadsPageState extends State<DownloadsPage>
         ? const <(Map<String, Object?>, Track)>[]
         : ordered(cached ? copies.cached : copies.complete);
     final queue = [for (final item in rows) item.$2];
-    final lines = <Widget Function()>[];
+    final lines = <Widget Function(SongColumns fields)>[];
     if (tab == 'selections') {
       for (final row in collections) {
-        lines.add(() => selectionLine(row));
+        lines.add((_) => selectionLine(row));
       }
     } else if (group == 'albums') {
       final albums = <String, List<(Map<String, Object?>, Track)>>{};
@@ -952,27 +1219,47 @@ class _DownloadsPageState extends State<DownloadsPage>
         });
       }
       for (final album in order) {
-        lines.add(() => albumLine(album.key, album.value));
+        lines.add((_) => albumLine(album.key, album.value));
         if (!expanded.contains(album.key)) continue;
         final tracks = List.of(album.value)
           ..sort((a, b) => compareAlbumPlace(a.$2, b.$2));
         final albumQueue = [for (final item in tracks) item.$2];
         for (var i = 0; i < tracks.length; i++) {
-          lines.add(() => trackLine(tracks[i], albumQueue, i, nested: true));
+          lines.add(
+            (fields) =>
+                trackLine(tracks[i], albumQueue, i, fields, nested: true),
+          );
         }
       }
     } else {
       for (var i = 0; i < rows.length; i++) {
-        lines.add(() => trackLine(rows[i], queue, i));
+        lines.add(
+          (fields) => trackLine(
+            rows[i],
+            queue,
+            i,
+            fields,
+            last: i == rows.length - 1,
+          ),
+        );
       }
     }
     final waiting = inProgress();
-    return CustomScrollView(
+    final songs = tab != 'selections' && group != 'albums';
+    return LayoutBuilder(
+      builder: (context, box) {
+        final fields = SongColumns(
+          box.maxWidth - 48,
+          year: false,
+          genre: false,
+          time: false,
+        );
+        return CustomScrollView(
       key: PageStorageKey('downloads.$tab'),
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(24, TopInset.of(context) + 16, 24, 0),
+            padding: EdgeInsets.fromLTRB(24, TopInset.of(context) + 12, 24, 0),
             child: heading(
               rows.length,
               _bytes(rows.map((item) => item.$1)),
@@ -980,36 +1267,49 @@ class _DownloadsPageState extends State<DownloadsPage>
           ),
         ),
         SliverPadding(
-          padding: dockPadding(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
+          padding: dockPadding(context, const EdgeInsets.fromLTRB(24, 0, 24, 24)),
           sliver: SliverMainAxisGroup(
             slivers: [
               if (waiting != null) SliverToBoxAdapter(child: waiting),
               if (lines.isEmpty)
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 48),
-                    child: Center(
-                      child: UiText(
-                        search.trim().isNotEmpty
-                            ? 'Nada encontrado nos downloads.'
-                            : cached
-                            ? 'O cache guarda sozinho o que você ouve e as próximas da fila.'
-                            : 'Nada baixado ainda. Use Disponibilizar offline no menu de uma faixa, álbum ou playlist.',
-                        textAlign: TextAlign.center,
-                        style: muted.copyWith(fontSize: 14),
-                      ),
-                    ),
+                  child: EmptyState(
+                    icon: search.trim().isNotEmpty
+                        ? Icons.search
+                        : Icons.download,
+                    tone: tealTone,
+                    text: search.trim().isNotEmpty
+                        ? 'Nada encontrado nos downloads.'
+                        : cached
+                        ? 'O cache guarda sozinho o que você ouve e as próximas da fila.'
+                        : 'Nada baixado ainda. Use Disponibilizar offline no menu de uma faixa, álbum ou playlist.',
                   ),
                 )
               else
-                SliverList.builder(
-                  itemCount: lines.length,
-                  itemBuilder: (_, i) => lines[i](),
+                PanelSliver(
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      if (songs && fields.wide)
+                        SliverToBoxAdapter(
+                          child: SongHeader(
+                            fields,
+                            when: 'Tamanho',
+                            tail: 84,
+                          ),
+                        ),
+                      SliverList.builder(
+                        itemCount: lines.length,
+                        itemBuilder: (_, i) => lines[i](fields),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
         ),
       ],
+        );
+      },
     );
   }
 }

@@ -1516,6 +1516,13 @@ END''');
     'SELECT ${trackColumns('t', includeCovers: false)}, h.started_at, h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id ORDER BY h.started_at DESC, h.id DESC LIMIT 200',
   );
 
+  /// What was played since [since], the last first. Without the covers too.
+  Future<List<Map<String, Object?>>> historySince(DateTime since) =>
+      database.rawQuery(
+        'SELECT ${trackColumns('t', includeCovers: false)}, h.started_at, h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.started_at >= ? ORDER BY h.started_at DESC, h.id DESC LIMIT 5000',
+        [since.toUtc().toIso8601String()],
+      );
+
   Future<void> enqueueScrobble(
     Track track,
     DateTime started,

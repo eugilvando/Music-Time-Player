@@ -3161,6 +3161,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                         AppSection.history =>
                                                           HistoryPage(
                                                             store: widget.store,
+                                                            settings:
+                                                                widget.settings,
+                                                            onArtist: (track) =>
+                                                                openCollection(
+                                                                  track,
+                                                                  false,
+                                                                ),
                                                             onPlay: play,
                                                             trackActions:
                                                                 trackActions,
