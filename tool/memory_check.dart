@@ -198,8 +198,8 @@ Future<void> check() async {
     expect(hidden.frames == 0, 'no frames while hidden');
     expect(hidden.cpu < 15, 'CPU below 15% of a core while hidden');
     expect(back.frames > 0, 'frames again when the window comes back');
-    expect(visible.memory < 740, 'visible memory below 740 MB');
-    expect(later.memory < 560, 'hidden memory below 560 MB');
+    expect(visible.memory < 680, 'visible memory below 680 MB');
+    expect(later.memory < 480, 'hidden memory below 480 MB');
   } catch (error, stack) {
     failures.add('$error');
     write('FAIL: $error\n$stack');
