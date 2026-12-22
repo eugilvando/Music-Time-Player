@@ -1,3 +1,5 @@
+import 'cover_grid.dart';
+import '../platform/background_mode.dart';
 import 'dart:math' as math;
 import 'category_artwork.dart';
 import 'artist_featured_tracks.dart';
@@ -68,6 +70,20 @@ class CatalogMemory {
   int indexRevision = -1;
   bool ready = false;
   bool dirty = false;
+
+  /// A download or cached file changed what is available offline.
+  bool availabilityDirty = false;
+
+  /// Bumped when only [offline] changed. The index reads the same set, so
+  /// only views filtered by it are prepared again.
+  int offlineVersion = 0;
+
+  /// Drops the prepared lists; each page prepares them again when needed.
+  void trim() {
+    derived.clear();
+    favorites.clear();
+  }
+
   int catalogRevision = -1;
   int revision = 0;
 
@@ -353,6 +369,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       ? memory.statsVersion
       : 0;
 
+  /// Zero for lists that do not depend on what is available offline.
+  int offlineKeyFor(String list, CatalogFilters listFilters) =>
+      list == 'offline' ||
+          listFilters.offline ||
+          widget.settings.visualBool('offline_only', fallback: false)
+      ? memory.offlineVersion
+      : 0;
+
   /// Key of a prepared list in [CatalogMemory.derived].
   String catalogSignature(
     String list,
@@ -362,7 +386,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     required String active,
     required bool activeDirection,
   }) =>
-      '${identityHashCode(index)}|${widget.revision}|$dataRevision|${statsKeyFor(active, listSort, listFilters.heard)}|${widget.query}|$list|$active|$activeDirection|$listSort|$listDescending|${widget.settings.visualBool('offline_only', fallback: false)}|${jsonEncode(listFilters.toJson())}';
+      '${identityHashCode(index)}|${widget.revision}|$dataRevision|${statsKeyFor(active, listSort, listFilters.heard)}|${offlineKeyFor(list, listFilters)}|${widget.query}|$list|$active|$activeDirection|$listSort|$listDescending|${widget.settings.visualBool('offline_only', fallback: false)}|${jsonEncode(listFilters.toJson())}';
 
   CatalogFilters effectiveFilters(String list, CatalogFilters listFilters) {
     final effective = CatalogFilters.fromJson(listFilters.toJson());
@@ -389,6 +413,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
 
   Future<void> prewarm() async {
     if (!mounted || derivingCatalog || activeCatalogWork != null) return;
+    if (BackgroundMode.instance.active) return;
     final lists = ['artists', 'albumArtists', 'albums', 'genres'];
     final signatures = <String>[];
     final jobs =
@@ -491,6 +516,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       identityHashCode(widget.tracks),
       identityHashCode(stats),
       identityHashCode(offline),
+      offlineOnly ? memory.offlineVersion : 0,
       widget.query,
       filters.visibility,
       activeSort,
@@ -742,7 +768,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     ]);
     // Paged rows show play counts: refetch the page after each play.
     final signature =
-        '$criteria:$dataRevision:${widget.revision}:${memory.statsVersion}';
+        '$criteria:$dataRevision:${widget.revision}:${memory.statsVersion}:${offlineKeyFor(category, filters)}';
     if (signature == pageSignature) return;
     if (pageCriteria.isNotEmpty && alphabetScroll.hasClients) {
       memory.scrollPositions[pageCriteria] = alphabetScroll.offset;
@@ -906,10 +932,13 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     }
     widget.downloads.addListener(scheduleAvailability);
     widget.downloads.cache?.addListener(scheduleAvailability);
+    BackgroundMode.instance.addListener(backgroundChanged);
     if (!memory.ready ||
         memory.dirty ||
         memory.catalogRevision != widget.revision) {
       refresh();
+    } else if (memory.availabilityDirty) {
+      unawaited(refreshAvailability());
     }
   }
 
@@ -1002,6 +1031,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   void dispose() {
     catalogWorkGeneration++;
     generation++;
+    BackgroundMode.instance.removeListener(backgroundChanged);
+    availabilityTimer?.cancel();
     refreshTimer?.cancel();
     prewarmTimer?.cancel();
     inputTimer?.cancel();
@@ -1016,15 +1047,90 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   }
 
   void scheduleAvailability() {
-    refreshTimer?.cancel();
-    refreshTimer = Timer(const Duration(milliseconds: 1000), () {
+    availabilityTimer?.cancel();
+    availabilityTimer = Timer(const Duration(milliseconds: 1000), () {
       if (!mounted) return;
       if (widget.downloads.running || widget.downloads.cache?.current != null) {
         scheduleAvailability();
         return;
       }
-      refresh();
+      unawaited(refreshAvailability());
     });
+  }
+
+  Timer? availabilityTimer;
+  bool checkingAvailability = false;
+
+  /// Finished availability checks (used by tests).
+  int availabilityChecks = 0;
+
+  /// With the window hidden nothing is read; coming back catches up.
+  void backgroundChanged() {
+    if (!mounted || BackgroundMode.instance.active) return;
+    if (memory.dirty) {
+      scheduleRefresh();
+    } else if (memory.availabilityDirty) {
+      scheduleAvailability();
+    }
+    schedulePrewarm();
+  }
+
+  /// Files kept by downloads and by the playback cache.
+  Future<List<Map<String, Object?>>> managedFiles() async => [
+    for (final row in await widget.store.downloadTasks(includeCovers: false))
+      if (row['status'] == 'complete' &&
+          row['download_path'] is String &&
+          (row['received'] as int) > 0)
+        {
+          'id': row['id'],
+          'path': row['download_path'],
+          'bytes': row['received'],
+        },
+    for (final row
+        in await widget.downloads.cache?.rows(validOnly: true) ??
+            <Map<String, Object?>>[])
+      {'id': row['track_id'], 'path': row['path'], 'bytes': row['bytes']},
+  ];
+
+  /// After a download or a cached cloud track only the offline marks are read
+  /// again. A full [refresh] would prepare the whole library after each song
+  /// played from the cloud.
+  Future<void> refreshAvailability() async {
+    if (BackgroundMode.instance.active) {
+      memory.availabilityDirty = true;
+      return;
+    }
+    if (refreshingData || checkingAvailability) {
+      scheduleAvailability();
+      return;
+    }
+    checkingAvailability = true;
+    memory.availabilityDirty = false;
+    final request = generation;
+    try {
+      final available = await compute(validOfflineFiles, await managedFiles());
+      if (!mounted) return;
+      if (request != generation) {
+        // A full refresh started meanwhile and reads the same files.
+        return;
+      }
+      for (final t in widget.tracks) {
+        if (t.localPath != null && offline.contains(t.id)) available.add(t.id);
+      }
+      if (setEquals(offline, available)) return;
+      setState(() {
+        offline
+          ..clear()
+          ..addAll(available);
+        memory.offline = offline;
+        memory.offlineVersion++;
+      });
+    } catch (_) {
+      memory.availabilityDirty = true;
+    } finally {
+      checkingAvailability = false;
+      availabilityChecks++;
+    }
   }
 
   void scheduleRefresh() {
@@ -1038,6 +1144,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       generation++;
       return;
     }
+    if (BackgroundMode.instance.active && memory.ready) {
+      memory.dirty = true;
+      return;
+    }
     refreshingData = true;
     if (mounted) setState(() => refreshing = true);
     final request = ++generation;
@@ -1046,32 +1156,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         widget.store.listeningStats(),
         widget.store.sourceMemberships(),
         widget.store.playlists(),
-        widget.store.downloadTasks(includeCovers: false),
       ]);
       final candidates = <Map<String, Object?>>[
         for (final t in widget.tracks)
           if (t.localPath != null) {'id': t.id, 'path': t.localPath},
+        ...await managedFiles(),
       ];
-      for (final row in results[3] as List<Map<String, Object?>>) {
-        if (row['status'] == 'complete' &&
-            row['download_path'] is String &&
-            (row['received'] as int) > 0) {
-          candidates.add({
-            'id': row['id'],
-            'path': row['download_path'],
-            'bytes': row['received'],
-          });
-        }
-      }
-      for (final row
-          in await widget.downloads.cache?.rows(validOnly: true) ??
-              <Map<String, Object?>>[]) {
-        candidates.add({
-          'id': row['track_id'],
-          'path': row['path'],
-          'bytes': row['bytes'],
-        });
-      }
       final available = await compute(validOfflineFiles, candidates);
       if (!mounted || request != generation) return;
       final nextStats = results[0] as Map<String, Map<String, Object?>>;
@@ -1100,6 +1190,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         memory
           ..ready = true
           ..dirty = false
+          ..availabilityDirty = false
           ..catalogRevision = widget.revision
           ..stats = stats
           ..sources = sources
@@ -2104,9 +2195,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     return GridView.builder(
       padding: dockPadding(context),
       controller: rootScroll,
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+      gridDelegate: CoverGridDelegate(
         maxCrossAxisExtent: size + 50,
-        mainAxisExtent: size + 90 * scale,
+        textExtent: 10 + 40 * scale,
         crossAxisSpacing: 20,
         mainAxisSpacing: 28,
       ),
@@ -2127,7 +2218,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
+                  AspectRatio(
+                    aspectRatio: 1,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: CoverStack(
@@ -2382,7 +2474,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
+                AspectRatio(
+                  aspectRatio: 1,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Stack(
@@ -2434,16 +2527,19 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     }
     return grid
         ? SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: smallCards
-                  ? cardSizes.compactWidth
-                  : size + 40,
-              mainAxisExtent: smallCards
-                  ? cardHeight
-                  : size + 90 * MediaQuery.textScalerOf(context).scale(1),
-              crossAxisSpacing: 24,
-              mainAxisSpacing: 24,
-            ),
+            gridDelegate: smallCards
+                ? SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: cardSizes.compactWidth,
+                    mainAxisExtent: cardHeight,
+                    crossAxisSpacing: 24,
+                    mainAxisSpacing: 24,
+                  )
+                : CoverGridDelegate(
+                    maxCrossAxisExtent: size + 40,
+                    textExtent: groupTextExtent(context),
+                    crossAxisSpacing: 24,
+                    mainAxisSpacing: 24,
+                  ),
             itemCount: values.length,
             itemBuilder: (_, i) => tile(i),
           )
@@ -2451,6 +2547,16 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             itemCount: values.length,
             itemBuilder: (_, i) => tile(i),
           );
+  }
+
+  /// Two title lines and the year, at the sizes chosen in Settings.
+  double groupTextExtent(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    return 12 +
+        (scaler.scale(text.titleMedium?.fontSize ?? 16) * 2 +
+                scaler.scale(text.bodySmall?.fontSize ?? 12)) *
+            1.45;
   }
 
   Widget dragTrack(Track t, List<Track> order, Widget child) {
@@ -4115,6 +4221,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                         widget.revision,
                         dataRevision,
                         memory.statsVersion,
+                        offlineKeyFor(category, filters),
                         widget.query,
                         filters.toJson(),
                         activeSort,

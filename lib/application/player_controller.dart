@@ -58,7 +58,13 @@ class PlayerController extends ChangeNotifier {
         if (_disposed || !identical(player, boundPlayer)) return;
         position = value;
         _checkTransition();
-        progress.value = value;
+        // The player reports about 12 positions per second and each one redraws
+        // the window. Five are enough for the bar and the lyrics.
+        if (!playing ||
+            value < progress.value ||
+            value - progress.value >= progressStep) {
+          progress.value = value;
+        }
       }),
     );
     _subscriptions.add(
@@ -154,6 +160,24 @@ class PlayerController extends ChangeNotifier {
       '_',
     );
     PlaybackDiagnostics.shared.record('native_${entry.level}_$source');
+  }
+
+  static const progressStep = Duration(milliseconds: 200);
+
+  /// Read-ahead and rewind buffers in bytes. media_kit asks for 32 MB each,
+  /// also for files on disk. Streams keep the whole read-ahead, which is what
+  /// protects them from a slow connection; only the part already played gets
+  /// smaller.
+  static ({int ahead, int behind}) bufferBytes({required bool local}) => local
+      ? (ahead: 8 << 20, behind: 1 << 20)
+      : (ahead: 32 << 20, behind: 8 << 20);
+
+  static Future<void> _limitBuffers(Player target, Uri source) async {
+    final native = target.platform;
+    if (native is! NativePlayer) return;
+    final size = bufferBytes(local: source.scheme == 'file');
+    await native.setProperty('demuxer-max-bytes', '${size.ahead}');
+    await native.setProperty('demuxer-max-back-bytes', '${size.behind}');
   }
 
   /// Larger buffers and reconnection, chosen in Settings. Read when a player
@@ -498,6 +522,7 @@ class PlayerController extends ChangeNotifier {
       final headers = resolver == null
           ? <String, String>{}
           : await mediaHeaders(resolver!, next, source);
+      await _limitBuffers(staged, source);
       await staged.open(
         Media(source.toString(), httpHeaders: headers),
         play: false,
@@ -910,6 +935,7 @@ class PlayerController extends ChangeNotifier {
       PlaybackDiagnostics.shared.record(
         streaming ? 'track_open_network' : 'track_open_file',
       );
+      await _limitBuffers(player, source);
       await player.open(
         Media(source.toString(), httpHeaders: headers),
         play: false,

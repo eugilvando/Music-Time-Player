@@ -32,4 +32,5 @@ jobs:
         env:
           MUSIC_TIME_LIBMPV: /usr/lib/x86_64-linux-gnu/libmpv.so.2
         run: |
+          export MUSIC_TIME_NULL_AUDIO=1
           python3 scripts/ci_report.py tests flutter test --no-pub $(grep -v '^#' scripts/quick-tests.txt)

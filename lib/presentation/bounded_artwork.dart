@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import 'artwork_image.dart';
+
 /// Decode only the physical pixels required by this view. Buckets let nearby
 /// card sizes share a decoded image instead of caching every individual size.
 class BoundedArtwork extends StatelessWidget {
@@ -43,12 +45,7 @@ class BoundedArtwork extends StatelessWidget {
         MediaQuery.devicePixelRatioOf(context),
       );
       return Image(
-        image: ResizeImage(
-          MemoryImage(bytes),
-          width: edge,
-          height: edge,
-          policy: ResizeImagePolicy.fit,
-        ),
+        image: ArtworkImage(bytes, edge: edge),
         fit: BoxFit.cover,
         width: constraints.hasBoundedWidth ? double.infinity : null,
         height: constraints.hasBoundedHeight ? double.infinity : null,

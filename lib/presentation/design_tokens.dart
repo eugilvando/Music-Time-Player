@@ -96,10 +96,40 @@ class MtSegments<T> extends StatelessWidget {
 /// Text accent of the 4.0 design (greetings, links, small highlights),
 /// derived from the chosen accent as in the prototype.
 Color mtAccentText(BuildContext context) {
-  final primary = Theme.of(context).colorScheme.primary;
-  return Theme.of(context).brightness == Brightness.dark
-      ? Color.lerp(Colors.white, primary, .80)!
-      : Color.lerp(Colors.black, primary, .74)!;
+  final scheme = Theme.of(context).colorScheme;
+  return readableAccent(
+    Theme.of(context).brightness == Brightness.dark
+        ? Color.lerp(Colors.white, scheme.primary, .80)!
+        : Color.lerp(Colors.black, scheme.primary, .74)!,
+    scheme.surface,
+  );
+}
+
+/// WCAG contrast ratio between two opaque colors (1 to 21).
+double contrastRatio(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return x > y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
+}
+
+const mtInk = Color(0xff16140f);
+
+/// Text and icons over the accent: dark ink or white, whichever reads better.
+Color onAccentColor(Color accent) =>
+    contrastRatio(mtInk, accent) >= contrastRatio(Colors.white, accent)
+    ? mtInk
+    : Colors.white;
+
+/// [accent] moved toward black or white only as much as needed to reach
+/// [minimum] contrast over [background] (4.5 for text, 3 for icons).
+Color readableAccent(Color accent, Color background, {double minimum = 4.5}) {
+  final target = background.computeLuminance() > .18
+      ? Colors.black
+      : Colors.white;
+  var color = accent;
+  for (var i = 1; i <= 20 && contrastRatio(color, background) < minimum; i++) {
+    color = Color.lerp(accent, target, i / 20)!;
+  }
+  return color;
 }
 
 

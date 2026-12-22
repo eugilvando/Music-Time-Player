@@ -423,7 +423,9 @@ void main() {
       state.scheduleAvailability();
       await tester.pump(const Duration(milliseconds: 1100));
       await drainCatalog(tester);
-      expect(state.generation, generation + 1);
+      // Only the offline marks are checked: the library is not read again.
+      expect(state.availabilityChecks, 1);
+      expect(state.generation, generation);
       state.openGroup(CatalogGroup('Artist', 'Artist', songs), type: 'artists');
       await tester.pump();
       expect(find.text('Unplayed'), findsNothing);

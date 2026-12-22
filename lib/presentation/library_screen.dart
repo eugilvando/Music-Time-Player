@@ -1,3 +1,5 @@
+import 'artist_portrait.dart';
+import 'artwork_image.dart';
 import 'library_hub.dart';
 import 'queue_panel.dart';
 import 'fullscreen_now_playing.dart';
@@ -25,6 +27,7 @@ import 'dart:ui' as ui_effects;
 
 import 'metadata_editor.dart';
 import '../offline/media_cache.dart';
+import '../platform/background_mode.dart';
 import '../lyrics/library_lyrics.dart';
 import '../library/intelligent_queue.dart';
 import '../library/catalog.dart' show artistNameKey;
@@ -256,6 +259,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
+    BackgroundMode.instance.addTrim(trimMemory);
     localSync = LocalSourceSync(widget.store);
     coverCache = CatalogCoverCache(widget.store);
     coverAccent = CoverAccent(widget.settings, coverCache.load);
@@ -366,8 +370,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
         scheduleAvailability();
         return;
       }
-      catalogMemory.dirty = true;
+      // The open page updates itself; the next one checks when it opens.
+      catalogMemory.availabilityDirty = true;
     });
+  }
+
+  /// With the window hidden, releases what only serves the screen. It is read
+  /// again from the database when the window comes back.
+  Future<void> trimMemory() async {
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+    coverCache.clear();
+    ArtistPhotos.instance.clearMemory();
+    catalogMemory.trim();
+    if (shutdownRequested || importingBackup) return;
+    await widget.store.database.rawQuery('PRAGMA shrink_memory');
   }
 
   void markCatalogDirty() {
@@ -1290,8 +1308,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (track.cover != null)
-                Image.memory(
-                  track.cover!,
+                Image(
+                  image: ArtworkImage(track.cover!, edge: 512),
                   height: 160,
                   errorBuilder: (_, __, ___) =>
                       const MtIcon(Icons.album, size: 80),
@@ -1638,6 +1656,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   void dispose() {
+    BackgroundMode.instance.removeTrim(trimMemory);
     widget.store.beforeSourceRemoval = null;
     availabilityTimer?.cancel();
     saveTimer?.cancel();
@@ -2167,8 +2186,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ? MtIcon(artist ? Icons.person : Icons.album, size: 40)
       : ClipRRect(
           borderRadius: BorderRadius.circular(6),
-          child: Image.memory(
-            track.cover!,
+          child: Image(
+            image: ArtworkImage(track.cover!, edge: 128),
             width: 48,
             height: 48,
             fit: BoxFit.cover,
@@ -2280,9 +2299,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       sigmaX: background == 'cover' ? 64 : 32,
                       sigmaY: background == 'cover' ? 64 : 32,
                     ),
-                    child: Image.memory(
-                      cover,
-                      cacheWidth: 1280,
+                    child: Image(
+                      // Blurred beyond detail: a small picture is enough.
+                      image: ArtworkImage(cover, edge: 512),
                       fit: BoxFit.cover,
                       gaplessPlayback: true,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),

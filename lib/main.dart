@@ -385,11 +385,8 @@ ThemeData _buildTheme(
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
       .copyWith(
         primary: primary,
-        onPrimary: paper
-            ? (accent.computeLuminance() < .3
-                  ? Colors.white
-                  : Color.lerp(Colors.black, accent, .30)!)
-            : (dark ? const Color(0xff16191a) : Colors.white),
+        // Dark ink or white, whichever reads better over the accent.
+        onPrimary: onAccentColor(primary),
         primaryContainer: paper ? tonal : primary.withValues(alpha: .16),
         onPrimaryContainer: paper ? onSurface : primary,
         secondaryContainer: tonal,
@@ -557,7 +554,7 @@ ThemeData _buildTheme(
               (states) => states.contains(WidgetState.disabled)
                   ? scheme.onSurface.withValues(alpha: .38)
                   : states.contains(WidgetState.selected)
-                  ? primary
+                  ? readableAccent(primary, surface, minimum: 3)
                   : scheme.onSurfaceVariant,
             ),
           ),
@@ -589,7 +586,7 @@ ThemeData _buildTheme(
     listTileTheme: ListTileThemeData(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       minVerticalPadding: 4,
-      selectedColor: primary,
+      selectedColor: readableAccent(primary, scheme.secondaryContainer),
       selectedTileColor: scheme.secondaryContainer,
     ),
     switchTheme: SwitchThemeData(
@@ -622,6 +619,7 @@ ThemeData _buildTheme(
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: readableAccent(primary, surface),
         visualDensity: VisualDensity.standard,
         minimumSize: const Size(0, 36),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

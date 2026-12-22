@@ -67,10 +67,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
         if (mounted) setState(() {});
       });
       final accent = Theme.of(context).colorScheme.primary;
-      final onAccent =
-          ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
-          ? Colors.white
-          : const Color(0xff16140f);
+      final onAccent = onAccentColor(accent);
       return CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): widget.onExit,

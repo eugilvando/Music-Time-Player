@@ -82,3 +82,7 @@ test/settings_storage_4_1_test.dart
 test/artwork_storage_test.dart
 test/catalog_filters_4_1_test.dart
 test/finalization_ui_test.dart
+test/background_4_2_test.dart
+test/memory_artwork_test.dart
+test/catalog_widget_test.dart
+test/ui_1_0_1_test.dart

@@ -626,9 +626,12 @@ class PlayerBar extends StatelessWidget {
       DecoratedBox(
       decoration: floating
           ? BoxDecoration(
-              // Without the blur the bar needs more body to stay readable.
-              color: settings.visualBool('dock_blur')
-                  ? const Color(0x9916140f)
+              // Light pages and covers pass under the bar: it needs enough body
+              // for the accent and the icons to stay readable (WCAG AA).
+              color:
+                  settings.visualBool('dock_blur') &&
+                      Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xcc16140f)
                   : const Color(0xeb16140f),
               borderRadius: BorderRadius.circular(40),
             )

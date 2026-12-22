@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 
 import '../persistence/library_store.dart';
+import 'artwork_image.dart';
 import 'bounded_artwork.dart';
 
 class CatalogCoverCache {
@@ -10,11 +11,41 @@ class CatalogCoverCache {
   final LibraryStore store;
   final values = <String, Uint8List?>{};
   final pending = <String, Future<Uint8List?>>{};
+  // Tracks of an album bring the same picture: keep one copy of it.
+  final _shared = <ArtworkPrint, (Uint8List, int)>{};
   int bytes = 0, epoch = 0;
+
+  void _keep(String id, Uint8List? value) {
+    _drop(id);
+    if (value == null) {
+      values[id] = null;
+      return;
+    }
+    final print = artworkPrint(value);
+    final (picture, uses) = _shared[print] ?? (value, 0);
+    if (uses == 0) bytes += picture.length;
+    _shared[print] = (picture, uses + 1);
+    values[id] = picture;
+  }
+
+  void _drop(String id) {
+    final value = values.remove(id);
+    if (value == null) return; // Unknown, or a track without cover.
+    final print = artworkPrint(value);
+    final uses = _shared[print]!.$2 - 1;
+    if (uses > 0) {
+      _shared[print] = (value, uses);
+    } else {
+      _shared.remove(print);
+      bytes -= value.length;
+    }
+  }
+
   void clear() {
     epoch++;
     pending.clear();
     values.clear();
+    _shared.clear();
     bytes = 0;
   }
 
@@ -33,12 +64,12 @@ class CatalogCoverCache {
             (value) {
               if (requestEpoch != epoch) return value;
               pending.remove(id);
-              values[id] = value;
-              bytes += value?.length ?? 0;
+              _keep(id, value);
+              final kept = values[id];
               while (values.length > 96 || bytes > 8 * 1024 * 1024) {
-                bytes -= values.remove(values.keys.first)?.length ?? 0;
+                _drop(values.keys.first);
               }
-              return value;
+              return kept;
             },
             onError: (Object _) {
               if (requestEpoch == epoch) pending.remove(id);

@@ -1,3 +1,4 @@
+import 'background_mode.dart';
 import 'tray_window.dart';
 import 'linux_media.dart';
 import 'linux_tray_host.dart';
@@ -143,6 +144,7 @@ class WindowsIntegration with WindowListener {
 
   Future<void> initialize() async {
     if (!Platform.isWindows && !Platform.isLinux) return;
+    BackgroundMode.instance.windowShown = _windowShown;
     if (Platform.isWindows) {
       unawaited(
         systemAccent.initialize().then(
@@ -329,7 +331,12 @@ class WindowsIntegration with WindowListener {
     return item;
   }
 
+  Future<bool> _windowShown() async =>
+      await windowManager.isVisible() && !await windowManager.isMinimized();
+
   Future<void> show() async {
+    // Frames first, so the window never appears with an old picture.
+    BackgroundMode.instance.leave();
     await showTrayWindow();
     unawaited(log('window_restored'));
   }
@@ -343,6 +350,7 @@ class WindowsIntegration with WindowListener {
     }
     await windowManager.hide();
     await windowManager.setSkipTaskbar(true);
+    BackgroundMode.instance.enter();
     unawaited(log('window_hidden_tray'));
   }
 
@@ -396,11 +404,17 @@ class WindowsIntegration with WindowListener {
   void onWindowMinimize() {
     if ((settings.minimizeToTray) && icon != null) {
       unawaited(hide());
+    } else {
+      BackgroundMode.instance.enter();
     }
   }
 
   @override
+  void onWindowRestore() => BackgroundMode.instance.leave();
+
+  @override
   void onWindowFocus() {
+    BackgroundMode.instance.leave();
     unawaited(windowManager.setSkipTaskbar(false));
   }
 
@@ -497,6 +511,9 @@ class WindowsIntegration with WindowListener {
 
   void dispose() {
     _disposed = true;
+    BackgroundMode.instance
+      ..windowShown = null
+      ..leave();
     unawaited(linuxMedia?.dispose());
     systemAccent.dispose();
     _validationTimer?.cancel();
