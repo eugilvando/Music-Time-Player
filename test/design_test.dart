@@ -15,6 +15,7 @@ import 'package:music_time/domain/track.dart';
 import 'package:music_time/application/player_controller.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/settings/app_settings.dart';
+import 'package:music_time/presentation/catalog_browser.dart';
 import 'package:music_time/presentation/library_screen.dart';
 import 'package:music_time/presentation/settings_dialog.dart';
 import 'package:music_time/presentation/sources_dialog.dart';
@@ -586,22 +587,18 @@ void main() {
       expect(find.text('Discografia'), findsOneWidget);
       expect(find.text('DEMO · Álbum 1'), findsWidgets);
       await capture('artist-details');
-      // In the middle: at the top it would be under the bar.
-      await Scrollable.ensureVisible(
-        tester.element(find.text('DEMO · Álbum 1').first),
-        alignment: .5,
-      );
+      // The one of the page, not the one of the playback bar; in the middle,
+      // because at the top it would be under the bar.
+      final album = find
+          .descendant(
+            of: find.byType(CatalogBrowser),
+            matching: find.text('DEMO · Álbum 1'),
+          )
+          .first;
+      await Scrollable.ensureVisible(tester.element(album), alignment: .5);
       await settle();
-      final album = find.text('DEMO · Álbum 1').first;
-      debugPrint(
-        'ALBUM ${tester.getRect(album)} ${tester.element(album).widget} '
-        '${[for (final w in tester.widgetList<Text>(find.byType(Text))) w.data].take(60)}',
-      );
       await tester.tap(album);
       await settle();
-      debugPrint(
-        'AFTER ${[for (final w in tester.widgetList<Text>(find.byType(Text))) w.data].take(60)}',
-      );
       expect(
         find.byKey(const ValueKey('catalog.controls.toggle')),
         findsNothing,
