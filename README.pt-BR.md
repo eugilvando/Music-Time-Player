@@ -48,10 +48,10 @@
 - **Biblioteca:** músicas, álbuns, artistas, gêneros, anos e pastas, com busca, filtros e edição de metadados que não altera os seus arquivos.
 - **Descobrir:** álbum do dia, disco às cegas, uma hora inédita, mapa dos seus gêneros por década, favoritos esquecidos e discografias incompletas.
 - **Reprodução:** fila, fila inteligente e Smart Flow, crossfade, equalizador de 5 bandas com pré-amplificação e perfis para caixas, importação AutoEQ, um perfil por saída de áudio e timer para dormir.
-- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, playlists automáticas, mix de artista, rádios feitas com a sua biblioteca (gênero, década, faixa, álbum, favoritas e descoberta) e playlists da sua escuta (mais ouvidas, em alta, novidades do período, álbuns do período, lado B e outras).
+- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, pasta sincronizada com o celular (OneDrive e Symfonium) com capas, playlists automáticas, mix de artista, rádios feitas com a sua biblioteca (gênero, década, faixa, álbum, favoritas e descoberta) e playlists da sua escuta (mais ouvidas, em alta, novidades do período, álbuns do período, lado B e outras).
 - **Offline:** downloads, cache automático e modo somente offline.
 - **Letras:** locais, embutidas e online, com rolagem sincronizada.
-- **Extras:** estatísticas, números da semana e da biblioteca, Last.fm, ListenBrainz, MusicBrainz, saúde da biblioteca com exportação CSV e backups seletivos.
+- **Extras:** estatísticas, números da semana e da biblioteca, Last.fm, ListenBrainz, MusicBrainz, saúde da biblioteca com exportação CSV e backups automáticos ou seletivos.
 - **Desktop:** controles de mídia do sistema, bandeja, atalhos de teclado (`F1`), atalhos globais no Windows e mini player no Windows e no Linux.
 - **Aparência:** tema claro, escuro ou do sistema, sete cores de destaque ou a cor do álbum tocando, degradês com as cores da capa, seis estilos da barra de reprodução, estilo vinil em Tocando agora, 18 Google Fonts incluídas, três pacotes de ícones com tamanho ajustável, português do Brasil e inglês.
 

@@ -459,28 +459,6 @@ class PlaylistFolder extends ChangeNotifier {
       ],
     );
 
-    /// Puts the file in the playlist; when both changed, the one of the app
-    /// stays as a copy that is not sent.
-    Future<void> receive(
-      _FolderFile file,
-      _Playlist list,
-      PlaylistImportReport content, {
-      required bool conflict,
-      Map<String, Object?>? from,
-    }) async {
-      final name = nameOf(file, content), items = itemsOf(content);
-      final digest = _digest(name, items);
-      if (digest != list.digest) {
-        if (conflict && !listEquals(items, list.items)) {
-          await _skip(await store.copyPlaylist(list.id, '${list.name} (app)'));
-          report.kept++;
-        }
-        await store.replacePlaylist(list.id, name, content);
-        report.updated++;
-      }
-      await remember(file, list.id, name, digest, from: from);
-    }
-
     Future<void> write(_Playlist list, File target) async {
       final ids = {
         for (final track in await store.playlistEntries(list.id))
@@ -506,6 +484,45 @@ class PlaylistFolder extends ChangeNotifier {
         path,
         '${stat.size}|${stat.modified.millisecondsSinceEpoch}',
       );
+    }
+
+    /// A file that still points to the songs from before a conversion gets
+    /// the paths of now, so the phone finds them too.
+    Future<void> renew(
+      _FolderFile file,
+      int id,
+      String name,
+      String digest,
+      PlaylistImportReport content, {
+      Map<String, Object?>? from,
+    }) async {
+      if (!content.entries.any((entry) => entry.converted)) return;
+      await write(_Playlist(id, name, ''), File(file.path));
+      await remember(await stamped(file.path), id, name, digest, from: from);
+      report.sent++;
+    }
+
+    /// Puts the file in the playlist; when both changed, the one of the app
+    /// stays as a copy that is not sent.
+    Future<void> receive(
+      _FolderFile file,
+      _Playlist list,
+      PlaylistImportReport content, {
+      required bool conflict,
+      Map<String, Object?>? from,
+    }) async {
+      final name = nameOf(file, content), items = itemsOf(content);
+      final digest = _digest(name, items);
+      if (digest != list.digest) {
+        if (conflict && !listEquals(items, list.items)) {
+          await _skip(await store.copyPlaylist(list.id, '${list.name} (app)'));
+          report.kept++;
+        }
+        await store.replacePlaylist(list.id, name, content);
+        report.updated++;
+      }
+      await remember(file, list.id, name, digest, from: from);
+      await renew(file, list.id, name, digest, content, from: from);
     }
 
     /// A playlist with the name of the file that is not linked to another.
@@ -534,7 +551,9 @@ class PlaylistFolder extends ChangeNotifier {
               )).single['name']
               as String;
       taken.add(id);
-      await remember(file, id, given, _digest(given, itemsOf(content)));
+      final digest = _digest(given, itemsOf(content));
+      await remember(file, id, given, digest);
+      await renew(file, id, given, digest, content);
       report.imported++;
     }
 

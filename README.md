@@ -48,10 +48,10 @@
 - **Library:** songs, albums, artists, genres, years and folders, with search, filters and metadata edits that never rewrite your files.
 - **Discover:** album of the day, a blind album, an hour never played, a map of your genres by decade, forgotten favorites and unfinished discographies.
 - **Playback:** queue, intelligent queue and Smart Flow, crossfade, 5-band equalizer with preamp and speaker profiles, AutoEQ import, one profile per output device and a sleep timer.
-- **Playlists:** manual and rule-based smart playlists, M3U8 import and export, automatic playlists, artist mixes, radios built from your library (genre, decade, track, album, favorites and discovery) and playlists from your listening (most played, on the rise, new this period, albums of the period, deep cuts and more).
+- **Playlists:** manual and rule-based smart playlists, M3U8 import and export, a folder kept in sync with your phone (OneDrive and Symfonium) with covers, automatic playlists, artist mixes, radios built from your library (genre, decade, track, album, favorites and discovery) and playlists from your listening (most played, on the rise, new this period, albums of the period, deep cuts and more).
 - **Offline:** downloads, automatic cache and an offline-only mode.
 - **Lyrics:** local, embedded and online, with synchronized scrolling.
-- **Extras:** Statistics, weekly and library numbers, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and selective backups.
+- **Extras:** Statistics, weekly and library numbers, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and automatic or selective backups.
 - **Desktop:** system media controls, tray, keyboard shortcuts (`F1`), global shortcuts on Windows and a mini player on Windows and Linux.
 - **Appearance:** light, dark or system theme, seven accent colors or the color of the album playing, cover gradients, six player bar styles, a vinyl style for Now playing, 18 bundled Google Fonts, three icon packs with adjustable size, English and Brazilian Portuguese.
 

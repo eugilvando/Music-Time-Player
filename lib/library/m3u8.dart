@@ -47,6 +47,7 @@ class PlaylistImportEntry {
     this.driveId,
     this.sourcePath = '',
     this.reason,
+    this.converted = false,
   });
   final int line;
   final String reference;
@@ -54,6 +55,10 @@ class PlaylistImportEntry {
   final String title, artist, sourcePath;
   final int? durationSeconds;
   final String? driveId, reason;
+
+  /// The song is in the same place in another format: the reference points
+  /// to the file from before a conversion.
+  final bool converted;
   String? selected;
   bool removed = false;
   String? get trackId =>
@@ -137,6 +142,10 @@ String exportPlaylistOccurrences(
   return '${lines.join('\n')}\n';
 }
 
+/// The same place in any format: "…/01 - Song.mp3" and "…/01 - Song.opus".
+String _stem(String key) =>
+    key.replaceFirst(RegExp(r'\.[a-z0-9]{2,5}$', caseSensitive: false), '');
+
 String _localKey(String value) => path.windows.isAbsolute(value)
     ? path.windows.normalize(value).toLowerCase()
     : path.posix.normalize(value);
@@ -156,13 +165,20 @@ PlaylistImportReport reviewM3u8(
 }) {
   final cloud = <String, List<Track>>{},
       local = <String, List<Track>>{},
-      filenames = <String, List<Track>>{};
+      filenames = <String, List<Track>>{},
+      stems = <String, List<Track>>{};
   final byId = <String, Track>{};
   for (final t in tracks) {
     byId[t.id] = t;
     final cp = oneDrivePlaylistPath(t);
-    if (cp != null) (cloud[_cloudKey(cp)] ??= []).add(t);
-    if (t.localPath != null) (local[_localKey(t.localPath!)] ??= []).add(t);
+    if (cp != null) {
+      (cloud[_cloudKey(cp)] ??= []).add(t);
+      (stems[_stem(_cloudKey(cp))] ??= []).add(t);
+    }
+    if (t.localPath != null) {
+      (local[_localKey(t.localPath!)] ??= []).add(t);
+      (stems[_stem(_localKey(t.localPath!))] ??= []).add(t);
+    }
     final name = t.fileName.isNotEmpty
         ? t.fileName
         : t.localPath == null
@@ -181,6 +197,7 @@ PlaylistImportReport reviewM3u8(
     final drive = explicitDrive ?? oneDriveId;
     final uri = Uri.tryParse(line);
     var matches = <Track>[];
+    var converted = false;
     String? filePath;
     if (uri?.scheme == 'musictime' && uri?.host == 'track') {
       final t = byId[uri!.pathSegments.join('/')];
@@ -188,6 +205,20 @@ PlaylistImportReport reviewM3u8(
     } else {
       filePath = PlaylistReference.local(line, playlistPath);
       if (filePath != null) matches = local[_localKey(filePath)] ?? [];
+      // Only when there is a single file with that name in that folder.
+      void otherFormat(String key) {
+        final found = (stems[_stem(key)] ?? const <Track>[])
+            .where(
+              (t) =>
+                  drive == null || t.driveId == null || t.driveId == drive,
+            )
+            .toList();
+        if (matches.isEmpty && found.length == 1) {
+          matches = found;
+          converted = true;
+        }
+      }
+
       if (matches.isEmpty &&
           (explicitDrive != null ||
               syncedPlaylist != null ||
@@ -213,7 +244,9 @@ PlaylistImportReport reviewM3u8(
             /* Literal percent in filename. */
           }
         }
+        otherFormat(_cloudKey(cp));
       }
+      if (filePath != null) otherFormat(_localKey(filePath));
     }
     final basename = path.posix
         .basename(line.replaceAll(r'\', '/'))
@@ -232,6 +265,7 @@ PlaylistImportReport reviewM3u8(
         artist: parsed.artist,
         durationSeconds: parsed.duration,
         sourcePath: playlistPath,
+        converted: converted,
         driveId:
             explicitDrive ??
             (matches.any((t) => t.provider == 'onedrive') ||

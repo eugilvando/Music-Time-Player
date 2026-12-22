@@ -8,6 +8,7 @@ Choose a folder in **Playlists → folder button** or in **Settings → Sources 
 
 - **Both ways:** a playlist created or edited in the app is saved as an M3U8 file in the folder. A file that is new, edited or renamed there updates the app.
 - **OneDrive and Symfonium:** with the folder inside OneDrive, the OneDrive app of the computer sends and receives the files. The songs are written with the path that Symfonium uses. Music Time does not need permission to write to your account.
+- **After converting files:** a playlist that still points to the MP3 finds the Opus in the same place, and its file is updated.
 - **Covers:** a picture with the same name as the playlist, beside its file (`Trip.m3u8` and `Trip.jpg`), becomes its cover. PNG, JPEG and WebP work. A cover chosen in the app is saved there when the playlist has none.
 - **Creating:** new playlists go to the folder by themselves. Turn that off to choose one by one, in the playlist's menu.
 

@@ -203,6 +203,27 @@ void main() {
     expect((await sync.linked()).keys, [restored]);
   });
 
+  test('files from before the conversion to Opus are found and renewed', () async {
+    final id = await store.createPlaylist('Antiga');
+    await store.appendToPlaylist(id, song(1).id);
+    await store.appendToPlaylist(id, song(2).id);
+    for (final name in ['Antiga', 'Outra antiga']) {
+      await file('$name.m3u8').writeAsString(
+        '#EXTM3U\n${line(1)}\n${line(2)}\n'.replaceAll('.opus', '.mp3'),
+      );
+    }
+    final report = (await sync.sync())!;
+    // Already equal in the app: linked, without a copy.
+    expect((report.imported, report.updated, report.kept), (1, 0, 0));
+    expect(await songs((await names())['Outra antiga']!), ['1', '2']);
+    for (final name in ['Antiga', 'Outra antiga']) {
+      final text = await file('$name.m3u8').readAsString();
+      expect(text, contains(line(1)));
+      expect(text, isNot(contains('.mp3')));
+    }
+    expect((await sync.sync())!.empty, isTrue);
+  });
+
   test('songs not found stay in the file when the app writes it', () async {
     await file('Faltando.m3u8').writeAsString(
       '#EXTM3U\n#EXTINF:10,Alguém - Sumida\n/Música/Fora/99 - Sumida.opus\n${line(1)}\n',
