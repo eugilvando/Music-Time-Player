@@ -2255,6 +2255,9 @@ const englishLabels = <String, String>{
       'Could not make the automatic backup. Check the folder and the disk space.',
   'Não foi possível guardar uma cópia de como está agora, então nada foi restaurado. Confira o espaço no disco.':
       'Could not save a copy of how it is now, so nothing was restored. Check the disk space.',
+  'Excluir várias playlists': 'Delete several playlists',
+  'Buscar playlists': 'Search playlists',
+  'Apagar também os arquivos da pasta de playlists': 'Also delete the files in the playlist folder',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

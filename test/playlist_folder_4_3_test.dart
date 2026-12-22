@@ -8,6 +8,7 @@ import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/playlist_folder.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/playlist_folder_panel.dart';
+import 'package:music_time/presentation/playlists_dialog.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -327,6 +328,74 @@ void main() {
     expect((await tester.runAsync(names))!.length, 2);
     await tester.pumpWidget(const SizedBox());
     live.dispose();
+  });
+
+  test('deleting all and choosing the folder brings the new files', () async {
+    final old = [
+      for (final name in ['Rádio de Editors', 'Rádio de Editors (2)'])
+        await store.createPlaylist(name),
+    ];
+    await store.appendToPlaylist(old.first, song(1).id);
+    await store.deletePlaylists(old);
+    expect(await names(), isEmpty);
+    await put('Rádio Editors.m3u8', [1, 2]);
+    await file('Rádio Editors.jpg').writeAsBytes(picture);
+    await sync.reset();
+    expect((await sync.sync())!.imported, 1);
+    expect((await names()).keys, ['Rádio Editors']);
+    expect((await store.playlists()).single['has_cover'], 1);
+  });
+
+  testWidgets('several playlists are deleted at once', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      for (final name in ['Rock', 'Rock (2)', 'Samba']) {
+        await store.createPlaylist(name);
+      }
+    });
+    Future<void> work(bool Function() done) async {
+      for (var i = 0; i < 80 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlaylistsPage(
+            store: store,
+            tracks: const [],
+            onPlay: (_, _) {},
+          ),
+        ),
+      ),
+    );
+    final button = find.byKey(const ValueKey('playlists.delete_several'));
+    await work(() => button.evaluate().isNotEmpty);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    final confirm = find.byKey(const ValueKey('playlists.delete.confirm'));
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    // Only what the search shows is selected.
+    await tester.enterText(
+      find.byKey(const ValueKey('playlists.delete.search')),
+      'rock',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('playlists.delete.all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir 2 playlists'), findsOneWidget);
+    // Not in a folder: there is no file to offer to delete.
+    expect(find.byKey(const ValueKey('playlists.delete.files')), findsNothing);
+    await tester.tap(confirm);
+    await work(() => button.evaluate().isEmpty);
+    expect((await tester.runAsync(names))!.keys, ['Samba']);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a picture of any size becomes a small cover', (tester) async {

@@ -19,6 +19,7 @@ import 'playlist_pending_items.dart';
 import '../library/playlist_batch_import.dart';
 import '../library/playlist_folder.dart';
 import 'playlist_folder_panel.dart';
+import 'playlists_delete_dialog.dart';
 import 'now_playing_artwork.dart';
 
 import 'package:flutter/foundation.dart';
@@ -452,6 +453,29 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         selected = null;
       });
     }
+  }
+
+  Future<void> deleteSeveral() async {
+    final choice = await choosePlaylistsToDelete(
+      context,
+      playlists: playlists,
+      inFolder: files.keys.toSet(),
+    );
+    if (choice == null || !mounted) return;
+    await run(() async {
+      if (choice.files) {
+        for (final id in choice.ids) {
+          await widget.folder?.removeFile(id);
+        }
+      }
+      await widget.store.deletePlaylists(choice.ids);
+      for (final id in choice.ids) {
+        if (widget.settings?.collectionFavorites.contains('playlist:$id') ==
+            true) {
+          await widget.settings!.favoriteCollection('playlist:$id');
+        }
+      }
+    });
   }
 
   List<Track> get queue => playlistQueue;
@@ -1235,6 +1259,13 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                       tooltip: ui(context, 'Playlists inteligentes'),
                       onPressed: busy ? null : openSmartPlaylists,
                       icon: const MtIcon(Icons.auto_awesome),
+                    ),
+                  if (playlists.length > 1)
+                    IconButton(
+                      key: const ValueKey('playlists.delete_several'),
+                      tooltip: ui(context, 'Excluir várias playlists'),
+                      onPressed: busy ? null : deleteSeveral,
+                      icon: const MtIcon(Icons.checklist),
                     ),
                   if (controlsExpanded)
                     Flexible(

@@ -1308,6 +1308,16 @@ END''');
     playlistsVersion.value++;
   }
 
+  /// All or nothing, and the screens hear of it once.
+  Future<void> deletePlaylists(Iterable<int> ids) async {
+    await database.transaction((txn) async {
+      for (final id in ids) {
+        await txn.delete('playlists', where: 'id = ?', whereArgs: [id]);
+      }
+    });
+    playlistsVersion.value++;
+  }
+
   Future<void> appendToPlaylist(int id, String trackId) async {
     await database.transaction((txn) async {
       final rows = await txn.rawQuery(
