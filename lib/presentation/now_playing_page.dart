@@ -322,8 +322,16 @@ class NowPlayingPage extends StatelessWidget {
             ? 'classic'
             : selectedStyle;
         final wide = constraints.maxWidth >= 740;
+        final position = settings.visualChoice('cover_position', 'left');
         final artwork = NowPlayingArtwork(
           style: style,
+          open:
+              controller.playing || controller.opening || controller.buffering,
+          toward: !wide || position == 'above'
+              ? Alignment.center
+              : position == 'right'
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
           track: controller.current,
           coverShape: settings.visualChoice('cover_shape', 'rounded'),
           playing:

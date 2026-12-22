@@ -7,6 +7,7 @@ import 'package:music_time/presentation/design_icon.dart';
 import 'package:music_time/presentation/design_tokens.dart';
 import 'package:music_time/presentation/home_favorite_playlists.dart';
 import 'package:music_time/presentation/icon_catalog.dart';
+import 'package:music_time/presentation/now_playing_artwork.dart';
 import 'package:music_time/presentation/page_background.dart';
 import 'package:music_time/presentation/player_bar.dart';
 import 'package:music_time/presentation/settings_controls.dart';
@@ -203,6 +204,45 @@ void main() {
     );
     expect(find.text('100%'), findsNWidgets(5));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the vinyl leaves the sleeve and comes back when paused', (
+    tester,
+  ) async {
+    Future<(Offset, Offset)> show(bool open, Alignment toward) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 700,
+              height: 500,
+              child: NowPlayingArtwork(
+                style: 'vinyl',
+                open: open,
+                toward: toward,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (
+        tester.getCenter(find.byKey(const ValueKey('vinyl.sleeve'))),
+        tester.getCenter(find.byKey(const ValueKey('vinyl.record'))),
+      );
+    }
+
+    final (sleeve, record) = await show(true, Alignment.centerRight);
+    expect(record.dx - sleeve.dx, greaterThan(150));
+    // Paused: the sleeve goes over the record, next to the texts.
+    final (closed, under) = await show(false, Alignment.centerRight);
+    expect(closed.dx, closeTo(record.dx, 1));
+    expect(under.dx, closeTo(record.dx, 1));
+    // With the texts on the left everything is mirrored.
+    final (left, out) = await show(true, Alignment.centerLeft);
+    expect(out.dx, lessThan(left.dx - 150));
+    final (middle, _) = await show(false, Alignment.center);
+    expect(middle.dx, closeTo(400, 1));
   });
 
   testWidgets('the page background follows the choice', (tester) async {

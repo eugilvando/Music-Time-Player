@@ -86,7 +86,16 @@ class NowPlayingArtwork extends StatefulWidget {
     this.playing = false,
     this.reduceMotion = false,
     this.coverShape = 'rounded',
+    this.open,
+    this.toward = Alignment.centerRight,
   });
+
+  /// Vinyl: the record is out of the sleeve. Null follows [playing]; a page
+  /// passes the intent to play, so buffering does not close it.
+  final bool? open;
+
+  /// Vinyl: side where the texts are; the record comes out to it.
+  final Alignment toward;
   final String style;
   final Track? track;
   final bool playing, reduceMotion;
@@ -234,66 +243,15 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
         ),
       ),
     ),
-    // 4.0 design: the cover itself turns into a record — round, a dark
-    // rim, a centre hole in the page colour, a glow in the accent colour.
-    'vinyl' => AspectRatio(
-      aspectRatio: 1,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = math.min(constraints.maxWidth, constraints.maxHeight);
-          final rim = size * .032;
-          final hole = size * .15;
-          return Center(
-            child: Container(
-              width: size - rim * 2,
-              height: size - rim * 2,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: const Color(0xff16140f), spreadRadius: rim),
-                  BoxShadow(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: .4),
-                    blurRadius: 70,
-                    offset: const Offset(0, 30),
-                  ),
-                ],
-              ),
-              child: RepaintBoundary(
-                child: RotationTransition(
-                  turns: Tween<double>(begin: 0, end: .5).animate(rotation),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned.fill(
-                        child: TrackCover(
-                          track: widget.track,
-                          circular: true,
-                          indicators: false,
-                        ),
-                      ),
-                      Container(
-                        key: const ValueKey('vinyl.hole'),
-                        width: hole,
-                        height: hole,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                          border: Border.all(
-                            color: const Color(0xff16140f),
-                            width: hole * .09,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+    // The sleeve with the record coming out of it, turning, with the cover as
+    // its label. Paused, the sleeve straightens and slides over the record,
+    // next to the texts.
+    'vinyl' => VinylSleeve(
+      track: widget.track,
+      out: widget.open ?? widget.playing,
+      still: widget.reduceMotion || MediaQuery.disableAnimationsOf(context),
+      toward: widget.toward,
+      turns: rotation,
     ),
     'cassette' => Center(
       child: AspectRatio(
@@ -417,6 +375,130 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
   };
 }
 
+/// Sleeve and record of the Vinyl style.
+class VinylSleeve extends StatelessWidget {
+  const VinylSleeve({
+    super.key,
+    required this.track,
+    required this.out,
+    required this.still,
+    required this.toward,
+    required this.turns,
+  });
+  final Track? track;
+  final bool out, still;
+  final Alignment toward;
+  final Animation<double> turns;
+
+  /// Room of the sleeve and the record, for the page's layout.
+  static const aspect = 1.4;
+  static const _tilt = -5 * math.pi / 180;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: aspect,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        // The tilted sleeve is 1.09 of its side; with the record out they
+        // take 1.67 of it.
+        final side = math.min(box.maxHeight / 1.09, box.maxWidth / 1.67);
+        final disc = side * .96;
+        final width = side * 1.67;
+        final left = (box.maxWidth - width) / 2;
+        final sleeve = left + side * .545;
+        final record = sleeve + side * .64;
+        final mirrored = toward.x < 0;
+        // Between two texts (above them) the closed sleeve stays centered.
+        final closed = toward.x == 0 ? box.maxWidth / 2 : record;
+        double place(double x) => mirrored ? box.maxWidth - x : x;
+        Widget at(double center, double size, Widget child) => Positioned(
+          left: place(center) - size / 2,
+          top: (box.maxHeight - size) / 2,
+          width: size,
+          height: size,
+          child: child,
+        );
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: out ? 1 : 0),
+          duration: still ? Duration.zero : const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) => Stack(
+            clipBehavior: Clip.none,
+            children: [
+              at(
+                closed + (record - closed) * value,
+                disc,
+                _record(context, disc),
+              ),
+              at(
+                closed + (sleeve - closed) * value,
+                side,
+                Transform.rotate(
+                  key: const ValueKey('vinyl.sleeve'),
+                  angle: (mirrored ? -_tilt : _tilt) * value,
+                  child: _sleeve(context, side),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _record(BuildContext context, double size) => RepaintBoundary(
+    child: Stack(
+      key: const ValueKey('vinyl.record'),
+      alignment: Alignment.center,
+      children: [
+        // The grooves and their shine stay still, as light does; only the
+        // label turns.
+        const Positioned.fill(child: CustomPaint(painter: VinylPainter())),
+        SizedBox.square(
+          dimension: size * .38,
+          child: RepaintBoundary(
+            child: RotationTransition(
+              turns: Tween<double>(begin: 0, end: 2).animate(turns),
+              child: TrackCover(
+                track: track,
+                circular: true,
+                indicators: false,
+              ),
+            ),
+          ),
+        ),
+        Container(
+          key: const ValueKey('vinyl.hole'),
+          width: size * .04,
+          height: size * .04,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border.all(color: const Color(0xff16140f), width: 1),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _sleeve(BuildContext context, double side) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(side * .05),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: .35),
+          blurRadius: side * .12,
+          offset: Offset(0, side * .04),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(side * .05),
+      child: TrackCover(track: track, indicators: false, rounded: false),
+    ),
+  );
+}
+
 class VinylPainter extends CustomPainter {
   const VinylPainter();
   @override
@@ -448,6 +530,15 @@ class VinylPainter extends CustomPainter {
           ..strokeWidth = 1,
       );
     }
+    // A thin rim separates the record from a dark page.
+    canvas.drawCircle(
+      center,
+      radius - .75,
+      Paint()
+        ..color = Colors.white.withValues(alpha: .14)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
     canvas.drawCircle(
       center,
       radius * .17,

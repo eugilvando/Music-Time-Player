@@ -296,11 +296,19 @@ class NowPlayingPreview extends StatelessWidget {
                         ? box.maxHeight - 40
                         : math.min(box.maxHeight, box.maxWidth * .6);
                     final side = math.max(24.0, room * coverFraction(scale));
-                    final cover = SizedBox.square(
-                      dimension: side,
+                    // The record needs more width than the cover.
+                    final cover = SizedBox(
+                      width: style == 'vinyl' ? side * 1.4 : side,
+                      height: side,
                       child: NowPlayingArtwork(
                         style: style,
                         track: track,
+                        open: true,
+                        toward: above
+                            ? Alignment.center
+                            : position == 'right'
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight,
                         coverShape: settings.visualChoice(
                           'cover_shape',
                           'rounded',

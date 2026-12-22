@@ -6,7 +6,7 @@ import '../settings/app_settings.dart';
 import 'ui_language.dart';
 
 const homeMixTypes = <String, String>{
-  'artists': 'Artist mixes',
+  'artists': 'Artist mix',
   'artist_radio': 'Artist radio',
   'lastfm_overall': overallTopMix,
   'lastfm_month': monthTopMix,
@@ -59,7 +59,7 @@ String homeMixLabel(BuildContext context, String name) =>
     homeRadioPrefixes.containsKey(homeMixType(name))
     ? ui(context, homeRadioPrefixes[homeMixType(name)]!)
     : name.startsWith('Artist mix ')
-    ? ui(context, 'Artist mixes')
+    ? ui(context, 'Artist mix')
     : name.startsWith('Artist radio ')
     ? ui(context, 'Artist radio')
     : ui(context, name);

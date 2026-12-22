@@ -1824,7 +1824,7 @@ const englishLabels = <String, String>{
   'Os downloads permanentes, as músicas originais e a faixa que está tocando não são apagados.':
       'Permanent downloads, original music and the track playing are not deleted.',
   'Mixes por década': 'Decade mixes',
-  'Mixes por artista': 'Artist mixes',
+  'Mixes por artista': 'Artist mix',
   'Mixes por gênero': 'Genre mixes',
   'Last.fm · Mais ouvidas': 'Last.fm · Top tracks',
   'Last.fm · Último mês': 'Last.fm · Last month',

@@ -809,6 +809,8 @@ class _SettingsPageState extends State<SettingsPage> {
               collections: const {},
               child: NowPlayingArtwork(
                 style: id == 'lyrics_only' ? 'lyrics' : id,
+                open: true,
+                toward: Alignment.center,
                 track: widget.previewTrack,
               ),
             ),

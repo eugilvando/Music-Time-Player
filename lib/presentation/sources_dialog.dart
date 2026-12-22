@@ -1167,7 +1167,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
         ),
         TextButton(
           onPressed: p.busy ? null : p.flushScrobbles,
-          child: const UiText('Continuar downloads'),
+          child: const UiText('Enviar pendentes'),
         ),
       ],
     ),

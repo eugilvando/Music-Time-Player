@@ -99,7 +99,7 @@ void main() {
       api.failure = '1month';
       await index.refresh();
       expect(index.updatedAt, before);
-      expect(index.status, contains('preservados'));
+      expect(index.status, contains('continuam'));
       expect((await index.cached('loved'))!.single.title, 'loved');
       await prefs.setBool('visual.offline_only', true);
       final calls = api.calls.length;

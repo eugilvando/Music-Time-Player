@@ -155,7 +155,7 @@ void main() {
       await AppData.stage(root);
       expect(
         await AppData.applyPending(root, store, prefs, vault),
-        contains('resetado'),
+        contains('voltou ao início'),
       );
       expect(await store.database.query('tracks'), isEmpty);
       expect(prefs.getKeys(), isEmpty);
