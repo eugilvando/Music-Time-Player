@@ -1093,7 +1093,11 @@ class RankRow extends StatelessWidget {
     required this.ink,
     this.onTap,
     this.trailing,
+    this.bar,
   });
+
+  /// The color of the bar when it is not the one of the texts.
+  final Color? bar;
   final int position, value, most;
   final Widget picture;
   final String title;
@@ -1149,13 +1153,14 @@ class RankRow extends StatelessWidget {
                 const SizedBox(height: 7),
                 ExcludeSemantics(
                   child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
                     widthFactor: most <= 0
                         ? .02
                         : (value / most).clamp(.02, 1.0),
                     child: Container(
                       height: 7,
                       decoration: BoxDecoration(
-                        color: ink,
+                        color: bar ?? ink,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),

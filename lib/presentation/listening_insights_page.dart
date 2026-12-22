@@ -21,7 +21,10 @@ import 'rounded_select.dart';
 import 'listening_playlist_dialog.dart';
 import 'now_playing_artwork.dart';
 import 'artist_portrait.dart';
+import 'home_tiles.dart';
 import 'ui_language.dart' show uiDecimal;
+import 'vivid.dart';
+import 'vivid_rows.dart';
 import '../library/insight_artist_templates.dart';
 
 String listeningCsvCell(String text) {
@@ -596,24 +599,50 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     },
   );
 
-  /// 4.0 card: white surface, 24 px corners and a hairline border.
-  Widget card(Widget child) => Material(
-    color: Theme.of(context).cardColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: Padding(padding: const EdgeInsets.all(24), child: child),
-  );
-  Widget title(String text) => Text(
-    text,
-    style: TextStyle(
-      fontFamily: MtDesign.headingFont,
-      fontSize: 20,
-      fontWeight: FontWeight.w600,
-      color: Theme.of(context).colorScheme.onSurface,
+  Widget card(Widget child) => PaperPanel(child: child);
+  Widget title(String text) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: displayStyle(
+        26,
+        color: Theme.of(context).colorScheme.onSurface,
+        height: 1.1,
+      ),
     ),
   );
+
+  /// The plays of the period in up to 31 parts, and where they start.
+  ({DateTime start, DateTime end, int span, List<int> counts}) spread(
+    ListeningReport report,
+  ) {
+    final keys = report.days.keys.toList()..sort();
+    final start = report.from.millisecondsSinceEpoch == 0 || !report.complete
+        ? keys.isEmpty
+              ? report.until.toLocal()
+              : DateTime.parse(keys.first)
+        : report.from.toLocal();
+    final end = report.until.toLocal();
+    final span = math.max(
+      1,
+      DateTime.utc(end.year, end.month, end.day)
+              .difference(DateTime.utc(start.year, start.month, start.day))
+              .inDays +
+          1,
+    );
+    final counts = List.filled(math.min(span, 31), 0);
+    for (final entry in report.days.entries) {
+      final date = DateTime.parse(entry.key);
+      final delta = DateTime.utc(
+        date.year,
+        date.month,
+        date.day,
+      ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+      counts[(delta * counts.length ~/ span).clamp(0, counts.length - 1)] +=
+          entry.value;
+    }
+    return (start: start, end: end, span: span, counts: counts);
+  }
 
   /// Share of the plays whose song was found in the library.
   String? inLibrary(ListeningReport report) {
@@ -627,9 +656,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     return t('$share% of plays in your library', '$share% das reproduções na biblioteca');
   }
 
-  /// Coloured number tiles, like "This week in numbers" on Home.
+  /// The period in numbers, in cards of different sizes.
   Widget numbers(ListeningReport report, bool complete) {
-    final colors = Theme.of(context).colorScheme;
     final previous =
         complete &&
             report.previousFrom != report.from &&
@@ -639,132 +667,392 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
               report.previousScrobbles
         : null;
     final top = report.artists.firstOrNull;
-    final tiles = [
-      (
-        t(complete ? 'Scrobbles' : 'Loaded scrobbles', complete ? 'Scrobbles' : 'Scrobbles carregados'),
-        '${report.scrobbles}',
-        previous == null
-            ? t('in this period', 'neste período')
-            : '${previous >= 0 ? '+' : ''}${uiDecimal(context, previous)}% ${t('vs previous period', 'vs período anterior')}',
-        Theme.of(context).cardColor,
-        colors.onSurface,
-        true,
-      ),
-      (
-        t('Top artist', 'Artista mais ouvido'),
-        top?.title ?? '—',
-        top == null ? '' : '${top.count} ${t('plays', 'reproduções')}',
-        colors.primary,
-        colors.onPrimary,
-        false,
-      ),
-      (
-        t('Identified artists', 'Artistas identificados'),
-        '${report.artists.length}',
-        '${report.albums.length} ${t('albums', 'álbuns')}',
-        const Color(0xff16140f),
-        const Color(0xffF2F4F3),
-        false,
-      ),
-      (
-        t('Identified tracks', 'Faixas identificadas'),
-        '${report.tracks.length}',
-        inLibrary(report) ??
-            '${report.days.length} ${t('days with listening', 'dias com escuta')}',
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
-        false,
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, size) {
-        final cols = size.maxWidth >= 900
-            ? 4
-            : size.maxWidth >= 430
-            ? 2
-            : 1;
-        final width = (size.maxWidth - (cols - 1) * 16) / cols;
-        return Wrap(
-          spacing: 16,
-          runSpacing: 16,
+    final artistTracks = topTracks(report);
+    final accent = accentTone(context), night = nightTone(context);
+    final time = spread(report);
+    final listened = report.days.values.where((n) => n > 0).length;
+    final byDay = time.span <= 44;
+    const caption = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+    Widget number(Tone tone, String name, String detail, int value) =>
+        VividCard(
+          tone: tone,
+          radius: 32,
           children: [
-            for (final tile in tiles)
-              Container(
-                width: width,
-                height: 104,
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-                decoration: BoxDecoration(
-                  color: tile.$4,
-                  borderRadius: BorderRadius.circular(20),
-                  border: tile.$6
-                      ? Border.all(color: colors.outlineVariant)
-                      : null,
+            Positioned(
+              left: 22,
+              right: 14,
+              top: 22,
+              child: CardHeading(
+                name,
+                tone: tone,
+                size: 22,
+                detail: detail,
+                detailSize: 13,
+              ),
+            ),
+            Positioned(
+              left: 20,
+              right: 14,
+              bottom: 14,
+              child: BigNumber(thousands(context, value), 88, tone.ink),
+            ),
+          ],
+        );
+    final plays = VividCard(
+      key: const ValueKey('insights.card.plays'),
+      tone: accent,
+      radius: 40,
+      children: [
+        Positioned(
+          left: 32,
+          right: 32,
+          top: 30,
+          bottom: 32,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t(
+                  complete ? 'Scrobbles' : 'Loaded scrobbles',
+                  complete ? 'Reproduções' : 'Reproduções carregadas',
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                style: caption.copyWith(color: accent.ink),
+              ),
+              BigNumber(thousands(context, report.scrobbles), 112, accent.ink),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  if (previous != null) ...[
+                    TonePill(
+                      '${previous >= 0 ? '+' : ''}${uiDecimal(context, previous)}%',
+                      Tone(accent.ink, accent.paper, accent.ink),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Text(
+                      previous == null
+                          ? t('in this period', 'neste período')
+                          : t('vs previous period', 'vs período anterior'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, color: accent.ink),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: SizedBox(
+                    height: 170,
+                    child: ExcludeSemantics(
+                      child: SlotBars(time.counts, accent.ink),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final artist = VividCard(
+      key: const ValueKey('insights.card.artist'),
+      tone: violetTone,
+      radius: 40,
+      onTap: artistTracks.isEmpty || top == null
+          ? null
+          : () => widget.onOpen(
+              'artists',
+              CatalogGroup(
+                'insights:artist:${top.title}',
+                top.title,
+                artistTracks,
+              ),
+            ),
+      art: [
+        if (top != null)
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final side = math.min(box.maxWidth * 1.12, 480.0);
+                return Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Text(
-                      tile.$1,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: tile.$5.withValues(alpha: .92),
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      tile.$2,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: MtDesign.headingFont,
-                        fontSize: 26,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        color: tile.$5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      tile.$3,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: tile.$5.withValues(alpha: .92),
+                    Positioned(
+                      left: (box.maxWidth - side) / 2,
+                      bottom: -side * .22,
+                      child: RingPicture(
+                        size: side,
+                        tone: violetTone,
+                        share: .5,
+                        child: SizedBox(
+                          key: const ValueKey('insights.top-artist-image'),
+                          child: ArtistPortrait(
+                            artist: top.title,
+                            fallbackTrack: artistTracks.firstOrNull,
+                            enabled: widget.settings.visualBool(
+                              'artist_photos',
+                            ),
+                            cachedOnly: offline,
+                          ),
+                        ),
                       ),
                     ),
                   ],
+                );
+              },
+            ),
+          ),
+      ],
+      children: [
+        Positioned(
+          left: 32,
+          right: 28,
+          top: 30,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t('Your top artist', 'Seu artista mais ouvido'),
+                style: caption.copyWith(color: violetTone.ink),
+              ),
+              const SizedBox(height: 8),
+              CardHeading(
+                top?.title ?? '—',
+                tone: violetTone,
+                size: 48,
+                maxLines: 2,
+                detailSize: 15,
+                detail: top == null
+                    ? null
+                    : '${thousands(context, top.count)} ${t('plays', 'reproduções')}',
+              ),
+            ],
+          ),
+        ),
+      ],
+      action: artistTracks.isEmpty || top == null
+          ? null
+          : Positioned(
+              right: 28,
+              bottom: 28,
+              child: PlayDot(
+                tooltip: 'Reproduzir',
+                size: 64,
+                onPressed: () => widget.onPlay(artistTracks, 0, top.title),
+              ),
+            ),
+    );
+    final days = VividCard(
+      key: const ValueKey('insights.card.days'),
+      tone: night,
+      radius: 36,
+      children: [
+        Positioned(
+          left: 28,
+          right: 28,
+          top: 26,
+          bottom: 24,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CardHeading(
+                t(
+                  '$listened of ${time.span} days',
+                  '$listened de ${time.span} dias',
+                ),
+                tone: night,
+                size: 32,
+                maxLines: 1,
+                detail: inLibrary(report) == null
+                    ? t('with listening', 'com escuta')
+                    : '${t('with listening', 'com escuta')} · ${inLibrary(report)}',
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: ExcludeSemantics(
+                  child: DayBlocks(
+                    marks: byDay
+                        ? [
+                            for (var i = 0; i < time.span; i++)
+                              (report.days[DateTime(
+                                        time.start.year,
+                                        time.start.month,
+                                        time.start.day + i,
+                                      ).toIso8601String().substring(0, 10)] ??
+                                      0) >
+                                  0,
+                          ]
+                        : [
+                            for (var i = 0; i < 33; i++)
+                              i < (listened * 33 / time.span).ceil(),
+                          ],
+                    on: limeTone.paper,
+                    off: night.ghost,
+                  ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, size) {
+        final columns = size.maxWidth >= 1000
+            ? 6
+            : size.maxWidth >= 620
+            ? 4
+            : 2;
+        final places = switch (columns) {
+          6 => const <GridPlace>[
+            (x: 0, y: 0, w: 2, h: 2),
+            (x: 2, y: 0, w: 2, h: 2),
+            (x: 4, y: 0, w: 1, h: 1),
+            (x: 5, y: 0, w: 1, h: 1),
+            (x: 4, y: 1, w: 2, h: 1),
+          ],
+          4 => const <GridPlace>[
+            (x: 0, y: 0, w: 2, h: 2),
+            (x: 2, y: 0, w: 2, h: 2),
+            (x: 0, y: 2, w: 1, h: 1),
+            (x: 1, y: 2, w: 1, h: 1),
+            (x: 2, y: 2, w: 2, h: 1),
+          ],
+          _ => const <GridPlace>[
+            (x: 0, y: 0, w: 2, h: 2),
+            (x: 0, y: 2, w: 2, h: 2),
+            (x: 0, y: 4, w: 1, h: 1),
+            (x: 1, y: 4, w: 1, h: 1),
+            (x: 0, y: 5, w: 2, h: 1),
+          ],
+        };
+        return VividGrid(
+          columns: columns,
+          row: 240,
+          places: places,
+          children: [
+            plays,
+            artist,
+            number(
+              amberTone,
+              t('Artists', 'Artistas'),
+              '${thousands(context, report.albums.length)} ${t('albums', 'álbuns')}',
+              report.artists.length,
+            ),
+            number(
+              tealTone,
+              t('Tracks', 'Faixas'),
+              t('different', 'diferentes'),
+              report.tracks.length,
+            ),
+            days,
           ],
         );
       },
     );
   }
 
-  Widget ranking(String kind, List<ListeningRank> values, {int? take}) {
-    final rows = take == null
-        ? values.skip(offset).take(50).toList()
-        : values.take(take).toList();
-    List<Track> local(ListeningRank row) {
-      final index = libraryIndex;
-      if (index == null || matches == null) return [];
-      if (kind == 'tracks') {
-        final id = resolvedTracks[row.key]?.trackId;
-        return id != null && index.byId[id] != null ? [index.byId[id]!] : [];
-      }
-      final ids = kind == 'artists'
-          ? index.artists[searchKey(row.title)]
-          : index.albums[listeningTrackKey(row.artist, row.title)];
-      return [
-        for (final id in (ids ?? <String>[]).toSet())
+  /// Songs of the library by the artist played the most.
+  List<Track> topTracks(ListeningReport report) {
+    final top = report.artists.firstOrNull, index = libraryIndex;
+    return [
+      if (index != null && top != null && matches != null)
+        for (final id
+            in (index.artists[searchKey(top.title)] ?? <String>[]).toSet())
           if (index.byId[id] != null) index.byId[id]!,
-      ];
-    }
+    ];
+  }
 
+  /// Songs of the library behind a line of a ranking.
+  List<Track> localTracks(String kind, ListeningRank row) {
+    final index = libraryIndex;
+    if (index == null || matches == null) return [];
+    if (kind == 'tracks') {
+      final id = resolvedTracks[row.key]?.trackId;
+      return id != null && index.byId[id] != null ? [index.byId[id]!] : [];
+    }
+    final ids = kind == 'artists'
+        ? index.artists[searchKey(row.title)]
+        : index.albums[listeningTrackKey(row.artist, row.title)];
+    return [
+      for (final id in (ids ?? <String>[]).toSet())
+        if (index.byId[id] != null) index.byId[id]!,
+    ];
+  }
+
+  Widget rankPicture(String kind, ListeningRank row, List<Track> found) =>
+      kind == 'artists'
+      ? ArtistPortrait(
+          artist: row.title,
+          fallbackTrack: found.firstOrNull,
+          enabled: widget.settings.visualBool('artist_photos'),
+          cachedOnly: offline,
+        )
+      : TrackCover(
+          track: found.firstOrNull,
+          album: kind == 'albums',
+          rounded: false,
+        );
+
+  void openRank(String kind, ListeningRank row, List<Track> found) =>
+      widget.onOpen(
+        kind == 'tracks' ? 'songs' : kind,
+        CatalogGroup('insights:${row.key}', row.title, found),
+      );
+
+  Widget rankMenu(ListeningRank row, List<Track> found) =>
+      PopupMenuButton<String>(
+        tooltip: t('Actions', 'Ações'),
+        onSelected: (action) {
+          if (action == 'playlist') {
+            playlist();
+          } else if (found.isNotEmpty) {
+            widget.onPlay(found, 0, row.title);
+          }
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'play',
+            enabled: found.isNotEmpty,
+            child: Text(t('Play in library', 'Reproduzir na biblioteca')),
+          ),
+          PopupMenuItem(
+            value: 'playlist',
+            enabled: data != null,
+            child: Text(
+              t(
+                'Create playlist from this period',
+                'Criar playlist deste período',
+              ),
+            ),
+          ),
+        ],
+      );
+
+  List<HomeEntry> rankEntries(String kind, List<ListeningRank> rows) => [
+    for (final row in rows)
+      if (localTracks(kind, row) case final found)
+        HomeEntry(
+          title: row.title,
+          subtitle: kind == 'artists' ? '' : row.artist,
+          picture: rankPicture(kind, row, found),
+          round: kind == 'artists',
+          value: row.count,
+          menu: rankMenu(row, found),
+          onTap: found.isEmpty ? () {} : () => openRank(kind, row, found),
+          onPlay: found.isEmpty
+              ? () {}
+              : () => widget.onPlay(found, 0, row.title),
+        ),
+  ];
+
+  Widget ranking(String kind, List<ListeningRank> values) {
+    final rows = values.skip(offset).take(50).toList();
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -778,107 +1066,31 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
               ),
             ),
           ),
-        for (var i = 0; i < rows.length; i++)
-          Builder(
-            builder: (context) {
-              final row = rows[i], found = local(rows[i]);
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 30,
-                      child: Text('${(take == null ? offset : 0) + i + 1}'),
-                    ),
-                    if (kind == 'artists')
-                      SizedBox.square(
-                        dimension: 40,
-                        child: ArtistPortrait(
-                          artist: row.title,
-                          fallbackTrack: found.firstOrNull,
-                          enabled: widget.settings.visualBool('artist_photos'),
-                          cachedOnly: offline,
-                        ),
-                      )
-                    else
-                      SizedBox.square(
-                        dimension: 40,
-                        child: TrackCover(
-                          track: found.firstOrNull,
-                          album: kind == 'albums',
-                        ),
-                      ),
-                  ],
+        for (final (i, row) in rows.indexed)
+          if (localTracks(kind, row) case final found)
+            Material(
+              type: MaterialType.transparency,
+              child: RankRow(
+                position: offset + i + 1,
+                picture: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    kind == 'artists' ? 30 : 13,
+                  ),
+                  child: rankPicture(kind, row, found),
                 ),
-                title: Text(
-                  row.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      kind == 'artists'
-                          ? '${row.count} scrobbles'
-                          : '${row.artist} · ${row.count} scrobbles',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    // Share of the most played item, to compare at a glance.
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
-                        value: values.first.count == 0
-                            ? 0
-                            : row.count / values.first.count,
-                        minHeight: 4,
-                      ),
-                    ),
-                  ],
-                ),
+                title: row.title,
+                detail: kind == 'artists' ? null : row.artist,
+                value: row.count,
+                most: values.first.count,
+                ink: ink,
+                bar: Theme.of(context).colorScheme.primary,
                 onTap: found.isEmpty
                     ? null
-                    : () => widget.onOpen(
-                        kind == 'tracks' ? 'songs' : kind,
-                        CatalogGroup('insights:${row.key}', row.title, found),
-                      ),
-                trailing: PopupMenuButton<String>(
-                  tooltip: t('Actions', 'Ações'),
-                  onSelected: (action) {
-                    if (action == 'playlist') {
-                      playlist();
-                    } else if (found.isNotEmpty) {
-                      widget.onPlay(found, 0, row.title);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'play',
-                      enabled: found.isNotEmpty,
-                      child: Text(
-                        t('Play in library', 'Reproduzir na biblioteca'),
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'playlist',
-                      enabled: data != null,
-                      child: Text(
-                        t(
-                          'Create playlist from this period',
-                          'Criar playlist deste período',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        if (take == null && values.length > 50)
+                    : () => openRank(kind, row, found),
+                trailing: rankMenu(row, found),
+              ),
+            ),
+        if (values.length > 50)
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -906,62 +1118,73 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
   }
 
   Widget activity(ListeningReport report) {
-    final keys = report.days.keys.toList()..sort();
-    if (keys.isEmpty) {
+    final colors = Theme.of(context).colorScheme;
+    if (report.days.isEmpty) {
       return Text(
         t('No listening activity yet.', 'Nenhuma atividade de escuta.'),
       );
     }
-    final start = report.from.millisecondsSinceEpoch == 0 || !report.complete
-        ? DateTime.parse(keys.first)
-        : report.from.toLocal();
-    final end = report.until.toLocal();
-    final span = math.max(
-      1,
-      DateTime.utc(end.year, end.month, end.day)
-              .difference(DateTime.utc(start.year, start.month, start.day))
-              .inDays +
-          1,
-    );
-    final slots = math.min(span, 31),
-        counts = List.filled(math.min(span, 31), 0);
-    for (final entry in report.days.entries) {
-      final date = DateTime.parse(entry.key);
-      final delta = DateTime.utc(
-        date.year,
-        date.month,
-        date.day,
-      ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
-      final index = (delta * slots ~/ span).clamp(0, slots - 1);
-      counts[index] += entry.value;
-    }
+    final time = spread(report);
+    final counts = time.counts;
     final peak = math.max(1, counts.reduce(math.max));
+    DateTime dayAt(int i) => DateTime(
+      time.start.year,
+      time.start.month,
+      time.start.day + (i * time.span ~/ counts.length),
+    );
+    String two(int n) => '$n'.padLeft(2, '0');
+    String label(DateTime d) => time.span > 366
+        ? '${two(d.month)}/${d.year}'
+        : t('${two(d.month)}/${two(d.day)}', '${two(d.day)}/${two(d.month)}');
+    final best = report.days.entries.reduce((a, b) => b.value > a.value ? b : a);
+    final marks = {
+      for (var i = 0; i < 5; i++) (counts.length - 1) * i ~/ 4,
+    }.toList();
+    final idle = Color.alphaBlend(
+      colors.onSurface.withValues(alpha: .2),
+      Theme.of(context).cardColor,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        title(t('Listening activity', 'Atividade de escuta')),
-        const SizedBox(height: 16),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 6,
+          children: [
+            title(t('Listening activity', 'Atividade de escuta')),
+            Text(
+              t(
+                'Biggest day: ${label(DateTime.parse(best.key))}, ${best.value} plays',
+                'Maior dia: ${label(DateTime.parse(best.key))}, ${best.value} reproduções',
+              ),
+              style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
         SizedBox(
-          height: 160,
+          height: 200,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (var i = 0; i < slots; i++)
+              for (final (i, count) in counts.indexed)
                 Expanded(
                   child: Tooltip(
                     message:
-                        '${DateTime(start.year, start.month, start.day + (i * span ~/ slots)).toIso8601String().substring(0, 10)} · ${counts[i]} scrobbles',
+                        '${label(dayAt(i))} · ${t('$count plays', '$count reproduções')}',
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: counts.length > 20 ? 4 : 7,
+                      ),
                       child: Semantics(
-                        label: '${counts[i]} scrobbles',
+                        label: t('$count plays', '$count reproduções'),
                         child: Container(
-                          height: math.max(2, counts[i] / peak * 150),
+                          height: math.max(8, count / peak * 200),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
-                            ),
+                            color: count == peak ? colors.primary : idle,
+                            borderRadius: BorderRadius.circular(9),
                           ),
                         ),
                       ),
@@ -971,9 +1194,16 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          '${DateTime(start.year, start.month, start.day).toIso8601String().substring(0, 10)} — ${end.toIso8601String().substring(0, 10)} · ${t('local dates', 'datas locais')}',
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final i in marks)
+              Text(
+                label(dayAt(i)),
+                style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+              ),
+          ],
         ),
       ],
     );
@@ -1031,10 +1261,46 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           ),
           const SizedBox(height: 12),
           for (final date in dates.take(100))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(date),
-              trailing: Text('${groups[date]} scrobbles'),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 120,
+                    child: Text(
+                      date,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: (groups[date]! /
+                                groups.values.reduce(math.max))
+                            .clamp(.02, 1.0),
+                        child: Container(
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 150,
+                    child: Text(
+                      '${thousands(context, groups[date]!)} scrobbles',
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
+              ),
             ),
           if (dates.length > 100)
             Text(
@@ -1048,192 +1314,100 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     );
   }
 
+  void openTab(String value) => setState(() {
+    tab = value;
+    widget.repository.selectedTab = value;
+    offset = 0;
+  });
+
   Widget overview(ListeningReport report) {
-    final top = report.artists.firstOrNull;
-    final index = libraryIndex;
-    final colors = Theme.of(context).colorScheme;
-    final artistTracks = <Track>[
-      if (index != null && top != null && matches != null)
-        for (final id
-            in (index.artists[searchKey(top.title)] ?? <String>[]).toSet())
-          if (index.byId[id] != null) index.byId[id]!,
-    ];
-    Widget header(String text, {String? all, Widget? extra}) => Row(
-      children: [
-        Expanded(child: title(text)),
-        ?extra,
-        if (all != null)
-          TextButton(
-            onPressed: () => setState(() {
-              tab = all;
-              widget.repository.selectedTab = all;
-              offset = 0;
-            }),
-            child: Text(t('See all', 'Ver tudo')),
-          ),
-      ],
-    );
-    final artist = card(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final seeAll = t('See all', 'Ver tudo');
+    final tracks = RankCard(
+      key: const ValueKey('insights.top-tracks'),
+      title: t('Top tracks', 'Faixas mais ouvidas'),
+      tone: amberTone,
+      columns: 1,
+      entries: rankEntries('tracks', report.tracks.take(5).toList()),
+      end: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
         children: [
-          title(t('Your top artist', 'Seu artista mais ouvido')),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              SizedBox.square(
-                key: const ValueKey('insights.top-artist-image'),
-                dimension: 88,
-                child: ClipOval(
-                  child: ArtistPortrait(
-                    artist: top?.title ?? '',
-                    fallbackTrack: artistTracks.firstOrNull,
-                    enabled: widget.settings.visualBool('artist_photos'),
-                    cachedOnly: offline,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      top?.title ?? '—',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: MtDesign.headingFont,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    Text(
-                      '${top?.count ?? 0} scrobbles',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          IconButton(
+            tooltip: t('Create playlist', 'Criar playlist'),
+            onPressed: matches == null ? null : playlist,
+            icon: const MtIcon(Icons.playlist_add, size: 20),
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                onPressed: artistTracks.isEmpty || top == null
-                    ? null
-                    : () => widget.onPlay(artistTracks, 0, top.title),
-                icon: const MtIcon(Icons.play_arrow),
-                label: Text(t('Play', 'Reproduzir')),
-              ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-                onPressed: artistTracks.isEmpty || top == null
-                    ? null
-                    : () => widget.onOpen(
-                        'artists',
-                        CatalogGroup(
-                          'insights:artist:${top.title}',
-                          top.title,
-                          artistTracks,
-                        ),
-                      ),
-                child: Text(t('View artist', 'Ver artista')),
-              ),
-            ],
+          OutlinedButton(
+            onPressed: () => openTab('tracks'),
+            child: Text(seeAll),
           ),
         ],
       ),
     );
-    final trackRanks = card(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header(
-            t('Top tracks', 'Faixas mais ouvidas'),
-            all: 'tracks',
-            extra: IconButton(
-              tooltip: t('Create playlist', 'Criar playlist'),
-              onPressed: matches == null ? null : playlist,
-              icon: const MtIcon(Icons.playlist_add),
-            ),
-          ),
-          ranking('tracks', report.tracks, take: 5),
-        ],
+    final artists = RankCard(
+      key: const ValueKey('insights.top-artists'),
+      title: t('Top artists', 'Artistas mais ouvidos'),
+      tone: tealTone,
+      columns: 1,
+      entries: rankEntries('artists', report.artists.take(5).toList()),
+      end: OutlinedButton(
+        onPressed: () => openTab('artists'),
+        child: Text(seeAll),
       ),
     );
-    final artistRanks = card(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header(t('Top artists', 'Artistas mais ouvidos'), all: 'artists'),
-          ranking('artists', report.artists, take: 5),
-        ],
-      ),
-    );
-    final albumRanks = card(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header(t('Top albums', 'Álbuns mais ouvidos'), all: 'albums'),
-          ranking('albums', report.albums, take: 5),
-        ],
-      ),
-    );
+    final albums = report.albums.take(5).toList();
+    const tones = [plumTone, limeTone, blueTone, roseTone, clayTone];
     return LayoutBuilder(
-      builder: (context, size) {
-        Widget pair(
-          Widget a,
-          Widget b, {
-          int flexA = 1,
-          int flexB = 1,
-          double? height,
-        }) {
-          if (size.maxWidth < 900) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [a, const SizedBox(height: 16), b],
-            );
-          }
-          final row = Row(
-            crossAxisAlignment: height == null
-                ? CrossAxisAlignment.start
-                : CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: flexA, child: a),
-              const SizedBox(width: 16),
-              Expanded(flex: flexB, child: b),
-            ],
-          );
-          // Side by side cards share one height.
-          return height == null ? row : SizedBox(height: height, child: row);
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            pair(
-              card(activity(report)),
-              artist,
-              flexA: 3,
-              flexB: 2,
-              height:
-                  300 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4),
+      builder: (context, size) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          card(activity(report)),
+          const SizedBox(height: 20),
+          if (size.maxWidth < 900) ...[
+            tracks,
+            const SizedBox(height: 20),
+            artists,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: tracks),
+                const SizedBox(width: 20),
+                Expanded(child: artists),
+              ],
             ),
-            const SizedBox(height: 16),
-            pair(trackRanks, artistRanks),
-            const SizedBox(height: 16),
-            albumRanks,
+          if (albums.isNotEmpty) ...[
+            SectionTitle(
+              t('Top albums', 'Álbuns mais ouvidos'),
+              trailing: TextButton(
+                onPressed: () => openTab('albums'),
+                child: Text(seeAll),
+              ),
+            ),
+            EvenGrid(
+              least: 210,
+              most: 5,
+              row: 310,
+              children: [
+                for (final (i, row) in albums.indexed)
+                  if (localTracks('albums', row) case final found)
+                    AlbumRankCard(
+                      key: ValueKey('insights.album.$i'),
+                      place: i + 1,
+                      tone: tones[i],
+                      title: row.title,
+                      detail:
+                          '${thousands(context, row.count)} ${t('plays', 'reproduções')}',
+                      picture: rankPicture('albums', row, found),
+                      onTap: found.isEmpty
+                          ? null
+                          : () => openRank('albums', row, found),
+                    ),
+              ],
+            ),
           ],
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -1245,68 +1419,44 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     final muted = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
     return SingleChildScrollView(
       key: const PageStorageKey('listening.insights.scroll'),
-      padding: dockPadding(context, const EdgeInsets.fromLTRB(24, 24, 24, 24)),
+      padding: dockPadding(context, const EdgeInsets.fromLTRB(24, 12, 24, 24)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 16,
-            runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t(
-                      'Your listening story · ${widget.sourceLabel}',
-                      'Sua história de escuta · ${widget.sourceLabel}',
-                    ),
-                    style: muted,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    t('Statistics', 'Estatísticas'),
-                    style: TextStyle(
-                      fontFamily: MtDesign.headingFont,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 40,
-                      height: 1.15,
-                      letterSpacing: -.8,
-                      color: colors.onSurface,
+          PageHeading(
+            t('Statistics', 'Estatísticas'),
+            about: t(
+              'Your listening story · ${widget.sourceLabel}',
+              'Sua história de escuta · ${widget.sourceLabel}',
+            ),
+            controls: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    shape: const StadiumBorder(),
+                    foregroundColor: colors.onSurface,
+                    side: BorderSide(
+                      color: colors.onSurface.withValues(alpha: .22),
                     ),
                   ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      shape: const StadiumBorder(),
-                    ),
-                    onPressed: report == null || exporting ? null : export,
-                    icon: const MtIcon(Icons.file_download),
-                    label: Text(t('Export CSV', 'Exportar CSV')),
-                  ),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      shape: const StadiumBorder(),
-                    ),
-                    onPressed:
-                        report == null || openingPlaylist || matches == null
-                        ? null
-                        : playlist,
-                    icon: const MtIcon(Icons.add),
-                    label: Text(t('Create playlist', 'Criar playlist')),
-                  ),
-                ],
-              ),
-            ],
+                  onPressed: report == null || exporting ? null : export,
+                  icon: const MtIcon(Icons.file_download, size: 18),
+                  label: Text(t('Export CSV', 'Exportar CSV')),
+                ),
+                PlayPill(
+                  label: t('Create playlist', 'Criar playlist'),
+                  icon: Icons.playlist_add,
+                  onPressed:
+                      report == null || openingPlaylist || matches == null
+                      ? null
+                      : playlist,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           reportToolbar(),
@@ -1423,7 +1573,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             ),
             const SizedBox(height: 16),
             numbers(report, complete),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             if (tab == 'overview')
               overview(report)
             else if (tab == 'reports')
@@ -1441,4 +1591,138 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       ),
     );
   }
+}
+
+/// Bars of the same width from side to side.
+class SlotBars extends StatelessWidget {
+  const SlotBars(this.values, this.color, {super.key});
+  final List<int> values;
+  final Color color;
+  @override
+  Widget build(BuildContext context) {
+    final most = values.fold(0, math.max);
+    if (most == 0) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: values.length > 16 ? 4 : 8,
+        children: [
+          for (final value in values)
+            Expanded(
+              child: Container(
+                height: math.max(5, box.maxHeight * value / most),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One rounded mark for each day.
+class DayBlocks extends StatelessWidget {
+  const DayBlocks({
+    super.key,
+    required this.marks,
+    required this.on,
+    required this.off,
+  });
+  final List<bool> marks;
+  final Color on, off;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = 6.0;
+      // As big as they fit in the card.
+      var side = 28.0;
+      while (side > 8) {
+        final columns = ((box.maxWidth + gap) / (side + gap)).floor();
+        final rows = (marks.length / math.max(1, columns)).ceil();
+        if (rows * (side + gap) - gap <= box.maxHeight) break;
+        side--;
+      }
+      return Align(
+        alignment: Alignment.bottomLeft,
+        child: Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final mark in marks)
+              Container(
+                width: side,
+                height: side,
+                decoration: BoxDecoration(
+                  color: mark ? on : off,
+                  borderRadius: BorderRadius.circular(side * .3),
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// An album of the ranking: its place behind the cover.
+class AlbumRankCard extends StatelessWidget {
+  const AlbumRankCard({
+    super.key,
+    required this.place,
+    required this.tone,
+    required this.title,
+    required this.detail,
+    required this.picture,
+    this.onTap,
+  });
+  final int place;
+  final Tone tone;
+  final String title, detail;
+  final Widget picture;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final side = math.min(168.0, box.maxWidth * .66);
+      return VividCard(
+        tone: tone,
+        radius: 32,
+        onTap: onTap,
+        art: [
+          Positioned(
+            left: 4,
+            top: -8,
+            child: GhostText('$place', 210, tone.ghost),
+          ),
+          Positioned(
+            right: 18,
+            top: 56,
+            width: side,
+            height: side,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: picture,
+            ),
+          ),
+        ],
+        children: [
+          Positioned(
+            left: 22,
+            right: 18,
+            bottom: 18,
+            child: CardHeading(
+              title,
+              tone: tone,
+              size: 20,
+              maxLines: 1,
+              detail: detail,
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

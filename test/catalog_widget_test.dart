@@ -491,6 +491,8 @@ void main() {
       expect(find.byKey(const ValueKey('artist.albums.all')), findsOneWidget);
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);
+      await tester.ensureVisible(find.text('Album B').first);
+      await tester.pump();
       await tester.tap(find.text('Album B').first);
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);
