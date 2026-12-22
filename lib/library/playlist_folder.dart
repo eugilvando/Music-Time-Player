@@ -114,7 +114,14 @@ class PlaylistFolder extends ChangeNotifier {
 
   bool running = false, _again = false, _closed = false;
   PlaylistFolderReport? last;
-  DateTime? lastRun;
+
+  /// What the panel says. A check made by itself seconds after a change finds
+  /// nothing new, and must not erase what the change did.
+  PlaylistFolderReport? shown;
+  DateTime? shownAt;
+
+  /// The current check was not asked for by the person.
+  bool quiet = false;
   String? error;
   Timer? _timer;
   StreamSubscription<FileSystemEvent>? _watch;
@@ -134,7 +141,7 @@ class PlaylistFolder extends ChangeNotifier {
   void schedule([Duration delay = const Duration(seconds: 3)]) {
     _timer?.cancel();
     if (_closed || folder() == null) return;
-    _timer = Timer(delay, () => unawaited(sync()));
+    _timer = Timer(delay, () => unawaited(sync(quiet: true)));
   }
 
   /// Follows changes made outside the app, such as a playlist that came from
@@ -271,7 +278,8 @@ class PlaylistFolder extends ChangeNotifier {
       }
     }
     last = null;
-    lastRun = null;
+    shown = null;
+    shownAt = null;
     error = null;
     _follow();
     notifyListeners();
@@ -331,7 +339,7 @@ class PlaylistFolder extends ChangeNotifier {
     );
   }
 
-  Future<PlaylistFolderReport?> sync() async {
+  Future<PlaylistFolderReport?> sync({bool quiet = false}) async {
     if (_closed || folder() == null) return null;
     if (running) {
       _again = true;
@@ -342,6 +350,7 @@ class PlaylistFolder extends ChangeNotifier {
       return null;
     }
     running = true;
+    this.quiet = quiet;
     error = null;
     notifyListeners();
     PlaylistFolderReport? report;
@@ -349,7 +358,14 @@ class PlaylistFolder extends ChangeNotifier {
       _follow();
       report = await _sync(folder()!);
       last = report;
-      lastRun = DateTime.now();
+      final now = DateTime.now();
+      final recent =
+          shown?.empty == false &&
+          now.difference(shownAt!) < const Duration(minutes: 2);
+      if (!quiet || !report.empty || !recent) {
+        shown = report;
+        shownAt = now;
+      }
     } on PlaylistFolderException catch (failure) {
       error = failure.message;
     } catch (_) {

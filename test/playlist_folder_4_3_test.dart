@@ -203,6 +203,18 @@ void main() {
     expect((await sync.linked()).keys, [restored]);
   });
 
+  test('the check after a change does not erase what it did', () async {
+    await file('Rock.m3u8').writeAsString('#EXTM3U\n${line(1)}\n');
+    await sync.sync();
+    expect(sync.shown!.imported, 1);
+    await sync.sync(quiet: true);
+    expect(sync.last!.empty, isTrue);
+    expect(sync.shown!.imported, 1);
+    // Asked by the person, the answer is the one of now.
+    await sync.sync();
+    expect(sync.shown!.empty, isTrue);
+  });
+
   test('files from before the conversion to Opus are found and renewed', () async {
     final id = await store.createPlaylist('Antiga');
     await store.appendToPlaylist(id, song(1).id);

@@ -140,7 +140,8 @@ class _PlaylistFolderPanelState extends State<PlaylistFolderPanel> {
     builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
       final muted = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
-      final path = choice.folder, report = sync.last;
+      final path = choice.folder, report = sync.shown;
+      final failed = sync.last?.failed ?? const <String>[];
       final working = busy || sync.running;
       final error = problem ?? sync.error;
       return Column(
@@ -180,11 +181,11 @@ class _PlaylistFolderPanelState extends State<PlaylistFolderPanel> {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        if (sync.running)
+                        if (sync.running && (!sync.quiet || report == null))
                           UiText('Sincronizando…', style: muted)
                         else if (report != null)
                           Text(
-                            '${TimeOfDay.fromDateTime(sync.lastRun!).format(context)} · ${summary(context, report)}',
+                            '${TimeOfDay.fromDateTime(sync.shownAt!).format(context)} · ${summary(context, report)}',
                             key: const ValueKey('playlist_folder.summary'),
                             style: muted,
                           ),
@@ -194,13 +195,13 @@ class _PlaylistFolderPanelState extends State<PlaylistFolderPanel> {
                 ],
               ),
             ),
-            if (report != null && report.failed.isNotEmpty) ...[
+            if (failed.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
                 uiFormat(
                   context,
-                  'Não foi possível sincronizar: ${report.failed.take(5).join(', ')}',
-                  'Could not sync: ${report.failed.take(5).join(', ')}',
+                  'Não foi possível sincronizar: ${failed.take(5).join(', ')}',
+                  'Could not sync: ${failed.take(5).join(', ')}',
                 ),
                 style: TextStyle(fontSize: 13, color: colors.error),
               ),
