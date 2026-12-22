@@ -7,6 +7,7 @@ import 'playback_transition_settings.dart';
 import 'design_icon.dart';
 import 'icon_settings.dart';
 import 'about_page.dart';
+import 'own_cloud_switch.dart';
 import 'sidebar_settings.dart';
 import 'artist_selection_settings.dart';
 import 'storage_settings.dart';
@@ -148,6 +149,7 @@ class SettingsPage extends StatefulWidget {
       'Saúde da biblioteca',
       'Arquivos convertidos',
       'Reparar a biblioteca',
+      'Nuvem com ID próprio',
     ],
     SettingsCategory.storage: [
       'Downloads e cache',
@@ -221,6 +223,8 @@ class SettingsPage extends StatefulWidget {
         'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
     'Fontes conectadas':
         'sources onedrive google drive webdav jellyfin emby smb pasta folder nuvem cloud sincronizar sync fonte reparar',
+    'Nuvem com ID próprio':
+        'advanced avançado onedrive google drive cloud client id oauth',
     'Cache e pré-carregamento':
         'cache automático preload prefetch limit gb pré-carregamento limite fila queue automático automatic',
     'Modo offline e disponibilidade':
@@ -1427,6 +1431,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ], keyName: 'library.maintenance.link'),
+          if (widget.providers != null)
+            subsection('Avançado', [
+              OwnCloudSwitch(providers: widget.providers!),
+            ], keyName: 'Nuvem com ID próprio'),
         ]);
       case SettingsCategory.storage:
         if (widget.downloads == null) {

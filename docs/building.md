@@ -52,7 +52,7 @@ The script checks formatting and analysis, builds Windows, runs tests/native che
 
 Application binaries live in `build/windows/x64/runner/Release/`. Distribute the complete bundle or the installer, not only `music_time.exe`. Keep third-party licenses/notices with the binaries. See [third-party notices](../THIRD_PARTY_NOTICES.md) and `LICENSES/`.
 
-You do not need to embed provider IDs when building. The installed UI accepts each user's own Microsoft/Google registration. `config.example.json` documents the optional Microsoft build define; do not commit a populated local configuration or private credentials.
+You do not need to embed provider IDs when building. The app never carries one: each person enters their own Microsoft or Google registration in the installed app. Do not commit private credentials.
 
 ## Reproduce the screenshots
 

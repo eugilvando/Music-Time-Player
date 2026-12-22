@@ -495,8 +495,6 @@ const englishLabels = <String, String>{
   'Arquivos neste computador': 'Files on this computer',
   'Escolha faixas soltas': 'Pick single tracks',
   'Conecte com o seu Client ID': 'Connect with your own Client ID',
-  'Somente leitura, com subpastas':
-      'Read-only access, subfolders included',
   'Endereço da pasta de música no servidor':
       'Music folder URL on your server',
   'Seu servidor de mídia': 'Your media server',
@@ -1055,8 +1053,8 @@ const englishLabels = <String, String>{
       'Last.fm returned no similar artists. Try local radio or Artist mix.',
   'Sobre': 'About',
   'Sobre o Music Time': 'About Music Time',
-  'Player para músicas do computador, da nuvem e de servidores de mídia.':
-      'A player for music on your computer, in the cloud and on media servers.',
+  'Player para músicas do computador, da rede e de servidores de mídia.':
+      'A player for music on your computer, on your network and on media servers.',
   'Design e desenvolvimento: Gilvando Souza':
       'Design and development: Gilvando Souza',
   'Projeto pessoal desenvolvido com design engineering e assistência de IA.':
@@ -1070,8 +1068,23 @@ const englishLabels = <String, String>{
       'Built with Flutter, Dart, MediaKit/libmpv and SQLite.',
   'Dados e biblioteca ficam no seu dispositivo. Conexões opcionais consultam os serviços configurados; backups não são enviados ao GitHub.':
       'Your data and library stay on your device. Optional connections contact configured services; backups are not sent to GitHub.',
-  'OneDrive e Google Drive exigem seu próprio ID de aplicativo e autorização. A disponibilidade depende das regras de cada provedor.':
-      'OneDrive and Google Drive require your own application ID and authorization. Availability depends on each provider’s policies.',
+  'OneDrive e Google Drive são opcionais e só funcionam com o seu próprio ID de aplicativo. Para usar, ligue Nuvem com ID próprio em Fontes de música. A disponibilidade depende das regras de cada provedor.':
+      'OneDrive and Google Drive are optional and only work with your own application ID. To use them, turn on Cloud with your own ID in Music sources. Availability depends on each provider’s policies.',
+  'Nuvem com ID próprio': 'Cloud with your own ID',
+  'Mostra OneDrive e Google Drive em Adicionar fonte. O app não tem ID próprio: você cria o seu, de graça, no site da Microsoft ou do Google.':
+      'Shows OneDrive and Google Drive in Add source. The app has no ID of its own: you create yours, for free, on the Microsoft or Google website.',
+  'As fontes que você já tem continuam na lista, sincronizando.':
+      'The sources you already have stay in the list and keep synchronizing.',
+  'Guia passo a passo': 'Step by step guide',
+  'Não foi possível salvar.': 'Could not save.',
+  'Já há um segredo salvo para este ID. Deixe vazio para usá-lo.':
+      'There is already a secret saved for this ID. Leave it empty to use it.',
+  'Apoiar o Music Time': 'Support Music Time',
+  'O app é gratuito e igual para todos. Se ele é útil para você, uma doação ajuda a mantê-lo. É voluntária e não libera nenhuma função.':
+      'The app is free and the same for everyone. If it is useful to you, a donation helps to keep it going. It is voluntary and does not unlock anything.',
+  'Abrir o PayPal': 'Open PayPal',
+  'O pagamento acontece no site do PayPal, no navegador. O app não recebe nem guarda dados de pagamento.':
+      'The payment happens on the PayPal website, in the browser. The app does not receive or keep payment data.',
   'Licenças de terceiros': 'Third-party licenses',
   'Avisos legais': 'Legal notices',
   'Configurar provedores': 'Provider setup',
@@ -1548,8 +1561,6 @@ const englishLabels = <String, String>{
       'I understand that app data, sign-ins and downloads will be deleted. Original music will not be deleted.',
   'HTTP envia credenciais e áudio sem criptografia. Use apenas em uma rede confiável.':
       'HTTP sends credentials and audio without encryption. Use only on a trusted network.',
-  'Configuração OAuth do Google para desktop':
-      'Google desktop OAuth setup',
   'Desconectar esta fonte?': 'Disconnect this source?',
   'O acesso é apagado e as faixas ficam ocultas. Ao reconectar, elas e as playlists voltam como estavam.':
       'Access is removed and the tracks are hidden. When you reconnect, they and the playlists come back as they were.',
@@ -1895,7 +1906,7 @@ const englishLabels = <String, String>{
       'Choose what to merge with. It only changes the app: your files stay as they are.',
   'Nenhuma playlist corresponde à busca.':
       'No playlists match your search.',
-  'Client ID público do Music Time': 'Music Time public client ID',
+  'Client ID do seu aplicativo': 'Client ID of your application',
   'Importe favoritos e até 200 reproduções recentes usando a chave da API e seu nome de usuário. Não exige conexão para scrobbling; perfis privados podem restringir a consulta.':
       'Import loved tracks and up to 200 recent plays using your API key and username. Scrobbling authorization is not required; private profiles may restrict access.',
   'Usuário Last.fm': 'Last.fm username',
@@ -2211,8 +2222,8 @@ const englishLabels = <String, String>{
   'Conecte seu OneDrive pessoal': 'Connect your personal OneDrive',
   'Entre na sua conta Microsoft pelo navegador e autorize o acesso às músicas. Depois, escolha a pasta musical. A conexão será concluída automaticamente no Music Time.':
       'Sign in to Microsoft in your browser and authorize access to music. Then choose your music folder. Music Time completes the connection automatically.',
-  'O login Microsoft ainda precisa ser configurado nesta instalação do Music Time.':
-      'Microsoft sign-in still needs to be configured in this installation of Music Time.',
+  'Antes de conectar, cole aqui o Client ID do aplicativo que você criou no site da Microsoft.':
+      'Before connecting, paste here the Client ID of the application you created on the Microsoft website.',
   'Conectar pelo navegador': 'Connect in browser',
   'Cancelar conexão': 'Cancel connection',
   'Pasta musical': 'Music folder',

@@ -518,6 +518,18 @@ void main() {
         tester.view.physicalSize = const Size(1440, 2800);
         await settle();
         await shot('settings-$category-whole');
+        if (category == 'library') {
+          await tapKey('sources.own_cloud');
+          await shot('settings-cloud-on');
+          await tapKey('sources.add');
+          await shot('settings-cloud-menu');
+          await tester.tap(find.text('Google Drive').last);
+          await shot('settings-cloud-google');
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.tap(find.byType(TextButton).last);
+          await settle();
+          await tapKey('sources.own_cloud');
+        }
         tester.view.physicalSize = const Size(1440, 900);
         await settle();
       }

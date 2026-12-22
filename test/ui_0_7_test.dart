@@ -114,8 +114,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('OneDrive disconnected'), findsOneWidget);
       expect(find.text('No folder selected'), findsOneWidget);
-      await tester.tap(find.text('Advanced'));
-      await tester.pumpAndSettle();
+      expect(find.text('Advanced'), findsNothing);
+      expect(find.text('Client ID of your application'), findsOneWidget);
       expect(
         find.text(
           'Microsoft desktop app registration. Do not enter a password or client secret.',

@@ -362,32 +362,29 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
           const UiText(
             'Entre na sua conta Microsoft pelo navegador e autorize o acesso às músicas. Depois, escolha a pasta musical. A conexão será concluída automaticamente no Music Time.',
           ),
-        if (!p.microsoftConfigured)
+        // First thing to fill in; afterwards it is only for who changes it.
+        if (!p.microsoftConfigured) ...[
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
+            padding: EdgeInsets.only(top: 12),
             child: UiText(
-              'O login Microsoft ainda precisa ser configurado nesta instalação do Music Time.',
+              'Antes de conectar, cole aqui o Client ID do aplicativo que você criou no site da Microsoft.',
             ),
           ),
-        ExpansionTile(
-          title: const UiText('Avançado'),
-          tilePadding: EdgeInsets.zero,
-          shape: const Border(),
-          collapsedShape: const Border(),
-          childrenPadding: const EdgeInsets.only(bottom: 16),
-          children: [
-            TextField(
-              controller: clientId,
-              decoration: InputDecoration(
-                labelText: ui(context, 'Client ID público do Music Time'),
-                helperText: ui(
-                  context,
-                  'Registro Microsoft de aplicativo desktop. Não use senha ou segredo.',
-                ),
-              ),
-            ),
-          ],
-        ),
+          TextButton(
+            onPressed: () => openSystemBrowser(Uri.parse(microsoftGuide)),
+            child: const UiText('Guia passo a passo'),
+          ),
+          clientIdField(),
+          const SizedBox(height: 16),
+        ] else
+          ExpansionTile(
+            title: const UiText('Avançado'),
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            childrenPadding: const EdgeInsets.only(bottom: 16),
+            children: [clientIdField()],
+          ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -715,6 +712,18 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
     ),
     );
   }
+
+  Widget clientIdField() => TextField(
+    key: const ValueKey('microsoft.client_id'),
+    controller: clientId,
+    decoration: InputDecoration(
+      labelText: ui(context, 'Client ID do seu aplicativo'),
+      helperText: ui(
+        context,
+        'Registro Microsoft de aplicativo desktop. Não use senha ou segredo.',
+      ),
+    ),
+  );
 
   Future<void> importLastfmProfile(bool loved) async {
     final p = widget.providers;
@@ -1368,7 +1377,6 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                               ),
                             );
                             const notes = {
-                              'google': 'Somente leitura, com subpastas',
                               'webdav': 'Endereço da pasta de música no servidor',
                               'jellyfin': 'Seu servidor de mídia',
                               'emby': 'Seu servidor de mídia',
@@ -1389,23 +1397,30 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                                   'Arquivos deste computador',
                                   'Escolha faixas soltas',
                                 ),
-                              option(
-                                'onedrive',
-                                Icons.cloud,
-                                'OneDrive pessoal',
-                                'Conecte com o seu Client ID',
-                              ),
                               for (final type in additionalSourceTypes.entries)
+                                if (type.key != 'google')
+                                  option(
+                                    type.key,
+                                    type.key == 'smb'
+                                        ? Icons.folder_shared
+                                        : Icons.dns,
+                                    type.value,
+                                    notes[type.key] ?? '',
+                                  ),
+                              if (widget.providers.ownCloud) ...[
                                 option(
-                                  type.key,
-                                  type.key == 'jellyfin' || type.key == 'emby'
-                                      ? Icons.dns
-                                      : type.key == 'smb'
-                                      ? Icons.folder_shared
-                                      : Icons.cloud,
-                                  type.value,
-                                  notes[type.key] ?? '',
+                                  'onedrive',
+                                  Icons.cloud,
+                                  'OneDrive pessoal',
+                                  'Conecte com o seu Client ID',
                                 ),
+                                option(
+                                  'google',
+                                  Icons.cloud,
+                                  additionalSourceTypes['google']!,
+                                  'Conecte com o seu Client ID',
+                                ),
+                              ],
                             ];
                           },
                           child: const Padding(
@@ -1459,7 +1474,9 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                       ),
                     ),
                 const SizedBox(height: 24),
-                if (!widget.providers.microsoftConnected && addingMicrosoft)
+                if (!widget.providers.microsoftConnected &&
+                    addingMicrosoft &&
+                    widget.providers.ownCloud)
                   SettingsCard(child: microsoftContent()),
               ] else ...[
                 BrainzSettings(providers: widget.providers, policyOnly: true),

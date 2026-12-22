@@ -271,6 +271,7 @@ void main() {
     'OneDrive pode ser adicionado e conexão não fica desativada sem configuração',
     (tester) async {
       SharedPreferences.setMockInitialValues({
+        ownCloudPreference: true,
         'microsoft.sync_summary': '{"folder":"Música","total":2,"processed":2,"completedAt":"2026-10-13T12:00:00"}',
       });
       final preferences = await SharedPreferences.getInstance();
@@ -311,10 +312,7 @@ void main() {
         find.widgetWithText(FilledButton, 'Conectar pelo navegador'),
       );
       expect(button.onPressed, isNotNull);
-      await tester.ensureVisible(find.text('Avançado'));
-      await tester.tap(find.text('Avançado'));
-      await tester.pumpAndSettle();
-      expect(find.text('Client ID público do Music Time'), findsOneWidget);
+      expect(find.text('Client ID do seu aplicativo'), findsOneWidget);
       expect(find.text('Última sincronização concluída'), findsOneWidget);
       expect(find.text('Música · 13/10/2026 às 12:00'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());

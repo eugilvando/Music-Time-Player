@@ -9,13 +9,17 @@ import '../application/update_check.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'settings_card.dart';
+import 'support_card.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
 
 const musicTimeRepository = 'https://github.com/eugilvando/Music-Time-Player';
 
 class MusicTimeAbout extends StatefulWidget {
-  const MusicTimeAbout({super.key});
+  const MusicTimeAbout({super.key, this.support = supportLink});
+
+  /// Address of the donation page. Empty: no card.
+  final String support;
   @override
   State<MusicTimeAbout> createState() => _MusicTimeAboutState();
 }
@@ -130,7 +134,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
             ),
             const SizedBox(height: 24),
             const UiText(
-              'Player para músicas do computador, da nuvem e de servidores de mídia.',
+              'Player para músicas do computador, da rede e de servidores de mídia.',
             ),
             const SizedBox(height: 16),
             const UiText('Design e desenvolvimento: Gilvando Souza'),
@@ -221,6 +225,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
           ],
         ),
       ),
+      SupportCard(link: widget.support),
       SettingsCard(
         child: ExpansionTile(
           title: const UiText('Licenças, privacidade e informações técnicas'),
@@ -242,7 +247,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
             ),
             const SizedBox(height: 12),
             const UiText(
-              'OneDrive e Google Drive exigem seu próprio ID de aplicativo e autorização. A disponibilidade depende das regras de cada provedor.',
+              'OneDrive e Google Drive são opcionais e só funcionam com o seu próprio ID de aplicativo. Para usar, ligue Nuvem com ID próprio em Fontes de música. A disponibilidade depende das regras de cada provedor.',
             ),
             const SizedBox(height: 12),
             Wrap(

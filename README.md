@@ -5,7 +5,7 @@
 <h1 align="center">Music Time</h1>
 
 <p align="center">
-  A personal desktop player for your own music: local files, cloud libraries and media servers.<br>
+  A personal desktop player for your own music: local files, network folders and media servers.<br>
   Windows · Ubuntu · macOS (preview)
 </p>
 
@@ -48,7 +48,7 @@
 ## Features
 
 - **Design:** colored cards and large numbers in light and dark, chosen on a welcome page, top navigation with groups you can organize (or the classic side menu), floating player bar, floating queue and lyrics panels and a redesigned full screen.
-- **Sources:** local files, OneDrive (with more than one folder per source), Google Drive, WebDAV, Jellyfin, Emby and Windows SMB shares.
+- **Sources:** folders and files on the computer, WebDAV, Jellyfin, Emby and Windows SMB shares. OneDrive and Google Drive are optional, with your own application ID.
 - **Library:** songs, albums, artists, genres, years and folders, with search, filters and metadata edits that never rewrite your files.
 - **Discover:** album of the day, a blind album, an hour never played, a map of your genres by decade, forgotten favorites and unfinished discographies.
 - **Playback:** queue, intelligent queue and Smart Flow, crossfade, 5-band equalizer with preamp and speaker profiles, AutoEQ import, one profile per output device and a sleep timer.
@@ -69,11 +69,11 @@
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
-Then open **Settings → Music sources**, add a folder or a cloud source, synchronize and press Play. Closing the window keeps Music Time in the tray; use **tray → Exit** to quit.
+Then open **Settings → Music sources**, add a folder or a server, synchronize and press Play. Closing the window keeps Music Time in the tray; use **tray → Exit** to quit.
 
-## Cloud accounts
+## Cloud with your own ID
 
-OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**; none is bundled. Google Drive uses the restricted, read-only `drive.readonly` scope. Step by step: [provider setup](docs/provider-setup.md).
+OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**; none is bundled. They stay out of **Add source** until you turn on **Settings → Music sources → Advanced → Cloud with your own ID**. Who already had an ID or an account keeps everything as it was. Google Drive uses the restricted, read-only `drive.readonly` scope. Step by step: [provider setup](docs/provider-setup.md).
 
 ## Current limits
 

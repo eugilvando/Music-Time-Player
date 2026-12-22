@@ -9,6 +9,12 @@ import '../sources/additional_sources.dart';
 import '../sources/microsoft_auth.dart';
 import 'ui_language.dart';
 
+/// Step by step to get the IDs, with the app on GitHub.
+const cloudGuide =
+    'https://github.com/eugilvando/Music-Time-Player/blob/main/docs/provider-setup.md';
+const googleGuide = '$cloudGuide#google-drive';
+const microsoftGuide = '$cloudGuide#onedrive-personal';
+
 Future<void> addAdditionalSource(
   BuildContext context,
   AdditionalSources sources,
@@ -50,17 +56,37 @@ class _SourceFormState extends State<_SourceForm> {
       client = TextEditingController(),
       secret = TextEditingController();
   bool busy = false, allowHttp = false;
+
+  /// The Client ID whose secret is already in the vault. The secret itself
+  /// never comes to this window.
+  String? savedFor;
   String? error;
+
+  Future<void> findSecret() async {
+    final id = client.text.trim();
+    final found = (await widget.sources.googleSecret(
+      id,
+      widget.connection,
+    )).isNotEmpty;
+    if (mounted && id == client.text.trim() && found != (savedFor == id)) {
+      setState(() => savedFor = found ? id : null);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     final s = widget.connection;
+    if (widget.type == 'google') {
+      client.text = s?.clientId ?? widget.sources.googleClientId;
+      client.addListener(findSecret);
+      findSecret();
+    }
     if (s != null) {
       label.text = s.label;
       address.text = s.address;
       folder.text = s.folder;
       user.text = s.username;
-      client.text = s.clientId;
       allowHttp = s.allowHttp;
     }
   }
@@ -164,20 +190,22 @@ class _SourceFormState extends State<_SourceForm> {
               const UiText(
                 'Register an OAuth desktop application in Google Cloud, enable the Drive API and allow your account on the consent screen. Music Time requests read-only access through your browser.',
               ),
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => openSystemBrowser(
-                        Uri.parse(
-                          'https://developers.google.com/identity/protocols/oauth2/native-app',
-                        ),
-                      ),
-                child: const UiText('Google desktop OAuth setup'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => openSystemBrowser(Uri.parse(googleGuide)),
+                  child: const UiText('Guia passo a passo'),
+                ),
               ),
               field(client, 'Desktop OAuth client ID'),
               field(
                 secret,
                 'Desktop client secret (if required by Google)',
+                hint: savedFor != null && savedFor == client.text.trim()
+                    ? 'Já há um segredo salvo para este ID. Deixe vazio para usá-lo.'
+                    : null,
                 obscure: true,
               ),
               field(

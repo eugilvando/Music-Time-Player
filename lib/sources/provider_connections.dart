@@ -360,10 +360,32 @@ class ProviderConnections extends ChangeNotifier
     if (!_disposed) notifyListeners();
   }
 
+  /// Always the one of the person: the app has none of its own.
   String get microsoftClientId =>
-      const String.fromEnvironment('MUSIC_TIME_MICROSOFT_CLIENT_ID').isNotEmpty
-      ? const String.fromEnvironment('MUSIC_TIME_MICROSOFT_CLIENT_ID')
-      : preferences.getString('microsoft.client_id') ?? '';
+      preferences.getString('microsoft.client_id') ?? '';
+
+  /// Whether there is already something of OneDrive or Google Drive here: a
+  /// saved ID, an account or a source, connected or not.
+  bool get usesCloud =>
+      microsoftClientId.isNotEmpty ||
+      (preferences.getStringList(microsoftSourcesPreference) ?? const [])
+          .isNotEmpty ||
+      microsoftSources.any(
+        (s) => s.microsoftConnected || s.microsoftFolderSelected,
+      ) ||
+      additional.connections.any((s) => s.type == 'google') ||
+      hasGoogleSource(preferences.getString('additional_sources'));
+
+  /// Only decides what the menu of sources offers. The sources already here
+  /// stay in the list, synchronize and reconnect either way.
+  bool get ownCloud => preferences.getBool(ownCloudPreference) ?? usesCloud;
+
+  Future<void> setOwnCloud(bool value) async {
+    if (!await preferences.setBool(ownCloudPreference, value)) {
+      throw StateError('Preferência não salva');
+    }
+    _notify();
+  }
   bool get microsoftConfigured {
     try {
       MicrosoftAuth(

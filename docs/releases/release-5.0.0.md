@@ -21,6 +21,15 @@ A welcome page asks how the app looks: language, theme, accent color, page backg
 - **Windows, menus and messages:** the menu of a song has icons and starts with what is used the most. Messages say with their color whether it worked.
 - **Buttons of the window:** larger and against the corner, with close on the edge.
 
+## Menu, windows and reports
+
+- **Side menu:** a floating card with the same groups as the top menu, that folds to icons only. Choose between the two in **Settings → Interface**.
+- **Editing:** a song, an album or several songs at once, with the cover beside the fields and each change listed before saving. Joining artists, the details of a song and *Add to playlist* have windows of their own too.
+- **Smart playlists:** the rules read as sentences, with the number of songs found while you change them.
+- **Reports**, in Statistics: week, month, year or everything, with plays, new artists and what changed since the period before.
+- **Queue and lyrics:** panels that go down to the edge of the window, with the player bar beside them. Drag their edge to change the width.
+- **Long titles** use the free width and get smaller before they are cut.
+
 ## Playlist folder
 
 Choose a folder in **Playlists → folder button** or in **Settings → Sources and library → Playlist folder**. Before anything changes, the app shows how many playlists it found and what it will do.
@@ -67,8 +76,19 @@ A backup made in 5.0.0 can be opened by 4.2.0, without the new parts.
 - The intensity of the blurred cover changes on screen at once. Before, it only showed with the next cover.
 - With the window hidden, the app also gives back the full-window layers of blur and background, which grow with the size of the window, and repeats the cleanup from time to time.
 
+## Cloud with your own ID
+
+Music Time has no application ID of its own at Microsoft or Google, so OneDrive and Google Drive only work with one that you create, for free.
+
+- **Add source** now shows folders of the computer and servers. OneDrive and Google Drive appear after you turn on **Settings → Music sources → Advanced → Cloud with your own ID**, with a link to the guide.
+- **If you already use them, nothing changes:** it is on by itself, with your ID, accounts and folders as they were. The same happens when you restore a backup that has them.
+- Turning it off only takes the two out of the menu. Your sources stay in the list, synchronize and can be reconnected.
+- **Google Drive:** to reconnect or add another account, the ID and the secret already saved are used. The secret is never shown.
+
 ## Home
 
+- **Customize Home** was drawn again: one line for each section, with its style and quantity inside.
+- *Favorite songs* and *Your recent listening* have more room, with up to three columns and larger covers.
 - *Quick picks* is now a section like the others in **Customize Home**: move it, hide it, choose how many albums and the style, with cards in a grid or in a carousel.
 
 ## Discover
@@ -92,7 +112,7 @@ A backup made in 5.0.0 can be opened by 4.2.0, without the new parts.
 - The tabs inside pages are separate pills, with the chosen one filled.
 - In Downloads, search and order are folded behind a button beside the tabs. In Statistics, the source is chosen in the line of the tabs.
 - More room between the top bar and the start of the page.
-- *Your recent listening*, in Library, is a glimpse of the history in three short rows.
+- *Your recent listening*, in Library, is a glimpse of the history with large covers.
 - The last songs of a playlist no longer stay behind the player bar.
 - The heart of favorites has the same look and place in every cover, in line with the buttons, and no button covers it. On Home, play and the menu of albums use the same corners as in the other pages.
 - In the page of an artist, the buttons of the albums show with the pointer over the cover, and a long name gets smaller instead of breaking in the middle.

@@ -1370,13 +1370,8 @@ class _HomePageState extends State<HomePage> {
   /// "Quick picks": big short cards, each one in a color. A click plays.
   Widget quickPickGrid(List<HomeEntry> entries) => LayoutBuilder(
     builder: (context, box) {
-      final columns = box.maxWidth >= 1000
-          ? 4
-          : box.maxWidth >= 720
-          ? 3
-          : box.maxWidth >= 460
-          ? 2
-          : 1;
+      // Less than this and the cover and the button leave no room for names.
+      final columns = ((box.maxWidth + 16) / (280 + 16)).floor().clamp(1, 4);
       final width =
           ((box.maxWidth - 16 * (columns - 1)) / columns).floorToDouble();
       return MediaCardSizeScope(
@@ -1396,6 +1391,7 @@ class _HomePageState extends State<HomePage> {
                     title: entry.title,
                     subtitle: entry.subtitle,
                     actions: const SizedBox.shrink(),
+                    titleLines: 2,
                     tone: toneAt(context, i),
                     onTap: entry.onTap,
                     onPlay: entry.onPlay,

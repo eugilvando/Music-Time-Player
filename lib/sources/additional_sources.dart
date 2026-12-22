@@ -26,6 +26,22 @@ const additionalSourceTypes = {
   'smb': 'SMB',
 };
 
+/// Whether the person said to show OneDrive and Google Drive in the menu of
+/// sources. Nothing saved: they show when there is already something of them.
+const ownCloudPreference = 'sources.own_cloud_id';
+
+/// Whether [value], the saved list of sources, has one of Google Drive.
+bool hasGoogleSource(Object? value) {
+  try {
+    return value is String &&
+        (jsonDecode(value) as List).any(
+          (row) => row is Map && row['type'] == 'google',
+        );
+  } catch (_) {
+    return false;
+  }
+}
+
 List<Track> _originalSourceRows(List<Map<String, Object?>> rows) =>
     rows.map((row) => decodeTrackRow(row, applyUser: false)).toList();
 
@@ -396,10 +412,38 @@ class AdditionalSources extends ChangeNotifier
     return {};
   }
 
-  Future<void> authorizeGoogle(SourceConnection s, String secret) async {
+  /// The registration used by the last Google source, for the next one.
+  String get googleClientId =>
+      connections
+          .where((s) => s.type == 'google' && s.clientId.isNotEmpty)
+          .lastOrNull
+          ?.clientId ??
+      '';
+
+  /// The secret already in the vault for this registration, or nothing. It is
+  /// only for the sign-in: no screen may show it.
+  Future<String> googleSecret(String clientId, [SourceConnection? first]) async {
+    if (clientId.isEmpty) return '';
+    for (final s in [
+      ?first,
+      ...connections.where((s) => s.type == 'google' && s != first),
+    ]) {
+      if (s.clientId != clientId) continue;
+      try {
+        final secret = (await session(s))['client_secret'];
+        if (secret is String && secret.isNotEmpty) return secret;
+      } catch (_) {
+        /* Another source may still have it. */
+      }
+    }
+    return '';
+  }
+
+  Future<void> authorizeGoogle(SourceConnection s, String typed) async {
     if (!s.clientId.endsWith('.apps.googleusercontent.com')) {
       throw const MediaSourceFailure('Enter a Google OAuth desktop client ID.');
     }
+    final secret = typed.isNotEmpty ? typed : await googleSecret(s.clientId, s);
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final state = secureRandomString(), verifier = secureRandomString();
     final redirect = 'http://127.0.0.1:${server.port}/oauth';
@@ -597,9 +641,16 @@ class AdditionalSources extends ChangeNotifier
         'Cancel sync and wait before removing this source.',
       );
     }
+    // The secret belongs to the registration of the person, not to the
+    // account: it stays in the vault for the next time.
+    final secret = s.type == 'google' ? await googleSecret(s.clientId, s) : '';
     s.connected = false;
     s.visible = false;
-    await vault.delete(secretKey(s.id));
+    if (secret.isEmpty) {
+      await vault.delete(secretKey(s.id));
+    } else {
+      await vault.write(secretKey(s.id), jsonEncode({'client_secret': secret}));
+    }
     await store.saveCloudSource(s.id, s.id, '/source', s.label, false);
     await persist();
   }
@@ -613,6 +664,10 @@ class AdditionalSources extends ChangeNotifier
     busy.add(s.id);
     changed();
     try {
+      // Without the last one, the menu must not lose what the person uses.
+      if (s.type == 'google' && preferences.getBool(ownCloudPreference) == null) {
+        await preferences.setBool(ownCloudPreference, true);
+      }
       await store.removeCloudSource(s.id);
       await vault.delete(secretKey(s.id));
       connections.remove(s);

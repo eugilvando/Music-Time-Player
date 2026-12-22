@@ -10,6 +10,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../domain/track.dart';
 import '../sources/microsoft_auth.dart';
+import '../sources/additional_sources.dart'
+    show hasGoogleSource, ownCloudPreference;
 import '../sources/microsoft_sources.dart';
 import 'app_data.dart';
 import 'library_store.dart';
@@ -537,6 +539,15 @@ class BackupArchive {
             entry.key as String: entry.value as Object,
       },
     };
+    // The accounts of the backup come with their menu, even if it was hidden
+    // here before.
+    if (sections.contains('providers') &&
+        ((config['microsoft.client_id'] as String? ?? '').isNotEmpty ||
+            (config[microsoftSourcesPreference] as List? ?? const [])
+                .isNotEmpty ||
+            hasGoogleSource(config['additional_sources']))) {
+      changes[ownCloudPreference] = true;
+    }
     // Smart playlists are playlists: added to the ones here, not replaced
     // together with the preferences.
     final smart = _smart(

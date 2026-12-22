@@ -50,8 +50,8 @@ class FirstRunGuide extends StatelessWidget {
                   tone: coralTone,
                   title: t('Adicione sua música', 'Add your music'),
                   about: t(
-                    'Pastas deste computador, uma nuvem ou um servidor. Os arquivos originais não são alterados.',
-                    'Folders on this computer, a cloud or a server. The original files are not changed.',
+                    'Pastas deste computador, da rede ou de um servidor. Os arquivos originais não são alterados.',
+                    'Folders on this computer, the network or a server. The original files are not changed.',
                   ),
                   choices: [
                     StepChoice(

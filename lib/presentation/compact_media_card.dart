@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import 'album_queue_drag.dart';
+import 'design_tokens.dart';
 import 'item_action_region.dart';
 import 'media_card_size.dart';
 import 'vivid.dart';
@@ -20,6 +21,7 @@ class CompactMediaCard extends StatelessWidget {
     this.tone,
     this.onPlay,
     this.lead,
+    this.titleLines = 1,
   });
   final List<Track>? dragTracks;
   Widget withDrag(Widget child) =>
@@ -36,6 +38,9 @@ class CompactMediaCard extends StatelessWidget {
 
   /// Before the names, such as a check box or a track number.
   final Widget? lead;
+
+  /// Two only where the place gives the height for it.
+  final int titleLines;
 
   @override
   Widget build(BuildContext context) {
@@ -69,14 +74,14 @@ class CompactMediaCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      FittedTitle(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: titleLines,
+                        minSize: 14,
                         style: displayStyle(
                           small ? 15 : 18,
                           color: tone.ink,
-                          height: 1.2,
+                          height: 1.15,
                         ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(

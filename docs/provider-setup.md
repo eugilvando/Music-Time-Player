@@ -2,9 +2,16 @@
 
 [Back to README](../README.md)
 
-Music Time does not ship a shared Google or Microsoft application registration. **Each user must register an application and enter its Client ID** before connecting Google Drive or OneDrive. Local files, WebDAV, Jellyfin, Emby and Windows SMB do not require a Google/Microsoft registration.
+Music Time does not ship a shared Google or Microsoft application registration. **Each user must register an application and enter its Client ID** before connecting Google Drive or OneDrive. Creating one is free. Local files, WebDAV, Jellyfin, Emby and Windows SMB do not require a Google/Microsoft registration.
 
 A Client ID identifies an OAuth application; it is not your account password, an API access token or a one-time login code. Enter provider passwords only on the provider's website, and server credentials only in the app. Do not paste passwords, tokens or client secrets into issues.
+
+## Turn on the cloud sources
+
+**Add source** shows only folders of the computer and servers. To see OneDrive and Google Drive there, turn on **Settings → Music sources → Advanced → Cloud with your own ID**.
+
+- It is already on when the app has a saved ID, an account or a source of either of them, also after restoring a backup that has one.
+- Turning it off only takes the two out of the menu. The sources you have stay in the list, synchronize and can be reconnected.
 
 ## OneDrive personal
 
@@ -19,7 +26,7 @@ A Client ID identifies an OAuth application; it is not your account password, an
 4. Enable the appropriate public-client setting if required for your registration. The current interface uses Authorization Code + PKCE and a system browser; it does not use a client secret or device-code login.
 5. Add Microsoft Graph **delegated** `Files.Read` permission. Music Time requests `https://graph.microsoft.com/Files.Read offline_access` to read files and renew the session. Do not substitute application-only permissions or an organizational tenant ID.
 6. Copy the **Application (client) ID** from Overview. Do not copy the Object ID, Directory/tenant ID or another application's Client ID.
-7. Open Music Time → **Settings → Music sources → OneDrive**. Enter/save the Client ID in the connection configuration and connect in your browser. The installed app accepts this configuration without recompilation.
+7. In Music Time, open **Settings → Music sources → Add source → Personal OneDrive**, paste the Client ID and choose **Connect in browser**. The ID is saved: other OneDrive accounts use the same one.
 8. Sign in with the personal account, consent, return to the app, choose a music folder and synchronize. Connection, folder selection and catalog synchronization are separate steps.
 9. Use connection/folder/sample verification, then check playback, seeking and reopening with your account.
 
@@ -33,7 +40,7 @@ Official references: [desktop registration](https://learn.microsoft.com/en-us/en
 2. Configure the OAuth consent screen/Google Auth Platform branding, audience and data access. For a personal testing project, add your own Google account as a test user.
 3. Create OAuth credentials with application type **Desktop app**. A web, Android or service-account credential is not interchangeable with this connector.
 4. Copy the Client ID ending in `.apps.googleusercontent.com`. Keep the desktop client secret available if Google requires it for your credential; do not publish the downloaded credential JSON.
-5. Open **Settings → Music sources → Add source → Google Drive**. Enter a source name, **Desktop OAuth client ID**, optional required desktop secret, and optionally the music folder ID.
+5. Open **Settings → Music sources → Add source → Google Drive**. Enter a source name, **Desktop OAuth client ID**, optional required desktop secret, and optionally the music folder ID. The secret stays in the system vault and is never shown again: for another account with the same ID, or to reconnect, leave it empty.
 6. After connecting, use **Select music folder** to browse My Drive and choose a folder explicitly. The browser lists folders with pagination and includes subfolders when scanning. A folder ID can also be entered in advanced configuration.
 7. Authorize in the system browser and return to the app. The app uses Authorization Code + PKCE and an ephemeral loopback callback shaped like `http://127.0.0.1:<port>/oauth`; do not configure it as a fixed web-server callback.
 8. Synchronize and test a small authorized music folder, then playback/seeking and renewal.

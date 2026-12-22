@@ -630,6 +630,13 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('settings.library')));
       await settle();
+      // OneDrive is only offered to who turns it on.
+      final cloud = find.byKey(const ValueKey('sources.own_cloud'));
+      await tester.ensureVisible(cloud);
+      expect(tester.widget<SwitchListTile>(cloud).value, isFalse);
+      await tester.tap(cloud);
+      await settle();
+      expect(tester.widget<SwitchListTile>(cloud).value, isTrue);
       final addSourceMenu = find.byWidgetPredicate(
         (widget) =>
             widget is PopupMenuButton<String> &&
