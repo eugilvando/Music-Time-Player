@@ -106,17 +106,30 @@ def broken_after_passing(report):
 
 def closing_events(report, count=6):
     """The errors and the last events of the report, to look for the cause."""
-    errors, last = [], []
+    errors, last, open_tests, done = [], [], {}, 0
     try:
         with open(report, encoding="utf-8", errors="replace") as events:
             for line in events:
-                line = line.strip()[:600]
-                if '"type":"error"' in line:
-                    errors.append(line)
-                last = (last + [line])[-count:]
+                line = line.strip()
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    event = {}
+                kind = event.get("type") if isinstance(event, dict) else None
+                if kind == "testStart":
+                    open_tests[event["test"]["id"]] = event["test"].get("name")
+                elif kind == "testDone":
+                    open_tests.pop(event.get("testID"), None)
+                    done += event.get("result") == "success"
+                if kind == "error" or (
+                    kind == "testDone" and event.get("result") != "success"
+                ):
+                    errors.append(line[:600])
+                last = (last + [line[:600]])[-count:]
     except OSError as failure:
         return [str(failure)]
-    return errors[-count:] + last
+    unfinished = [f"Without an end: {name}" for name in open_tests.values()]
+    return [f"{done} successful"] + errors[-20:] + unfinished[:20] + last
 
 
 def main():
