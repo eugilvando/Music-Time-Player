@@ -55,6 +55,13 @@ class LibraryStore {
   /// Changes when a play is recorded; pages about the history follow it.
   int historyVersion = 0;
 
+  /// Changes when a playlist is created, edited or removed, whoever did it.
+  final playlistsVersion = ValueNotifier<int>(0);
+  T _playlistsChanged<T>(T result) {
+    playlistsVersion.value++;
+    return result;
+  }
+
   /// Changes when a favorite is added or removed.
   int favoritesVersion = 0;
 
@@ -282,6 +289,15 @@ END''');
       unique = '$base (${suffix++})';
     }
     final id = await txn.insert('playlists', {'name': unique});
+    await _insertReviewed(txn, id, report);
+    return id;
+  }).then(_playlistsChanged);
+
+  static Future<void> _insertReviewed(
+    Transaction txn,
+    int id,
+    PlaylistImportReport report,
+  ) async {
     final batch = txn.batch();
     var ordinal = 0;
     for (final e in report.entries.where((e) => !e.removed)) {
@@ -299,8 +315,54 @@ END''');
       });
     }
     await batch.commit(noResult: true);
-    return id;
-  });
+  }
+
+  /// Puts the content of a playlist file in a playlist that already exists.
+  /// Its cover and its place among the favorites stay.
+  Future<void> replacePlaylist(
+    int id,
+    String name,
+    PlaylistImportReport report,
+  ) => database.transaction((txn) async {
+    await txn.update(
+      'playlists',
+      {'name': name.trim()},
+      where: 'id=?',
+      whereArgs: [id],
+    );
+    await txn.delete(
+      'playlist_entries',
+      where: 'playlist_id=?',
+      whereArgs: [id],
+    );
+    await _insertReviewed(txn, id, report);
+  }).then(_playlistsChanged);
+
+  /// A second playlist with the same songs and cover.
+  Future<int> copyPlaylist(int id, String name) =>
+      database.transaction((txn) async {
+        var unique = name, suffix = 2;
+        while ((await txn.query(
+          'playlists',
+          columns: ['id'],
+          where: 'name=? COLLATE NOCASE',
+          whereArgs: [unique],
+          limit: 1,
+        )).isNotEmpty) {
+          unique = '$name (${suffix++})';
+        }
+        final copy = await txn.rawInsert(
+          'INSERT INTO playlists(name,cover) SELECT ?,cover FROM playlists WHERE id=?',
+          [unique, id],
+        );
+        const columns =
+            'track_id,ordinal,original_reference,reference_base,reference_drive,import_title,import_artist,import_duration,resolution_reason';
+        await txn.rawInsert(
+          'INSERT INTO playlist_entries(playlist_id,$columns) SELECT ?,$columns FROM playlist_entries WHERE playlist_id=? ORDER BY ordinal,id',
+          [copy, id],
+        );
+        return copy;
+      }).then(_playlistsChanged);
 
   Future<List<Map<String, Object?>>> playlistOccurrences(int id) =>
       database.query(
@@ -317,6 +379,7 @@ END''');
       where: 'id=?',
       whereArgs: [entryId],
     );
+    playlistsVersion.value++;
   }
 
   Future<void> retryPlaylistOccurrence(
@@ -333,6 +396,7 @@ END''');
       where: 'id=? AND track_id IS NULL',
       whereArgs: [entryId],
     );
+    if (trackId != null) playlistsVersion.value++;
   }
 
   static Future<void> _localSourcesSchema(Database db) async {
@@ -753,7 +817,7 @@ END''');
         });
       }
       return id;
-    });
+    }).then(_playlistsChanged);
   }
 
   Future<void> addTracks(
@@ -1217,11 +1281,14 @@ END''');
       whereArgs: [id],
     );
     if (count != 1) throw StateError('Playlist não encontrada');
+    playlistsVersion.value++;
   }
 
   Future<int> createPlaylist(String name) {
     if (name.trim().isEmpty) throw ArgumentError('Nome obrigatório');
-    return database.insert('playlists', {'name': name.trim()});
+    return database
+        .insert('playlists', {'name': name.trim()})
+        .then(_playlistsChanged);
   }
 
   Future<void> renamePlaylist(int id, String name) async {
@@ -1232,10 +1299,12 @@ END''');
       where: 'id = ?',
       whereArgs: [id],
     );
+    playlistsVersion.value++;
   }
 
   Future<void> deletePlaylist(int id) async {
     await database.delete('playlists', where: 'id = ?', whereArgs: [id]);
+    playlistsVersion.value++;
   }
 
   Future<void> appendToPlaylist(int id, String trackId) async {
@@ -1250,6 +1319,7 @@ END''');
         'ordinal': rows.single['next'],
       });
     });
+    playlistsVersion.value++;
   }
 
   Future<List<Map<String, Object?>>> playlistEntries(
@@ -1278,6 +1348,7 @@ END''');
       where: 'id = ?',
       whereArgs: [entryId],
     );
+    playlistsVersion.value++;
   }
 
   Future<void> reorderPlaylist(int playlistId, List<int> entryIds) async {
@@ -1305,6 +1376,7 @@ END''');
         );
       }
     });
+    playlistsVersion.value++;
   }
 
   Future<Map<String, Map<String, Object?>>> listeningStats() async {
@@ -1358,7 +1430,7 @@ END''');
             'ordinal': ordinal++,
           });
         }
-      });
+      }).then(_playlistsChanged);
   Future<void> recordHistory(
     String trackId,
     DateTime started,
