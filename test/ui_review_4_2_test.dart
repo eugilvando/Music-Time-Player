@@ -332,7 +332,7 @@ void main() {
       await tester.runAsync(() => settings.update(theme: ThemeMode.light));
       await tapKey('navigation.home');
       await shot('light-home');
-      for (final style in ['card', 'accent', 'minimal']) {
+      for (final style in ['floating', 'full', 'card', 'accent', 'minimal']) {
         await visual('bar_style', style);
         await shot('light-bar-$style');
       }

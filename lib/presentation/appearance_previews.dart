@@ -144,7 +144,7 @@ class BarStylePreview extends StatelessWidget {
             _Line(14, height: 3, color: ink, strength: .4),
           ],
         ),
-        const SizedBox(width: 8),
+        if (look.edgeProgress) const Spacer() else const SizedBox(width: 8),
         Container(
           width: 12,
           height: 12,

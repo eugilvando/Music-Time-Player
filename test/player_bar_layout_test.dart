@@ -116,4 +116,64 @@ void main() {
       settings.dispose();
     },
   );
+
+  testWidgets('o minimalista centraliza os controles', (tester) async {
+    MediaKit.ensureInitialized(
+      libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
+    );
+    SharedPreferences.setMockInitialValues({'visual.bar_style': 'minimal'});
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    final controller = PlayerController();
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final width in [1920.0, 1280.0, 900.0, 640.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: PlayerBar(
+              controller: controller,
+              settings: settings,
+              favorite: false,
+              onFavorite: () {},
+              onDetails: () {},
+              onQueue: () {},
+              onExpand: () {},
+              onSave: () async {},
+              onLyrics: () {},
+            ),
+          ),
+        ),
+      );
+      Rect part(String id) =>
+          tester.getRect(find.byKey(ValueKey('player.part.$id')));
+      final start = part('start'), middle = part('middle'), end = part('end');
+      if (width >= 1280) expect(middle.center.dx, closeTo(width / 2, 1));
+      expect(start.right, lessThanOrEqualTo(middle.left));
+      expect(middle.right, lessThanOrEqualTo(end.left));
+      expect(end.right, lessThanOrEqualTo(width));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    settings.dispose();
+  });
+
+  test('a transparência da barra se nota nos dois temas', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    for (final theme in [ThemeData.light(), ThemeData.dark()]) {
+      for (final style in barStyles.keys.where((s) => s != 'accent')) {
+        await settings.updateVisual('dock_blur', true);
+        expect(
+          BarLook.resolve(settings, style, theme).color.a,
+          lessThan(.8),
+          reason: style,
+        );
+        await settings.updateVisual('dock_blur', false);
+        expect(BarLook.resolve(settings, style, theme).color.a, 1);
+      }
+    }
+    settings.dispose();
+  });
 }

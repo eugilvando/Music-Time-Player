@@ -667,6 +667,51 @@ class PlayerBar extends StatelessWidget {
     );
   }
 
+  /// The song at the start, the playback controls in the middle and the rest
+  /// at the end. The order chosen by the person holds inside each group.
+  Widget centered(BuildContext context, List<String> order, double info) {
+    const controls = {
+      'favorite',
+      'previous',
+      'play',
+      'next',
+      'shuffle',
+      'repeat',
+      'actions',
+    };
+    List<String> group(bool Function(String id) test) {
+      final ids = order.where(test).toList();
+      bool line(String id) => id.startsWith('separator');
+      // A line only makes sense between two things.
+      while (ids.isNotEmpty && line(ids.first)) {
+        ids.removeAt(0);
+      }
+      while (ids.isNotEmpty && line(ids.last)) {
+        ids.removeLast();
+      }
+      return ids;
+    }
+
+    bool song(String id) => id == 'cover' || id == 'info';
+    Widget part(String id, List<String> ids) => LayoutId(
+      id: id,
+      child: Row(
+        key: ValueKey('player.part.$id'),
+        mainAxisSize: MainAxisSize.min,
+        children: barItems(context, ids, info),
+      ),
+    );
+    return CustomMultiChildLayout(
+      key: const ValueKey('player.single-line'),
+      delegate: _CenteredBar(),
+      children: [
+        part('start', group(song)),
+        part('middle', group(controls.contains)),
+        part('end', group((id) => !song(id) && !controls.contains(id))),
+      ],
+    );
+  }
+
   Widget _content(BuildContext context, BarLook look) => Padding(
     padding: look.padding,
     child: LayoutBuilder(
@@ -678,7 +723,8 @@ class PlayerBar extends StatelessWidget {
           order = fittedBarItems(
             context,
             settings,
-            constraints.maxWidth,
+            // The three groups of this look keep a gap between them.
+            constraints.maxWidth - (look.edgeProgress ? _CenteredBar.gap * 2 : 0),
             order,
           );
         }
@@ -722,15 +768,17 @@ class PlayerBar extends StatelessWidget {
         if (edge) order.remove('progress');
         final row = SizedBox(
           height: layout.rowHeight,
-          child: Row(
-            key: const ValueKey('player.single-line'),
-            children: barItems(
-              context,
-              order,
-              layout.infoWidth,
-              spread: !order.contains('progress'),
-            ),
-          ),
+          child: look.edgeProgress
+              ? centered(context, order, layout.infoWidth)
+              : Row(
+                  key: const ValueKey('player.single-line'),
+                  children: barItems(
+                    context,
+                    order,
+                    layout.infoWidth,
+                    spread: !order.contains('progress'),
+                  ),
+                ),
         );
         if (!edge) return row;
         return Column(
@@ -820,11 +868,12 @@ class BarLook {
     final blur = settings.visualBool('dock_blur');
     final dark = page.brightness == Brightness.dark;
     final accent = Color(settings.effectiveAccent);
-    // Light pages and covers pass under the bar: it needs enough body for
-    // the accent and the icons to stay readable (WCAG AA).
-    final paper = blur && dark
-        ? const Color(0xcc16140f)
-        : const Color(0xeb16140f);
+    // Transparent, the page and its covers pass under the bar and it keeps
+    // only the body that the accent and the icons need to stay readable.
+    // Without it the bar is solid, so the choice can be seen.
+    final paper = const Color(
+      0xff16140f,
+    ).withValues(alpha: !blur ? 1 : (dark ? .72 : .76));
     ThemeData night() => musicTimeTheme(Brightness.dark, accent, settings);
     switch (style) {
       case 'classic':
@@ -860,7 +909,7 @@ class BarLook {
       case 'card':
         return BarLook(
           style: style,
-          color: page.cardColor.withValues(alpha: blur ? .82 : 1),
+          color: page.cardColor.withValues(alpha: blur ? .74 : 1),
           blur: blur,
           shadow: true,
           radius: 20,
@@ -916,6 +965,44 @@ class BarLook {
   }
 }
 
+/// Out of focus and with stronger colors: glass over a pale page would only
+/// look like another shade of the bar.
+final barGlass = ImageFilter.compose(
+  outer: const ColorFilter.matrix([
+    1.394, -.358, -.036, 0, 0, //
+    -.106, 1.142, -.036, 0, 0, //
+    -.106, -.358, 1.464, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ]),
+  inner: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+);
+
+/// Controls in the middle of the bar, whatever the size of the two sides.
+/// They only leave it when a side would be covered.
+class _CenteredBar extends MultiChildLayoutDelegate {
+  static const gap = 12.0;
+
+  @override
+  void performLayout(Size size) {
+    final loose = BoxConstraints.loose(size);
+    double top(Size child) => (size.height - child.height) / 2;
+    final start = layoutChild('start', loose);
+    final end = layoutChild('end', loose);
+    final middle = layoutChild('middle', loose);
+    positionChild('start', Offset(0, top(start)));
+    positionChild('end', Offset(size.width - end.width, top(end)));
+    final last = size.width - end.width - gap - middle.width;
+    final x = min((size.width - middle.width) / 2, last);
+    positionChild(
+      'middle',
+      Offset(max(x, start.width + gap), top(middle)),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_CenteredBar oldDelegate) => false;
+}
+
 /// Body of the bar. With the blur on (Settings → Interface → Movement and
 /// transparency) what scrolls under it shows out of focus.
 class BarSurface extends StatelessWidget {
@@ -937,7 +1024,7 @@ class BarSurface extends StatelessWidget {
     );
     if (look.blur) {
       body = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        filter: barGlass,
         child: body,
       );
     }
