@@ -1015,7 +1015,8 @@ class _DiscoverPageState extends State<DiscoverPage>
     ].take(4).toList();
     if (shown.isEmpty) return const [];
     const gap = 32.0;
-    final inner = width - 80;
+    // Its padding and the line around it.
+    final inner = width - 82;
     final fits = ((inner + gap) / (180 + gap)).floor().clamp(1, 4);
     final columns = fits == 3 && shown.length == 4 ? 2 : fits;
     final side = math

@@ -273,6 +273,9 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
       Future<void> tap(String key) async {
+        // A filter may be scrolled sideways in a narrow window.
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.pump();
         await tester.tap(find.byKey(ValueKey(key)));
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));

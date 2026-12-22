@@ -184,7 +184,10 @@ void main() {
       await shot('home-quick-cards');
       await tapKey('home.customize');
       await shot('home-customize');
-      await tester.tapAt(const Offset(5, 5));
+      final closeHome = find.byTooltip('Fechar').evaluate().isEmpty
+          ? find.byTooltip('Close')
+          : find.byTooltip('Fechar');
+      await tester.tap(closeHome.last);
       await settle();
       await visual('home_modes', modes);
       await tester.drag(find.byType(ListView).first, const Offset(0, -420));
