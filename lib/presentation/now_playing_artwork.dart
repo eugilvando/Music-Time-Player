@@ -24,7 +24,10 @@ class TrackCover extends StatelessWidget {
   final bool circular, rounded, album, indicators;
   @override
   Widget build(BuildContext context) {
-    const fallback = ArtworkPlaceholder();
+    final named = track?.album.trim() ?? '';
+    final fallback = ArtworkPlaceholder(
+      name: named.isEmpty ? track?.title ?? '' : named,
+    );
     final scope = context
         .dependOnInheritedWidgetOfExactType<CatalogCoverScope>();
     final image = track?.cover == null

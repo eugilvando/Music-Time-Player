@@ -403,6 +403,8 @@ const englishLabels = <String, String>{
   'Tocada': 'Played',
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
+  'Esquecer reproduções lidas': 'Forget listens already read',
+  'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.': 'Use it only if you edited or deleted old listens on the website: the next Listening Insights update reads everything again.',
   'Desfoque na barra flutuante': 'Blur behind the floating bar',
   'Desfoca o que passa por baixo da barra. Desligue se a rolagem engasgar; a barra fica mais opaca.':
       'Blurs what scrolls under the bar. Turn it off if scrolling stutters; the bar becomes more opaque.',

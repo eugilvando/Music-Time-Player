@@ -1,3 +1,4 @@
+import 'remembered_builder.dart';
 import 'album_queue_drag.dart';
 import 'cover_stack.dart';
 import 'rounded_select.dart';
@@ -826,6 +827,8 @@ class HomePage extends StatefulWidget {
     this.lastfmMix,
     this.memory,
     this.jobs,
+    this.dailyMixes,
+    this.mixKey = '',
     this.cacheKey,
     this.cacheScope = '',
     this.onSources,
@@ -856,6 +859,8 @@ class HomePage extends StatefulWidget {
   final VoidCallback? onSources;
   final Map<String, HomeData>? memory;
   final Map<String, Future<HomeData>>? jobs;
+  final Map<String, HomeData>? dailyMixes;
+  final String mixKey;
   final String? cacheKey;
   final String cacheScope;
   final List<Track> tracks;
@@ -944,8 +949,46 @@ class _HomePageState extends State<HomePage> {
     if (dataSignature != signature) regenerate(refresh: false);
   }
 
+  /// Mixes, radios and suggestions stay the same during the day. Before, each
+  /// song played changed the counts and shuffled the whole page again. The
+  /// refresh button and changes in the library still make new ones.
+  HomeData keepDailyMixes(HomeData data) {
+    final store = widget.dailyMixes;
+    if (store == null) return data;
+    final now = DateTime.now();
+    final key = jsonEncode([
+      widget.mixKey,
+      snapshotScope,
+      '${now.year}-${now.month}-${now.day}',
+      selectedHomeSections(widget.settings),
+      widget.settings.visualNumber('home_mix_size', 20).round(),
+      widget.lastfmMix != null,
+    ]);
+    final kept = store[key];
+    if (kept == null) {
+      store
+        ..clear()
+        ..[key] = data;
+      return data;
+    }
+    return (
+      lists: data.lists,
+      mixes: kept.mixes,
+      explore: kept.explore,
+      albums: data.albums,
+      collections: {
+        ...data.collections,
+        for (final name in ['discover_albums', 'discover_artists'])
+          if (kept.collections[name] case final groups?) name: groups,
+      },
+    );
+  }
+
   void regenerate({bool refresh = true}) {
-    if (refresh) widget.memory?.remove(snapshotKey);
+    if (refresh) {
+      widget.memory?.remove(snapshotKey);
+      widget.dailyMixes?.clear();
+    }
     signature = dataSignature;
     derivedSignature = '';
     pendingHomeSignature = null;
@@ -2289,7 +2332,7 @@ class _HomePageState extends State<HomePage> {
                     }),
                   );
             activeHomeWork = job;
-            final result = await job;
+            final result = keepDailyMixes(await job);
             // Navigation may unmount this page, but the completed snapshot is
             // still reusable under its exact data/filter key on the next visit.
             final memory = widget.memory;
@@ -2335,13 +2378,13 @@ class _HomePageState extends State<HomePage> {
       }
     }
     if (!background && derivedSignature != currentSignature) {
-      final result = prepareHome((
+      final result = keepDailyMixes(prepareHome((
         index: widget.index,
         tracks: widget.tracks,
         quick: quickFilter,
         limit: widget.settings.visualNumber('home_mix_size', 20).round(),
         lastfm: widget.lastfmMix != null,
-      ), sections: selectedHomeSections(widget.settings).toSet());
+      ), sections: selectedHomeSections(widget.settings).toSet()));
       derivedSignature = currentSignature;
       derivedLists = result.lists;
       mixes = result.mixes;
@@ -2959,9 +3002,6 @@ class WeekNumbers extends StatefulWidget {
 }
 
 class _WeekNumbersState extends State<WeekNumbers> {
-  late final Future<Map<String, Object?>> numbers = widget.store
-      .weekNumbers()
-      .catchError((_) => <String, Object?>{});
 
   String hours(int ms) {
     final minutes = ms ~/ 60000;
@@ -3022,10 +3062,13 @@ class _WeekNumbersState extends State<WeekNumbers> {
         ],
       ),
     );
-    return FutureBuilder<Map<String, Object?>>(
-      future: numbers,
-      builder: (context, snapshot) {
-        final data = snapshot.data ?? const <String, Object?>{};
+    return RememberedBuilder<Map<String, Object?>>(
+      reads: widget.store.remembered,
+      name: 'home.numbers',
+      version: '${widget.store.historyVersion}|${DateTime.now().day}',
+      load: widget.store.weekNumbers,
+      builder: (context, value) {
+        final data = value ?? const <String, Object?>{};
         final week = (data['week_ms'] as num?)?.toInt() ?? 0;
         final previous = (data['previous_ms'] as num?)?.toInt() ?? 0;
         final diff = week - previous;

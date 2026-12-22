@@ -23,7 +23,12 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  late Future<List<Map<String, Object?>>> rows = widget.store.history();
+  late Future<List<Map<String, Object?>>> rows = read();
+  Future<List<Map<String, Object?>>> read() => widget.store.remembered.read(
+    'history',
+    widget.store.history,
+    version: widget.store.historyVersion,
+  );
   String historyDate(BuildContext context, Object? value) {
     final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
     if (date == null) return '';
@@ -34,11 +39,14 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   Widget build(BuildContext context) => FutureBuilder(
     future: rows,
+    initialData: widget.store.remembered.peek<List<Map<String, Object?>>>(
+      'history',
+    ),
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return Center(
           child: TextButton(
-            onPressed: () => setState(() => rows = widget.store.history()),
+            onPressed: () => setState(() => rows = read()),
             child: const UiText('Tentar carregar o histórico novamente'),
           ),
         );

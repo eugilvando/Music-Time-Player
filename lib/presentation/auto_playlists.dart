@@ -194,17 +194,23 @@ class _AutoPlaylistShelfState extends State<AutoPlaylistShelf> {
 
   Future<void> calculate() async {
     final playlists = loadSmartPlaylists(widget.settings);
+    final now = DateTime.now();
     final next =
-        '${widget.tracks.length}|${SmartPlaylist.encode(playlists)}';
+        '${widget.tracks.length}|${SmartPlaylist.encode(playlists)}|${widget.store.historyVersion}|${widget.store.favoritesVersion}|${now.year}-${now.month}-${now.day}';
     if (next == signature) return;
     signature = next;
+    const name = 'automatic.playlists';
+    final known = widget.store.remembered
+        .peek<(String, List<(SmartPlaylist, List<Track>)>)>(name);
+    if (known != null) {
+      results = known.$2;
+      if (known.$1 == next) return;
+    }
     try {
       final favorites = await widget.store.favoriteIds();
       final stats = await widget.store.listeningStats();
-      final now = DateTime.now();
       if (!mounted) return;
-      setState(
-        () => results = [
+      final values = [
           for (final p in playlists)
             (
               p,
@@ -215,8 +221,9 @@ class _AutoPlaylistShelfState extends State<AutoPlaylistShelf> {
                 now: now,
               ),
             ),
-        ].where((r) => r.$2.isNotEmpty).toList(),
-      );
+        ].where((r) => r.$2.isNotEmpty).toList();
+      widget.store.remembered.put(name, (next, values));
+      setState(() => results = values);
     } catch (_) {
       if (mounted) setState(() => results = const []);
     }

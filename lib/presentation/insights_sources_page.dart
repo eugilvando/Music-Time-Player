@@ -23,7 +23,8 @@ Map<String, String> availableInsightSources({
 };
 
 class InsightsSourceRepositories {
-  InsightsSourceRepositories(this.store, this.providers);
+  InsightsSourceRepositories(this.store, this.providers, {this.catalog});
+  final List<Track> Function()? catalog;
   final LibraryStore store;
   final ProviderConnections providers;
   Future<LastFmClient> localApi() async => LastFmClient(
@@ -32,11 +33,16 @@ class InsightsSourceRepositories {
     apiSecret: '',
     allowReads: () => false,
   );
-  late final local = AlternativeInsights(store, localApi, source: 'local');
+  late final local = AlternativeInsights(
+    store,
+    localApi,
+    source: 'local',
+  );
   late final brainz = AlternativeInsights(
     store,
     localApi,
     source: 'listenbrainz',
+    catalog: catalog,
     transport: BrainzTransport(
       providers.client,
       'api.listenbrainz.org',

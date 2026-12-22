@@ -229,6 +229,12 @@ class ListeningInsightsRepository {
   String _key(String user, String period) => '${user.toLowerCase()}|$period';
   bool beginAutomaticRefresh(String user, String period) =>
       _sessionRefreshes.add(_key(user, period));
+  /// A read that did not finish starts again on the next visit.
+  void retryAutomaticRefresh(String user, String period) =>
+      _sessionRefreshes.remove(_key(user, period));
+
+  /// Progress is a percentage instead of a number of pages.
+  bool get percentProgress => source == 'listenbrainz';
   void remember(String user, String period, ListeningReport report) {
     final key = _key(user, period);
     _reports.remove(key);

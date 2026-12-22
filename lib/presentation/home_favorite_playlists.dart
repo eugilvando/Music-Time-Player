@@ -62,9 +62,17 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
               .round(),
         )
         .toList();
+    pending = widget.store == null
+        ? _read(rows)
+        : widget.store!.remembered.read('home.favorites', () => _read(rows));
+  }
+
+  Future<List<({Map<String, Object?> row, List<Track> tracks})>> _read(
+    List<Map<String, Object?>> rows,
+  ) {
     final byId = {for (final t in widget.tracks) t.id: t};
     final store = widget.store;
-    pending = Future.wait(
+    return Future.wait(
       rows.map((row) async {
         final ids =
             await store?.playlistTrackIds(row['id'] as int) ?? <String>[];
@@ -163,6 +171,10 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
         const SizedBox(height: 24),
         FutureBuilder(
           future: pending,
+          initialData: widget.store?.remembered
+              .peek<List<({Map<String, Object?> row, List<Track> tracks})>>(
+                'home.favorites',
+              ),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return TextButton(

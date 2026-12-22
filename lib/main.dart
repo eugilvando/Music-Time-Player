@@ -606,9 +606,11 @@ ThemeData _buildTheme(
             : controlBorder,
       ),
     ),
-    sliderTheme: const SliderThemeData(
+    sliderTheme: SliderThemeData(
+      // The empty part must be visible over the page and the player bar.
+      inactiveTrackColor: onSurface.withValues(alpha: dark ? .24 : .16),
       trackHeight: 6,
-      thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6),
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: card,

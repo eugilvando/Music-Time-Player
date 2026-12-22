@@ -103,7 +103,9 @@ class WindowsIntegration with WindowListener {
   int _progressSecond = -1;
   void progressChanged() {
     final second = controller.position.inSeconds;
-    if (second == _progressSecond) return;
+    // Windows needs the position every few seconds; seeks, pauses and new
+    // tracks are reported at once by [changed].
+    if (second >= _progressSecond && second - _progressSecond < 5) return;
     _progressSecond = second;
     if (Platform.isWindows) changed();
   }

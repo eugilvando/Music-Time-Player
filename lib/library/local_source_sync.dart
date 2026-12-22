@@ -58,7 +58,7 @@ class LocalSourceSync extends ChangeNotifier {
         throw FileSystemException('Pasta indisponível');
       }
       final previous = (await store.database.rawQuery(
-        'SELECT ${LibraryStore.trackColumns('t', includeCovers: true)} FROM tracks t JOIN local_source_tracks m ON m.track_id=t.id WHERE m.source_id=?',
+        'SELECT ${LibraryStore.trackColumns('t')} FROM tracks t JOIN local_source_tracks m ON m.track_id=t.id WHERE m.source_id=?',
         [folder],
       )).map((row) => decodeTrackRow(row, applyUser: false)).toList();
       final old = {for (final track in previous) track.id: track};
@@ -66,6 +66,15 @@ class LocalSourceSync extends ChangeNotifier {
         check();
         final local = <String>[];
         final tracks = <Track>[];
+        // Covers of this batch only: all of them together could take
+        // gigabytes in a large folder.
+        for (final value in batch) {
+          final known = old[value];
+          if (known != null && known.coverAvailable) {
+            final cover = await store.trackCover(value);
+            if (cover != null) old[value] = known.withCover(cover);
+          }
+        }
         for (final value in batch) {
           if (!File(value).existsSync()) continue;
           found.add(value);
@@ -105,6 +114,9 @@ class LocalSourceSync extends ChangeNotifier {
           fromSync: true,
         );
         processed += tracks.length;
+        for (final value in batch) {
+          old.remove(value);
+        }
         batch.clear();
         update();
       }

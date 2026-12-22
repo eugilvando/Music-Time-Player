@@ -20,11 +20,16 @@ class ArtistBiographies {
   static final instance = ArtistBiographies();
   final pending = <String, Future<String?>>{};
   Future<void> tail = Future.value();
+  final _ready = <String, String?>{};
+  String? peek(String artist, {bool offline = false}) =>
+      _ready['${offline ? 'offline:' : ''}$artist'];
   Future<String?> load(String artist, {bool offline = false}) {
     if (pending.length >= 128) pending.remove(pending.keys.first);
+    if (_ready.length >= 128) _ready.remove(_ready.keys.first);
+    final key = '${offline ? 'offline:' : ''}$artist';
     return pending.putIfAbsent(
-      '${offline ? 'offline:' : ''}$artist',
-      () => _load(artist, offline),
+      key,
+      () => _load(artist, offline).then((text) => _ready[key] = text),
     );
   }
 
@@ -106,6 +111,10 @@ class ArtistBiography extends StatelessWidget {
       ? const SizedBox.shrink()
       : FutureBuilder<String?>(
           future: ArtistBiographies.instance.load(artist, offline: offline),
+          initialData: ArtistBiographies.instance.peek(
+            artist,
+            offline: offline,
+          ),
           builder: (context, snapshot) => snapshot.data == null
               ? const SizedBox.shrink()
               : Padding(

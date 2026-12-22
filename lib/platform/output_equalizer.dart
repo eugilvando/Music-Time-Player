@@ -98,6 +98,8 @@ class OutputEqualizer extends ChangeNotifier {
     // each read starts pactl twice).
     var ticks = 0;
     _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+      // Without a profile per output only the settings panel needs it.
+      if (!automatic && !hasListeners) return;
       if (controller.playing || ++ticks % 5 == 0) unawaited(refresh());
     });
     unawaited(refresh());

@@ -84,6 +84,8 @@ class MediaCache extends ChangeNotifier {
           ),
         );
   String key(String id) => sha256.convert(utf8.encode(id)).toString();
+  /// Changes when a stored file is added or removed.
+  int filesRevision = 0;
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -156,6 +158,7 @@ class MediaCache extends ChangeNotifier {
       where: 'track_id=?',
       whereArgs: [id],
     );
+    filesRevision++;
     _notify();
   }
 
@@ -197,6 +200,7 @@ class MediaCache extends ChangeNotifier {
           whereArgs: [jsonEncode(keys.skip(i).take(500).toList())],
         );
       }
+      filesRevision++;
       _notify();
     } finally {
       _clearing = false;
@@ -420,6 +424,7 @@ class MediaCache extends ChangeNotifier {
             : null,
         'cached_at': now().toUtc().toIso8601String(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
+      filesRevision++;
       promoted = null;
     } catch (_) {
       /* Cache failure never prevents streaming or explicit downloads. */
@@ -492,6 +497,7 @@ class MediaCache extends ChangeNotifier {
         whereArgs: [id],
       );
       bytes -= row['bytes'] as int;
+      filesRevision++;
     }
     final directory = await root();
     if (await FileSystemEntity.type(directory.path, followLinks: false) ==

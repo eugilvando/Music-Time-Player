@@ -8,6 +8,8 @@ import 'auto_playlists.dart';
 import 'design_tokens.dart';
 import 'navigation.dart';
 import 'playlists_dialog.dart';
+import 'remembered_builder.dart';
+import '../persistence/remembered_reads.dart';
 import '../persistence/library_store.dart';
 import 'now_playing_artwork.dart';
 import 'design_icon.dart';
@@ -401,12 +403,15 @@ class LibraryHub extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            FutureBuilder<List<Track>>(
-              future: recent!(),
-              builder: (context, snapshot) {
+            RememberedBuilder<List<Track>>(
+              reads: store?.remembered ?? RememberedReads(),
+              name: 'library.recent',
+              version: store?.historyVersion,
+              load: recent!,
+              builder: (context, data) {
                 final seen = <String>{};
                 final items = [
-                  for (final t in snapshot.data ?? const <Track>[])
+                  for (final t in data ?? const <Track>[])
                     if (seen.add(t.id)) t,
                 ].take(8).toList();
                 return Wrap(
@@ -485,10 +490,12 @@ class LibraryHub extends StatelessWidget {
               ),
             ),
           if (store != null)
-            FutureBuilder<List<Map<String, Object?>>>(
-              future: store!.playlists(),
-              builder: (context, snapshot) {
-                final lists = (snapshot.data ?? const <Map<String, Object?>>[])
+            RememberedBuilder<List<Map<String, Object?>>>(
+              reads: store!.remembered,
+              name: 'playlists',
+              load: store!.playlists,
+              builder: (context, data) {
+                final lists = (data ?? const <Map<String, Object?>>[])
                     .where((p) => ((p['track_count'] as num?) ?? 0) > 0)
                     .take(4)
                     .toList();
@@ -600,6 +607,15 @@ class LibraryHub extends StatelessWidget {
 }
 
 
+typedef LibraryCounts = ({
+  int artists,
+  int albums,
+  int genres,
+  int hours,
+  List<Track> favorites,
+  List<Track> recent,
+});
+
 /// "Your library in numbers": counts of the collection, each with a way to
 /// turn it into a playlist where that makes sense.
 class LibraryNumbers extends StatefulWidget {
@@ -621,7 +637,57 @@ class LibraryNumbers extends StatefulWidget {
 }
 
 class _LibraryNumbersState extends State<LibraryNumbers> {
-  late Future<Set<String>> played = load();
+  // The numbers go through the whole library: they are worked out again only
+  // when the library or the favorites change, not on every rebuild.
+  String countsKey = '';
+  LibraryCounts? known;
+  Set<String>? neverOf;
+  List<Track> neverPlayed = const [];
+
+  List<Track> unheard(Set<String>? heard) {
+    if (heard == null) return const [];
+    if (!identical(heard, neverOf)) {
+      neverOf = heard;
+      neverPlayed = [
+        for (final t in widget.tracks)
+          if (!heard.contains(t.id)) t,
+      ]..shuffle(math.Random(widget.tracks.length));
+    }
+    return neverPlayed;
+  }
+
+  LibraryCounts counts() {
+    final tracks = widget.tracks;
+    final key =
+        '${tracks.length}|${widget.favorites.length}|${widget.store.favoritesVersion}|${identityHashCode(tracks.firstOrNull)}|${identityHashCode(tracks.lastOrNull)}';
+    if (known != null && key == countsKey) return known!;
+    countsKey = key;
+    neverOf = null;
+    final artists = {for (final t in tracks) ...t.artistNames}.length;
+    final albums = {
+      for (final t in tracks)
+        if (t.album.isNotEmpty) '${t.albumArtistNames.join(';')}|${t.album}',
+    }.length;
+    final genres = {for (final t in tracks) ...t.genreNames}.length;
+    final hours = tracks.fold<int>(0, (sum, t) => sum + t.duration.inMinutes) ~/ 60;
+    final favorites = [
+      for (final t in tracks)
+        if (widget.favorites.contains(t.id)) t,
+    ];
+    final cutoff = DateTime.now().subtract(const Duration(days: 30));
+    final recent = [
+      for (final t in tracks)
+        if (t.addedAt != null && t.addedAt!.isAfter(cutoff)) t,
+    ]..sort((a, b) => b.addedAt!.compareTo(a.addedAt!));
+    return known = (
+      artists: artists,
+      albums: albums,
+      genres: genres,
+      hours: hours,
+      favorites: favorites,
+      recent: recent,
+    );
+  }
 
   Future<Set<String>> load() async {
     try {
@@ -632,12 +698,6 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
     } catch (_) {
       return {};
     }
-  }
-
-  @override
-  void didUpdateWidget(LibraryNumbers old) {
-    super.didUpdateWidget(old);
-    if (old.tracks.length != widget.tracks.length) played = load();
   }
 
   Future<void> create(String name, List<Track> values) async {
@@ -666,32 +726,15 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tracks = widget.tracks;
-    final artists = {for (final t in tracks) ...t.artistNames}.length;
-    final albums = {
-      for (final t in tracks)
-        if (t.album.isNotEmpty) '${t.albumArtistNames.join(';')}|${t.album}',
-    }.length;
-    final genres = {for (final t in tracks) ...t.genreNames}.length;
-    final hours = tracks.fold<int>(0, (sum, t) => sum + t.duration.inMinutes) ~/ 60;
-    final favorites = [
-      for (final t in tracks)
-        if (widget.favorites.contains(t.id)) t,
-    ];
-    final cutoff = DateTime.now().subtract(const Duration(days: 30));
-    final recent = [
-      for (final t in tracks)
-        if (t.addedAt != null && t.addedAt!.isAfter(cutoff)) t,
-    ]..sort((a, b) => b.addedAt!.compareTo(a.addedAt!));
-    return FutureBuilder<Set<String>>(
-      future: played,
-      builder: (context, snapshot) {
-        final heard = snapshot.data;
-        final never = heard == null
-            ? <Track>[]
-            : ([
-                for (final t in tracks)
-                  if (!heard.contains(t.id)) t,
-              ]..shuffle(math.Random(tracks.length)));
+    final counts = this.counts();
+    final (:artists, :albums, :genres, :hours, :favorites, :recent) = counts;
+    return RememberedBuilder<Set<String>>(
+      reads: widget.store.remembered,
+      name: 'library.played',
+      version: widget.store.historyVersion,
+      load: load,
+      builder: (context, heard) {
+        final never = unheard(heard);
         Widget tile(
           String label,
           String value,

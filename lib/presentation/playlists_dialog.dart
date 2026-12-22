@@ -10,6 +10,7 @@ import 'item_action_region.dart';
 import 'view_style_selector.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
+import 'artwork_placeholder.dart';
 import 'bounded_artwork.dart';
 import '../library/m3u8.dart';
 import '../library/catalog.dart';
@@ -78,6 +79,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   int coverRevision = 0;
   int loadGeneration = 0;
   bool loading = true;
+
+  /// Known data is on screen while the database is checked.
+  bool quiet = false;
   String? importProgress, importingName;
   String importingPhase = 'Reading file';
   int importingFound = 0, importingPending = 0;
@@ -108,12 +112,28 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     if (!mounted) return;
     final generation = ++loadGeneration;
     final playlistId = selected;
+    final reads = widget.store.remembered;
+    final known = reads
+        .peek<(List<Map<String, Object?>>, List<Map<String, Object?>>, List<Track>)>(
+          'playlist:$playlistId',
+        );
     setState(() {
       loading = true;
       error = null;
+      // What was shown last time, until the check below finishes.
+      if (playlists.isEmpty) {
+        playlists =
+            reads.peek<List<Map<String, Object?>>>('playlists') ?? playlists;
+      }
+      if (known != null) {
+        entries = known.$1;
+        occurrences = known.$2;
+        playlistQueue = known.$3;
+      }
+      quiet = playlistId == null ? playlists.isNotEmpty : known != null;
     });
     try {
-      final lists = await widget.store.playlists();
+      final lists = await reads.read('playlists', widget.store.playlists);
       final exists = lists.any((p) => p['id'] == playlistId);
       final rows = playlistId == null || !exists
           ? <Map<String, Object?>>[]
@@ -124,6 +144,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       final decoded = rows.length > 1000
           ? await compute(decodeCatalogRows, rows)
           : decodeCatalogRows(rows);
+      if (playlistId != null && exists) {
+        reads.put('playlist:$playlistId', (rows, allEntries, decoded));
+      }
       if (mounted && generation == loadGeneration) {
         setState(() {
           if (playlistId != null && !exists) selected = null;
@@ -1055,7 +1078,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-        if (busy || loading) const LinearProgressIndicator(),
+        if (busy || loading && !quiet) const LinearProgressIndicator(),
         if (importProgress != null)
           Text(
             '$importProgress - $importingName - ${ui(context, importingPhase)} - $importingFound ${ui(context, 'found')} / $importingPending ${ui(context, 'items not found')}',
@@ -1179,7 +1202,10 @@ class PlaylistArtworkState extends State<PlaylistArtwork> {
         : Future.value();
     collage = widget.hasCover || widget.empty
         ? Future.value(<Track>[])
-        : widget.store.playlistArtworkTracks(widget.id);
+        : widget.store.remembered.read(
+            'playlist.collage:${widget.id}',
+            () => widget.store.playlistArtworkTracks(widget.id),
+          );
   }
 
   @override
@@ -1202,6 +1228,9 @@ class PlaylistArtworkState extends State<PlaylistArtwork> {
 
   Widget fallback() => FutureBuilder<List<Track>>(
     future: collage,
+    initialData: widget.store.remembered.peek<List<Track>>(
+      'playlist.collage:${widget.id}',
+    ),
     builder: (context, snapshot) {
       final tracks = snapshot.data ?? <Track>[];
       return Column(
@@ -1243,7 +1272,11 @@ class PlaylistArtworkState extends State<PlaylistArtwork> {
       child: FutureBuilder<Uint8List?>(
         future: cover,
         builder: (context, snapshot) => snapshot.data == null
-            ? fallback()
+            // The collage must not appear before a chosen cover.
+            ? widget.hasCover &&
+                      snapshot.connectionState != ConnectionState.done
+                  ? PendingArtwork(fallback: fallback())
+                  : fallback()
             : BoundedArtwork(
                 snapshot.data!,
                 gaplessPlayback: true,

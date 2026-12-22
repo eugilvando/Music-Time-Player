@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'artwork_storage.dart';
+import 'remembered_reads.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -47,6 +48,21 @@ class LibraryStore {
   LibraryStore._(this.database);
   final Database database;
   late final artwork = ArtworkStorage(database);
+
+  /// Last results shown by each page (see [RememberedReads]).
+  final remembered = RememberedReads();
+
+  /// Changes when a play is recorded; pages about the history follow it.
+  int historyVersion = 0;
+
+  /// Changes when a favorite is added or removed.
+  int favoritesVersion = 0;
+
+  /// Counts the real changes in the library. Triggers keep it, so a
+  /// synchronization that found nothing new leaves it as it was.
+  Future<int> catalogVersion() async =>
+      (await database.rawQuery('SELECT n FROM catalog_version')).single['n']
+          as int;
 
   static Future<LibraryStore> open(
     String path, {
@@ -137,7 +153,37 @@ class LibraryStore {
       ),
     );
     await _statsSchema(db);
+    await _catalogVersionSchema(db);
     return LibraryStore._(db);
+  }
+
+  static Future<void> _catalogVersionSchema(Database db) async {
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS catalog_version(id INTEGER PRIMARY KEY CHECK(id=1), n INTEGER NOT NULL)',
+    );
+    await db.execute('INSERT OR IGNORE INTO catalog_version VALUES(1,0)');
+    const bump = 'BEGIN UPDATE catalog_version SET n=n+1; END';
+    String changed(List<String> columns) =>
+        columns.map((c) => 'old.$c IS NOT new.$c').join(' OR ');
+    for (final (table, columns) in [
+      (
+        'tracks',
+        ['title', 'artist', 'album', 'path', 'metadata', 'cover_hash'],
+      ),
+      ('local_sources', ['active', 'visible', 'label']),
+      ('local_source_tracks', ['present']),
+      ('cloud_sources', ['account', 'folder', 'label', 'active']),
+    ]) {
+      await db.execute(
+        'CREATE TRIGGER IF NOT EXISTS catalog_version_${table}_insert AFTER INSERT ON $table $bump',
+      );
+      await db.execute(
+        'CREATE TRIGGER IF NOT EXISTS catalog_version_${table}_delete AFTER DELETE ON $table $bump',
+      );
+      await db.execute(
+        'CREATE TRIGGER IF NOT EXISTS catalog_version_${table}_update AFTER UPDATE ON $table WHEN ${changed(columns)} $bump',
+      );
+    }
   }
 
   /// Play counts kept up to date by triggers on history (4.1), so lists and
@@ -1131,6 +1177,7 @@ END''');
           .toSet();
 
   Future<void> setFavorite(String trackId, bool favorite) async {
+    favoritesVersion++;
     if (favorite) {
       await database.insert('favorites', {
         'track_id': trackId,
@@ -1285,6 +1332,7 @@ END''');
 
   Future<void> setFavorites(List<String> ids, bool value) =>
       database.transaction((txn) async {
+        favoritesVersion++;
         for (final id in ids.toSet()) {
           if (value) {
             await txn.insert('favorites', {
@@ -1316,6 +1364,7 @@ END''');
     DateTime started,
     Duration listened,
   ) async {
+    historyVersion++;
     await database.insert('history', {
       'track_id': trackId,
       'started_at': started.toUtc().toIso8601String(),
@@ -1369,8 +1418,9 @@ END''');
     };
   }
 
+  /// Without the covers: 200 pictures would be read each time.
   Future<List<Map<String, Object?>>> history() => database.rawQuery(
-    'SELECT ${trackColumns('t', includeCovers: true)}, h.started_at, h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id ORDER BY h.started_at DESC, h.id DESC LIMIT 200',
+    'SELECT ${trackColumns('t', includeCovers: false)}, h.started_at, h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id ORDER BY h.started_at DESC, h.id DESC LIMIT 200',
   );
 
   Future<void> enqueueScrobble(

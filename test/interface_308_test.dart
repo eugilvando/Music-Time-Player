@@ -67,8 +67,7 @@ void main() {
       closeTo(tester.getRect(toolbar).right, 1),
     );
     expect(
-      tester.getRect(find.byKey(const ValueKey('queue.count'))).left -
-          tester.getRect(save).right,
+      tester.getRect(options).left - tester.getRect(save).right,
       greaterThan(100),
     );
     expect(tester.widget<IconButton>(save).tooltip, isNotEmpty);

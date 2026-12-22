@@ -148,17 +148,23 @@ class _QueuePanelState extends State<QueuePanel> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           UiText(
-                            'Fila de reprodução',
+                            'Fila',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            player.queueTitle ?? ui(context, 'Sua fila'),
-                            key: const ValueKey('queue.context'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
+                          // Only when it adds something: the album, artist or
+                          // playlist the queue came from.
+                          if (player.queueTitle?.trim().isNotEmpty ??
+                              false) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              player.queueTitle!,
+                              key: const ValueKey('queue.context'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -171,7 +177,8 @@ class _QueuePanelState extends State<QueuePanel> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                // The first icon lines up with the title above it.
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Row(
                   key: const ValueKey('queue.toolbar'),
                   children: [
@@ -220,12 +227,6 @@ class _QueuePanelState extends State<QueuePanel> {
                       icon: const MtIcon(Icons.playlist_add),
                     ),
                     const Spacer(),
-                    Text(
-                      '${player.queue.length}',
-                      key: const ValueKey('queue.count'),
-                      maxLines: 1,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
                     PopupMenuButton<String>(
                       key: const ValueKey('queue.actions'),
                       tooltip: ui(context, 'Opções da playlist'),
@@ -285,26 +286,21 @@ class _QueuePanelState extends State<QueuePanel> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                UiText(
-                                  'Tocando agora',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.onPrimary.withValues(
-                                      alpha: .8,
-                                    ),
-                                  ),
-                                ),
                                 Text(
                                   player.current!.title,
-                                  maxLines: 1,
+                                  semanticsLabel:
+                                      '${ui(context, 'Tocando agora')}: ${player.current!.title}',
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: MtDesign.headingFont,
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 18,
+                                    fontSize: 17,
+                                    height: 1.15,
                                     color: colors.onPrimary,
                                   ),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
                                   player.current!.artist,
                                   maxLines: 1,
@@ -355,11 +351,18 @@ class _QueuePanelState extends State<QueuePanel> {
                         ),
                       ),
                     ),
-                    Text(
+                    Tooltip(
+                      message: uiFormat(
+                        context,
+                        '${player.queue.length} faixas na fila',
+                        '${player.queue.length} tracks in the queue',
+                      ),
+                      child: Text(
                       '${uiCount(context, math.max(0, player.queue.length - player.queueIndex - 1), 'faixa', 'faixas')} · ${player.queue.skip(player.queueIndex + 1).fold<int>(0, (sum, t) => sum + t.duration.inSeconds) ~/ 60} min',
                       style: TextStyle(
                         fontSize: 12,
                         color: colors.onSurfaceVariant,
+                      ),
                       ),
                     ),
                   ],
@@ -464,7 +467,7 @@ class _QueuePanelState extends State<QueuePanel> {
                                             ),
                                       ),
                                       subtitle: Text(
-                                        '${current ? '${ui(context, player.playing ? 'Em reprodução' : 'Pausado')} · ' : ''}${track.artist}${player.automaticOrigin(index) == null ? '' : ' · ${ui(context, player.automaticOrigin(index) == 'flow' ? 'Smart Flow' : 'Fila inteligente')}'}',
+                                        '${track.artist}${player.automaticOrigin(index) == null ? '' : ' · ${ui(context, player.automaticOrigin(index) == 'flow' ? 'Smart Flow' : 'Fila inteligente')}'}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),

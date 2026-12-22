@@ -28,11 +28,13 @@ class ArtistPhotos {
   static final instance = ArtistPhotos();
   final Map<String, Future<Uint8List?>> pending = {};
   final _sizes = <String, int>{};
+  final _ready = <String, Uint8List?>{};
   int memoryBytes = 0;
   void clearMemory() {
     cacheEpoch++;
     pending.clear();
     _sizes.clear();
+    _ready.clear();
     memoryBytes = 0;
   }
 
@@ -43,8 +45,16 @@ class ArtistPhotos {
     ]) {
       pending.remove(key);
       memoryBytes -= _sizes.remove(key) ?? 0;
+      _ready.remove(key);
     }
   }
+
+  String _key(String artist, bool cachedOnly) =>
+      '${cachedOnly ? 'offline:' : ''}${artist.toLowerCase().trim()}';
+
+  /// Photo already in memory, for the first frame of a card.
+  Uint8List? peek(String artist, {bool cachedOnly = false}) =>
+      _ready[_key(artist, cachedOnly)];
 
   Future<void> tail = Future.value();
   DateTime lastRequest = DateTime.fromMillisecondsSinceEpoch(0);
@@ -57,7 +67,7 @@ class ArtistPhotos {
   }
 
   Future<Uint8List?> photo(String artist, {bool cachedOnly = false}) {
-    final key = '${cachedOnly ? 'offline:' : ''}${artist.toLowerCase().trim()}';
+    final key = _key(artist, cachedOnly);
     final saved = pending.remove(key);
     if (saved != null) {
       pending[key] = saved;
@@ -70,12 +80,14 @@ class ArtistPhotos {
         return bytes;
       }
       _sizes[key] = bytes?.length ?? 0;
+      _ready[key] = bytes;
       memoryBytes += _sizes[key]!;
       while (pending.length > 64 || memoryBytes > 8 * 1024 * 1024) {
         final completed = pending.keys.where(_sizes.containsKey).firstOrNull;
         if (completed == null) break;
         pending.remove(completed);
         memoryBytes -= _sizes.remove(completed)!;
+        _ready.remove(completed);
       }
       return bytes;
     });
@@ -172,7 +184,7 @@ class ArtistPortrait extends StatelessWidget {
   final bool cachedOnly;
   Widget fallback(BuildContext context) => fallbackTrack?.hasArtwork == true
       ? TrackCover(track: fallbackTrack, circular: true, indicators: false)
-      : const ClipOval(child: ArtworkPlaceholder(artist: true));
+      : ClipOval(child: ArtworkPlaceholder(artist: true, name: artist));
   @override
   Widget build(BuildContext context) => Center(
     child: AspectRatio(
@@ -186,8 +198,14 @@ class ArtistPortrait extends StatelessWidget {
             artist,
             cachedOnly: cachedOnly || !enabled,
           ),
+          initialData: ArtistPhotos.instance.peek(
+            artist,
+            cachedOnly: cachedOnly || !enabled,
+          ),
           builder: (context, snapshot) => snapshot.data == null
-              ? fallback(context)
+              ? snapshot.connectionState == ConnectionState.done
+                    ? fallback(context)
+                    : ClipOval(child: PendingArtwork(fallback: fallback(context)))
               : ClipOval(
                   child: BoundedArtwork(
                     snapshot.data!,

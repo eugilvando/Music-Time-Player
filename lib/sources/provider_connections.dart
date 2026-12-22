@@ -1771,9 +1771,12 @@ class ProviderConnections extends ChangeNotifier
     }
     _flushing = true;
     try {
+      // The queue is almost always empty: check it before opening the vault.
+      final pending = await store.pendingScrobbles();
+      if (pending.isEmpty) return;
       final api = await lastfm();
       if (api.sessionKey == null || api.sessionKey!.isEmpty) return;
-      for (final row in await store.pendingScrobbles()) {
+      for (final row in pending) {
         if (_disposed ||
             suspended ||
             (preferences.getBool('visual.offline_only') ?? false)) {

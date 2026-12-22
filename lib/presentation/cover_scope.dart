@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../persistence/library_store.dart';
 import 'artwork_image.dart';
+import 'artwork_placeholder.dart';
 import 'bounded_artwork.dart';
 
 class CatalogCoverCache {
@@ -48,6 +49,9 @@ class CatalogCoverCache {
     _shared.clear();
     bytes = 0;
   }
+
+  /// Cover already in memory, for the first frame of a card.
+  Uint8List? peek(String id) => values[id];
 
   Future<Uint8List?> load(String id) {
     if (values.containsKey(id)) {
@@ -125,8 +129,13 @@ class _LazyCatalogCoverState extends State<LazyCatalogCover> {
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
     future: value,
+    initialData: widget.cache.peek(widget.id),
     builder: (context, snapshot) => snapshot.data == null
-        ? widget.fallback
+        // A plain tile while the cover is read; the drawing only appears for
+        // tracks without a picture.
+        ? snapshot.connectionState == ConnectionState.done
+              ? widget.fallback
+              : PendingArtwork(fallback: widget.fallback)
         : BoundedArtwork(
             snapshot.data!,
             errorBuilder: (_, __, ___) => widget.fallback,

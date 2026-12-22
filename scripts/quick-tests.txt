@@ -84,3 +84,7 @@ test/catalog_filters_4_1_test.dart
 test/finalization_ui_test.dart
 test/background_4_2_test.dart
 test/memory_artwork_test.dart
+test/design_test.dart
+test/navigation_performance_test.dart
+test/refinements_2_4_1_test.dart
+test/scrobbles_4_2_test.dart

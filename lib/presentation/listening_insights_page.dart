@@ -305,8 +305,10 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       });
       await resolve(result);
     } on ListeningCancelled {
+      widget.repository.retryAutomaticRefresh(user, key);
       if (mounted && ticket == generation) setState(() => loading = false);
     } catch (exception) {
+      widget.repository.retryAutomaticRefresh(user, key);
       if (!mounted || ticket != generation) return;
       setState(() {
         loading = false;
@@ -584,6 +586,18 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     ),
   );
 
+  /// Share of the plays whose song was found in the library.
+  String? inLibrary(ListeningReport report) {
+    if (matches == null || report.scrobbles == 0) return null;
+    var found = 0;
+    for (final row in report.tracks) {
+      final entry = resolvedTracks[row.key];
+      if (entry != null && entry.candidates.isNotEmpty) found += row.count;
+    }
+    final share = (found * 100 / report.scrobbles).floor();
+    return t('$share% of plays in your library', '$share% das reproduções na biblioteca');
+  }
+
   /// Coloured number tiles, like "This week in numbers" on Home.
   Widget numbers(ListeningReport report, bool complete) {
     final colors = Theme.of(context).colorScheme;
@@ -626,7 +640,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       (
         t('Identified tracks', 'Faixas identificadas'),
         '${report.tracks.length}',
-        '${report.days.length} ${t('days with listening', 'dias com escuta')}',
+        inLibrary(report) ??
+            '${report.days.length} ${t('days with listening', 'dias com escuta')}',
         colors.secondaryContainer,
         colors.onSecondaryContainer,
         false,
@@ -1278,6 +1293,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                             'Reading ${widget.sourceLabel}…',
                             'Consultando ${widget.sourceLabel}…',
                           )
+                        : widget.repository.percentProgress
+                        ? '${t('Reading new listens', 'Lendo reproduções novas')}… $currentPage%'
                         : '${t('Page', 'Página')} $currentPage / $totalPages',
                     style: muted,
                   ),
@@ -1364,8 +1381,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                 if (widget.repository.source == 'listenbrainz')
                   Tooltip(
                     message: t(
-                      'ListenBrainz: bounded periods up to 365 days. Loads up to 1,000 listens at a time; use Load more for partial reports. Only tracks in your library can be played.',
-                      'ListenBrainz: períodos de até 365 dias. Carrega até 1.000 reproduções por vez; use Carregar mais em relatórios parciais. Apenas faixas presentes na biblioteca podem ser reproduzidas.',
+                      'ListenBrainz: periods of up to 365 days. Listens already read stay on this computer and only new ones are requested. Only tracks in your library can be played.',
+                      'ListenBrainz: períodos de até 365 dias. As reproduções já lidas ficam neste computador e só as novas são consultadas. Apenas faixas presentes na biblioteca podem ser reproduzidas.',
                     ),
                     child: MtIcon(
                       Icons.info_outline,

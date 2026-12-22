@@ -64,6 +64,9 @@ class CatalogMemory {
   final derived = <String, CatalogResult>{};
   final home = <String, HomeData>{};
   final homeJobs = <String, Future<HomeData>>{};
+
+  /// Mixes and suggestions of the day, kept while plays change the counts.
+  final homeMixes = <String, HomeData>{};
   final derivedJobs = <String, Future<CatalogResult>>{};
   final favorites = <String, FavoriteCatalog>{};
   CatalogIndex? index;
@@ -77,12 +80,6 @@ class CatalogMemory {
   /// Bumped when only [offline] changed. The index reads the same set, so
   /// only views filtered by it are prepared again.
   int offlineVersion = 0;
-
-  /// Drops the prepared lists; each page prepares them again when needed.
-  void trim() {
-    derived.clear();
-    favorites.clear();
-  }
 
   int catalogRevision = -1;
   int revision = 0;
@@ -659,6 +656,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (mounted) {
       setState(() {
         pageLoading = true;
+        pageAdding = append || prepend;
         pageError = null;
       });
     }
@@ -881,7 +879,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             children: [
               Text(uiCount(context, pageTotal, 'música', 'músicas')),
               const Spacer(),
-              if (pageLoading && pageHasData)
+              if (pageLoading && pageHasData && pageAdding)
                 const SizedBox.square(
                   dimension: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
@@ -893,6 +891,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     );
   }
 
+  /// The next block is being added, not the same rows read again.
+  bool pageAdding = false;
   Timer? refreshTimer, inputTimer;
   @override
   void initState() {
@@ -931,7 +931,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       pageHasData = true;
     }
     widget.downloads.addListener(scheduleAvailability);
-    widget.downloads.cache?.addListener(scheduleAvailability);
+    cacheFiles = widget.downloads.cache?.filesRevision ?? 0;
+    widget.downloads.cache?.addListener(cacheChanged);
     BackgroundMode.instance.addListener(backgroundChanged);
     if (!memory.ready ||
         memory.dirty ||
@@ -1042,8 +1043,16 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     }
     alphabetScroll.dispose();
     widget.downloads.removeListener(scheduleAvailability);
-    widget.downloads.cache?.removeListener(scheduleAvailability);
+    widget.downloads.cache?.removeListener(cacheChanged);
     super.dispose();
+  }
+
+  int cacheFiles = 0;
+  void cacheChanged() {
+    final files = widget.downloads.cache?.filesRevision ?? 0;
+    if (files == cacheFiles) return;
+    cacheFiles = files;
+    scheduleAvailability();
   }
 
   void scheduleAvailability() {
@@ -1072,7 +1081,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     } else if (memory.availabilityDirty) {
       scheduleAvailability();
     }
-    schedulePrewarm();
   }
 
   /// Files kept by downloads and by the playback cache.
@@ -4207,6 +4215,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                           : null,
                       memory: memory.home,
                       jobs: memory.homeJobs,
+                      dailyMixes: memory.homeMixes,
+                      mixKey: '${widget.revision}|$mergeArtists|$mergeAlbums',
                       cacheScope: jsonEncode([
                         widget.query,
                         filters.toJson(),

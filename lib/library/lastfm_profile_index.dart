@@ -61,9 +61,29 @@ class LastFmProfileIndex extends ChangeNotifier {
         status = 'Atualização adiada: modo offline ativo';
         _notify();
       } else {
-        unawaited(refresh());
+        unawaited(_refreshWhenOld());
       }
     });
+  }
+
+  /// Opening the app several times a day does not read everything again.
+  static const fresh = Duration(hours: 6);
+  Future<void> _refreshWhenOld() async {
+    try {
+      await loadSaved();
+    } catch (_) {
+      // The refresh below reports what is wrong.
+    }
+    if (_disposed) return;
+    final last = updatedAt;
+    if (last != null &&
+        counts.length == 4 &&
+        DateTime.now().toUtc().difference(last.toUtc()) < fresh) {
+      status = 'Índices Last.fm atualizados';
+      _notify();
+      return;
+    }
+    await refresh();
   }
 
   Future<void> _schema() => store.database.execute(

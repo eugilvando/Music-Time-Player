@@ -41,6 +41,22 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
     cacheTab = widget.fixedCacheTab ?? false;
     manager.addListener(refresh);
     manager.cache?.addListener(refresh);
+    final known = manager.store.remembered
+        .peek<
+          (
+            List<Map<String, Object?>>,
+            List<Map<String, Object?>>,
+            List<Map<String, Object?>>,
+            Set<String>,
+          )
+        >('downloads');
+    if (known != null) {
+      downloads = known.$1;
+      cache = known.$2;
+      selections = known.$3;
+      valid = known.$4;
+      loading = false;
+    }
     refresh();
   }
 
@@ -79,6 +95,12 @@ class _DownloadsDialogState extends State<DownloadsDialog> {
           },
       ];
       final available = await compute(validOfflineFiles, files);
+      manager.store.remembered.put('downloads', (
+        tasks,
+        cached,
+        selected,
+        available,
+      ));
       if (mounted) {
         setState(() {
           downloads = tasks;

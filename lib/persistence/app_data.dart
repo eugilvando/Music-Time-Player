@@ -17,6 +17,7 @@ import '../sources/microsoft_sources.dart';
 import '../settings/equalizer_presets.dart';
 import '../settings/player_bar_layout.dart';
 import 'library_store.dart';
+import 'scrobble_archive.dart';
 
 class AppData {
   static const tables = [
@@ -363,6 +364,9 @@ class AppData {
         await txn.execute('DROP TABLE IF EXISTS musicbrainz_artist_cache');
         await txn.execute('DROP TABLE IF EXISTS musicbrainz_artist_id_cache');
         await txn.execute('DROP TABLE IF EXISTS listenbrainz_cache');
+        for (final statement in ScrobbleArchive.dropStatements) {
+          await txn.execute(statement);
+        }
         await txn.execute('DROP TABLE IF EXISTS listenbrainz_feedback_outbox');
         await txn.execute('DROP TABLE IF EXISTS artist_similarity_cache');
         if ((await txn.rawQuery(
@@ -518,6 +522,9 @@ class AppData {
         await txn.execute('DROP TABLE IF EXISTS musicbrainz_artist_cache');
         await txn.execute('DROP TABLE IF EXISTS musicbrainz_artist_id_cache');
         await txn.execute('DROP TABLE IF EXISTS listenbrainz_cache');
+        for (final statement in ScrobbleArchive.dropStatements) {
+          await txn.execute(statement);
+        }
         await txn.execute('DROP TABLE IF EXISTS listenbrainz_feedback_outbox');
         await txn.execute('DROP TABLE IF EXISTS artist_similarity_cache');
         if ((await txn.rawQuery(

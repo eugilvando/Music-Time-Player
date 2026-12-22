@@ -15,7 +15,9 @@ class CollectionSummary extends StatefulWidget {
 }
 
 class _CollectionSummaryState extends State<CollectionSummary> {
-  late Future<Map<String, String>> data = load();
+  late Future<Map<String, String>> data = read();
+  Future<Map<String, String>> read() =>
+      widget.store.remembered.read('collection.summary', load);
   Future<Map<String, String>> load() async {
     final db = widget.store.database;
     // Same rule as the library list: replaced or excluded files are not counted.
@@ -48,18 +50,21 @@ class _CollectionSummaryState extends State<CollectionSummary> {
   @override
   Widget build(BuildContext context) => FutureBuilder<Map<String, String>>(
     future: data,
+    initialData: widget.store.remembered.peek<Map<String, String>>(
+      'collection.summary',
+    ),
     builder: (context, snapshot) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (snapshot.hasData) InformationCards(values: snapshot.data!),
-        if (snapshot.connectionState != ConnectionState.done)
+        if (!snapshot.hasData && !snapshot.hasError)
           const LinearProgressIndicator(),
         if (snapshot.hasError)
           const UiText('Could not calculate collection summary.'),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => setState(() => data = load()),
+            onPressed: () => setState(() => data = read()),
             icon: const MtIcon(Icons.refresh),
             label: const UiText('Refresh summary'),
           ),

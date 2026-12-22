@@ -229,7 +229,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> runAutoSync() async {
     try {
-      if (await autoSync.tick() > 0 && mounted) await reloadCatalog();
+      final before = await widget.store.catalogVersion();
+      if (await autoSync.tick() == 0 || !mounted) return;
+      // Most checks find nothing new: the screens stay as they are.
+      if (await widget.store.catalogVersion() != before) await reloadCatalog();
     } catch (_) {
       // The next check tries again; manual synchronization reports errors.
     }
@@ -251,6 +254,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final insightSources = InsightsSourceRepositories(
     widget.store,
     providers,
+    catalog: () => tracks,
   );
   Widget? cachedLibraryPage;
   String cachedLibraryPageKey = '';
@@ -308,7 +312,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       await downloads.removeSourceTracks(ids);
     };
     downloads.addListener(scheduleAvailability);
-    mediaCache.addListener(scheduleAvailability);
+    mediaCache.addListener(cacheChanged);
     widget.settings.addListener(configurePlayback);
     if (!widget.validation && !widget.designPreview) {
       autoSyncTimer = Timer.periodic(
@@ -316,7 +320,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         (_) => unawaited(runAutoSync()),
       );
     }
-    cacheTimer = Timer.periodic(const Duration(hours: 1), (_) {
+    cacheTimer = Timer.periodic(const Duration(hours: 6), (_) {
       if (!shutdownRequested) {
         unawaited(mediaCache.cleanup().catchError((Object _) {}));
       }
@@ -356,9 +360,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
     unawaited(load());
     unawaited(widget.store.recoverScrobbles());
     unawaited(widget.store.recoverDownloads());
+    var saveTicks = 0;
     saveTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      // In the background the position is written every 20 seconds.
+      if (BackgroundMode.instance.active && ++saveTicks % 4 != 0) return;
       if (!shutdownRequested) unawaited(save());
     });
+  }
+
+  int cacheFiles = 0;
+
+  /// The cache also reports plays and progress; only files matter here.
+  void cacheChanged() {
+    if (mediaCache.filesRevision == cacheFiles) return;
+    cacheFiles = mediaCache.filesRevision;
+    scheduleAvailability();
   }
 
   Timer? availabilityTimer;
@@ -383,7 +399,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ..clearLiveImages();
     coverCache.clear();
     ArtistPhotos.instance.clearMemory();
-    catalogMemory.trim();
     if (shutdownRequested || importingBackup) return;
     await widget.store.database.rawQuery('PRAGMA shrink_memory');
   }
@@ -1667,7 +1682,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     controller.removeListener(cachePlayback);
     libraryLyrics.dispose();
     downloads.removeListener(scheduleAvailability);
-    mediaCache.removeListener(scheduleAvailability);
+    mediaCache.removeListener(cacheChanged);
     prefetch.dispose();
     mediaCache.dispose();
     hotkeys?.dispose();
@@ -2861,8 +2876,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 widget.settings,
                                                             store: widget.store,
                                                             catalog: tracks,
+                                                            // Plays do not
+                                                            // change what is in
+                                                            // the library.
                                                             catalogRevision:
-                                                                catalogRevision,
+                                                                libraryRevision,
                                                             availableOffline:
                                                                 availableOffline,
                                                             onPlay: playNamed,

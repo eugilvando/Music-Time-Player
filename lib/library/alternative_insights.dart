@@ -1,10 +1,16 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
+import '../domain/track.dart';
 import '../infrastructure/brainz.dart';
 import '../infrastructure/lastfm.dart';
+import '../persistence/scrobble_archive.dart';
 import 'listening_insights.dart';
+import 'scrobble_match.dart';
 
 class AlternativeInsights extends ListeningInsightsRepository {
   AlternativeInsights(
@@ -13,9 +19,171 @@ class AlternativeInsights extends ListeningInsightsRepository {
     required super.source,
     this.transport,
     this.allowed,
+    this.catalog,
+    this.retryDelays = const [
+      Duration(seconds: 2),
+      Duration(seconds: 6),
+      Duration(seconds: 15),
+      Duration(seconds: 30),
+    ],
   });
+
+  /// Library used to recognize the plays, including the ones sent by other
+  /// players with slightly different names.
+  final List<Track> Function()? catalog;
+  final List<Duration> retryDelays;
+  late final archive = ScrobbleArchive(store.database);
+
+  /// Plays per request; the service accepts up to 1,000.
+  static const pageSize = 1000;
+
   final BrainzTransport? transport;
   final bool Function()? allowed;
+
+  /// Reads what the archive does not have yet, from the newest play to the
+  /// oldest. Every page is stored at once, so an interruption loses nothing.
+  Future<int> _readMissing(
+    String user,
+    int from,
+    int until,
+    ListeningRequest request,
+    void Function(int, int)? onProgress,
+  ) async {
+    final gaps = await archive.gaps(source, user, from, until);
+    final total = gaps.fold<int>(0, (sum, gap) => sum + gap.until - gap.from);
+    var done = 0, invalid = 0, count = pageSize;
+    for (final gap in gaps) {
+      var cursor = gap.until;
+      while (cursor > gap.from) {
+        final (payload, used) = await _page(user, cursor, count, request);
+        // A page that was too heavy for the connection stays smaller.
+        count = used;
+        final rows = payload['listens'];
+        if (rows is! List) {
+          throw const FormatException('Invalid ListenBrainz history');
+        }
+        final plays = <Scrobble>[];
+        var oldest = cursor;
+        for (final row in rows) {
+          final play = _parse(row);
+          if (play == null) {
+            invalid++;
+            continue;
+          }
+          final at = play.playedAt!.millisecondsSinceEpoch ~/ 1000;
+          if (at >= cursor) continue;
+          if (at < oldest) oldest = at;
+          plays.add(play);
+        }
+        if (rows.isNotEmpty && oldest >= cursor) {
+          throw const FormatException(
+            'ListenBrainz pagination did not advance',
+          );
+        }
+        final first = payload['oldest_listen_ts'];
+        final last =
+            rows.isEmpty ||
+            oldest <= gap.from ||
+            rows.length < count && !(first is int && first < oldest);
+        // The page may have cut the plays of its oldest second: read it again.
+        final start = last
+            ? gap.from
+            : oldest + 1 < cursor
+            ? oldest + 1
+            : oldest;
+        await archive.save(source, user, (from: start, until: cursor), plays);
+        request.check();
+        done += cursor - start;
+        cursor = start;
+        onProgress?.call(
+          total == 0 ? 100 : (done * 100 ~/ total).clamp(0, 100),
+          100,
+        );
+      }
+    }
+    return invalid;
+  }
+
+  Future<(Map, int)> _page(
+    String user,
+    int cursor,
+    int count,
+    ListeningRequest request,
+  ) async {
+    var size = count;
+    for (var attempt = 0; ; attempt++) {
+      request.check();
+      if (allowed != null && !allowed!()) throw const BrainzFailure(0);
+      try {
+        final body = await transport!.requestAny(
+          '/1/user/${Uri.encodeComponent(user)}/listens',
+          query: {'max_ts': '$cursor', 'count': '$size'},
+          guard: () => !request.cancelled && (allowed?.call() ?? true),
+          timeout: const Duration(seconds: 30),
+        );
+        request.check();
+        final payload = body is Map ? body['payload'] : null;
+        if (payload is! Map) {
+          throw const FormatException('Invalid ListenBrainz history');
+        }
+        return (payload, size);
+      } catch (error) {
+        request.check();
+        final temporary =
+            error is TimeoutException ||
+            error is IOException ||
+            error is http.ClientException ||
+            error is BrainzFailure && (error.code == 429 || error.code >= 500);
+        if (!temporary || attempt >= retryDelays.length) rethrow;
+        if (error is TimeoutException) size = math.max(100, size ~/ 2);
+        await Future<void>.delayed(retryDelays[attempt]);
+      }
+    }
+  }
+
+  static Scrobble? _parse(Object? row) {
+    if (row is! Map ||
+        row['listened_at'] is! int ||
+        row['track_metadata'] is! Map) {
+      return null;
+    }
+    final data = row['track_metadata'] as Map;
+    final info = data['additional_info'], mapping = data['mbid_mapping'];
+    var length = Duration.zero;
+    if (info is Map) {
+      if (info['duration_ms'] is num) {
+        length = Duration(milliseconds: (info['duration_ms'] as num).round());
+      } else if (info['duration'] is num) {
+        length = Duration(seconds: (info['duration'] as num).round());
+      }
+    }
+    final title = '${data['track_name'] ?? ''}';
+    final artist = '${data['artist_name'] ?? ''}';
+    var mappedTitle = '', mappedArtist = '';
+    if (mapping is Map) {
+      mappedTitle = '${mapping['recording_name'] ?? ''}';
+      if (mapping['artists'] is List) {
+        mappedArtist = [
+          for (final value in mapping['artists'] as List)
+            if (value is Map && value['artist_credit_name'] != null)
+              '${value['artist_credit_name']}',
+        ].join('; ');
+      }
+    }
+    return Scrobble(
+      title,
+      artist,
+      '${data['release_name'] ?? ''}',
+      DateTime.fromMillisecondsSinceEpoch(
+        (row['listened_at'] as int) * 1000,
+        isUtc: true,
+      ),
+      duration: length,
+      mappedTitle: mappedTitle == title ? '' : mappedTitle,
+      mappedArtist: mappedArtist == artist ? '' : mappedArtist,
+    );
+  }
+
   @override
   Future<ListeningReport> load({
     required String user,
@@ -33,10 +201,8 @@ class AlternativeInsights extends ListeningInsightsRepository {
         ? from
         : from.subtract(until.difference(from));
     final events = <LastFmTrack>[];
-    var complete = true,
-        invalid = 0,
-        cursor =
-            resume?.nextPage ?? ((until.millisecondsSinceEpoch + 999) ~/ 1000);
+    var invalid = 0;
+    final cursor = (until.millisecondsSinceEpoch + 999) ~/ 1000;
     if (source == 'local') {
       final rows = await store.database.rawQuery(
         'SELECT t.title,t.artist,t.album,h.started_at FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.listened_ms>0 AND h.started_at>=? AND h.started_at<? ORDER BY h.started_at',
@@ -66,81 +232,26 @@ class AlternativeInsights extends ListeningInsightsRepository {
               resume.until != until)) {
         throw ArgumentError('Invalid resume');
       }
-      complete = false;
-      for (var page = 0; page < math.min(pageBudget, 10); page++) {
-        request.check();
-        if (allowed != null && !allowed!()) throw const BrainzFailure(0);
-        final body = await transport!.request(
-          '/1/user/${Uri.encodeComponent(user)}/listens',
-          query: {'max_ts': '$cursor', 'count': '100'},
-          guard: () => !request.cancelled && (allowed?.call() ?? true),
-        );
-        request.check();
-        final payload = body['payload'];
-        if (payload is! Map || payload['listens'] is! List) {
-          throw const FormatException('Invalid ListenBrainz history');
-        }
-        final rows = payload['listens'] as List;
-        if (rows.isEmpty) {
-          complete = true;
-          break;
-        }
-        var oldest = cursor;
-        for (final row in rows) {
-          if (row is! Map ||
-              row['listened_at'] is! int ||
-              row['track_metadata'] is! Map) {
-            invalid++;
-            continue;
-          }
-          final stamp = row['listened_at'] as int;
-          oldest = math.min(oldest, stamp);
-          if (stamp >= cursor) {
-            invalid++;
-            continue;
-          }
-          final at = DateTime.fromMillisecondsSinceEpoch(
-            stamp * 1000,
-            isUtc: true,
-          );
-          if (at.isBefore(previous)) {
-            complete = true;
-            continue;
-          }
-          final m = row['track_metadata'] as Map;
-          events.add(
-            LastFmTrack(
-              '${m['track_name'] ?? ''}',
-              '${m['artist_name'] ?? ''}',
-              '${m['release_name'] ?? ''}',
-              at,
-            ),
-          );
-        }
-        if (oldest >= cursor) {
-          throw const FormatException(
-            'ListenBrainz pagination did not advance',
-          );
-        }
-        cursor = oldest;
-        onProgress?.call(page + 1, math.min(pageBudget, 10));
-        if (complete || rows.length < 100) {
-          complete = true;
-          break;
-        }
-      }
+      final first = previous.millisecondsSinceEpoch ~/ 1000;
+      invalid = await _readMissing(user, first, cursor, request, onProgress);
+      events.addAll(await archive.plays(source, user, first, cursor));
     }
+    final library = catalog?.call();
+    final named = library == null || library.isEmpty || events.isEmpty
+        ? events
+        : await compute(playsWithLibraryNames, (events, List.of(library)));
     request.check();
     final report = await compute(aggregateListening, (
-      base: source == 'local' ? null : resume,
+      // The archive always has the whole period, so nothing is added up.
+      base: null,
       user: user,
       from: from,
       until: until,
       previousFrom: previous,
-      events: events,
+      events: named,
       nextPage: cursor,
       totalPages: 0,
-      complete: complete,
+      complete: true,
       invalid: invalid,
     ));
     request.check();

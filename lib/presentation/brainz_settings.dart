@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../library/community_data.dart';
 import '../library/lastfm_profile.dart';
+import '../persistence/scrobble_archive.dart';
 import '../sources/provider_connections.dart';
 import 'playlist_import_review.dart';
 import '../sources/microsoft_auth.dart' show openSystemBrowser;
@@ -279,6 +280,23 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                 onPressed: p.busy || lb.user.isEmpty ? null : importFavorites,
                 child: const UiText('Importar favoritos do ListenBrainz'),
               ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const ValueKey('listenbrainz.read_again'),
+                onPressed: p.busy
+                    ? null
+                    : () => p.run(
+                        () => ScrobbleArchive(
+                          p.store.database,
+                        ).clear('listenbrainz'),
+                      ),
+                child: const UiText('Esquecer reproduções lidas'),
+              ),
+            ),
+            const UiText(
+              'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.',
             ),
             const SizedBox(height: 16),
             Wrap(

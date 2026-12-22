@@ -1,33 +1,17 @@
 import '../domain/track.dart';
 import '../infrastructure/lastfm.dart';
-import 'catalog.dart';
 import 'm3u8.dart';
+import 'scrobble_match.dart';
 
 PlaylistImportReport matchLastFmProfile(
   (List<LastFmTrack>, List<Track>) input,
 ) {
-  String key(String artist, String title) =>
-      '${matchKey(artist)}\u0000${matchKey(title)}';
-  final index = <String, List<Track>>{};
-  for (final track in input.$2) {
-    for (final artist in {...track.artistNames, track.artist}) {
-      index.putIfAbsent(key(artist, track.title), () => []).add(track);
-    }
-  }
+  final matcher = LibraryMatcher(input.$2);
   return PlaylistImportReport([
     for (var i = 0; i < input.$1.length; i++)
       (() {
         final remote = input.$1[i];
-        var matches = index[key(remote.artist, remote.title)] ?? <Track>[];
-        if (matches.length > 1 && remote.album.trim().isNotEmpty) {
-          final album = matches
-              .where(
-                (t) =>
-                    matchKey(t.album) == matchKey(remote.album),
-              )
-              .toList();
-          if (album.isNotEmpty) matches = album;
-        }
+        final matches = matcher.find(remote);
         return PlaylistImportEntry(
           i + 1,
           '${remote.artist} — ${remote.title}${remote.playedAt == null ? '' : ' • ${remote.playedAt!.toLocal()}'}',
