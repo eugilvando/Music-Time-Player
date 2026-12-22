@@ -13,6 +13,7 @@ import 'now_playing_artwork.dart';
 import 'design_icon.dart';
 import 'media_card_size.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
 
 class LibraryHub extends StatelessWidget {
   const LibraryHub({
@@ -42,21 +43,90 @@ class LibraryHub extends StatelessWidget {
     'Large': 300.0,
     'Extra Large': 360.0,
   };
-  static const colors = {
-    AppSection.songs: Color(0xFFEB7766),
-    AppSection.albums: Color(0xFF9C82E8),
-    AppSection.artists: Color(0xFF46BBA2),
-    AppSection.years: Color(0xFF64A8E5),
-    AppSection.genres: Color(0xFFD8A646),
-    AppSection.favorites: Color(0xFFE376A1),
-    AppSection.playlists: Color(0xFF838DE5),
-    AppSection.history: Color(0xFF54B8C4),
-    AppSection.downloads: Color(0xFF7FB77E),
-  };
+  /// The sections in the order they are drawn, and their colors.
+  static const sections = [
+    AppSection.songs,
+    AppSection.albums,
+    AppSection.years,
+    AppSection.genres,
+    AppSection.playlists,
+    AppSection.history,
+    AppSection.artists,
+    AppSection.favorites,
+    AppSection.downloads,
+  ];
+
+  static Tone toneOf(BuildContext context, AppSection section) =>
+      switch (section) {
+        AppSection.albums => violetTone,
+        AppSection.years => amberTone,
+        AppSection.genres => blueTone,
+        AppSection.playlists => limeTone,
+        AppSection.history => clayTone,
+        AppSection.artists => tealTone,
+        AppSection.favorites => plumTone,
+        AppSection.downloads => roseTone,
+        _ => accentTone(context),
+      };
+
+  /// Columns each card takes, so [count] cards close the rectangle of
+  /// [columns]: the ones with the most to show are the first to be wide.
+  static List<int> spansFor(List<AppSection> shown, int columns) {
+    if (columns < 2) return List.filled(shown.length, 1);
+    const first = [
+      AppSection.songs,
+      AppSection.albums,
+      AppSection.artists,
+      AppSection.favorites,
+      AppSection.playlists,
+      AppSection.history,
+      AppSection.downloads,
+      AppSection.genres,
+      AppSection.years,
+    ];
+    final order = first.where(shown.contains).toList();
+    final n = shown.length;
+    // As close as possible to three wide cards.
+    var wide = -1;
+    for (var w = 0; w <= n; w++) {
+      if ((n + w) % columns == 0 && (wide < 0 || (w - 3).abs() < (wide - 3).abs())) {
+        wide = w;
+      }
+    }
+    if (wide < 0) wide = math.min(3, n);
+    final chosen = order.take(wide).toSet();
+    return [for (final section in shown) chosen.contains(section) ? 2 : 1];
+  }
+
+  /// Like [flowPlaces], but a hole at the end of a row takes the next card
+  /// that fits it.
+  static (List<GridPlace>, List<int>) pack(List<int> spans, int columns) {
+    final waiting = List.generate(spans.length, (i) => i);
+    final places = <GridPlace>[];
+    final order = <int>[];
+    var x = 0, y = 0;
+    while (waiting.isNotEmpty) {
+      final at = waiting.indexWhere((i) => x + spans[i] <= columns);
+      if (at < 0) {
+        x = 0;
+        y++;
+        continue;
+      }
+      final i = waiting.removeAt(at);
+      places.add((x: x, y: y, w: spans[i], h: 1));
+      order.add(i);
+      x += spans[i];
+      if (x >= columns) {
+        x = 0;
+        y++;
+      }
+    }
+    return (places, order);
+  }
 
   List<String> get visibleItems => settings.visualList(
     'library_hub_items',
-    colors.keys.map((section) => section.name).toList(),
+    sections.map((section) => section.name).toList(),
   );
 
   Future<void> organize(BuildContext context) => showDialog<void>(
@@ -108,7 +178,7 @@ class LibraryHub extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                for (final section in colors.keys)
+                for (final section in sections)
                   CheckboxListTile(
                     key: ValueKey('library.visibility.${section.name}'),
                     contentPadding: EdgeInsets.zero,
@@ -124,7 +194,7 @@ class LibraryHub extends StatelessWidget {
                       }
                       settings.updateVisual(
                         'library_hub_items',
-                        colors.keys
+                        sections
                             .map((s) => s.name)
                             .where(selected.contains)
                             .toList(),
@@ -154,9 +224,7 @@ class LibraryHub extends StatelessWidget {
       final width = widths[choice] ?? 240;
       // Card size changes the columns and the card's own scale.
       final scale = (width / 240).clamp(.7, 1.4);
-      final padding = 22.0 * scale;
       final theme = Theme.of(context);
-      final dark = theme.brightness == Brightness.dark;
       final albums = tracks
           .where((t) => t.album.isNotEmpty)
           .map((t) => '${t.albumArtist}|${t.album}')
@@ -168,8 +236,8 @@ class LibraryHub extends StatelessWidget {
       final counts = <AppSection, String>{
         AppSection.history: uiFormat(
           context,
-          'Suas últimas reproduções',
-          'Your recent listening',
+          'O que já tocou',
+          'What you played',
         ),
         AppSection.songs: uiCount(context, tracks.length, 'música', 'músicas'),
         AppSection.albums: uiCount(context, albums, 'álbum', 'álbuns'),
@@ -179,8 +247,8 @@ class LibraryHub extends StatelessWidget {
         AppSection.favorites: uiCount(context, tracks.where((t) => favorites.contains(t.id)).length, 'música favorita', 'músicas favoritas'),
         AppSection.playlists: uiFormat(
           context,
-          'Suas seleções e descobertas',
-          'Your selections and discoveries',
+          'Suas seleções',
+          'Your selections',
         ),
         AppSection.downloads: uiFormat(
           context,
@@ -218,9 +286,10 @@ class LibraryHub extends StatelessWidget {
                       ),
                       style: TextStyle(
                         fontFamily: MtDesign.headingFont,
-                        fontSize: 40,
-                        height: 1.15,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 44,
+                        height: 1.08,
+                        letterSpacing: -1,
+                        fontWeight: FontWeight.w800,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
@@ -274,7 +343,7 @@ class LibraryHub extends StatelessWidget {
             },
           ),
           const SizedBox(height: 24),
-          if (!colors.keys.any(
+          if (!sections.any(
             (section) => visibleItems.contains(section.name),
           ))
             Padding(
@@ -289,121 +358,45 @@ class LibraryHub extends StatelessWidget {
             ),
           LayoutBuilder(
             builder: (context, size) {
-              final columns = math.max(
-                1,
-                ((size.maxWidth + 16) / (width + 16)).floor(),
-              );
-              final cardWidth = (size.maxWidth - 16 * (columns - 1)) / columns;
-              return Wrap(
-                spacing: 16,
-                runSpacing: 16,
+              final shown = [
+                for (final section in sections)
+                  if (visibleItems.contains(section.name)) section,
+              ];
+              if (shown.isEmpty) return const SizedBox.shrink();
+              const gap = 20.0;
+              final fits =
+                  ((size.maxWidth + gap) / (width * .66 + gap)).floor();
+              final columns = fits < 2 ? 1 : (fits - fits % 2).clamp(2, 12);
+              final (places, order) = pack(spansFor(shown, columns), columns);
+              return VividGrid(
+                columns: columns,
+                row: columns == 1 ? 170 : 224 * scale,
+                gap: gap,
+                places: places,
                 children: [
-                  for (final section in colors.keys.where(
-                    (s) => visibleItems.contains(s.name),
-                  ))
-                    for (final entry in [MapEntry(section, counts[section]!)])
-                      SizedBox(
-                        key: ValueKey('library.card.${entry.key.name}'),
-                        width: cardWidth,
-                        child: Material(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                          clipBehavior: Clip.antiAlias,
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: colors[entry.key]!.withValues(
-                                  alpha: dark ? .32 : .28,
-                                ),
-                              ),
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Color.alphaBlend(
-                                    colors[entry.key]!.withValues(
-                                      alpha: dark ? .34 : .30,
-                                    ),
-                                    theme.colorScheme.surface,
-                                  ),
-                                  Color.alphaBlend(
-                                    colors[entry.key]!.withValues(
-                                      alpha: dark ? .16 : .14,
-                                    ),
-                                    theme.colorScheme.surface,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            child: InkWell(
-                              onTap: () => onNavigate(entry.key),
-                              child: Stack(
-                                children: [
-                                  Padding(
-                                    padding: EdgeInsets.all(padding),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        MtIcon(
-                                          entry.key.icon,
-                                          size: 28 * scale,
-                                          color: theme.colorScheme.onSurface,
-                                        ),
-                                        SizedBox(height: 28 * scale),
-                                        UiText(
-                                          entry.key.label,
-                                          style: TextStyle(
-                                            fontFamily: MtDesign.headingFont,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 21 * scale,
-                                            color:
-                                                theme.colorScheme.onSurface,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          entry.value,
-                                          style: theme.textTheme.bodySmall,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                  for (final (at, i) in order.indexed)
+                    _HubCard(
+                      key: ValueKey('library.card.${shown[i].name}'),
+                      section: shown[i],
+                      detail: counts[shown[i]]!,
+                      wide: columns == 1 || places[at].w > 1,
+                      scale: scale,
+                      tracks: tracks,
+                      onTap: () => onNavigate(shown[i]),
+                    ),
                 ],
               );
             },
           ),
           if (recent != null) ...[
-            const SizedBox(height: 32),
-            Row(
-              children: [
-                Expanded(
-                  child: UiText(
-                    'Sua escuta recente',
-                    style: TextStyle(
-                      fontFamily: MtDesign.headingFont,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 26,
-                      letterSpacing: -.26,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  key: const ValueKey('library.recent.history'),
-                  onPressed: () => onNavigate(AppSection.history),
-                  child: const UiText('Ver histórico'),
-                ),
-              ],
+            SectionTitle(
+              ui(context, 'Sua escuta recente'),
+              trailing: TextButton(
+                key: const ValueKey('library.recent.history'),
+                onPressed: () => onNavigate(AppSection.history),
+                child: const UiText('Ver histórico'),
+              ),
             ),
-            const SizedBox(height: 16),
             RememberedBuilder<List<Track>>(
               reads: store?.remembered ?? RememberedReads(),
               name: 'library.recent',
@@ -452,15 +445,12 @@ class LibraryHub extends StatelessWidget {
             ),
           ],
           if (store != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 32),
-              child: LibraryNumbers(
-                store: store!,
-                tracks: tracks,
-                favorites: favorites,
-                onStats: () => onNavigate(AppSection.insights),
-                onPlaylist: onPlaylist,
-              ),
+            LibraryNumbers(
+              store: store!,
+              tracks: tracks,
+              favorites: favorites,
+              onStats: () => onNavigate(AppSection.insights),
+              onPlaylist: onPlaylist,
             ),
         ],
       );
@@ -636,8 +626,6 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final tracks = widget.tracks;
     final counts = this.counts();
     final (:artists, :albums, :genres, :hours, :favorites, :recent) = counts;
@@ -652,171 +640,259 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
           String label,
           String value,
           String note,
-          Color bg,
-          Color fg, {
-          Color? border,
+          Tone tone, {
           String? playlist,
           List<Track> source = const [],
-        }) => Container(
-          height: 118,
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(20),
-            border: border == null ? null : Border.all(color: border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        }) => VividCard(
+          tone: tone,
+          radius: 32,
+          children: [
+            Positioned(
+              left: 24,
+              right: 20,
+              top: 22,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      ui(context, label),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: fg.withValues(alpha: .75),
-                      ),
+                  Text(
+                    ui(context, label),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: tone.ink,
                     ),
                   ),
-                  if (playlist != null)
-                    SizedBox.square(
-                      dimension: 28,
-                      child: IconButton(
-                        key: ValueKey('library.numbers.playlist.$playlist'),
-                        padding: EdgeInsets.zero,
-                        iconSize: 18,
-                        color: fg,
-                        tooltip: ui(context, 'Criar playlist'),
-                        onPressed: source.isEmpty
-                            ? null
-                            : () => create(playlist, source),
-                        icon: const MtIcon(Icons.playlist_add),
-                      ),
+                  const SizedBox(height: 8),
+                  BigNumber(value, 50, tone.ink),
+                  if (playlist == null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      note,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: tone.ink),
                     ),
+                  ],
                 ],
               ),
-              const Spacer(),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: MtDesign.headingFont,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 28,
-                  height: 1.1,
-                  color: fg,
+            ),
+            if (playlist != null)
+              Positioned(
+                left: 24,
+                bottom: 20,
+                child: FilledButton(
+                  key: ValueKey('library.numbers.playlist.$playlist'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: mtInk,
+                    foregroundColor: mtPaper,
+                    disabledBackgroundColor: mtInk.withValues(alpha: .3),
+                    disabledForegroundColor: tone.ink,
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: source.isEmpty
+                      ? null
+                      : () => create(playlist, source),
+                  child: const UiText('Criar playlist'),
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                note,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: fg.withValues(alpha: .75)),
-              ),
-            ],
-          ),
+          ],
         );
+        final heardCount = tracks.length - never.length;
         final tiles = [
           tile(
-            'Músicas',
-            '${tracks.length}',
-            '$hours h ${ui(context, 'de música')}',
-            theme.cardColor,
-            scheme.onSurface,
-            border: scheme.outlineVariant,
+            'Tempo de música',
+            '${thousands(context, hours)} h',
+            uiFormat(
+              context,
+              '${hours ~/ 24} dias sem repetir',
+              '${hours ~/ 24} days without repeating',
+            ),
+            nightTone(context),
           ),
           tile(
-            'Artistas e álbuns',
-            '$artists',
-            '$albums ${ui(context, 'álbuns')} · $genres ${ui(context, 'gêneros')}',
-            const Color(0xff16140f),
-            const Color(0xfff4f0e8),
+            'Nunca tocadas',
+            heard == null ? '…' : thousands(context, never.length),
+            '',
+            accentTone(context),
+            playlist: 'Nunca tocadas',
+            source: never,
           ),
           tile(
             'Favoritas',
-            '${favorites.length}',
-            ui(context, 'faixas marcadas'),
-            scheme.primary,
-            scheme.onPrimary,
+            thousands(context, favorites.length),
+            '',
+            roseTone,
             playlist: 'Favoritas',
             source: favorites,
           ),
           tile(
             'Adicionadas no último mês',
-            '${recent.length}',
-            ui(context, 'novidades na coleção'),
-            scheme.primaryContainer,
-            scheme.onPrimaryContainer,
+            thousands(context, recent.length),
+            '',
+            amberTone,
             playlist: 'Adicionadas no último mês',
             source: recent,
           ),
           tile(
-            'Nunca tocadas',
-            heard == null ? '…' : '${never.length}',
-            ui(context, 'esperando a primeira vez'),
-            const Color(0xffD3EBD4),
-            const Color(0xff16140f),
-            playlist: 'Nunca tocadas',
-            source: never,
-          ),
-          tile(
             'Já ouvidas',
-            heard == null ? '…' : '${tracks.length - never.length}',
+            heard == null ? '…' : thousands(context, heardCount),
             tracks.isEmpty || heard == null
                 ? ''
-                : '${((tracks.length - never.length) * 100 / tracks.length).round()}% ${ui(context, 'da biblioteca')}',
-            const Color(0xffFCE7A9),
-            const Color(0xff16140f),
+                : '${wholePercent(heardCount / tracks.length)}% ${ui(context, 'da biblioteca')}',
+            tealTone,
+          ),
+          tile(
+            'Artistas e álbuns',
+            thousands(context, artists),
+            '${thousands(context, albums)} ${ui(context, 'álbuns')} · $genres ${ui(context, 'gêneros')}',
+            violetTone,
           ),
         ];
         return Column(
           key: const ValueKey('library.numbers'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: UiText(
-                    'Sua biblioteca em números',
-                    style: TextStyle(
-                      fontFamily: MtDesign.headingFont,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 26,
-                      letterSpacing: -.26,
-                      color: scheme.onSurface,
+            SectionTitle(
+              ui(context, 'Sua biblioteca em números'),
+              trailing: widget.onStats == null
+                  ? null
+                  : TextButton(
+                      onPressed: widget.onStats,
+                      child: const UiText('Abrir estatísticas'),
                     ),
-                  ),
-                ),
-                if (widget.onStats != null)
-                  TextButton(
-                    onPressed: widget.onStats,
-                    child: const UiText('Abrir estatísticas'),
+            ),
+            EvenGrid(least: 250, most: 3, row: 190, children: tiles),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A section of the library: its name, how much it holds and a drawing of
+/// what is inside.
+class _HubCard extends StatelessWidget {
+  const _HubCard({
+    super.key,
+    required this.section,
+    required this.detail,
+    required this.wide,
+    required this.scale,
+    required this.tracks,
+    required this.onTap,
+  });
+  final AppSection section;
+  final String detail;
+  final bool wide;
+  final double scale;
+  final List<Track> tracks;
+  final VoidCallback onTap;
+
+  /// Covers from far apart in the library, always the same ones.
+  List<Track> samples(int count) {
+    if (tracks.isEmpty) return const [];
+    final step = math.max(1, tracks.length ~/ 97);
+    return coverSamples([
+      for (var i = 0; i < 97; i++) tracks[(i * step * 31) % tracks.length],
+    ], count);
+  }
+
+  Widget? art(Tone tone, Size size) {
+    if (wide && section == AppSection.albums) {
+      final found = samples(3);
+      if (found.isNotEmpty) {
+        final width = math.min(size.width * .5, size.height * .96);
+        return Positioned(
+          right: 14,
+          bottom: 20,
+          child: CoverFan(found, width),
+        );
+      }
+    }
+    if (wide && section == AppSection.artists) {
+      final found = samples(3);
+      if (found.isNotEmpty) {
+        final side = math.min(size.width * .27, size.height * .48);
+        return Positioned(
+          right: 22,
+          bottom: 22,
+          child: SizedBox(
+            width: side * (1 + .7 * (found.length - 1)),
+            height: side,
+            child: Stack(
+              children: [
+                for (final (i, track) in found.indexed)
+                  Positioned(
+                    left: side * .7 * i,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: tone.paper, width: 5),
+                      ),
+                      child: ToneCover(track, side - 10, radius: side),
+                    ),
                   ),
               ],
             ),
-            const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, box) {
-                final columns = box.maxWidth >= 1000
-                    ? 3
-                    : box.maxWidth >= 480
-                    ? 2
-                    : 1;
-                final width = (box.maxWidth - 16 * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    for (final t in tiles) SizedBox(width: width, child: t),
-                  ],
-                );
-              },
+          ),
+        );
+      }
+    }
+    final number = switch (section) {
+      AppSection.years || AppSection.genres => RegExp(
+        r'\d+',
+      ).firstMatch(detail)?.group(0),
+      _ => null,
+    };
+    if (number != null) {
+      final big = math.min(
+        size.height * .64,
+        size.width / (number.length * .58),
+      );
+      return Positioned(
+        left: 12,
+        bottom: -big * .1,
+        child: GhostText(number, big, tone.ghost),
+      );
+    }
+    final big = size.height * (wide ? 1.05 : .64);
+    return Positioned(
+      right: wide ? -big * .08 : null,
+      left: wide ? null : 10,
+      bottom: -big * (wide ? .2 : .08),
+      child: MtIcon(section.icon, size: big, color: tone.ghost),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = LibraryHub.toneOf(context, section);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.biggest;
+        final side = wide ? 28.0 : 20.0;
+        return VividCard(
+          tone: tone,
+          radius: wide ? 36 : 30,
+          onTap: onTap,
+          art: [?art(tone, size)],
+          children: [
+            Positioned(
+              left: side,
+              top: side - 2,
+              width: wide ? size.width * .6 : size.width - side - 8,
+              child: CardHeading(
+                ui(context, section.label),
+                detail: detail,
+                tone: tone,
+                size: (wide ? 36 : 25) * scale.clamp(.75, 1.15),
+                detailSize: wide ? 15 : 13,
+                maxLines: 1,
+              ),
             ),
           ],
         );

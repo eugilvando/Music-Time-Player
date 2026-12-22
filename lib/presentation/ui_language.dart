@@ -2273,6 +2273,7 @@ const englishLabels = <String, String>{
   'Limpar a seleção ou a busca, sair da tela cheia':
       'Clear the selection or the search, leave full screen',
   'Cor da capa na janela toda': 'Color of the cover over the whole window',
+  'Tempo de música': 'Time of music',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

@@ -237,7 +237,9 @@ class NowPlayingPage extends StatelessWidget {
             120.0,
             math.min(room, math.max(150, box.maxHeight - texts)),
           ) *
-          coverFraction(settings.visualNumber('cover_scale', 1)).clamp(.72, 1);
+          coverFraction(
+            settings.visualNumber('cover_scale', 1),
+          ).clamp(.72, 1.0);
       return Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: inset, vertical: 24),
