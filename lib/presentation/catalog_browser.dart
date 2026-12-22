@@ -50,6 +50,10 @@ import 'now_playing_artwork.dart';
 import 'home_page.dart';
 import 'media_indicators.dart';
 import 'selection_tools.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
+
+part 'catalog_vivid.dart';
 
 class CatalogPageSnapshot {
   CatalogPageSnapshot(this.tracks, this.total, this.offset);
@@ -268,6 +272,24 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   late CatalogFilters filters;
   late TextEditingController quickInput;
   String quick = '', artistTab = 'albums';
+
+  /// Places in the row of colors of the cards already drawn, so the page of a
+  /// genre or an artist opens with the color of its card.
+  final groupTones = <String, int>{};
+
+  /// What the pages count over the library, kept until something changes.
+  String factsKey = '', topKey = '';
+  ({List<Track> unheard, List<Track> recent, Duration time})? facts;
+  List<(CatalogGroup, int)> topGroups = const [];
+  _Overview? overview;
+
+  /// Choices of an opened page: the view and the order are shown, the albums
+  /// of a genre or a year by plays, date or never played, and only the albums
+  /// of an artist with something to hear.
+  bool detailControls = false, unheardAlbums = false;
+  String albumPick = 'plays';
+
+  void change(VoidCallback update) => setState(update);
 
   /// Order of the list of the current category, saved per category.
   String sort = 'title';
@@ -1083,20 +1105,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                   },
                   child: trackList(pageTracks, paged: true),
                 ),
-        ),
-        SizedBox(
-          height: 28,
-          child: Row(
-            children: [
-              Text(uiCount(context, pageTotal, 'música', 'músicas')),
-              const Spacer(),
-              if (pageLoading && pageHasData && pageAdding)
-                const SizedBox.square(
-                  dimension: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-            ],
-          ),
         ),
       ],
     );
@@ -1934,145 +1942,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       ];
     },
   );
-  Widget trackList(List<Track> values, {bool paged = false}) {
-    if (values.isEmpty) return empty();
-    if (view == 'compact_card') {
-      return GridView.builder(
-        padding: dockPadding(context),
-        controller: rootScroll,
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: cardSizes.compactWidth,
-          mainAxisExtent: cardHeight,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-        ),
-        itemCount: values.length,
-        itemBuilder: (_, i) => compactTrack(values, i, paged: paged),
-      );
-    }
-    Widget check(Track t) => !showSelection && selectedIds.isEmpty
-        ? const SizedBox.shrink()
-        : Checkbox(
-            value: selectedIds.contains(t.id),
-            onChanged: (_) => paged
-                ? selectPaged(t, checkbox: true)
-                : select(t, values, checkbox: true),
-          );
-    final rows = view == 'detailed'
-        ? trackDetails(values, paged: paged)
-        : ListView.builder(
-            padding: dockPadding(context),
-            controller: rootScroll,
-            itemCount: values.length,
-            itemBuilder: (context, i) {
-              final t = values[i];
-              return dragTrack(
-                t,
-                paged ? widget.tracks : values,
-                ItemActionRegion(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                      ),
-                    ),
-                    child: ListTile(
-                    tileColor: selectedIds.contains(t.id)
-                        ? Theme.of(context).colorScheme.secondaryContainer
-                        : null,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    dense: dense,
-                    selected: false,
-                    leading: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        check(t),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: SizedBox.square(
-                            dimension: dense ? 32 : 40,
-                            child: TrackCover(track: t),
-                          ),
-                        ),
-                      ],
-                    ),
-                    title: Text(
-                      t.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      '${t.artistNames.join('; ')}${t.album.isEmpty ? '' : ' · ${t.album}'}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: widget.trackActions(t),
-                    onTap: () => paged ? selectPaged(t) : select(t, values),
-                  ),
-                  ),
-                ),
-              );
-            },
-          );
-    return Column(
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: 8,
-              children: [
-                IconButton(
-                  tooltip: ui(context, 'Selecionar faixas'),
-                  isSelected: showSelection,
-                  onPressed: () =>
-                      setState(() => showSelection = !showSelection),
-                  icon: const MtIcon(Icons.checklist),
-                ),
-                Text(
-                  uiFormat(
-                    context,
-                    '${paged ? pageTotal : values.length} músicas · ${selectedIds.length} selecionadas',
-                    '${paged ? pageTotal : values.length} tracks · ${selectedIds.length} selected',
-                  ),
-                ),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    textStyle: TextStyle(
-                      fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                      fontSize: 13,
-                    ),
-                  ),
-                  onPressed: paged
-                      ? selectAllPaged
-                      : () => setState(
-                          () => selectedIds = values.map((t) => t.id).toSet(),
-                        ),
-                  child: const UiText('Selecionar todas'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          child: KeyedSubtree(
-            key: ValueKey(paged ? '$pageSignature:$pageOffset' : 'collection'),
-            child: rows,
-          ),
-        ),
-      ],
-    );
-  }
-
   void openTrackCollection(
     Track track,
     bool album, {
@@ -2099,36 +1968,25 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (group != null) setState(() => selectedGroup = group);
   }
 
-  Widget empty() => Center(
-    child: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const MtIcon(Icons.library_music, size: 48),
-          const SizedBox(height: 16),
-          Text(
-            widget.tracks.isEmpty
-                ? 'Adicione uma fonte para começar sua biblioteca.'
-                : 'Nenhum resultado. Ajuste a busca e os filtros.',
-            textAlign: TextAlign.center,
-          ),
-          if (widget.tracks.isEmpty)
-            TextButton(
-              onPressed: widget.onAddSource,
-              child: const UiText('Adicionar fonte'),
-            ),
-        ],
-      ),
-    ),
+  Widget empty() => EmptyState(
+    icon: Icons.library_music,
+    text: widget.tracks.isEmpty
+        ? 'Adicione uma fonte para começar sua biblioteca.'
+        : 'Nenhum resultado. Ajuste a busca e os filtros.',
+    action: widget.tracks.isEmpty ? 'Adicionar fonte' : null,
+    onAction: widget.onAddSource,
   );
   void openGroup(CatalogGroup g, {String? type}) => setState(() {
-    if (selectedGroup != null) {
+    if (selectedGroup != null || type != null && type != category) {
       groupHistory.add((category, selectedGroup, artistTab));
     }
     if (type != null) category = type;
     selectedGroup = g;
+    showSelection = false;
     clearSelection();
-    artistTab = 'albums';
+    artistTab = {'genres', 'years', 'decades'}.contains(category)
+        ? 'overview'
+        : 'albums';
     detailSortChoice = null;
     detailDescending = false;
   });
@@ -2187,107 +2045,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         title: group.name,
         child: child,
       );
-  /// Year and genre tiles of the 4.0 design: soft two-tone gradient, big
-  /// name in the bottom-left corner and the track count under it.
-  Widget pastelGroup(CatalogGroup group, String type, int position) {
-    const palettes = [
-      (Color(0xffFFE1E1), Color(0xffF5D5EF)),
-      (Color(0xffFCE7A9), Color(0xffF7D8C6)),
-      (Color(0xffD3EBD4), Color(0xffF6DFC0)),
-      (Color(0xffF1D5EE), Color(0xffE3DFCD)),
-      (Color(0xffF5D6CA), Color(0xffFFD8CF)),
-      (Color(0xffFFDBC0), Color(0xffFFE3DA)),
-      (Color(0xffE5E0C8), Color(0xffFBE5A5)),
-    ];
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final pair = palettes[position % palettes.length];
-    Color tone(Color c) => dark
-        ? Color.alphaBlend(c.withValues(alpha: .22), theme.colorScheme.surface)
-        : c;
-    final year = type != 'genres';
-    final ink = theme.colorScheme.onSurface;
-    return dragAlbum(
-      group,
-      type,
-      ItemActionRegion(
-        child: Material(
-          key: ValueKey('collection.${group.id}'),
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [tone(pair.$1), tone(pair.$2)],
-              ),
-            ),
-            child: InkWell(
-              onTap: () => tapGroup(group, type),
-              child: Stack(
-                children: [
-                  if (!year)
-                    Positioned(
-                      right: -12,
-                      top: -12,
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(
-                            alpha: dark ? .06 : .28,
-                          ),
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    left: 16,
-                    right: 12,
-                    bottom: 14,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          group.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: MtDesign.headingFont,
-                            fontSize: year ? 32 : 21,
-                            height: 1.1,
-                            letterSpacing: year ? -.5 : -.2,
-                            fontWeight: year ? FontWeight.w700 : FontWeight.w600,
-                            color: ink,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          uiCount(context, group.tracks.length, 'faixa', 'faixas'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: ink.withValues(alpha: .75),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget compactGroup(CatalogGroup group, String type) => CompactMediaCard(
     dragTracks: type == 'albums' ? group.tracks : null,
     key: ValueKey('collection.${group.id}'),
@@ -2349,175 +2106,68 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     shownGroupsType = type;
     final smallCards =
         widget.settings.visualChoice('${type}_view', '') == 'compact_card';
-    if (!smallCards &&
-        !widget.settings.visualBool('${type}_grid') &&
-        view == 'detailed') {
-      return groupDetails(values, type);
-    }
-    if (!smallCards &&
-        widget.settings.visualBool('${type}_grid') &&
-        {'years', 'decades', 'genres'}.contains(type)) {
-      final scale = MediaQuery.textScalerOf(context).scale(1);
-      // The size chosen in View; Medium keeps the measures of the design.
-      final factor = (cardSizes.gridWidth / 196).clamp(.7, 1.7);
-      return GridView.builder(
-        controller: rootScroll,
-        padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 200 * factor,
-          mainAxisExtent: 130 * factor.clamp(.8, 1.4) + 20 * (scale - 1),
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 20,
-        ),
-        itemCount: values.length,
-        itemBuilder: (_, i) =>
-            pickable(values[i], pastelGroup(values[i], type, i), radius: 24),
-      );
-    }
-    if (smallCards) {
-      return GridView.builder(
-        padding: dockPadding(context),
-        controller: rootScroll,
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: cardSizes.compactWidth,
-          mainAxisExtent: cardHeight,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-        ),
-        itemCount: values.length,
-        itemBuilder: (_, i) =>
-            pickable(values[i], compactGroup(values[i], type)),
-      );
-    }
     final grid = widget.settings.visualBool('${type}_grid');
-    final size = smallCards ? 120.0 : cardSizes.gridWidth;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    if (!grid) {
-      return ListView.builder(
-        padding: dockPadding(context),
-        controller: rootScroll,
-        itemCount: values.length,
-        itemBuilder: (context, i) {
-          final g = values[i];
-          return pickable(
-            g,
-            dragAlbum(
-            g,
-            type,
-            ItemActionRegion(
-              child: ListTile(
-                dense: dense,
-                leading: SizedBox.square(
-                  dimension: view == 'detailed' ? 64 : 40,
-                  child: groupImage(g, type),
-                ),
-                title: Text(
-                  g.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  view == 'detailed'
-                      ? '${uiCount(context, g.tracks.length, 'música', 'músicas')} · ${uiCount(context, index.groups('albums', g.tracks).length, 'álbum', 'álbuns')} · ${catalogTime(g.tracks.fold(Duration.zero, (sum, t) => sum + t.duration))}'
-                      : uiCount(context, g.tracks.length, 'música', 'músicas'),
-                ),
-                trailing: actions(g.tracks, collection: collectionKey(g, type)),
-                onTap: () => tapGroup(g, type),
-              ),
-            ),
-          ),
-            radius: 12,
-          );
-        },
+    if (!smallCards && !grid && view == 'detailed') {
+      return PaperPanel(
+        radius: 32,
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+        child: groupDetails(values, type),
       );
     }
-    return GridView.builder(
-      padding: dockPadding(context),
-      controller: rootScroll,
-      gridDelegate: CoverGridDelegate(
-        maxCrossAxisExtent: size + 50,
-        textExtent: 10 + 40 * scale,
-        crossAxisSpacing: 20,
-        mainAxisSpacing: 28,
-      ),
-      itemCount: values.length,
-      itemBuilder: (context, i) {
-        final g = values[i];
-        return pickable(
-          outset: 5,
-          g,
-          dragAlbum(
-          g,
-          type,
-          ItemActionRegion(
-            child: InkWell(
-              // Cards react to hover on the artwork (CoverStack), not with a box.
-              hoverColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              splashFactory: NoSplash.splashFactory,
-              onTap: () => tapGroup(g, type),
-              borderRadius: BorderRadius.circular(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: _CoverClip(
-                      round: roundCovers(type),
-                      child: CoverStack(
-                      cover: groupImage(
-                        g,
-                        type,
-                        offline: g.tracks.every((t) => offline.contains(t.id)),
-                      ),
-                      actions: [
-                        (
-                          Alignment.topLeft,
-                          IconButton(
-                            tooltip: ui(context, 'Reproduzir'),
-                            onPressed: () => widget.onPlay(g.tracks, 0),
-                            icon: const MtIcon(Icons.play_arrow),
-                          ),
-                        ),
-                        (
-                          Alignment.bottomRight,
-                          actions(
-                            g.tracks,
-                            collection: collectionKey(g, type),
-                          ),
-                        ),
-                      ],
-                    ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    g.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    type == 'albums'
-                        ? g.tracks.first.albumArtistNames.join('; ')
-                        : uiCount(context, g.tracks.length, 'música', 'músicas'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+    if (!smallCards && grid) {
+      if (type == 'genres') return genrePage(values);
+      if (type == 'years' || type == 'decades') return yearPage(values, type);
+    }
+    final size = cardSizes.gridWidth;
+    return LayoutBuilder(
+      builder: (context, box) => groupScroll(
+        switch (type) {
+          'artists' || 'albumArtists' => artistTop(values, type, box.maxWidth),
+          'albums' => albumTop(values, box.maxWidth),
+          _ => const [],
+        },
+        [
+          if (smallCards)
+            SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: cardSizes.compactWidth,
+                mainAxisExtent: cardHeight,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+              ),
+              itemCount: values.length,
+              itemBuilder: (_, i) =>
+                  pickable(values[i], compactGroup(values[i], type)),
+            )
+          else if (grid)
+            SliverGrid.builder(
+              gridDelegate: CoverGridDelegate(
+                maxCrossAxisExtent: size + 40,
+                textExtent: tileText,
+                crossAxisSpacing: 20,
+                mainAxisSpacing: 26,
+              ),
+              itemCount: values.length,
+              itemBuilder: (_, i) => pickable(
+                values[i],
+                coverTile(values[i], type),
+                outset: 5,
+                radius: 28,
+              ),
+            )
+          else
+            PanelSliver(
+              sliver: SliverList.builder(
+                itemCount: values.length,
+                itemBuilder: (_, i) => groupLine(
+                  values[i],
+                  type,
+                  last: i == values.length - 1,
+                ),
               ),
             ),
-          ),
-          ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -2536,95 +2186,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     openGroup(CatalogGroup(name, name, values), type: 'albumArtists');
   }
 
-  Widget detailToolbar(bool artist) => Padding(
-    padding: const EdgeInsets.only(bottom: 24),
-    child: LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: constraints.maxWidth),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            spacing: 24,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  if (artist) ...[
-                    for (final item in {
-                      'albums': 'Discography',
-                      'tracks': 'Tracks',
-                    }.entries)
-                      ChoiceChip(
-                        label: UiText(item.value),
-                        selected: artistTab == item.key,
-                        onSelected: (_) => setState(() => artistTab = item.key),
-                      ),
-                  ] else ...[
-                    Text(
-                      [
-                        selectedGroup!.tracks.length,
-                        ui(context, 'Músicas'),
-                      ].join(' '),
-                    ),
-                    TextButton.icon(
-                      onPressed: () =>
-                          setState(() => showSelection = !showSelection),
-                      icon: const MtIcon(Icons.checklist),
-                      label: const UiText('Select'),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        showSelection = true;
-                        selectedIds = selectedGroup!.tracks
-                            .map((t) => t.id)
-                            .toSet();
-                      }),
-                      child: const UiText('Select all'),
-                    ),
-                  ],
-                ],
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  if (artist)
-                    for (final entry in {
-                      'all': 'All',
-                      'favorites': 'Favorites',
-                    }.entries)
-                      ChoiceChip(
-                        label: UiText(entry.value),
-                        selected:
-                            quick == entry.key ||
-                            (quick.isEmpty && entry.key == 'all'),
-                        onSelected: (_) => setState(() {
-                          quick = entry.key;
-                          filters.favorites = quick == 'favorites';
-                          filters.offline = quick == 'offline';
-                          filters.heard = quick == 'unheard'
-                              ? 'unheard'
-                              : 'all';
-                        }),
-                      ),
-                  toolbar(detail: true),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget collectionSliver(
-    List<CatalogGroup> values,
-    String type, {
-    bool compact = false,
-  }) {
+  /// Albums or artists of an opened page, in the view chosen for them.
+  Widget collectionSliver(List<CatalogGroup> values, String type) {
     values = index.sortGroups(
       values,
       activeSort == 'artist' && type != 'albums' ? 'title' : activeSort,
@@ -2632,151 +2195,52 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       category: type,
     );
     final smallCards =
-        !compact &&
         widget.settings.visualChoice('${type}_view', '') == 'compact_card';
-    final grid =
-        compact || smallCards || widget.settings.visualBool('${type}_grid');
-    final size = compact || smallCards ? 140.0 : cardSizes.gridWidth;
-    Widget tile(int i) {
-      final group = values[i];
-      if (smallCards) return compactGroup(group, type);
-      if (!grid) {
-        return dragAlbum(
-          group,
-          type,
-          ItemActionRegion(
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
-              ),
-              leading: SizedBox.square(
-                dimension: view == 'detailed' ? 64 : 40,
-                child: groupImage(group, type),
-              ),
-              title: Text(
-                group.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                view == 'detailed'
-                    ? '${uiCount(context, group.tracks.length, 'música', 'músicas')} · ${group.tracks.first.albumArtistNames.join('; ')} · ${catalogTime(group.tracks.fold(Duration.zero, (sum, t) => sum + t.duration))}'
-                    : uiCount(context, group.tracks.length, 'música', 'músicas'),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: ui(context, 'Reproduzir'),
-                    onPressed: () => batch('play', ordered(group.tracks)),
-                    icon: const MtIcon(Icons.play_arrow),
-                  ),
-                  actions(group.tracks, collection: collectionKey(group, type)),
-                ],
-              ),
-              onTap: () => openGroup(group, type: type),
-            ),
-          ),
-        );
-      }
-      return dragAlbum(
-        group,
-        type,
-        ItemActionRegion(
-          child: InkWell(
-            // Cards react to hover on the artwork (CoverStack), not with a box.
-            hoverColor: Colors.transparent,
-            highlightColor: Colors.transparent,
-            splashFactory: NoSplash.splashFactory,
-            key: ValueKey('collection.${group.id}'),
-            onTap: () => openGroup(group, type: type),
-            borderRadius: BorderRadius.circular(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: _CoverClip(
-                    round: roundCovers(type),
-                    child: CoverStack(
-                      cover: groupImage(group, type),
-                      actions: [
-                        (
-                          Alignment.topLeft,
-                          IconButton(
-                            tooltip: ui(context, 'Reproduzir'),
-                            onPressed: () =>
-                                batch('play', ordered(group.tracks)),
-                            icon: const MtIcon(Icons.play_arrow),
-                          ),
-                        ),
-                        (
-                          Alignment.bottomRight,
-                          actions(
-                            group.tracks,
-                            collection: collectionKey(group, type),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // A long word gets smaller instead of breaking in the middle.
-                FittedTitle(
-                  group.name,
-                  maxLines: 2,
-                  minSize: 12,
-                  style: Theme.of(context).textTheme.titleMedium!,
-                ),
-                if (group.tracks.first.year != null)
-                  Text(
-                    '${group.tracks.first.year}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-              ],
-            ),
-          ),
+    final grid = widget.settings.visualBool('${type}_grid');
+    if (!smallCards && !grid && view == 'detailed') {
+      return SliverToBoxAdapter(
+        child: PaperPanel(
+          radius: 32,
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+          child: groupDetails(values, type),
         ),
       );
     }
-
-    if (!grid && view == 'detailed') {
-      return SliverToBoxAdapter(child: groupDetails(values, type));
+    if (smallCards) {
+      return SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: cardSizes.compactWidth,
+          mainAxisExtent: cardHeight,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+        ),
+        itemCount: values.length,
+        itemBuilder: (_, i) => compactGroup(values[i], type),
+      );
     }
-    return grid
-        ? SliverGrid.builder(
-            gridDelegate: smallCards
-                ? SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: cardSizes.compactWidth,
-                    mainAxisExtent: cardHeight,
-                    crossAxisSpacing: 24,
-                    mainAxisSpacing: 24,
-                  )
-                : CoverGridDelegate(
-                    maxCrossAxisExtent: size + 40,
-                    textExtent: groupTextExtent(context),
-                    crossAxisSpacing: 24,
-                    mainAxisSpacing: 24,
-                  ),
-            itemCount: values.length,
-            itemBuilder: (_, i) => tile(i),
-          )
-        : SliverList.builder(
-            itemCount: values.length,
-            itemBuilder: (_, i) => tile(i),
-          );
-  }
-
-  /// Two title lines and the year, at the sizes chosen in Settings.
-  double groupTextExtent(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scaler = MediaQuery.textScalerOf(context);
-    return 12 +
-        (scaler.scale(text.titleMedium?.fontSize ?? 16) * 2 +
-                scaler.scale(text.bodySmall?.fontSize ?? 12)) *
-            1.45;
+    if (grid) {
+      return SliverGrid.builder(
+        gridDelegate: CoverGridDelegate(
+          maxCrossAxisExtent: cardSizes.gridWidth + 40,
+          textExtent: tileText,
+          crossAxisSpacing: 20,
+          mainAxisSpacing: 26,
+        ),
+        itemCount: values.length,
+        itemBuilder: (_, i) => coverTile(
+          values[i],
+          type,
+          onTap: () => openGroup(values[i], type: type),
+        ),
+      );
+    }
+    return PanelSliver(
+      sliver: SliverList.builder(
+        itemCount: values.length,
+        itemBuilder: (_, i) =>
+            groupLine(values[i], type, last: i == values.length - 1),
+      ),
+    );
   }
 
   Widget dragTrack(Track t, List<Track> order, Widget child) {
@@ -2886,738 +2350,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ),
         ),
       ),
-    );
-  }
-
-  List<Widget> detailTracks(
-    List<Track> values, {
-    List<Track>? queue,
-    bool showToolbar = true,
-  }) => [
-    if (showToolbar && (category != 'albums' || selectedIds.isNotEmpty))
-      SliverToBoxAdapter(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            spacing: 8,
-            children: [
-              IconButton(
-                tooltip: ui(context, 'Selecionar faixas'),
-                isSelected: showSelection,
-                onPressed: () => setState(() => showSelection = !showSelection),
-                icon: const MtIcon(Icons.checklist),
-              ),
-              Text(uiCount(context, (queue ?? values).length, 'música', 'músicas')),
-              TextButton(
-                onPressed: () => setState(
-                  () =>
-                      selectedIds = (queue ?? values).map((t) => t.id).toSet(),
-                ),
-                child: const UiText('Selecionar todas'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    if (view == 'detailed')
-      SliverToBoxAdapter(child: trackDetails(values, queue: queue))
-    else if (view == 'compact_card')
-      SliverGrid.builder(
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: cardSizes.compactWidth,
-          mainAxisExtent: cardHeight,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-        ),
-        itemCount: values.length,
-        itemBuilder: (_, i) => compactTrack(values, i, queue: queue),
-      )
-    else
-      SliverList.builder(
-        itemCount: values.length,
-        itemBuilder: (context, i) {
-          final track = values[i];
-          return dragTrack(
-            track,
-            queue ?? values,
-            ItemActionRegion(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                // The album header already shows the cover, so its rows only
-                // number the tracks.
-                leading: category == 'albums'
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 32,
-                            child: Text(
-                              track.trackNumber?.toString() ??
-                                  (i + 1).toString(),
-                              textAlign: TextAlign.end,
-                            ),
-                          ),
-                          if (showSelection || selectedIds.isNotEmpty) ...[
-                            const SizedBox(width: 12),
-                            Checkbox(
-                              value: selectedIds.contains(track.id),
-                              onChanged: (_) =>
-                                  select(track, values, checkbox: true),
-                            ),
-                          ],
-                        ],
-                      )
-                    : showSelection || selectedIds.isNotEmpty
-                    ? Checkbox(
-                        value: selectedIds.contains(track.id),
-                        onChanged: (_) => select(track, values, checkbox: true),
-                      )
-                    : SizedBox.square(
-                        dimension: 44,
-                        child: TrackCover(track: track),
-                      ),
-                title: Text(
-                  track.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  view == 'detailed'
-                      ? columns
-                            .map(
-                              (c) =>
-                                  '${ui(context, catalogColumns[c] ?? c)}: ${cell(track, c)}',
-                            )
-                            .join(' · ')
-                      : track.artistNames.join('; '),
-                ),
-                selected: selectedIds.contains(track.id),
-                trailing: widget.trackActions(track),
-                onTap: () => select(track, queue ?? values),
-              ),
-            ),
-          );
-        },
-      ),
-  ];
-
-  List<Widget> albumDiscSections(List<Track> values) {
-    final discs = <int?, List<Track>>{};
-    for (final track in values) {
-      discs.putIfAbsent(effectiveDiscNumber(track), () => []).add(track);
-    }
-    if (discs.length <= 1 && (discs.keys.firstOrNull ?? 1) == 1) {
-      return detailTracks(values);
-    }
-    final numbers = discs.keys.toList()
-      ..sort((a, b) => (a ?? 0x7fffffff).compareTo(b ?? 0x7fffffff));
-    final queue = [for (final disc in numbers) ...discs[disc]!];
-    return [
-      for (var i = 0; i < numbers.length; i++) ...[
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-            child: Text(
-              numbers[i] == null
-                  ? ui(context, 'Disco não informado')
-                  : '${ui(context, 'Disco')} ${numbers[i]}',
-              key: ValueKey('album.disc.${numbers[i] ?? 'unknown'}'),
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-        ...detailTracks(discs[numbers[i]]!, queue: queue, showToolbar: i == 0),
-      ],
-    ];
-  }
-
-  Widget detail(List<Track> visible) {
-    final original = selectedGroup!;
-    final ids = original.tracks.map((t) => t.id).toSet();
-    final values = visible.where((t) => ids.contains(t.id)).toList();
-    final artist = {'artists', 'albumArtists'}.contains(category);
-    final album = category == 'albums';
-    final collection = collectionKey(original, category);
-    final artists = values.isEmpty
-        ? const <String>[]
-        : values.first.albumArtistNames;
-    final releaseYear = albumReleaseYear(original);
-    final genres = original.tracks
-        .expand((t) => t.genreNames)
-        .where((v) => v.trim().isNotEmpty)
-        .toSet()
-        .toList();
-    final headers = <Widget>[
-      LayoutBuilder(
-        builder: (context, constraints) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                tooltip: ui(context, 'Voltar'),
-                style: IconButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-                  minimumSize: const Size(36, 36),
-                ),
-                icon: const MtIcon(Icons.chevron_left),
-                onPressed: () => setState(() {
-                  if (groupHistory.isNotEmpty) {
-                    final previous = groupHistory.removeLast();
-                    category = previous.$1;
-                    selectedGroup = previous.$2;
-                    artistTab = previous.$3;
-                  } else {
-                    selectedGroup = null;
-                  }
-                  clearSelection();
-                }),
-              ),
-              SizedBox.square(
-                dimension:
-                    (constraints.maxWidth < 650
-                        ? 96.0
-                        : album
-                        ? 240.0
-                        : 256.0) *
-                    (artist || album
-                        ? 1.0
-                        : widget.settings
-                              .visualNumber('cover_scale', 1)
-                              .clamp(.7, 1.8)),
-                child: artist
-                    ? groupImage(original, category)
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: groupImage(original, category),
-                      ),
-              ),
-              SizedBox(width: constraints.maxWidth < 650 ? 16 : 28),
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxWidth < 650
-                        ? 0
-                        : album
-                        ? 240
-                        : 256,
-                  ),
-                  child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      original.name,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontSize: constraints.maxWidth < 650 ? 32 : 56,
-                            height: constraints.maxWidth < 650 ? 1.2 : 60 / 56,
-                          ),
-                    ),
-                    if (album) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 12,
-                        children: [
-                          for (final name in artists)
-                            InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: () => openArtist(name),
-                              child: Text(
-                                name,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      DefaultTextStyle.merge(
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        child: Wrap(
-                          spacing: 6,
-                          children: [
-                            Text(
-                              '${original.tracks.fold<int>(0, (sum, t) => sum + t.duration.inSeconds) ~/ 60} min',
-                            ),
-                            if (releaseYear != null) ...[
-                              const Text('•'),
-                              Text(
-                                releaseYear.toString(),
-                                key: const ValueKey('album.releaseYear'),
-                              ),
-                            ],
-                            if (genres.isNotEmpty) ...[
-                              const Text('•'),
-                              Text(
-                                genres.join(' • '),
-                                key: const ValueKey('album.genres'),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                    SizedBox(height: album ? 14 : 16),
-                    Theme(
-                      data: Theme.of(context).copyWith(
-                        filledButtonTheme: FilledButtonThemeData(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            shape: const StadiumBorder(),
-                            textStyle: TextStyle(
-                              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        iconButtonTheme: IconButtonThemeData(
-                          style: IconButton.styleFrom(
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerLow,
-                            minimumSize: const Size(36, 36),
-                          ),
-                        ),
-                        outlinedButtonTheme: OutlinedButtonThemeData(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: mtAccentText(context),
-                            side: BorderSide(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            shape: const StadiumBorder(),
-                            textStyle: TextStyle(
-                              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ),
-                      child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: values.isEmpty
-                              ? null
-                              : () => batch(
-                                  'play',
-                                  album ? ordered(values) : values,
-                                ),
-                          icon: const MtIcon(Icons.play_arrow),
-                          label: const UiText('Reproduzir'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: values.isEmpty
-                              ? null
-                              : () => batch('shuffle', values),
-                          icon: const MtIcon(Icons.shuffle),
-                          label: const UiText('Aleatório'),
-                        ),
-                        if (collection != null)
-                          IconButton(
-                            isSelected: favoriteCollection(collection, values),
-                            tooltip: ui(
-                              context,
-                              favoriteCollection(collection, values)
-                                  ? 'Remover favorito da coleção'
-                                  : 'Favoritar coleção',
-                            ),
-                            icon: MtIcon(
-                              favoriteCollection(collection, values)
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                            ),
-                            onPressed: () => widget.settings.favoriteCollection(
-                              collection,
-                              aliases: collectionAliases(collection, values),
-                            ),
-                          ),
-                        IconButton(
-                          key: const ValueKey('collection.download'),
-                          tooltip: ui(context, 'Disponibilizar offline'),
-                          onPressed: values.isEmpty
-                              ? null
-                              : () => batch('offline', values),
-                          icon: const MtIcon(Icons.download),
-                        ),
-                        PopupMenuButton<String>(
-                          tooltip: ui(context, 'Ações da coleção'),
-                          onSelected: (action) async {
-                            if (album &&
-                                {
-                                  'album_metadata',
-                                  'album_cover',
-                                  'album_cover_reset',
-                                }.contains(action)) {
-                              final keys = original.tracks
-                                  .map(albumKey)
-                                  .toSet();
-                              final albumTracks =
-                                  widget.tracks
-                                      .where((t) => keys.contains(albumKey(t)))
-                                      .toList()
-                                    ..sort(compareAlbumTracks);
-                              var changed = false;
-                              if (action == 'album_metadata') {
-                                changed = await editAlbumMetadata(
-                                  context,
-                                  widget.store,
-                                  albumTracks,
-                                );
-                              } else if (action == 'album_cover') {
-                                changed = await chooseAlbumCover(
-                                  context,
-                                  widget.store,
-                                  albumTracks,
-                                );
-                              } else {
-                                await widget.store.setCatalogAlbumCover(
-                                  albumTracks.map((t) => t.id).toList(),
-                                  null,
-                                );
-                                changed = true;
-                              }
-                              if (changed && mounted) {
-                                await widget.onAction('refresh', []);
-                                await refresh();
-                              }
-                            } else if (action == 'image') {
-                              if (await customizeArtistImage(
-                                    context,
-                                    original.name,
-                                  ) &&
-                                  mounted) {
-                                setState(() {});
-                              }
-                            } else if (action == 'merge') {
-                              if (await mergeCatalogCollection(
-                                    context,
-                                    widget.store,
-                                    values,
-                                    album: album,
-                                    albumArtistRole: category == 'albumArtists',
-                                    originName: original.name,
-                                  ) &&
-                                  mounted) {
-                                await widget.onAction('refresh', []);
-                                await refresh();
-                              }
-                            } else if (action == 'artist_mix' ||
-                                action == 'artist_radio') {
-                              await widget.onArtistSelection?.call(
-                                original.name,
-                                action == 'artist_radio',
-                                filtered(),
-                                'preview',
-                              );
-                            } else {
-                              await batch(action, values);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            if (artist && widget.onArtistSelection != null) ...[
-                              const PopupMenuItem(
-                                value: 'artist_mix',
-                                child: UiText('Artist mix'),
-                              ),
-                              const PopupMenuItem(
-                                value: 'artist_radio',
-                                child: UiText('Artist radio'),
-                              ),
-                            ],
-                            if (!artist)
-                              const PopupMenuItem(
-                                value: 'mix',
-                                child: UiText(
-                                  'Iniciar mix a partir deste item',
-                                ),
-                              ),
-                            if (!artist)
-                              const PopupMenuItem(
-                                value: 'radio',
-                                child: UiText(
-                                  'Iniciar rádio a partir deste item',
-                                ),
-                              ),
-                            const PopupMenuDivider(),
-                            const PopupMenuItem(
-                              value: 'queue',
-                              child: UiText('Adicionar à fila'),
-                            ),
-                            const PopupMenuItem(
-                              value: 'playlist',
-                              child: UiText('Adicionar à playlist'),
-                            ),
-                            const PopupMenuItem(
-                              value: 'offline',
-                              child: UiText('Disponibilizar offline'),
-                            ),
-                            const PopupMenuDivider(),
-                            if (album) ...[
-                              const PopupMenuItem(
-                                value: 'album_cover',
-                                child: UiText('Escolher capa do álbum'),
-                              ),
-                              const PopupMenuItem(
-                                value: 'album_cover_reset',
-                                child: UiText('Restaurar capa da fonte'),
-                              ),
-                              const PopupMenuItem(
-                                value: 'album_metadata',
-                                child: UiText('Revisar metadados do álbum'),
-                              ),
-                            ],
-                            if (artist)
-                              const PopupMenuItem(
-                                value: 'image',
-                                child: UiText('Personalizar imagem do artista'),
-                              ),
-                            if (artist || album)
-                              const PopupMenuItem(
-                                value: 'merge',
-                                child: UiText('Mesclar'),
-                              ),
-                            PopupMenuItem(
-                              value: values.every((t) => t.libraryHidden)
-                                  ? 'unhide'
-                                  : 'hide',
-                              child: UiText(
-                                values.every((t) => t.libraryHidden)
-                                    ? 'Reexibir na biblioteca'
-                                    : 'Ocultar da biblioteca',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    ),
-                    if (artist)
-                      ArtistBiography(
-                        key: ValueKey('bio:${original.name}'),
-                        artist: original.name,
-                        offline: widget.settings.visualBool(
-                          'offline_only',
-                          fallback: false,
-                        ),
-                        enabled: widget.settings.visualBool(
-                          'artist_biographies',
-                        ),
-                      ),
-                  ],
-                ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 32),
-      detailToolbar(artist),
-    ];
-    final content = <Widget>[];
-    if (artist && artistTab == 'albums') {
-      final albums = index
-          .groups('albums', values)
-          .where(
-            (g) =>
-                !filters.favorites ||
-                favoriteCollection('album:${g.id}', g.tracks),
-          )
-          .toList();
-      final eligible = eligibleArtistTracks(
-        values,
-        offline,
-        offlineOnly: widget.settings.visualBool(
-          'offline_only',
-          fallback: false,
-        ),
-      );
-      content.add(
-        SliverToBoxAdapter(
-          child: ArtistFeaturedTracks(
-            compact: true,
-            artist: original.name,
-            tracks: eligible,
-            stats: stats,
-            offline: widget.settings.visualBool(
-              'offline_only',
-              fallback: false,
-            ),
-            load: (artist, tracks, limit, refresh) async {
-              final remote = widget.downloads.remote;
-              if (remote is ProviderConnections) {
-                return InsightArtistTemplates(
-                  widget.store,
-                  remote.lastfm,
-                  community: remote.community,
-                ).rankedArtist(
-                  artist,
-                  tracks,
-                  limit,
-                  offline: widget.settings.visualBool(
-                    'offline_only',
-                    fallback: false,
-                  ),
-                  refresh: refresh,
-                );
-              }
-              return rankArtistTracks(
-                artist: artist,
-                eligible: tracks,
-                stats: stats,
-                limit: limit,
-              );
-            },
-            actions: widget.trackActions,
-            onPlay: (tracks, i) => widget.onAction('ranked_play', [
-              ...tracks.skip(i),
-              ...tracks.take(i),
-            ]),
-            onShuffle: (tracks) => widget.onAction('shuffle', tracks),
-          ),
-        ),
-      );
-      content.add(collectionSliver(albums, 'albums'));
-    } else if ({'genres', 'years', 'decades'}.contains(category)) {
-      headers.add(
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final type in ['tracks', 'albums', 'artists'])
-              ChoiceChip(
-                label: Text(
-                  ui(
-                    context,
-                    {
-                      'tracks': 'Músicas',
-                      'albums': 'Álbuns',
-                      'artists': 'Artistas',
-                    }[type]!,
-                  ),
-                ),
-                selected: artistTab == type,
-                onSelected: (_) => setState(() => artistTab = type),
-              ),
-          ],
-        ),
-      );
-      if (artistTab == 'tracks') {
-        content.addAll(detailTracks(values));
-      } else {
-        content.add(
-          collectionSliver(
-            index.groups(artistTab == 'albums' ? 'albums' : 'artists', values),
-            artistTab == 'albums' ? 'albums' : 'artists',
-          ),
-        );
-      }
-    } else {
-      content.addAll(
-        album
-            ? albumDiscSections(values)
-            : detailTracks(
-                artistTab == 'participations'
-                    ? values
-                          .where(
-                            (t) =>
-                                (t.albumArtist.isNotEmpty ||
-                                    t.albumArtists.isNotEmpty) &&
-                                !t.albumArtistNames.any(
-                                  (n) =>
-                                      searchKey(n) == searchKey(original.name),
-                                ),
-                          )
-                          .toList()
-                    : values,
-              ),
-      );
-    }
-    if (album && artists.isNotEmpty) {
-      final names = artists.map(searchKey).toSet();
-      final other = catalogItems
-          .where(
-            (t) => t.albumArtistNames.any((n) => names.contains(searchKey(n))),
-          )
-          .toList();
-      final albums = index
-          .groups('albums', other)
-          .where((g) => g.id != original.id)
-          .toList();
-      if (albums.isNotEmpty) {
-        content.add(
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.only(top: 48, bottom: 48),
-              child: UiText(
-                'More by this artist',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        );
-        content.add(collectionSliver(albums, 'albums', compact: true));
-      }
-    }
-    if ((artist || album) && widget.downloads.remote is ProviderConnections) {
-      content.add(
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 48),
-            child: LastFmInsights(
-              key: ValueKey('insights:${original.id}:$category'),
-              providers: widget.downloads.remote as ProviderConnections,
-              artist: artist
-                  ? original.name
-                  : artists.firstOrNull ?? values.firstOrNull?.artist ?? '',
-              album: album ? original.name : null,
-              catalog: artist ? catalogItems : values,
-              onArtist: openArtist,
-            ),
-          ),
-        ),
-      );
-    }
-    content.add(const SliverToBoxAdapter(child: SizedBox(height: 48)));
-    return CustomScrollView(
-      key: ValueKey('detail:$category:${original.id}'),
-      slivers: [
-        // Albums and artists scroll under the top bar.
-        SliverToBoxAdapter(child: SizedBox(height: TopInset.of(context) + 12)),
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ItemActionRegion(child: headers.first),
-              ...headers.skip(1),
-            ],
-          ),
-        ),
-        ...content,
-        SliverToBoxAdapter(
-          child: SizedBox(height: DockInset.of(context) + 24),
-        ),
-      ],
     );
   }
 
@@ -3901,6 +2633,17 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             },
           ),
 
+          if (!collections && category != 'playlists')
+            IconButton(
+              key: const ValueKey('catalog.select'),
+              tooltip: ui(context, 'Selecionar faixas'),
+              isSelected: showSelection,
+              onPressed: () => setState(() {
+                showSelection = !showSelection;
+                if (!showSelection) clearSelection();
+              }),
+              icon: const MtIcon(Icons.checklist),
+            ),
           IconButton(
             tooltip: ui(context, 'Atualizar biblioteca e offline'),
             onPressed: refresh,
@@ -4016,161 +2759,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       );
     }
     if (songs.isEmpty && artists.isEmpty && albums.isEmpty) return empty();
-    final theme = Theme.of(context);
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 16),
-      child: UiText(
-        text,
-        style: theme.textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-          fontSize: 26,
-          letterSpacing: -.26,
-        ),
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        final w = box.maxWidth;
-        double width(int columns, double gap) =>
-            ((w - gap * (columns - 1)) / columns).floorToDouble();
-        final trackWidth = width(
-          w >= 1200 ? 4 : w >= 900 ? 3 : w >= 560 ? 2 : 1,
-          16,
-        );
-        final groupColumns = math.max(2, ((w + 24) / (190 + 24)).floor());
-        final groupWidth = width(groupColumns, 24);
-        Widget group(CatalogGroup g, String type) => SizedBox(
-          key: ValueKey('collection.${g.id}'),
-          width: groupWidth,
-          child: dragAlbum(
-            g,
-            type,
-            InkWell(
-              // Cards react to hover on the artwork (CoverStack), not with a box.
-              hoverColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              splashFactory: NoSplash.splashFactory,
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => openGroup(g, type: type),
-              child: Column(
-                crossAxisAlignment: type == 'albums'
-                    ? CrossAxisAlignment.start
-                    : CrossAxisAlignment.center,
-                children: [
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: type == 'albums'
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: groupImage(g, type),
-                          )
-                        // Round by itself; cutting it would cut the heart.
-                        : groupImage(g, type),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    g.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: type == 'albums'
-                        ? TextAlign.start
-                        : TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (type == 'albums')
-                    Text(
-                      g.tracks.first.albumArtistNames.join('; '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-        return ListView(
-          key: const ValueKey('favorites.all'),
-          padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
-          children: [
-            if (songs.isNotEmpty) ...[
-              Row(
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => widget.onPlay(songs, 0),
-                    icon: const MtIcon(Icons.play_arrow, size: 18),
-                    label: const UiText('Reproduzir tudo'),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => batch('shuffle', songs),
-                    icon: const MtIcon(Icons.shuffle, size: 18),
-                    label: const UiText('Aleatório'),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      '•  ${uiCount(context, songs.length, 'faixa', 'faixas')}',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 16,
-                runSpacing: 12,
-                children: [
-                  for (var i = 0; i < songs.length; i++)
-                    SizedBox(
-                      width: trackWidth,
-                      height: 64,
-                      child: SelectableItem(
-                        active: selectedIds.isNotEmpty,
-                        selected: selectedIds.contains(songs[i].id),
-                        onToggle: () =>
-                            select(songs[i], songs, checkbox: true),
-                        child: CompactMediaCard(
-                          artwork: TrackCover(track: songs[i]),
-                          title: songs[i].title,
-                          subtitle: songs[i].artist,
-                          actions: actions([songs[i]]),
-                          onTap: () => select(songs[i], songs),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-            if (artists.isNotEmpty) ...[
-              heading('Artistas'),
-              Wrap(
-                spacing: 24,
-                runSpacing: 24,
-                children: [for (final g in artists) group(g, 'artists')],
-              ),
-            ],
-            if (albums.isNotEmpty) ...[
-              heading('Álbuns'),
-              Wrap(
-                spacing: 24,
-                runSpacing: 24,
-                children: [for (final g in albums) group(g, 'albums')],
-              ),
-            ],
-          ],
-        );
-      },
-    );
+    return favoriteOverview();
   }
 
   Widget playlistResults() {
@@ -4299,74 +2888,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           if (error != null)
             TextButton(onPressed: refresh, child: UiText(error!)),
           if (!widget.home && selectedGroup == null) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: UiText(
-                      widget.pageTitle ?? catalogCategories[category]!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 40,
-                            height: 52 / 40,
-                            letterSpacing: 0,
-                          ),
-                    ),
-                  ),
-                  if (favoritesPage)
-                    Flexible(
-                      flex: 4,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: MtSegments<String>(
-                          value: favoriteTab,
-                          items: const {
-                            'all': 'All',
-                            'songs': 'Songs',
-                            'artists': 'Artists',
-                            'albums': 'Albums',
-                          },
-                          keyPrefix: 'favorites',
-                          onChanged: (value) => setState(() {
-                            favoriteTab = value;
-                            clearSelection();
-                            loadSort();
-                          }),
-                        ),
-                      ),
-                    ),
-                  if (!favoritesPage)
-                    Flexible(
-                      flex: 2,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: MtSegments<bool>(
-                          key: const ValueKey('catalog.quickFavorites'),
-                          value: quickFavorites,
-                          items: const {false: 'All', true: 'Favorites'},
-                          onChanged: setQuickFavorites,
-                        ),
-                      ),
-                    ),
-                  if (controlsExpanded)
-                    Flexible(flex: 3, fit: FlexFit.tight, child: toolbar()),
-                  IconButton.filledTonal(
-                    key: const ValueKey('catalog.controls.toggle'),
-                    tooltip: ui(context, 'Visualização e ordenação'),
-                    isSelected: controlsExpanded,
-                    onPressed: () =>
-                        setState(() => controlsExpanded = !controlsExpanded),
-                    icon: MtIcon(
-                      controlsExpanded ? Icons.chevron_right : Icons.tune,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            pageHeading(pageAbout()),
+            if (filters.active && !favoritesPage) const SizedBox(height: 12),
             if (filters.active && !favoritesPage) filtersBar(),
             const SizedBox(height: 24),
           ],
@@ -4520,5 +3043,5 @@ class _CoverClip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => round
       ? child
-      : ClipRRect(borderRadius: BorderRadius.circular(16), child: child);
+      : ClipRRect(borderRadius: BorderRadius.circular(24), child: child);
 }

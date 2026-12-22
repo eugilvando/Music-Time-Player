@@ -1,15 +1,12 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../library/artist_ranking.dart';
-import 'compact_media_card.dart';
 import 'design_icon.dart';
-import 'media_card_size.dart';
-import 'now_playing_artwork.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
 
 /// Names the services behind a ranking.
 String rankingNote(BuildContext context, String source) => source.isEmpty
@@ -32,9 +29,15 @@ class ArtistFeaturedTracks extends StatefulWidget {
     required this.onPlay,
     required this.onShuffle,
     this.compact = false,
+    this.favorite,
+    this.current,
   });
+  final bool Function(Track)? favorite;
 
-  /// Shows two rows of cards until the user asks for all of them.
+  /// The song in the player.
+  final String? current;
+
+  /// Shows six songs until the user asks for all of them.
   final bool compact;
   final String artist;
   final List<Track> tracks;
@@ -98,95 +101,66 @@ class _ArtistFeaturedTracksState extends State<ArtistFeaturedTracks> {
   @override
   Widget build(BuildContext context) {
     if (tracks.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 48, bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    const limit = 6;
+    final hidden = widget.compact && tracks.length > limit;
+    final shown = hidden && !expanded ? tracks.take(limit).toList() : tracks;
+    int plays(Track track) =>
+        widget.stats[track.id]?['play_count'] as int? ?? 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          ui(context, 'Faixas em destaque'),
+          bottom: 8,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
             children: [
-              Expanded(
-                child: UiText(
-                  'Faixas em destaque',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('artist.featured.play'),
-                tooltip: ui(context, 'Reproduzir'),
-                onPressed: () => widget.onPlay(List.of(tracks), 0),
-                icon: const MtIcon(Icons.play_arrow),
-              ),
-              IconButton(
+              IconButton.outlined(
                 key: const ValueKey('artist.featured.shuffle'),
                 tooltip: ui(context, 'Aleatório'),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(48),
+                ),
                 onPressed: () => widget.onShuffle(List.of(tracks)),
-                icon: const MtIcon(Icons.shuffle),
+                icon: const MtIcon(Icons.shuffle, size: 20),
+              ),
+              PlayPill(
+                key: const ValueKey('artist.featured.play'),
+                onPressed: () => widget.onPlay(List.of(tracks), 0),
               ),
             ],
           ),
-          if (!loading && remoteMatches > 0)
-            Text(rankingNote(context, source))
-          else
-            UiText(
-              loading
-                  ? 'Buscando o ranking…'
-                  : 'Ordenadas pelas reproduções na sua biblioteca.',
-            ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = ((constraints.maxWidth + 12) / 208).floor().clamp(
-                1,
-                6,
-              );
-              final limit = max(5, columns * 2);
-              final hidden = widget.compact && tracks.length > limit;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  GridView.builder(
-                    shrinkWrap: true,
-                    primary: false,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      mainAxisExtent:
-                          53 * MediaQuery.textScalerOf(context).scale(1),
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                    ),
-                    itemCount: hidden && !expanded ? limit : tracks.length,
-                    itemBuilder: (context, i) => MediaCardSizeScope(
-                      value: 'Small',
-                      onChanged: (_) {},
-                      child: CompactMediaCard(
-                        key: ValueKey('artist.featured.${tracks[i].id}'),
-                        artwork: TrackCover(track: tracks[i]),
-                        title: tracks[i].title,
-                        subtitle: tracks[i].artist,
-                        actions: widget.actions(tracks[i]),
-                        dragTracks: [tracks[i]],
-                        onTap: () => widget.onPlay(List.of(tracks), i),
-                      ),
-                    ),
-                  ),
-                  if (hidden)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        key: const ValueKey('artist.featured.toggle'),
-                        onPressed: () => setState(() => expanded = !expanded),
-                        child: UiText(expanded ? 'Ver menos' : 'Ver todos'),
-                      ),
-                    ),
-                ],
-              );
-            },
+        ),
+        if (!loading && remoteMatches > 0)
+          Text(rankingNote(context, source))
+        else
+          UiText(
+            loading
+                ? 'Buscando o ranking…'
+                : 'Ordenadas pelas reproduções na sua biblioteca.',
           ),
-        ],
-      ),
+        const SizedBox(height: 18),
+        SongPanel(
+          keyPrefix: 'artist.featured',
+          tracks: shown,
+          artist: false,
+          plays: widget.stats.isEmpty ? null : plays,
+          favorite: widget.favorite,
+          current: widget.current,
+          actions: widget.actions,
+          onPlay: (i) => widget.onPlay(List.of(tracks), i),
+        ),
+        if (hidden)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const ValueKey('artist.featured.toggle'),
+              onPressed: () => setState(() => expanded = !expanded),
+              child: UiText(expanded ? 'Ver menos' : 'Ver todos'),
+            ),
+          ),
+      ],
     );
   }
 }

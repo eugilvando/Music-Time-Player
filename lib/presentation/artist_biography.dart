@@ -1,4 +1,5 @@
 import 'ui_language.dart';
+import 'vivid.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -118,25 +119,26 @@ class ArtistBiography extends StatelessWidget {
           builder: (context, snapshot) => snapshot.data == null
               ? const SizedBox.shrink()
               : Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 680),
+                  padding: const EdgeInsets.only(top: 20),
+                  child: PaperPanel(
+                    radius: 32,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          snapshot.data!,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 22 / 14,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 900),
+                          child: Text(
+                            snapshot.data!,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.55,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 8),
                         InkWell(
                           onTap: () => launchUrl(
                             Uri.https('www.theaudiodb.com', '/search.php', {
@@ -148,7 +150,9 @@ class ArtistBiography extends StatelessWidget {
                             'Biography · TheAudioDB',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Theme.of(context).colorScheme.outline,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),

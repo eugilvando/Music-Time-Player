@@ -254,10 +254,13 @@ class RingsPainter extends CustomPainter {
 
 class PlayDot extends StatelessWidget {
   const PlayDot({
+    super.key,
     required this.tooltip,
     required this.onPressed,
     this.size = 48,
+    this.icon = Icons.play_arrow,
   });
+  final IconData icon;
   final double size;
   final String tooltip;
   final VoidCallback onPressed;
@@ -270,7 +273,7 @@ class PlayDot extends StatelessWidget {
       minimumSize: Size.square(size),
     ),
     onPressed: onPressed,
-    icon: MtIcon(Icons.play_arrow, size: size / 2, color: mtPaper),
+    icon: MtIcon(icon, size: size / 2, color: mtPaper),
   );
 }
 
@@ -741,6 +744,13 @@ ThemeData inkTheme(BuildContext context, Tone tone) {
       onSecondaryContainer: tone.paper,
     ),
     iconTheme: theme.iconTheme.copyWith(color: tone.ink),
+    // The menus open over the page, not over the card.
+    popupMenuTheme: theme.popupMenuTheme.copyWith(
+      labelTextStyle: WidgetStatePropertyAll(
+        theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurface),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: theme.colorScheme.outlineVariant),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: tone.ink,

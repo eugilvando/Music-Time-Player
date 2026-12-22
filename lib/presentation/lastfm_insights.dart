@@ -1,6 +1,8 @@
 import 'design_icon.dart';
+import 'vivid.dart';
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -250,8 +252,13 @@ class _LastFmInsightsState extends State<LastFmInsights> {
 
   Widget card(BuildContext context, {String? source}) => Card(
     margin: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(32),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    clipBehavior: Clip.antiAlias,
     child: ExpansionTile(
+      shape: const Border(),
       tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       initiallyExpanded: widget.album == null,
@@ -427,74 +434,72 @@ class _LastFmInsightsState extends State<LastFmInsights> {
           final muted = Theme.of(context).colorScheme.onSurfaceVariant;
           return Padding(
             padding: const EdgeInsets.only(bottom: 40),
-            child: Column(
+            child: LayoutBuilder(
               key: const ValueKey('artist.similar'),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                UiText(
-                  'Artistas semelhantes',
-                  style: TextStyle(
-                    fontFamily: MtDesign.headingFont,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 20,
-                  runSpacing: 20,
+              builder: (context, box) {
+                const gap = 20.0;
+                final columns = math.max(
+                  2,
+                  ((box.maxWidth + gap) / (156 + gap)).floor(),
+                );
+                final each = ((box.maxWidth - gap * (columns - 1)) / columns)
+                    .floorToDouble();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final name in known)
-                      SizedBox(
-                        width: 112,
-                        child: InkWell(
-                          // Cards react to hover on the artwork (CoverStack), not with a box.
-                          hoverColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          splashFactory: NoSplash.splashFactory,
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => widget.onArtist?.call(name),
-                          child: Column(
-                            children: [
-                              SizedBox.square(
-                                dimension: 112,
-                                child: ClipOval(
-                                  child: ArtistPortrait(
-                                    artist: name,
-                                    enabled:
-                                        widget.providers.preferences.getBool(
-                                          'visual.artist_photos',
-                                        ) ??
-                                        true,
-                                    cachedOnly: !widget
-                                        .providers
-                                        .integrationReadsAllowed,
+                    SectionTitle(ui(context, 'Artistas relacionados'), top: 0),
+                    Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (final name in known.take(columns * 2))
+                          SizedBox(
+                            width: each,
+                            child: InkWell(
+                              hoverColor: Colors.transparent,
+                              highlightColor: Colors.transparent,
+                              splashFactory: NoSplash.splashFactory,
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => widget.onArtist?.call(name),
+                              child: Column(
+                                children: [
+                                  AspectRatio(
+                                    aspectRatio: 1,
+                                    child: ClipOval(
+                                      child: ArtistPortrait(
+                                        artist: name,
+                                        enabled:
+                                            widget.providers.preferences
+                                                .getBool(
+                                                  'visual.artist_photos',
+                                                ) ??
+                                            true,
+                                        cachedOnly: !widget
+                                            .providers
+                                            .integrationReadsAllowed,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 10),
-                              Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              UiText(
-                                'Semelhante',
-                                style: TextStyle(fontSize: 12, color: muted),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                      ],
+                    ),
                   ],
-                ),
-              ],
+                );
+              },
             ),
           );
         },
@@ -528,22 +533,18 @@ class _LastFmInsightsState extends State<LastFmInsights> {
         children: [
           Text(
             value,
-            style: TextStyle(
-              fontFamily: MtDesign.headingFont,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: colors.onSurface,
-            ),
+            style: displayStyle(40, color: colors.onSurface),
           ),
-          UiText(label, style: muted),
+          const SizedBox(height: 4),
+          UiText(label, style: muted.copyWith(fontSize: 14)),
         ],
       );
       return Container(
         key: const ValueKey('artist.numbers'),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(36),
           border: Border.all(color: colors.outlineVariant),
         ),
         child: Column(

@@ -234,6 +234,11 @@ void main() {
       ]) {
         await openLibrary(section);
         await shot(section);
+        tester.view.physicalSize = const Size(1440, 2000);
+        await settle();
+        await shot('$section-whole');
+        tester.view.physicalSize = const Size(1440, 900);
+        await settle();
         if (const {'songs', 'albums'}.contains(section)) {
           await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
           await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
@@ -267,21 +272,26 @@ void main() {
           await tapKey('catalog.controls.toggle');
         }
       }
-      for (final section in ['albums', 'artists']) {
+      tester.view.physicalSize = const Size(1440, 2600);
+      for (final section in ['albums', 'artists', 'genres', 'years']) {
         await openLibrary(section);
-        final card = find.byType(TrackCover);
-        final portrait = find.byType(ArtistPortrait);
-        final target = section == 'artists' && portrait.evaluate().isNotEmpty
-            ? portrait
-            : card;
-        await tester.tap(target.first, warnIfMissed: false);
+        final card = find.byWidgetPredicate(
+          (w) => w.key is ValueKey<String> &&
+              (w.key as ValueKey<String>).value.startsWith('collection.'),
+        );
+        if (card.evaluate().isEmpty) continue;
+        await tester.tapAt(
+          tester.getTopLeft(card.first) + const Offset(40, 60),
+        );
+        await settle();
         await shot('$section-open');
-        final scroll = find.byType(CustomScrollView);
-        if (scroll.evaluate().isNotEmpty) {
-          await tester.drag(scroll.first, const Offset(0, -260));
-          await shot('$section-open-scrolled');
+        if (section == 'genres' || section == 'artists') {
+          await tapKey('detail.tab.${section == 'genres' ? 'artists' : 'tracks'}');
+          await shot('$section-open-list');
         }
       }
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
       await tapKey('navigation.discover');
       for (
         var attempt = 0;

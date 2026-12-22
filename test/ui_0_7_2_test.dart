@@ -274,7 +274,7 @@ void main() {
     },
   );
   testWidgets(
-    'Lyrics allocate one quarter to information and preserve layout at 150 percent',
+    'Lyrics leave most of the page to the words and preserve layout at 150 percent',
     (tester) async {
       MediaKit.ensureInitialized(
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
@@ -309,7 +309,7 @@ void main() {
                 find.byKey(const ValueKey('nowPlaying.lyricsInformation')),
               )
               .width,
-          width * .25,
+          (width * .36).clamp(260.0, 520.0),
         );
         expect(tester.takeException(), isNull);
         if (width == 1600) {
