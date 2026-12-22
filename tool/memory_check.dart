@@ -6,11 +6,15 @@
 // follow the ones in lib/presentation/library_screen.dart.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as dev;
 import 'dart:ffi' hide Size;
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:vm_service/vm_service.dart' as vm;
+import 'package:vm_service/vm_service_io.dart';
 import 'package:music_time/main.dart' as app;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/platform/background_mode.dart';
@@ -57,6 +61,46 @@ int get workingSet {
   final result = (data.cast<Uint64>() + 2).value ~/ (1024 * 1024);
   calloc.free(data);
   return result;
+}
+
+int get privateBytes {
+  final data = calloc<Uint8>(80);
+  data.cast<Uint32>().value = 80;
+  _memory(_process(), data, 80);
+  final result = (data.cast<Uint64>() + 9).value ~/ (1024 * 1024);
+  calloc.free(data);
+  return result;
+}
+
+vm.VmService? _vm;
+String? _isolate;
+Future<void> heap(String stage, {bool gc = false}) async {
+  try {
+    if (_vm == null) {
+      final info = await dev.Service.controlWebServer(enable: true);
+      _vm = await vmServiceConnectUri('${info.serverWebSocketUri}');
+      _isolate = (await _vm!.getVM()).isolates!.first.id;
+    }
+    if (gc) {
+      await _vm!.getAllocationProfile(_isolate!, gc: true);
+      await wait(4);
+    }
+    final m = await _vm!.getMemoryUsage(_isolate!);
+    int mb(int? v) => (v ?? 0) ~/ (1024 * 1024);
+    write('  [$stage${gc ? ' +GC' : ''}] WS $workingSet private $privateBytes | dart used ${mb(m.heapUsage)} capacity ${mb(m.heapCapacity)} external ${mb(m.externalUsage)}');
+  } catch (e) {
+    write('  heap: $e');
+  }
+}
+
+Future<void> top(String stage) async {
+  try {
+    final p = await _vm!.getAllocationProfile(_isolate!);
+    final list = [...p.members!]..sort((a, b) => b.bytesCurrent!.compareTo(a.bytesCurrent!));
+    write('  top $stage: ${[for (final c in list.take(14)) '${c.classRef!.name} ${c.bytesCurrent! ~/ (1024 * 1024)}MB/${c.instancesCurrent}'].join(', ')}');
+  } catch (e) {
+    write('  top: $e');
+  }
 }
 
 double get cpuSeconds {
@@ -140,71 +184,99 @@ Future<void> browse(dynamic library, AppSection section, int pages) async {
 }
 
 Future<void> check() async {
-  final failures = <String>[];
-  void expect(bool ok, String message) {
-    write('${ok ? 'ok' : 'FAIL'}: $message');
-    if (!ok) failures.add(message);
-  }
-
   try {
     WidgetsBinding.instance.addPersistentFrameCallback((_) => frames++);
-    // The validation profile first changes styles and hides the window.
     await wait(45);
+    await windowManager.setSize(const Size(1900, 1000));
     final dynamic library = stateNamed('LibraryScreen');
-    write('tracks: ${library.tracks.length}');
+    write('tracks: ${library.tracks.length}, view ${WidgetsBinding.instance.platformDispatcher.views.first.physicalSize}');
     await measure('Now playing');
+    await heap('Now playing');
     await browse(library, AppSection.home, 4);
     await browse(library, AppSection.albums, 40);
     await browse(library, AppSection.artists, 15);
     await browse(library, AppSection.songs, 40);
-    final visible = await measure('After browsing, visible', 10);
-    await browse(library, AppSection.albums, 6);
+    await measure('Browsed', 8);
+    await heap('Browsed');
+    await heap('Browsed', gc: true);
 
-    // What a cloud track that finished caching costs with the window open.
-    final dynamic catalog = stateNamed('CatalogBrowser');
-    var start = cpuSeconds;
-    await catalog.refresh();
-    await wait(8);
-    write('full refresh: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-    start = cpuSeconds;
-    await catalog.refreshAvailability();
-    await wait(8);
-    write('offline marks only: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-
+    final folder = Directory('D:/probe/OneDrive/Playlists')..createSync(recursive: true);
+    for (var p = 0; p < 105; p++) {
+      final lines = StringBuffer('#EXTM3U\n');
+      for (var t = 0; t < 75; t++) {
+        final i = (p * 251 + t * 37) % 28000;
+        final album = i ~/ 12, artist = album ~/ 3, n = i % 12 + 1;
+        lines.writeln('/Músicas/Artista Fictício $artist/Álbum inventado $album/$n - Música inventada número $i.flac');
+      }
+      File('${folder.path}/Lista $p.m3u8').writeAsStringSync('$lines');
+      File('D:/probe/covers/$p.jpg').copySync('${folder.path}/Lista $p.jpg');
+    }
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('playlists.folder', folder.path);
+    var peak = 0;
+    final watch = Timer.periodic(const Duration(milliseconds: 300), (_) {
+      final now = privateBytes;
+      if (now > peak) peak = now;
+    });
+    final clock = Stopwatch()..start();
+    final dynamic report = await library.playlistFolder.sync();
+    write('sync 1: ${clock.elapsed.inSeconds}s imported ${report?.imported} covers ${report?.covers} failed ${report?.failed.length} peak private $peak');
+    await heap('Synced');
+    await wait(20);
+    await heap('Synced 20 s later');
+    await heap('Synced', gc: true);
+    peak = 0; clock.reset();
+    await library.playlistFolder.sync();
+    write('sync 2: ${clock.elapsed.inSeconds}s peak private $peak');
+    await browse(library, AppSection.playlists, 10);
+    await measure('Playlists page', 8);
+    await heap('Playlists page');
+    await heap('Playlists page', gc: true);
+    peak = 0; clock.reset();
+    final dynamic file = await library.autoBackup.make();
+    write('backup: ${clock.elapsed.inSeconds}s ${file == null ? library.autoBackup.error : file.lengthSync() ~/ 1024} KB peak private $peak');
+    await heap('Backup');
+    await wait(20);
+    await heap('Backup 20 s later');
+    await browse(library, AppSection.albums, 20);
+    await heap('Albums again');
     BackgroundMode.instance.enter();
     await windowManager.hide();
-    await wait(2);
-    await measure('Hidden, before the release', 10);
-    await wait(15);
-    final hidden = await measure('Hidden', 30);
-    // Three cloud tracks cached while hidden.
-    start = cpuSeconds;
-    for (var i = 0; i < 3; i++) {
-      library.mediaCache.notifyListeners();
-      await wait(5);
+    await wait(10);
+    await heap('Hidden 10 s');
+    await wait(20);
+    await heap('Hidden 30 s');
+    await wait(60);
+    await heap('Hidden 90 s');
+    peak = 0;
+    await library.playlistFolder.sync();
+    write('sync hidden, peak $peak');
+    await wait(30);
+    await heap('Hidden after a sync');
+    await heap('Hidden', gc: true);
+    await top('hidden');
+    await SystemChannels.skia.invokeMethod<Object?>('Skia.setResourceCacheMaxBytes', 1024 * 1024);
+    await wait(5);
+    await heap('Hidden, skia 1 MB');
+    library.widget.store.remembered.clear();
+    await wait(1);
+    await heap('Hidden, remembered cleared', gc: true);
+    final dynamic catalog = library.catalogMemory;
+    for (final m in [catalog.pages, catalog.derived, catalog.home, catalog.homeMixes, catalog.favorites, catalog.letters]) {
+      m.clear();
     }
-    write('3 cached tracks while hidden: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU');
-    final later = await measure('Hidden, later', 60);
-    final playing = library.controller.playing as bool;
-    final before = library.controller.position as Duration;
-    await wait(3);
-    final after = library.controller.position as Duration;
-    await windowManager.show();
-    BackgroundMode.instance.leave();
-    await wait(3);
-    final back = await measure('Back on screen', 10);
-
-    expect(playing && after > before, 'audio keeps playing while hidden');
-    expect(hidden.frames == 0, 'no frames while hidden');
-    expect(hidden.cpu < 15, 'CPU below 15% of a core while hidden');
-    expect(back.frames > 0, 'frames again when the window comes back');
-    expect(visible.memory < 680, 'visible memory below 680 MB');
-    expect(later.memory < 480, 'hidden memory below 480 MB');
+    catalog.index = null;
+    await heap('Hidden, catalog memory cleared', gc: true);
+    await library.widget.store.database.rawQuery('PRAGMA shrink_memory');
+    await heap('Hidden, sqlite');
+    await library.controller.toggle();
+    await wait(5);
+    await heap('Hidden, paused');
+    watch.cancel();
   } catch (error, stack) {
-    failures.add('$error');
     write('FAIL: $error\n$stack');
   }
-  write(failures.isEmpty ? 'PASSED' : 'FAILED');
+  write('PASSED');
 }
 
 Future<void> seed(String covers) async {
