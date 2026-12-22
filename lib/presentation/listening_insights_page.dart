@@ -682,7 +682,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: tile.$5.withValues(alpha: .8),
+                        color: tile.$5.withValues(alpha: .92),
                       ),
                     ),
                     const Spacer(),
@@ -705,7 +705,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: tile.$5.withValues(alpha: .75),
+                        color: tile.$5.withValues(alpha: .92),
                       ),
                     ),
                   ],

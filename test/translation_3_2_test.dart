@@ -25,7 +25,7 @@ void main() {
   test('every fixed interface text has a translation', () {
     final known = {...englishLabels.keys, ...englishLabels.values};
     final call = RegExp(
-      r"(?:\bUiText\(|\bui\(\s*context,)\s*((?:'(?:\\.|[^'\\\n])*'\s*)+)[,)]",
+      r"(?:\bUiText\(|\bui\(\s*context,|\btoggle\(\s*'[\w.]+',)\s*((?:'(?:\\.|[^'\\\n])*'\s*)+)[,)]",
     );
     final literal = RegExp(r"'((?:\\.|[^'\\\n])*)'");
     final missing = <String>{};

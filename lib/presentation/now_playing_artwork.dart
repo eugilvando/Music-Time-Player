@@ -88,6 +88,7 @@ class NowPlayingArtwork extends StatefulWidget {
     this.coverShape = 'rounded',
     this.open,
     this.toward = Alignment.centerRight,
+    this.start = false,
   });
 
   /// Vinyl: the record is out of the sleeve. Null follows [playing]; a page
@@ -96,6 +97,9 @@ class NowPlayingArtwork extends StatefulWidget {
 
   /// Vinyl: side where the texts are; the record comes out to it.
   final Alignment toward;
+
+  /// The small cover of Minimalist lines up with the texts below it.
+  final bool start;
   final String style;
   final Track? track;
   final bool playing, reduceMotion;
@@ -190,10 +194,12 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
 
   @override
   Widget build(BuildContext context) => switch (widget.style) {
-    'minimal' => Center(
+    'minimal' => Align(
+      alignment: widget.start ? Alignment.centerLeft : Alignment.center,
       child: AspectRatio(
         aspectRatio: 1,
         child: FractionallySizedBox(
+          alignment: widget.start ? Alignment.centerLeft : Alignment.center,
           widthFactor: .78,
           heightFactor: .78,
           child: TrackCover(

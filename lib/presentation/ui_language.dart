@@ -128,6 +128,7 @@ String uiSourceFolder(BuildContext context, String value) =>
       'Nenhuma pasta selecionada',
       'Raiz do OneDrive (todas as pastas)',
       'Raiz do OneDrive',
+      'Toda a conta',
     }.contains(value)
     ? ui(context, value)
     : value;
@@ -2178,6 +2179,27 @@ const englishLabels = <String, String>{
   'Sortear outro': 'Draw another',
   'Ouvido': 'Heard',
   'Falta ouvir': 'Not heard',
+  'Usar apenas dados locais': 'Use only local data',
+  'ListenBrainz desconectado': 'ListenBrainz disconnected',
+  'Toda a conta': 'Whole account',
+  'Reconecte o Last.fm.': 'Reconnect Last.fm.',
+  'Scrobble ignorado pelo Last.fm.': 'Scrobble ignored by Last.fm.',
+  'Informe seu token ListenBrainz.': 'Enter your ListenBrainz token.',
+  'Preparando backup…': 'Preparing the backup…',
+  'Concluindo arquivo…': 'Finishing the file…',
+  'Backup danificado.': 'The backup is damaged.',
+  'Backup incompleto.': 'The backup is incomplete.',
+  'Backup excede 16 GB.': 'The backup is larger than 16 GB.',
+  'Backup antigo excede 128 MB.': 'The old backup is larger than 128 MB.',
+  'Capas duplicadas ou limite excedido.':
+      'Duplicate covers or limit exceeded.',
+  'Arquivo ausente': 'Missing file',
+  'Arquivo incompleto': 'Incomplete file',
+  'Conecte novamente a conta Microsoft pelo navegador.':
+      'Connect the Microsoft account again in the browser.',
+  'Reconecte a conta Microsoft pelo navegador.':
+      'Reconnect the Microsoft account in the browser.',
+  'Artista desconhecido': 'Unknown artist',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

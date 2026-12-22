@@ -248,7 +248,7 @@ class ListenBrainzSync {
                 (preferences.getBool('listenbrainz.scrobbling') ?? false),
           );
           await mark('sent');
-          status = 'Último envio: ${DateTime.now()}';
+          status = 'Último envio: ${'${DateTime.now()}'.substring(0, 16)}';
         } on BrainzFailure catch (e) {
           if (e.code == 401 || e.code == 403) {
             await mark('auth_required');

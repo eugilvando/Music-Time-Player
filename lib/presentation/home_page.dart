@@ -118,7 +118,7 @@ const homeViewStyles = {
   },
   'list': {
     'detailed': 'Detailed',
-    'compact': 'Compact List',
+    'compact': 'Compact list',
     'compact_cards_list': 'Compact cards',
   },
   'carousel': {

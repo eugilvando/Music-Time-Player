@@ -331,6 +331,7 @@ class NowPlayingPage extends StatelessWidget {
         final position = settings.visualChoice('cover_position', 'left');
         final artwork = NowPlayingArtwork(
           style: style,
+          start: wide,
           open:
               controller.playing || controller.opening || controller.buffering,
           toward: !wide || position == 'above'
