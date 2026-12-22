@@ -359,7 +359,7 @@ class HomeEntries extends StatelessWidget {
               Text(entry.subtitle),
               if (cells != null)
                 for (final text in cells!(i)) Text(text),
-              entry.menu,
+              entry.menu ?? const SizedBox.shrink(),
             ];
           },
         ),
@@ -381,7 +381,7 @@ class HomeEntries extends StatelessWidget {
                     artwork: entry.picture,
                     title: entry.title,
                     subtitle: entry.subtitle,
-                    actions: entry.menu,
+                    actions: entry.menu ?? const SizedBox.shrink(),
                     tone: toneAt(context, i),
                     onTap: entry.onTap,
                     onPlay: entry.onPlay,

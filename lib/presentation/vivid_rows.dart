@@ -680,3 +680,19 @@ class _HoverRevealState extends State<HoverReveal> {
     );
   }
 }
+
+/// An icon in a circle of the color of what it stands for.
+class ToneIcon extends StatelessWidget {
+  const ToneIcon(this.icon, this.tone, {super.key, this.size = 42});
+  final IconData icon;
+  final Tone tone;
+  final double size;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: tone.paper, shape: BoxShape.circle),
+    child: SizedBox.square(
+      dimension: size,
+      child: Center(child: MtIcon(icon, size: size * .48, color: tone.ink)),
+    ),
+  );
+}

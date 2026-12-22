@@ -21,6 +21,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'settings_card.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
 
 import '../settings/app_settings.dart';
 import '../sources/provider_connections.dart';
@@ -313,19 +315,121 @@ class _SettingsPageState extends State<SettingsPage> {
     key: ValueKey('settings.content.${category.name}.$activePage'),
     padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
     child: Align(
-      alignment: Alignment.topCenter,
+      alignment: Alignment.topLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: boxed ? contentMaxWidth : double.infinity,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+          children: [banner(), const SizedBox(height: 20), ...children],
         ),
       ),
     ),
   );
-  static const contentMaxWidth = 840.0;
+
+  Tone toneOf(SettingsCategory item) => switch (item) {
+    SettingsCategory.appearance => accentTone(context),
+    SettingsCategory.interface => violetTone,
+    SettingsCategory.playback => tealTone,
+    SettingsCategory.library => amberTone,
+    SettingsCategory.storage => blueTone,
+    SettingsCategory.integrations => roseTone,
+    SettingsCategory.system => limeTone,
+    SettingsCategory.about => clayTone,
+  };
+
+  String about(SettingsCategory item) => switch (item) {
+    SettingsCategory.appearance => uiFormat(
+      context,
+      'Idioma, tema, cores, capas, ícones e letras',
+      'Language, theme, colors, covers, icons and type',
+    ),
+    SettingsCategory.interface => uiFormat(
+      context,
+      'Navegação, barra de reprodução, Tocando agora e biblioteca',
+      'Navigation, playback bar, Now playing and library',
+    ),
+    SettingsCategory.playback => uiFormat(
+      context,
+      'Equalizador, crossfade, Play contínuo e mixes',
+      'Equalizer, crossfade, Continuous play and mixes',
+    ),
+    SettingsCategory.library => uiFormat(
+      context,
+      'De onde vêm as músicas e as playlists',
+      'Where the music and the playlists come from',
+    ),
+    SettingsCategory.storage => uiFormat(
+      context,
+      'Downloads, cache, espaço usado e limpeza',
+      'Downloads, cache, space in use and cleanup',
+    ),
+    SettingsCategory.integrations => uiFormat(
+      context,
+      'Last.fm, ListenBrainz, MusicBrainz e letras',
+      'Last.fm, ListenBrainz, MusicBrainz and lyrics',
+    ),
+    SettingsCategory.system => uiFormat(
+      context,
+      'Janela, atalhos, pasta dos dados e backup',
+      'Window, shortcuts, data folder and backup',
+    ),
+    SettingsCategory.about => uiFormat(
+      context,
+      'Versão, atualizações e licenças',
+      'Version, updates and licenses',
+    ),
+  };
+
+  /// The colored opening of a category.
+  Widget banner() {
+    final tone = toneOf(category);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final narrow = box.maxWidth < 560;
+        return SizedBox(
+          height: (narrow ? 132 : 170) * letterGrowth(context),
+          child: VividCard(
+            tone: tone,
+            radius: narrow ? 28 : 38,
+            art: [
+              Positioned(
+                right: narrow ? -30 : 24,
+                top: narrow ? -20 : -36,
+                child: MtIcon(
+                  category.icon,
+                  size: narrow ? 180 : 250,
+                  color: tone.ghost,
+                ),
+              ),
+            ],
+            children: [
+              Positioned(
+                left: narrow ? 24 : 34,
+                right: narrow ? 24 : 34,
+                top: 0,
+                bottom: 0,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: CardHeading(
+                    ui(context, category.label),
+                    tone: tone,
+                    size: narrow ? 30 : 46,
+                    detailSize: narrow ? 14 : 16,
+                    maxLines: 1,
+                    detail: about(category),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static const contentMaxWidth = 1060.0;
   Widget unavailable(String message) => Center(child: UiText(message));
 
   Future<void> confirmReset(
@@ -360,18 +464,16 @@ class _SettingsPageState extends State<SettingsPage> {
     String? subtitle,
     bool fallback = true,
   }) => SwitchListTile(
-    contentPadding: const EdgeInsets.symmetric(vertical: 2),
-    minVerticalPadding: 6,
-    title: UiText(
-      title,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-    ),
+    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+    minVerticalPadding: 10,
+    title: UiText(title, style: settingLabel),
     subtitle: subtitle == null
         ? null
         : UiText(
             subtitle,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13.5,
+              height: 1.4,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -398,58 +500,12 @@ class _SettingsPageState extends State<SettingsPage> {
     return settingRow(label, field);
   }
 
-  /// One setting as in the 4.0 design: name on the left, control on the
-  /// right (220 px), stacked when the page is narrow.
   Widget settingRow(String label, Widget control, {String? description}) =>
-      LayoutBuilder(
-        builder: (context, box) {
-          final text = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              UiText(
-                label,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              if (description != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: UiText(
-                    description,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-            ],
-          );
-          if (box.maxWidth < 480) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [text, const SizedBox(height: 8), control],
-              ),
-            );
-          }
-          return ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(child: text),
-                  const SizedBox(width: 16),
-                  SizedBox(width: 220, child: control),
-                ],
-              ),
-            ),
-          );
-        },
+      SettingRow(
+        label: label,
+        description: description,
+        controlWidth: 240,
+        control: control,
       );
 
   SettingSlider percentSlider(String key, String label, String description) {
@@ -581,7 +637,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }) => SettingRow(
     label: label,
     description: description,
-    controlWidth: 220,
+    controlWidth: 240,
     control: MtSelect<String>(
       key: ValueKey('$key:$family'),
       value: family,
@@ -595,6 +651,21 @@ class _SettingsPageState extends State<SettingsPage> {
           : (value) => widget.settings.updateVisual(key, value),
     ),
   );
+
+  /// A line between settings that follow one another.
+  List<Widget> ruled(List<Widget> children) {
+    bool plain(Widget child) =>
+        child is SettingRow ||
+        child is SettingSlider ||
+        child is SwitchListTile;
+    return [
+      for (final (i, child) in children.indexed) ...[
+        if (i > 0 && plain(child) && plain(children[i - 1]))
+          const Divider(height: 1),
+        child,
+      ],
+    ];
+  }
 
   Widget subsection(
     String title,
@@ -616,21 +687,19 @@ class _SettingsPageState extends State<SettingsPage> {
               collapsedShape: const Border(),
               title: UiText(
                 title,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600, fontSize: 20),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              children: children,
+              children: ruled(children),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 UiText(
                   title,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600, fontSize: 20),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: SettingsSpacing.controlGap),
-                ...children,
+                const SizedBox(height: 10),
+                ...ruled(children),
               ],
             ),
     ),
@@ -640,14 +709,13 @@ class _SettingsPageState extends State<SettingsPage> {
       SettingRow(
         label: 'Tema',
         description: 'Escuro, Claro ou acompanhar o Sistema.',
-        controlWidth: 220,
-        control: MtSelect<ThemeMode>(
+        control: PillChoice<ThemeMode>(
           key: ValueKey(widget.settings.mode),
           value: widget.settings.mode,
           items: const {
-            ThemeMode.dark: 'Escuro',
-            ThemeMode.light: 'Claro',
             ThemeMode.system: 'Sistema',
+            ThemeMode.light: 'Claro',
+            ThemeMode.dark: 'Escuro',
           },
           onChanged: widget.settings.saving
               ? null
@@ -665,7 +733,7 @@ class _SettingsPageState extends State<SettingsPage> {
             'Acompanha a capa do álbum que está tocando. Em capas sem cor, vale a cor escolhida abaixo.',
           _ => 'Usa a cor escolhida abaixo.',
         },
-        controlWidth: 220,
+        controlWidth: 240,
         control: MtSelect<String>(
           key: ValueKey('accent.source.${widget.settings.accentSource}'),
           value: widget.settings.accentSource,
@@ -898,7 +966,7 @@ class _SettingsPageState extends State<SettingsPage> {
     subsection('Idioma', [
       SettingRow(
         label: 'Idioma do aplicativo',
-        controlWidth: 220,
+        controlWidth: 240,
         control: MtSelect<String>(
           key: ValueKey(widget.settings.language),
           value: widget.settings.language,
@@ -1303,7 +1371,10 @@ class _SettingsPageState extends State<SettingsPage> {
           if (widget.downloads != null)
             CollectionSummary(store: widget.downloads!.store),
           const SizedBox(height: 12),
-          Text('${widget.trackCount} ${ui(context, 'músicas na biblioteca')}'),
+          Text(
+            '${widget.trackCount} ${ui(context, 'músicas na biblioteca')}',
+            style: settingLabel,
+          ),
           const SizedBox(height: 20),
           if (widget.providers != null)
             KeyedSubtree(
@@ -1427,20 +1498,29 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget searchResults() {
+    final found = SettingsPage.matches(search, (value) => ui(context, value));
     return ListView(
-      padding: dockPadding(context, const EdgeInsets.all(24)),
+      padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
       children: [
-        for (final (found, page) in SettingsPage.matches(
-          search,
-          (value) => ui(context, value),
-        ))
-          Card(
-            child: ListTile(
-              leading: MtIcon(found.icon),
-              title: UiText(page),
-              subtitle: UiText(found.label),
-              trailing: const MtIcon(Icons.arrow_forward),
-              onTap: () => navigate(found, page),
+        if (found.isEmpty)
+          const EmptyState(icon: Icons.search, text: 'Nenhum resultado.')
+        else
+          PaperPanel(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                for (final (category, page) in found)
+                  ListTile(
+                    leading: ToneIcon(category.icon, toneOf(category)),
+                    title: UiText(page, style: settingLabel),
+                    subtitle: UiText(category.label),
+                    trailing: const MtIcon(Icons.arrow_forward),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    onTap: () => navigate(category, page),
+                  ),
+              ],
             ),
           ),
       ],
@@ -1457,6 +1537,20 @@ class _SettingsPageState extends State<SettingsPage> {
       borderSide: BorderSide(color: color),
     );
     return base.copyWith(
+      textTheme: base.textTheme.copyWith(
+        titleLarge: TextStyle(
+          fontFamily: MtDesign.headingFont,
+          fontWeight: FontWeight.w700,
+          fontSize: 25,
+          height: 1.25,
+          letterSpacing: -.4,
+          color: colors.onSurface,
+        ),
+        titleMedium: base.textTheme.titleMedium?.copyWith(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(0, 40),
@@ -1490,143 +1584,146 @@ class _SettingsPageState extends State<SettingsPage> {
     builder: (context, _) => LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 900;
+        final ink = Theme.of(context).colorScheme.onSurface;
+        final categories = SizedBox(
+          width: compact ? 56 : 300,
+          child: ListView(
+            padding: dockPadding(context),
+            children: [
+              for (final item in SettingsCategory.values)
+                Tooltip(
+                  message: compact ? ui(context, item.label) : '',
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: item == category && !compact
+                          ? toneOf(item).paper
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(30),
+                      clipBehavior: Clip.antiAlias,
+                      child: Semantics(
+                        selected: item == category,
+                        child: InkWell(
+                          key: ValueKey('settings.${item.name}'),
+                          borderRadius: BorderRadius.circular(30),
+                          onTap: () => navigate(item),
+                          child: Padding(
+                            padding: EdgeInsets.all(compact ? 6 : 9),
+                            child: Row(
+                              children: [
+                                ToneIcon(
+                                  item.icon,
+                                  item == category
+                                      ? Tone(
+                                          toneOf(item).ink,
+                                          toneOf(item).paper,
+                                          toneOf(item).ghost,
+                                        )
+                                      : toneOf(item),
+                                ),
+                                if (!compact) ...[
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: UiText(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: item == category
+                                            ? toneOf(item).ink
+                                            : ink,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
         return Padding(
           padding: EdgeInsets.fromLTRB(
             compact ? 16 : 24,
-            compact ? 16 : 24,
+            compact ? 12 : 20,
             compact ? 16 : 24,
             0,
           ),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                width: compact ? 48 : 240,
-                child: ListView(
-                  padding: dockPadding(context),
-                  children: [
-                    for (final item in SettingsCategory.values)
-                      Tooltip(
-                        message: ui(context, item.label),
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Material(
-                            color: item == category
-                                ? Theme.of(context)
-                                      .colorScheme
-                                      .secondaryContainer
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(22),
-                            child: ListTile(
-                              key: ValueKey('settings.${item.name}'),
-                              minTileHeight: 44,
-                              horizontalTitleGap: 8,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: compact ? 0 : 12,
-                              ),
-                              leading: compact
-                                  ? null
-                                  : MtIcon(item.icon, size: 20),
-                              title: compact
-                                  ? Center(child: MtIcon(item.icon, size: 20))
-                                  : UiText(
-                                      item.label,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium,
-                                    ),
-                              selected: item == category,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                              onTap: () => navigate(item),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+              PageHeading(
+                'Configurações',
+                narrow: 0,
+                controls: RoundButton(
+                  icon: Icons.search,
+                  tooltip: 'Buscar nas configurações',
+                  selected: searching,
+                  onPressed: () => setState(() {
+                    searching = !searching;
+                    if (!searching) {
+                      search = '';
+                      searchController.clear();
+                    }
+                  }),
                 ),
               ),
-              SizedBox(width: compact ? 12 : 20),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final side = ((box.maxWidth - contentMaxWidth) / 2).clamp(
-                      0.0,
-                      double.infinity,
-                    );
-                    return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: side),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: UiText(
-                            category.label,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 36,
-                                  height: 46 / 36,
-                                ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: ui(context, 'Buscar nas configurações'),
-                          icon: const MtIcon(Icons.search),
+              if (searching)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: TextField(
+                    key: const ValueKey('settings.search'),
+                    controller: searchController,
+                    autofocus: true,
+                    onChanged: (v) => setState(() => search = v),
+                    style: const TextStyle(fontSize: 17),
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 18,
+                      ),
+                      hintText: ui(context, 'Buscar nas configurações'),
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: MtIcon(Icons.search),
+                      ),
+                      suffixIcon: Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: IconButton(
+                          tooltip: ui(context, 'Limpar busca'),
+                          icon: const MtIcon(Icons.close),
                           onPressed: () => setState(() {
-                            searching = !searching;
-                            if (!searching) {
-                              search = '';
-                              searchController.clear();
-                            }
+                            search = '';
+                            searchController.clear();
                           }),
                         ),
-                      ],
-                    ),
-                    if (searching)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: TextField(
-                          key: const ValueKey('settings.search'),
-                          controller: searchController,
-                          onChanged: (v) => setState(() => search = v),
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(22),
-                            ),
-                            hintText: ui(context, 'Buscar nas configurações'),
-                            prefixIcon: const MtIcon(Icons.search),
-                            suffixIcon: IconButton(
-                              icon: const MtIcon(Icons.close),
-                              onPressed: () => setState(() {
-                                search = '';
-                                searchController.clear();
-                              }),
-                            ),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: SettingsSpacing.titleGap),
-                    if (widget.settings.saving) const LinearProgressIndicator(),
-                    if (widget.settings.error != null)
-                      UiText(widget.settings.error!),
-                        ],
                       ),
                     ),
+                  ),
+                ),
+              SizedBox(height: compact ? 16 : 24),
+              if (widget.settings.saving) const LinearProgressIndicator(),
+              if (widget.settings.error != null) UiText(widget.settings.error!),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    categories,
+                    SizedBox(width: compact ? 12 : 32),
                     Expanded(
                       child: search.isEmpty ? content() : searchResults(),
                     ),
                   ],
-                );
-                  },
                 ),
               ),
             ],

@@ -4,7 +4,10 @@ import 'design_icon.dart';
 import 'rounded_select.dart';
 import 'ui_language.dart';
 
-/// One settings line of the 4.0 design: label and description on the left,
+/// The name of a setting.
+const settingLabel = TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600);
+
+/// One settings line of the design: label and description on the left,
 /// the control on the right. Narrow panels stack the control below.
 class SettingRow extends StatelessWidget {
   const SettingRow({
@@ -30,15 +33,16 @@ class SettingRow extends StatelessWidget {
         children: [
           UiText(
             label,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            style: settingLabel,
           ),
           if (description != null)
             Padding(
-              padding: const EdgeInsets.only(top: 2),
+              padding: const EdgeInsets.only(top: 3),
               child: UiText(
                 description!,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13.5,
+                  height: 1.4,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -59,13 +63,13 @@ class SettingRow extends StatelessWidget {
         );
       }
       return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: const BoxConstraints(minHeight: 68),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
               Expanded(child: text),
-              const SizedBox(width: 16),
+              const SizedBox(width: 24),
               if (controlWidth != null)
                 SizedBox(width: controlWidth, child: control)
               else
@@ -81,6 +85,51 @@ class SettingRow extends StatelessWidget {
       );
     },
   );
+}
+
+/// Up to three choices side by side, the chosen one filled with ink.
+class PillChoice<T> extends StatelessWidget {
+  const PillChoice({
+    super.key,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+  final T value;
+  final Map<T, String> items;
+  final ValueChanged<T>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final entry in items.entries)
+          ChoiceChip(
+            label: UiText(entry.value),
+            selected: entry.key == value,
+            showCheckmark: false,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            shape: const StadiumBorder(),
+            side: BorderSide(
+              color: entry.key == value
+                  ? colors.onSurface
+                  : colors.outlineVariant,
+            ),
+            backgroundColor: Colors.transparent,
+            selectedColor: colors.onSurface,
+            labelStyle: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: entry.key == value ? colors.surface : colors.onSurface,
+            ),
+            onSelected: onChanged == null ? null : (_) => onChanged!(entry.key),
+          ),
+      ],
+    );
+  }
 }
 
 /// Pill dropdown of the design, without a floating label.
@@ -204,8 +253,8 @@ class AccentSwatches extends StatelessWidget {
     return Opacity(
       opacity: onSelected == null ? .45 : 1,
       child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
+        spacing: 8,
+        runSpacing: 8,
         children: [
           for (final entry in colors.entries)
             Tooltip(
@@ -221,8 +270,8 @@ class AccentSwatches extends StatelessWidget {
                       ? null
                       : () => onSelected!(entry.key),
                   child: Container(
-                    width: 38,
-                    height: 38,
+                    width: 44,
+                    height: 44,
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -309,7 +358,7 @@ class _SettingSliderState extends State<SettingSlider> {
           Expanded(
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                trackHeight: 4,
+                trackHeight: 7,
                 tickMarkShape: SliderTickMarkShape.noTickMark,
                 showValueIndicator: ShowValueIndicator.never,
               ),
@@ -389,7 +438,7 @@ class PreviewChoices extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      const gap = 12.0;
+      const gap = 16.0;
       final width = box.maxWidth.isFinite ? box.maxWidth : 600.0;
       final columns = ((width + gap) / (minWidth + gap))
           .floor()
@@ -409,15 +458,15 @@ class PreviewChoices extends StatelessWidget {
                 selected: entry.key == value,
                 child: InkWell(
                   key: ValueKey('$keyPrefix.${entry.key}'),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(24),
                   onTap: onChanged == null ? null : () => onChanged!(entry.key),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
                     decoration: BoxDecoration(
                       color: colors.onSurface.withValues(alpha: .05),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        width: 2,
+                        width: 3,
                         color: entry.key == value
                             ? colors.primary
                             : Colors.transparent,

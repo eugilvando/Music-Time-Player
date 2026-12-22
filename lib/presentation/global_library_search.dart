@@ -761,7 +761,7 @@ class _FoundSong extends StatelessWidget {
                 ),
               const SizedBox(width: 8),
               Text(
-                clock(track.duration ?? Duration.zero),
+                clock(track.duration),
                 style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
               ),
               if (actions != null) HoverReveal(child: actions!),

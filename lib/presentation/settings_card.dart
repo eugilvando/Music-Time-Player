@@ -4,7 +4,7 @@ abstract final class SettingsSpacing {
   static const sectionGap = 20.0;
   static const titleGap = 24.0;
   static const controlGap = 16.0;
-  static double inset(double width) => width < 600 ? 16 : 24;
+  static double inset(double width) => width < 600 ? 20 : 32;
 }
 
 /// Shared surface for settings sections, including embedded provider pages.
@@ -19,13 +19,18 @@ class SettingsCard extends StatelessWidget {
       elevation: 0,
       color: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(size.maxWidth < 600 ? 26 : 36),
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
-        padding: EdgeInsets.all(
-          padding == 20 ? SettingsSpacing.inset(size.maxWidth) : padding,
-        ),
+        padding: padding == 20
+            ? EdgeInsets.fromLTRB(
+                SettingsSpacing.inset(size.maxWidth),
+                size.maxWidth < 600 ? 20 : 28,
+                SettingsSpacing.inset(size.maxWidth),
+                size.maxWidth < 600 ? 18 : 24,
+              )
+            : EdgeInsets.all(padding),
         child: ListTileTheme(
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,

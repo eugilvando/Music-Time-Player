@@ -37,7 +37,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
   Widget build(BuildContext context) => SettingsCard(
     padding: 0,
     child: Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
       child: Form(
         key: form,
         child: Column(
@@ -45,10 +45,7 @@ class _ArtistSelectionSettingsState extends State<ArtistSelectionSettings> {
           children: [
             UiText(
               'Mixes e rádios',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                fontSize: 20,
-              ),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             UiText(

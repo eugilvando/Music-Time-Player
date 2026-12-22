@@ -9,22 +9,22 @@ class RoundedSelect extends StatelessWidget {
     final theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 40),
+          constraints: const BoxConstraints(minHeight: 44),
           // Dropdowns take titleMedium, which is bold here; the design uses
-          // regular 14 px text in these fields.
+          // plain 14 px text in these fields.
           child: Theme(
             data: theme.copyWith(
               textTheme: theme.textTheme.copyWith(
                 titleMedium: theme.textTheme.bodyMedium?.copyWith(
                   fontSize: 14,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: FontWeight.w500,
                   color: theme.colorScheme.onSurface,
                 ),
               ),

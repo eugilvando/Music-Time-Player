@@ -146,8 +146,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
           children: [
             UiText(
               'Versão e atualizações',
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
             SelectableText(installedVersion, key: ValueKey('about.version')),
@@ -192,8 +191,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
           children: [
             Text(
               'GitHub',
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
             const SelectableText(musicTimeRepository),

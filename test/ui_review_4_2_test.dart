@@ -383,6 +383,15 @@ void main() {
       }
       await tapKey('navigation.insights');
       await shot('insights');
+      tester.view.physicalSize = const Size(1440, 3600);
+      await settle();
+      await shot('insights-whole');
+      for (final tab in ['artists', 'albums', 'tracks', 'reports']) {
+        await tapKey('insights.tab.$tab');
+        await shot('insights-$tab');
+      }
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
       await tapKey('navigation.nowPlaying');
       for (final style in ['vinyl', 'classic', 'minimal']) {
         await visual('style', style);
@@ -423,6 +432,11 @@ void main() {
         await tapKey('settings.$category');
         if (category == 'playback') await visual('eq_enabled', true);
         await shot('settings-$category');
+        tester.view.physicalSize = const Size(1440, 2800);
+        await settle();
+        await shot('settings-$category-whole');
+        tester.view.physicalSize = const Size(1440, 900);
+        await settle();
       }
       tester.view.physicalSize = const Size(1440, 900);
       await tester.runAsync(() => settings.update(theme: ThemeMode.light));
