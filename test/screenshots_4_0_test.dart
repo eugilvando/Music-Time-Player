@@ -1,4 +1,5 @@
 import 'support/flutter_sdk.dart';
+import 'support/wide_library.dart';
 
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -29,6 +30,7 @@ void main() {
         );
         if (await stale.exists()) await stale.delete();
       });
+      debugDisableShadows = false;
       MediaKit.ensureInitialized(
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
       );
@@ -83,6 +85,7 @@ void main() {
           'MaterialIcons',
         )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
       });
+      await tester.runAsync(() => widenLibrary(store));
       final settings = AppSettings(prefs);
       final boundary = GlobalKey();
       tester.view.devicePixelRatio = 1;
@@ -138,6 +141,16 @@ void main() {
         await settle();
       }
       await capture('home');
+      await tapKey('navigation.discover');
+      for (
+        var attempt = 0;
+        attempt < 20 &&
+            find.byKey(const ValueKey('discover.hero')).evaluate().isEmpty;
+        attempt++
+      ) {
+        await settle();
+      }
+      await capture('discover');
       await tapKey('navigation.library');
       await capture('library');
       await openLibrary('songs');
@@ -150,7 +163,16 @@ void main() {
       await capture('playlists');
       await tapKey('navigation.nowPlaying');
       await settings.updateVisual('style', 'vinyl');
+      await settings.updateVisual('background', 'cover');
+      final dynamic player = state.controller;
+      player.playing = true;
+      player.notifyListeners();
+      await settle();
+      await settle();
       await capture('now-playing');
+      player.playing = false;
+      player.notifyListeners();
+      await settings.updateVisual('background', 'solid');
       await settings.updateVisual('style', 'classic');
       await tapKey('navigation.home');
       final lyrics = find.byTooltip('Enable lyrics');
@@ -168,6 +190,7 @@ void main() {
       await capture('settings');
       await tapKey('navigation.home');
       await settings.update(theme: ThemeMode.dark);
+      await settings.updateVisual('background', 'cover');
       await capture('home-dark');
       await tester.pumpWidget(const SizedBox());
       await settle();
@@ -175,6 +198,7 @@ void main() {
       await settle();
       settings.dispose();
       await tester.runAsync(store.close);
+      debugDisableShadows = true;
     },
     skip: Platform.environment['MUSIC_TIME_SCREENSHOTS'] != '1',
     tags: ['design-preview'],
