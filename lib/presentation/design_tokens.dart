@@ -236,9 +236,11 @@ class FittedTitle extends StatelessWidget {
       if (painter.width > widest) widest = painter.width;
       painter.dispose();
     }
-    var fitted = widest <= width
+    double fitted = widest <= width
         ? size
-        : (size * width / widest * .98).clamp(math.min(minSize, size), size);
+        : (size * width / widest * .98)
+              .clamp(math.min(minSize, size), size)
+              .toDouble();
     // A long name gets smaller letters before it loses its end, but still
     // looks like the title it is.
     final least = math.min(fitted, math.max(minSize, size * .56));
