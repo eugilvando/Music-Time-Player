@@ -11,7 +11,6 @@ import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
 import '../library/insight_artist_templates.dart';
 import 'listening_insights_page.dart';
-import 'ui_language.dart';
 
 Map<String, String> availableInsightSources({
   required bool lastfm,
