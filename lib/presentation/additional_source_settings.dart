@@ -68,8 +68,9 @@ class _SourceFormState extends State<_SourceForm> {
       id,
       widget.connection,
     )).isNotEmpty;
-    if (mounted && id == client.text.trim() && found != (savedFor == id)) {
-      setState(() => savedFor = found ? id : null);
+    final next = found ? id : null;
+    if (mounted && id == client.text.trim() && next != savedFor) {
+      setState(() => savedFor = next);
     }
   }
 

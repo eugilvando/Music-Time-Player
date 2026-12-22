@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../sources/microsoft_auth.dart' show openSystemBrowser;
 import 'design_icon.dart';
-import 'design_tokens.dart';
 import 'settings_card.dart';
 import 'ui_language.dart';
 import 'vivid.dart';

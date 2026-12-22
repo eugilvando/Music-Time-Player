@@ -247,7 +247,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
             ),
             const SizedBox(height: 12),
             const UiText(
-              'OneDrive e Google Drive são opcionais e só funcionam com o seu próprio ID de aplicativo. Para usar, ligue Nuvem com ID próprio em Fontes de música. A disponibilidade depende das regras de cada provedor.',
+              'OneDrive e Google Drive são opcionais e só funcionam com o seu próprio ID de aplicativo. Para usar, ligue Nuvem com ID próprio em Fontes e biblioteca. A disponibilidade depende das regras de cada provedor.',
             ),
             const SizedBox(height: 12),
             Wrap(

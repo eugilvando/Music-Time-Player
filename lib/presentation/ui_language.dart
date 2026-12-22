@@ -1068,8 +1068,8 @@ const englishLabels = <String, String>{
       'Built with Flutter, Dart, MediaKit/libmpv and SQLite.',
   'Dados e biblioteca ficam no seu dispositivo. Conexões opcionais consultam os serviços configurados; backups não são enviados ao GitHub.':
       'Your data and library stay on your device. Optional connections contact configured services; backups are not sent to GitHub.',
-  'OneDrive e Google Drive são opcionais e só funcionam com o seu próprio ID de aplicativo. Para usar, ligue Nuvem com ID próprio em Fontes de música. A disponibilidade depende das regras de cada provedor.':
-      'OneDrive and Google Drive are optional and only work with your own application ID. To use them, turn on Cloud with your own ID in Music sources. Availability depends on each provider’s policies.',
+  'OneDrive e Google Drive são opcionais e só funcionam com o seu próprio ID de aplicativo. Para usar, ligue Nuvem com ID próprio em Fontes e biblioteca. A disponibilidade depende das regras de cada provedor.':
+      'OneDrive and Google Drive are optional and only work with your own application ID. To use them, turn on Cloud with your own ID in Sources and library. Availability depends on each provider’s policies.',
   'Nuvem com ID próprio': 'Cloud with your own ID',
   'Mostra OneDrive e Google Drive em Adicionar fonte. O app não tem ID próprio: você cria o seu, de graça, no site da Microsoft ou do Google.':
       'Shows OneDrive and Google Drive in Add source. The app has no ID of its own: you create yours, for free, on the Microsoft or Google website.',

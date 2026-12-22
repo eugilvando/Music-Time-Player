@@ -69,11 +69,11 @@
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
-Depois abra **Configurações → Fontes de música**, adicione uma pasta ou um servidor, sincronize e toque. O idioma inicial é inglês: mude em **General and appearance → Language**. Fechar a janela mantém o app na bandeja; use **bandeja → Sair** para encerrar.
+Depois abra **Configurações → Fontes e biblioteca**, adicione uma pasta ou um servidor, sincronize e toque. O idioma inicial é inglês: mude em **General and appearance → Language**. Fechar a janela mantém o app na bandeja; use **bandeja → Sair** para encerrar.
 
 ## Nuvem com ID próprio
 
-OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAuth**; nenhum vem incluído. Eles só aparecem em **Adicionar fonte** depois de ligar **Configurações → Fontes de música → Avançado → Nuvem com ID próprio**. Quem já tinha um ID ou uma conta continua com tudo como estava. O Google Drive usa o escopo restrito e somente leitura `drive.readonly`. Passo a passo (inglês): [configurar fontes](docs/provider-setup.md).
+OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAuth**; nenhum vem incluído. Eles só aparecem em **Adicionar fonte** depois de ligar **Configurações → Fontes e biblioteca → Avançado → Nuvem com ID próprio**. Quem já tinha um ID ou uma conta continua com tudo como estava. O Google Drive usa o escopo restrito e somente leitura `drive.readonly`. Passo a passo (inglês): [configurar fontes](docs/provider-setup.md).
 
 ## Limites atuais
 

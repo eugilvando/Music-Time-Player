@@ -69,11 +69,11 @@
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
-Then open **Settings → Music sources**, add a folder or a server, synchronize and press Play. Closing the window keeps Music Time in the tray; use **tray → Exit** to quit.
+Then open **Settings → Sources and library**, add a folder or a server, synchronize and press Play. Closing the window keeps Music Time in the tray; use **tray → Exit** to quit.
 
 ## Cloud with your own ID
 
-OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**; none is bundled. They stay out of **Add source** until you turn on **Settings → Music sources → Advanced → Cloud with your own ID**. Who already had an ID or an account keeps everything as it was. Google Drive uses the restricted, read-only `drive.readonly` scope. Step by step: [provider setup](docs/provider-setup.md).
+OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**; none is bundled. They stay out of **Add source** until you turn on **Settings → Sources and library → Advanced → Cloud with your own ID**. Who already had an ID or an account keeps everything as it was. Google Drive uses the restricted, read-only `drive.readonly` scope. Step by step: [provider setup](docs/provider-setup.md).
 
 ## Current limits
 

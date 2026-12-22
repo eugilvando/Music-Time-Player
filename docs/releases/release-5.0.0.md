@@ -24,9 +24,9 @@ A welcome page asks how the app looks: language, theme, accent color, page backg
 ## Menu, windows and reports
 
 - **Side menu:** a floating card with the same groups as the top menu, that folds to icons only. Choose between the two in **Settings → Interface**.
-- **Editing:** a song, an album or several songs at once, with the cover beside the fields and each change listed before saving. Joining artists, the details of a song and *Add to playlist* have windows of their own too.
+- **Editing:** a song or a whole album, with the cover beside the fields; in an album, only the fields you mark change. Joining artists, the details of a song and *Add to playlist* have windows of their own too.
 - **Smart playlists:** the rules read as sentences, with the number of songs found while you change them.
-- **Reports**, in Statistics: week, month, year or everything, with plays, new artists and what changed since the period before.
+- **Reports**, in Statistics: plays by week, month or year, and what changed since the period before.
 - **Queue and lyrics:** panels that go down to the edge of the window, with the player bar beside them. Drag their edge to change the width.
 - **Long titles** use the free width and get smaller before they are cut.
 
@@ -80,7 +80,7 @@ A backup made in 5.0.0 can be opened by 4.2.0, without the new parts.
 
 Music Time has no application ID of its own at Microsoft or Google, so OneDrive and Google Drive only work with one that you create, for free.
 
-- **Add source** now shows folders of the computer and servers. OneDrive and Google Drive appear after you turn on **Settings → Music sources → Advanced → Cloud with your own ID**, with a link to the guide.
+- **Add source** now shows folders of the computer and servers. OneDrive and Google Drive appear after you turn on **Settings → Sources and library → Advanced → Cloud with your own ID**, with a link to the guide.
 - **If you already use them, nothing changes:** it is on by itself, with your ID, accounts and folders as they were. The same happens when you restore a backup that has them.
 - Turning it off only takes the two out of the menu. Your sources stay in the list, synchronize and can be reconnected.
 - **Google Drive:** to reconnect or add another account, the ID and the secret already saved are used. The secret is never shown.

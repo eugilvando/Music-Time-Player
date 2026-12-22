@@ -107,3 +107,6 @@ test/playlist_dock_4_3_test.dart
 test/cover_badges_4_3_test.dart
 test/selection_4_3_test.dart
 test/welcome_page_test.dart
+test/own_cloud_5_0_test.dart
+test/side_nav_5_0_test.dart
+test/windows_5_0_test.dart
