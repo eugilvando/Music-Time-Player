@@ -159,6 +159,19 @@ void main() {
       await capture('albums');
       await openLibrary('artists');
       await capture('artists');
+      final artist = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key as ValueKey<String>).value.startsWith('collection.'),
+      );
+      if (artist.evaluate().isNotEmpty) {
+        await tester.tapAt(
+          tester.getTopLeft(artist.first) + const Offset(40, 60),
+        );
+        await capture('artist');
+      }
+      await openLibrary('genres');
+      await capture('genres');
       await tapKey('navigation.playlists');
       await capture('playlists');
       await tapKey('navigation.nowPlaying');
@@ -170,22 +183,14 @@ void main() {
       await settle();
       await settle();
       await capture('now-playing');
+      await settings.updateVisual('now_playing_content', 'side');
+      await capture('lyrics');
+      await settings.updateVisual('now_playing_content', 'cover');
       player.playing = false;
       player.notifyListeners();
       await settings.updateVisual('background', 'solid');
-      await settings.updateVisual('style', 'classic');
-      await tapKey('navigation.home');
-      final lyrics = find.byTooltip('Enable lyrics');
-      if (lyrics.evaluate().isNotEmpty) {
-        await tester.tap(lyrics.first);
-        await settle();
-      }
-      await capture('lyrics');
-      final close = find.byTooltip('Disable lyrics');
-      if (close.evaluate().isNotEmpty) {
-        await tester.tap(close.first);
-        await settle();
-      }
+      await tapKey('navigation.insights');
+      await capture('statistics');
       await tapKey('navigation.settings');
       await capture('settings');
       await tapKey('navigation.home');
