@@ -77,6 +77,7 @@ A backup made in 4.3.0 can be opened by 4.2.0, without the new parts.
 - The last songs of a playlist no longer stay behind the player bar.
 - The heart of favorites has the same look and place in every cover, in line with the buttons, and no button covers it. On Home, play and the menu of albums use the same corners as in the other pages.
 - In the page of an artist, the buttons of the albums show with the pointer over the cover, and a long name gets smaller instead of breaking in the middle.
+- Under the pointer, the round pictures of artists are not cut on the sides anymore.
 
 ## Updating
 

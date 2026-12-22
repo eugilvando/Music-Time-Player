@@ -2155,6 +2155,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           'years' || 'decades' => Icons.calendar_month,
           _ => Icons.folder,
         }, size: 44);
+  static bool roundCovers(String type) =>
+      type == 'artists' || type == 'albumArtists';
+
   String? collectionKey(CatalogGroup g, String type) => type == 'albums'
       ? 'album:${g.id}'
       : {'artists', 'albumArtists'}.contains(type)
@@ -2452,8 +2455,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 children: [
                   AspectRatio(
                     aspectRatio: 1,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                    child: _CoverClip(
+                      round: roundCovers(type),
                       child: CoverStack(
                       cover: groupImage(
                         g,
@@ -2687,8 +2690,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               children: [
                 AspectRatio(
                   aspectRatio: 1,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+                  child: _CoverClip(
+                    round: roundCovers(type),
                     child: CoverStack(
                       cover: groupImage(group, type),
                       actions: [
@@ -4499,4 +4502,16 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       ),
     );
   }
+}
+
+/// Keeps a square cover inside its corners while it grows under the pointer.
+/// A round picture is not cut: the square would flatten its sides.
+class _CoverClip extends StatelessWidget {
+  const _CoverClip({required this.round, required this.child});
+  final bool round;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => round
+      ? child
+      : ClipRRect(borderRadius: BorderRadius.circular(16), child: child);
 }
