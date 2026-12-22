@@ -636,3 +636,34 @@ class EmptyState extends StatelessWidget {
     ),
   );
 }
+
+/// Buttons that appear under the pointer or with the keyboard, so a list of
+/// songs stays quiet.
+class HoverReveal extends StatefulWidget {
+  const HoverReveal({super.key, required this.child});
+  final Widget child;
+  @override
+  State<HoverReveal> createState() => _HoverRevealState();
+}
+
+class _HoverRevealState extends State<HoverReveal> {
+  bool shown = false, focused = false;
+  @override
+  Widget build(BuildContext context) {
+    final mouse = WidgetsBinding.instance.mouseTracker.mouseIsConnected;
+    return MouseRegion(
+      onEnter: (_) => setState(() => shown = true),
+      onExit: (_) => setState(() => shown = false),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) => setState(() => focused = value),
+        child: Opacity(
+          opacity: shown || focused || !mouse ? 1 : .22,
+          alwaysIncludeSemantics: true,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}

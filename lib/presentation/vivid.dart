@@ -1179,3 +1179,105 @@ class RankRow extends StatelessWidget {
     ),
   );
 }
+
+/// The name of a page, one line about it and its buttons.
+class PageHeading extends StatelessWidget {
+  const PageHeading(
+    this.title, {
+    super.key,
+    this.about = '',
+    this.controls,
+    this.narrow = 760,
+    this.titleKey,
+  });
+
+  /// In Portuguese, as in the rest of the app; [about] is already translated.
+  final String title;
+  final String about;
+  final Widget? controls;
+
+  /// Below this width the buttons go under the title.
+  final double narrow;
+  final Key? titleKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          header: true,
+          child: UiText(
+            title,
+            key: titleKey,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: displayStyle(52, color: ink, height: 1.12),
+          ),
+        ),
+        if (about.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            about,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 15, color: ink),
+          ),
+        ],
+      ],
+    );
+    if (controls == null) return words;
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < narrow * letterGrowth(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [words, const SizedBox(height: 14), controls!],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(flex: 2, child: words),
+                const SizedBox(width: 20),
+                Flexible(flex: 5, child: controls!),
+              ],
+            ),
+    );
+  }
+}
+
+/// A round outlined button beside the title of a page.
+class RoundButton extends StatelessWidget {
+  const RoundButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.selected = false,
+    this.size = 44,
+    this.badge = false,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool selected, badge;
+  final double size;
+  @override
+  Widget build(BuildContext context) => IconButton.outlined(
+    tooltip: ui(context, tooltip),
+    isSelected: selected,
+    style: IconButton.styleFrom(
+      minimumSize: Size.square(size),
+      side: BorderSide(
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .22),
+      ),
+    ),
+    onPressed: onPressed,
+    icon: Badge(
+      isLabelVisible: badge,
+      smallSize: 8,
+      child: MtIcon(icon, size: 20),
+    ),
+  );
+}

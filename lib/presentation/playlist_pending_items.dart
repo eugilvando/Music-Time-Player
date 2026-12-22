@@ -14,6 +14,9 @@ import 'item_action_region.dart';
 import 'playlist_import_review.dart';
 import 'selection_tools.dart';
 import 'ui_language.dart';
+import 'media_indicators.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
 
 class PlaylistPendingItems extends StatefulWidget {
   const PlaylistPendingItems({
@@ -27,7 +30,17 @@ class PlaylistPendingItems extends StatefulWidget {
     required this.onPlay,
     this.trackActions,
     this.onAction,
+    this.header,
+    this.stats = const {},
+    this.favorite,
+    this.onAppend,
   });
+
+  /// Over the list, scrolling with it.
+  final Widget? header;
+  final Map<String, Map<String, Object?>> stats;
+  final bool Function(String id)? favorite;
+  final VoidCallback? onAppend;
   final Future<void> Function(String action, List<Track> tracks)? onAction;
   final LibraryStore store;
   final int id;
@@ -138,56 +151,21 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
       );
     }
 
-    Widget item(int i) {
+    final indicators = MediaIndicatorScope.of(context);
+    Widget item(int i, SongColumns fields) {
       final row = values[i], track = byId[values[i]['track_id']];
       final trackMenu = track == null ? null : widget.trackActions?.call(track);
       final general = trackMenu is PopupMenuButton<String> ? trackMenu : null;
       final title = row['import_title'] as String? ?? '';
       final id = row['id'] as int;
-      return SelectableItem(
-        key: ValueKey(id),
-        active: picked.isNotEmpty,
-        selected: picked.contains(id),
-        onToggle: () => pick(id),
-        radius: 12,
-        child: ItemActionRegion(
-        child: ListTile(
-          dense: true,
-          leading: MtIcon(
-            track == null ? Icons.warning_amber : Icons.music_note,
-          ),
-          title: Text(
-            track?.title ??
-                (title.isEmpty ? ui(context, 'Unresolved item') : title),
-          ),
-          subtitle: track != null
-              ? Text(track.artist)
-              : Text(
-                  '${row['import_artist'] ?? ''} · ${ui(context, row['resolution_reason'] == 'ambiguous'
-                      ? 'Ambiguous reference'
-                      : row['resolution_reason'] == 'unsupported'
-                      ? 'Unsupported remote reference. Link a library track.'
-                      : 'Item not found')}',
-                ),
-          onTap: track == null || widget.busy
-              ? null
-              : () {
-                  if (selectionClick) return pick(id);
-                  final ordinal = widget.rows.indexWhere(
-                    (r) => r['id'] == row['id'],
-                  );
-                  final index = widget.rows
-                      .take(ordinal)
-                      .where((r) => r['track_id'] != null)
-                      .length;
-                  widget.onPlay(widget.queue, index);
-                },
-          trailing: Padding(
-            padding: const EdgeInsets.only(right: 32),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!showMissingOnly && values.length > 1)
+      final menu = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!showMissingOnly && values.length > 1)
+            HoverReveal(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   for (final (step, label, icon) in [
                     (-1, 'Mover para cima', Icons.arrow_upward),
                     (1, 'Mover para baixo', Icons.arrow_downward),
@@ -200,125 +178,233 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
                       onPressed:
-                          widget.busy || i + step < 0 || i + step >= values.length
+                          widget.busy ||
+                              i + step < 0 ||
+                              i + step >= values.length
                           ? null
                           : () => move(i, i + step),
                       icon: MtIcon(icon),
                     ),
-                PopupMenuButton<String>(
-                  tooltip: ui(context, 'Ações da faixa'),
-                  enabled: !widget.busy,
-                  onSelected: (action) async {
-                    if (action == 'playlist_link') {
-                      final catalog = await widget.store.loadTracks(
-                        includeCovers: false,
-                        includeHidden: true,
-                      );
-                      if (!context.mounted) return;
-                      final expected = PlaylistImportEntry(
-                        1,
-                        row['original_reference'] as String? ?? '',
-                        [],
-                        [],
-                        title: title,
-                        artist: row['import_artist'] as String? ?? '',
-                      );
-                      final suggestions = await compute(
-                        recommendPlaylistReplacements,
-                        ([expected], catalog),
-                      );
-                      if (!context.mounted) return;
-                      final id = await pickPlaylistTrack(
-                        context,
-                        catalog,
-                        suggested: suggestions[1] ?? [],
-                        expected:
-                            '${expectedPlaylistTitle(expected)} • ${expected.artist}',
-                      );
-                      if (id != null && mounted) {
-                        await widget.onChanged(
-                          () => widget.store.linkPlaylistOccurrence(
-                            row['id'] as int,
-                            id,
-                          ),
-                        );
-                      }
-                    } else if (action == 'playlist_reference') {
-                      await showDialog<void>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          insetPadding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 24,
-                          ),
-                          titlePadding: const EdgeInsets.fromLTRB(
-                            24,
-                            24,
-                            24,
-                            16,
-                          ),
-                          contentPadding: const EdgeInsets.fromLTRB(
-                            24,
-                            8,
-                            24,
-                            24,
-                          ),
-                          actionsPadding: const EdgeInsets.fromLTRB(
-                            24,
-                            0,
-                            24,
-                            24,
-                          ),
-                          title: const UiText('Original reference'),
-                          content: SelectableText(
-                            '${row['original_reference'] ?? ''}',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const UiText('Close'),
-                            ),
-                          ],
+                  ReorderableDragStartListener(
+                    index: i,
+                    enabled: !widget.busy,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: MtIcon(
+                          Icons.drag_handle,
+                          size: 18,
+                          semanticLabel: ui(context, 'Arrastar para reordenar'),
                         ),
-                      );
-                    } else if (action == 'playlist_remove') {
-                      await widget.onChanged(
-                        () =>
-                            widget.store.removePlaylistEntry(row['id'] as int),
-                      );
-                    } else {
-                      general?.onSelected?.call(action);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    if (track == null)
-                      const PopupMenuItem(
-                        value: 'playlist_link',
-                        child: UiText('Find in library'),
                       ),
-                    if (row['original_reference'] != null)
-                      const PopupMenuItem(
-                        value: 'playlist_reference',
-                        child: UiText('Original reference'),
-                      ),
-                    const PopupMenuItem(
-                      value: 'playlist_remove',
-                      child: UiText('Remove from playlist'),
                     ),
-                    if (general != null) ...[
-                      const PopupMenuDivider(),
-                      ...general.itemBuilder(context),
-                    ],
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
+      PopupMenuButton<String>(
+        tooltip: ui(context, 'Ações da faixa'),
+        enabled: !widget.busy,
+        onSelected: (action) async {
+          if (action == 'playlist_link') {
+            final catalog = await widget.store.loadTracks(
+              includeCovers: false,
+              includeHidden: true,
+            );
+            if (!context.mounted) return;
+            final expected = PlaylistImportEntry(
+              1,
+              row['original_reference'] as String? ?? '',
+              [],
+              [],
+              title: title,
+              artist: row['import_artist'] as String? ?? '',
+            );
+            final suggestions = await compute(
+              recommendPlaylistReplacements,
+              ([expected], catalog),
+            );
+            if (!context.mounted) return;
+            final id = await pickPlaylistTrack(
+              context,
+              catalog,
+              suggested: suggestions[1] ?? [],
+              expected:
+                  '${expectedPlaylistTitle(expected)} • ${expected.artist}',
+            );
+            if (id != null && mounted) {
+              await widget.onChanged(
+                () => widget.store.linkPlaylistOccurrence(
+                  row['id'] as int,
+                  id,
+                ),
+              );
+            }
+          } else if (action == 'playlist_reference') {
+            await showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 24,
+                ),
+                titlePadding: const EdgeInsets.fromLTRB(
+                  24,
+                  24,
+                  24,
+                  16,
+                ),
+                contentPadding: const EdgeInsets.fromLTRB(
+                  24,
+                  8,
+                  24,
+                  24,
+                ),
+                actionsPadding: const EdgeInsets.fromLTRB(
+                  24,
+                  0,
+                  24,
+                  24,
+                ),
+                title: const UiText('Original reference'),
+                content: SelectableText(
+                  '${row['original_reference'] ?? ''}',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const UiText('Close'),
+                  ),
+                ],
+              ),
+            );
+          } else if (action == 'playlist_remove') {
+            await widget.onChanged(
+              () =>
+                  widget.store.removePlaylistEntry(row['id'] as int),
+            );
+          } else {
+            general?.onSelected?.call(action);
+          }
+        },
+        itemBuilder: (_) => [
+          if (track == null)
+            const PopupMenuItem(
+              value: 'playlist_link',
+              child: UiText('Find in library'),
+            ),
+          if (row['original_reference'] != null)
+            const PopupMenuItem(
+              value: 'playlist_reference',
+              child: UiText('Original reference'),
+            ),
+          const PopupMenuItem(
+            value: 'playlist_remove',
+            child: UiText('Remove from playlist'),
           ),
-        ),
-        ),
+          if (general != null) ...[
+            const PopupMenuDivider(),
+            ...general.itemBuilder(context),
+          ],
+        ],
+      ),
+        ],
+      );
+      final last = i == values.length - 1;
+      void play() {
+        if (selectionClick) return pick(id);
+        final ordinal = widget.rows.indexWhere((r) => r['id'] == row['id']);
+        final index = widget.rows
+            .take(ordinal)
+            .where((r) => r['track_id'] != null)
+            .length;
+        widget.onPlay(widget.queue, index);
+      }
+
+      return SelectableItem(
+        key: ValueKey(id),
+        active: picked.isNotEmpty,
+        selected: picked.contains(id),
+        onToggle: () => pick(id),
+        radius: 18,
+        child: track == null
+            ? ItemActionRegion(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: last
+                          ? null
+                          : Border(
+                              bottom: BorderSide(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.outlineVariant,
+                              ),
+                            ),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: SizedBox.square(
+                          dimension: 44,
+                          child: ColoredBox(
+                            color: amberTone.paper,
+                            child: Center(
+                              child: MtIcon(
+                                Icons.warning_amber,
+                                size: 22,
+                                color: amberTone.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        title.isEmpty ? ui(context, 'Unresolved item') : title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${row['import_artist'] ?? ''} · ${ui(context, row['resolution_reason'] == 'ambiguous'
+                            ? 'Ambiguous reference'
+                            : row['resolution_reason'] == 'unsupported'
+                            ? 'Unsupported remote reference. Link a library track.'
+                            : 'Item not found')}',
+                      ),
+                      trailing: menu,
+                    ),
+                  ),
+                ),
+              )
+            : SongLine(
+                track: track,
+                columns: fields,
+                number: '${i + 1}',
+                detail: track.artist,
+                favorite: widget.favorite?.call(track.id) ?? false,
+                playing:
+                    indicators?.playing == true &&
+                    indicators?.currentId == track.id,
+                last: last,
+                actions: menu,
+                onTap: widget.busy ? () {} : play,
+              ),
       );
     }
 
+    final empty = values.isEmpty
+        ? showMissingOnly
+              ? 'No pending items'
+              : 'Add tracks to this playlist.'
+        : null;
     return SelectionKeys(
       onSelectAll: () {
         if (values.isEmpty || widget.busy) return false;
@@ -328,76 +414,114 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
       onClear: leaveSelection,
       child: SelectionPage(
         bar: selectionBar(byId),
-        child: Column(
-      children: [
-        if (hasPending)
-          Wrap(
-            spacing: 8,
-            children: [
-              FilterChip(
-                label: const UiText('All'),
-                selected: !missingOnly,
-                onSelected: (_) => setState(() => missingOnly = false),
-              ),
-              FilterChip(
-                label: const UiText('Missing items'),
-                selected: missingOnly,
-                onSelected: (_) => setState(() => missingOnly = true),
-              ),
-              OutlinedButton.icon(
-                onPressed: widget.busy
-                    ? null
-                    : () => widget.onChanged(() async {
-                        final catalog = await widget.store.loadTracks(
-                          includeCovers: false,
-                          includeHidden: true,
-                        );
-                        await retryPlaylistReferences(
-                          widget.store,
-                          widget.id,
-                          catalog,
-                        );
-                      }),
-                icon: const MtIcon(Icons.refresh),
-                label: const UiText('Retry resolution'),
-              ),
-            ],
-          ),
-        if (widget.queue.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(8),
-            child: UiText('No playable tracks. Pending items are preserved.'),
-          ),
-        Expanded(
-          child: values.isEmpty
-              ? Center(
-                  child: UiText(
-                    showMissingOnly
-                        ? 'No pending items'
-                        : 'Add tracks to this playlist.',
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final fields = SongColumns(
+              box.maxWidth,
+              artist: false,
+              genre: false,
+            );
+            return CustomScrollView(
+              slivers: [
+                if (widget.header case final header?)
+                  SliverToBoxAdapter(child: header),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: widget.header == null ? 0 : 28,
+                      bottom: 16,
+                    ),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (hasPending)
+                          MtSegments<bool>(
+                            value: showMissingOnly,
+                            items: const {false: 'All', true: 'Missing items'},
+                            onChanged: (value) =>
+                                setState(() => missingOnly = value),
+                          )
+                        else if (widget.header != null)
+                          Text(
+                            ui(context, 'Músicas'),
+                            style: displayStyle(
+                              30,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 10,
+                          children: [
+                            if (hasPending)
+                              OutlinedButton.icon(
+                                onPressed: widget.busy
+                                    ? null
+                                    : () => widget.onChanged(() async {
+                                        final catalog = await widget.store
+                                            .loadTracks(
+                                              includeCovers: false,
+                                              includeHidden: true,
+                                            );
+                                        await retryPlaylistReferences(
+                                          widget.store,
+                                          widget.id,
+                                          catalog,
+                                        );
+                                      }),
+                                icon: const MtIcon(Icons.refresh, size: 18),
+                                label: const UiText('Retry resolution'),
+                              ),
+                            if (widget.onAppend != null)
+                              OutlinedButton.icon(
+                                onPressed: widget.busy ? null : widget.onAppend,
+                                icon: const MtIcon(Icons.add, size: 18),
+                                label: const UiText('Adicionar música'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                )
-              : showMissingOnly
-              ? ListView.builder(
-                  padding: dockPadding(
-                    context,
-                    const EdgeInsets.only(bottom: 24),
-                  ),
-                  itemCount: values.length,
-                  itemBuilder: (_, i) => item(i),
-                )
-              : ReorderableListView.builder(
-                  // The last songs stay above the player that floats here.
-                  padding: dockPadding(
-                    context,
-                    const EdgeInsets.only(bottom: 24),
-                  ),
-                  itemCount: values.length,
-                  onReorderItem: move,
-                  itemBuilder: (_, i) => item(i),
                 ),
-        ),
-      ],
+                if (widget.queue.isEmpty && values.isNotEmpty)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(8),
+                      child: UiText(
+                        'No playable tracks. Pending items are preserved.',
+                      ),
+                    ),
+                  ),
+                if (empty != null)
+                  SliverToBoxAdapter(
+                    child: EmptyState(icon: Icons.queue_music, text: empty),
+                  )
+                else
+                  PanelSliver(
+                    sliver: SliverReorderableList(
+                      itemCount: values.length,
+                      onReorderItem: move,
+                      itemBuilder: (_, i) => showMissingOnly
+                          ? item(i, fields)
+                          : ReorderableDelayedDragStartListener(
+                              key: ValueKey('drag.${values[i]['id']}'),
+                              index: i,
+                              enabled: !widget.busy && picked.isEmpty,
+                              child: item(i, fields),
+                            ),
+                    ),
+                  ),
+                // The last songs stay above the player that floats here.
+                SliverToBoxAdapter(
+                  child: SizedBox(height: DockInset.of(context) + 24),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

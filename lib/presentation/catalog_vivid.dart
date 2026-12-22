@@ -928,7 +928,12 @@ extension VividCatalog on CatalogBrowserState {
   Widget topRow(double width, List<Widget> cards, {double height = 240}) {
     final columns = ((width + 20) / (250 + 20)).floor().clamp(1, 4);
     final shown = cards.take(math.max(2, columns)).toList();
-    return EvenGrid(least: 250, row: height, children: shown);
+    return EvenGrid(
+      least: 250,
+      most: math.min(4, shown.length),
+      row: height,
+      children: shown,
+    );
   }
 
   /// What the person has been listening to, over the list of artists.

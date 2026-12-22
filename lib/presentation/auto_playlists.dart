@@ -6,8 +6,9 @@ import '../domain/track.dart';
 import '../library/smart_playlist.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
-import 'design_tokens.dart';
+import 'design_icon.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
 
 /// Kept with the other collection preferences (see SmartPlaylistsDialog).
 const autoPlaylistsKey = 'collections.smart_playlists';
@@ -251,72 +252,153 @@ class _AutoPlaylistShelfState extends State<AutoPlaylistShelf> {
       return builder(context, items ?? const []);
     }
     if (items == null || items.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    return Column(
+    return LayoutBuilder(
       key: const ValueKey('playlists.auto'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        UiText(
-          widget.title,
-          style: TextStyle(
-            fontFamily: MtDesign.headingFont,
-            fontWeight: FontWeight.w700,
-            fontSize: 26,
-            letterSpacing: -.26,
-            color: theme.colorScheme.onSurface,
-          ),
+      builder: (context, box) => CardCarousel(
+        width: box.maxWidth,
+        least: 250,
+        most: 420,
+        height: 240 * letterGrowth(context),
+        heading: (arrows) => SectionTitle(
+          ui(context, widget.title),
+          top: 0,
+          trailing: arrows,
         ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 236,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 20),
-            itemBuilder: (context, i) {
-              final (playlist, tracks) = items[i];
-              return SizedBox(
-                width: 180,
-                child: InkWell(
-                  // Cards react to hover on the artwork (CoverStack), not with a box.
-                  hoverColor: Colors.transparent,
-                  highlightColor: Colors.transparent,
-                  splashFactory: NoSplash.splashFactory,
-                  key: ValueKey('playlists.auto.${playlist.id}'),
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => widget.onPlay(ui(context, playlist.name), tracks),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: SizedBox.square(
-                          dimension: 180,
-                          child: AutoPlaylistArt(seed: playlist.id),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      UiText(
-                        playlist.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        uiCount(context, tracks.length, 'faixa', 'faixas'),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+        cards: [
+          for (final (i, (playlist, tracks)) in items.indexed)
+            AutoPlaylistCard(
+              key: ValueKey('playlists.auto.${playlist.id}'),
+              playlist: playlist,
+              count: tracks.length,
+              place: i,
+              onPlay: () => widget.onPlay(ui(context, playlist.name), tracks),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A playlist the app keeps by itself, with a drawing of what it is about.
+class AutoPlaylistCard extends StatelessWidget {
+  const AutoPlaylistCard({
+    super.key,
+    required this.playlist,
+    required this.count,
+    required this.place,
+    required this.onPlay,
+  });
+  final SmartPlaylist playlist;
+  final int count, place;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final (tone, icon) = switch (playlist.id) {
+      'auto.most_played' => (violetTone, null),
+      'auto.recent' => (tealTone, Icons.add),
+      'auto.favorites' => (roseTone, Icons.favorite),
+      'auto.forgotten' => (blueTone, Icons.history),
+      'auto.never_played' => (limeTone, Icons.album),
+      _ => (toneAt(context, place), Icons.auto_awesome),
+    };
+    return VividCard(
+      tone: tone,
+      onTap: onPlay,
+      art: [
+        if (icon == null)
+          Positioned(
+            left: 18,
+            bottom: -24,
+            child: GhostText('$count', 190, tone.ghost),
+          )
+        else
+          Positioned(
+            left: 10,
+            bottom: -44,
+            child: MtIcon(icon, size: 190, color: tone.ghost),
+          ),
+      ],
+      children: [
+        Positioned(
+          left: 26,
+          right: 20,
+          top: 24,
+          child: CardHeading(
+            ui(context, playlist.name),
+            tone: tone,
+            size: 28,
+            detail: uiCount(context, count, 'faixa', 'faixas'),
           ),
         ),
       ],
+      action: Positioned(
+        right: 22,
+        bottom: 22,
+        child: PlayDot(tooltip: 'Reproduzir', size: 52, onPressed: onPlay),
+      ),
     );
   }
+}
+
+/// A playlist of the person as a colored card, with its cover turned a little.
+class PlaylistCard extends StatelessWidget {
+  const PlaylistCard({
+    super.key,
+    required this.tone,
+    required this.name,
+    required this.detail,
+    required this.picture,
+    required this.onTap,
+    required this.onPlay,
+  });
+  final Tone tone;
+  final String name, detail;
+  final Widget picture;
+  final VoidCallback onTap, onPlay;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final side = math.min(160.0, box.maxWidth * .5);
+      return VividCard(
+        tone: tone,
+        onTap: onTap,
+        art: [
+          Positioned(
+            right: 16,
+            top: 38,
+            width: side,
+            height: side,
+            child: Transform.rotate(
+              angle: 7 * math.pi / 180,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: picture,
+              ),
+            ),
+          ),
+        ],
+        children: [
+          Positioned(
+            left: 24,
+            top: 26,
+            width: box.maxWidth - side - 54,
+            child: CardHeading(
+              name,
+              tone: tone,
+              size: 25,
+              maxLines: 3,
+              detail: detail,
+            ),
+          ),
+        ],
+        action: Positioned(
+          left: 24,
+          bottom: 22,
+          child: PlayDot(tooltip: 'Reproduzir', onPressed: onPlay),
+        ),
+      );
+    },
+  );
 }

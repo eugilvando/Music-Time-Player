@@ -1,4 +1,5 @@
 import 'selection_tools.dart';
+import 'cover_stack.dart';
 import 'alphabet_scrollbar.dart';
 import 'rounded_select.dart';
 import 'auto_playlists.dart';
@@ -22,10 +23,13 @@ import '../library/playlist_folder.dart';
 import 'playlist_folder_panel.dart';
 import 'playlists_delete_dialog.dart';
 import 'now_playing_artwork.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
 
 import 'package:flutter/foundation.dart';
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as path;
@@ -97,6 +101,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   String importingPhase = 'Reading file';
   int importingFound = 0, importingPending = 0;
   List<Map<String, Object?>> occurrences = [];
+
+  /// Plays of each song, for how much of a playlist was heard.
+  Map<String, Map<String, Object?>> stats = const {};
 
   /// File of each playlist kept in the folder.
   Map<int, String> files = const {};
@@ -185,6 +192,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       final decoded = rows.length > 1000
           ? await compute(decodeCatalogRows, rows)
           : decodeCatalogRows(rows);
+      final heard = playlistId == null
+          ? stats
+          : await widget.store.listeningStats();
       if (playlistId != null && exists) {
         reads.put('playlist:$playlistId', (rows, allEntries, decoded));
       }
@@ -194,6 +204,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           playlists = lists;
           files = linked;
           entries = rows;
+          stats = heard;
           occurrences = allEntries;
           playlistQueue = decoded;
         });
@@ -645,16 +656,23 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             if (mounted) setState(() {});
           },
   );
-  Widget artwork(Map<String, Object?> playlist, {Track? fallback}) =>
+  /// [plain] leaves the heart out, over cards that are all favorites.
+  Widget artwork(
+    Map<String, Object?> playlist, {
+    Track? fallback,
+    bool plain = false,
+  }) =>
       PlaylistArtwork(
-        key: ValueKey('playlist.artwork.${playlist['id']}'),
+        key: ValueKey(
+          'playlist.artwork.${plain ? 'card.' : ''}${playlist['id']}',
+        ),
         store: widget.store,
         id: playlist['id'] as int,
-        favorite:
-            widget.settings?.collectionFavorites.contains(
-              'playlist:${playlist['id']}',
-            ) ??
-            false,
+        favorite: !plain &&
+            (widget.settings?.collectionFavorites.contains(
+                  'playlist:${playlist['id']}',
+                ) ??
+                false),
         hasCover: playlist['has_cover'] == 1,
         revision: Object.hash(coverRevision, identityHashCode(playlists)),
         empty: playlist['track_count'] == 0,
@@ -694,11 +712,11 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     refresh();
   }
 
-  Widget playlistControls() => SingleChildScrollView(
-    reverse: true,
-    scrollDirection: Axis.horizontal,
+  Widget playlistControls() => Padding(
+    padding: EdgeInsets.zero,
     child: Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: 8,
       children: [
         SizedBox(
           width: 170,
@@ -757,6 +775,21 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     ),
   );
 
+  Future<void> playItem(
+    Map<String, Object?> item, {
+    bool shuffle = false,
+  }) async {
+    final rows = await widget.store.playlistEntries(item['id'] as int);
+    final tracks = rows.map(widget.store.trackFromRow).toList();
+    if (tracks.isEmpty) return;
+    if (shuffle) tracks.shuffle();
+    if (widget.onPlayNamed != null) {
+      widget.onPlayNamed!(tracks, 0, item['name'] as String);
+    } else {
+      widget.onPlay(tracks, 0);
+    }
+  }
+
   Widget playlistActions(Map<String, Object?> item) => PopupMenuButton<String>(
     tooltip: ui(context, 'Ações da playlist'),
     onSelected: (value) async {
@@ -770,15 +803,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         if (mounted) setState(() {});
         return;
       }
-      final rows = await widget.store.playlistEntries(id);
-      final tracks = rows.map(widget.store.trackFromRow).toList();
-      if (tracks.isEmpty) return;
-      if (value == 'shuffle') tracks.shuffle();
-      if (widget.onPlayNamed != null) {
-        widget.onPlayNamed!(tracks, 0, item['name'] as String);
-      } else {
-        widget.onPlay(tracks, 0);
-      }
+      await playItem(item, shuffle: value == 'shuffle');
     },
     itemBuilder: (_) => [
       const PopupMenuItem(value: 'open', child: UiText('Open playlist')),
@@ -818,24 +843,64 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     if (selected != null || widget.settings == null || widget.query.isNotEmpty) {
       return null;
     }
-    return Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: AutoPlaylistShelf(
-              key: shelfKey,
-              store: widget.store,
-              settings: widget.settings!,
-              tracks: widget.tracks,
-              onPlay: (name, tracks) {
-                final named = widget.onPlayNamed;
-                if (named != null) {
-                  named(tracks, 0, name);
-                } else {
-                  widget.onPlay(tracks, 0);
-                }
-              },
+    final favorites = [
+      for (final item in sortedPlaylists)
+        if (widget.settings!.collectionFavorites.contains(
+          'playlist:${item['id']}',
+        ))
+          item,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AutoPlaylistShelf(
+          key: shelfKey,
+          store: widget.store,
+          settings: widget.settings!,
+          tracks: widget.tracks,
+          onPlay: (name, tracks) {
+            final named = widget.onPlayNamed;
+            if (named != null) {
+              named(tracks, 0, name);
+            } else {
+              widget.onPlay(tracks, 0);
+            }
+          },
+        ),
+        if (favorites.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, box) => CardCarousel(
+              width: box.maxWidth,
+              least: 250,
+              most: 420,
+              height: 240 * letterGrowth(context),
+              heading: (arrows) => SectionTitle(
+                uiFormat(context, 'Favoritas', 'Favorites'),
+                trailing: arrows,
+              ),
+              cards: [
+                for (final (i, item) in favorites.indexed)
+                  PlaylistCard(
+                    key: ValueKey('playlists.favorite.${item['id']}'),
+                    tone: toneAt(context, i + 1),
+                    name: item['name'] as String,
+                    detail: countOf(item),
+                    picture: artwork(item, plain: true),
+                    onTap: () => tapPlaylist(item['id'] as int),
+                    onPlay: () => playItem(item),
+                  ),
+              ],
             ),
-          );
+          ),
+        SectionTitle(
+          uiFormat(context, 'Todas as playlists', 'All playlists'),
+        ),
+      ],
+    );
   }
+
+  String countOf(Map<String, Object?> item) =>
+      uiCount(context, item['track_count'], 'faixa', 'faixas');
 
   Widget playlistContent() {
     if (loading && (selected != null ? entries.isEmpty : playlists.isEmpty)) {
@@ -843,12 +908,24 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     }
     if (selected == null) {
       if (playlists.isEmpty) {
-        return const Center(child: UiText('Crie sua primeira playlist.'));
+        return ListView(
+          padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
+          children: [
+            ?shelf(),
+            EmptyState(
+              icon: Icons.playlist_play,
+              text: 'Crie sua primeira playlist.',
+              action: 'Criar playlist',
+              onAction: create,
+            ),
+          ],
+        );
       }
       final values = sortedPlaylists;
       if (values.isEmpty) {
-        return const Center(
-          child: UiText('Nenhuma playlist corresponde à busca.'),
+        return const EmptyState(
+          icon: Icons.search,
+          text: 'Nenhuma playlist corresponde à busca.',
         );
       }
       if (view == 'grid' || view == 'compact_card') {
@@ -858,10 +935,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             final preferredWidth = compact
                 ? MediaCardSizeScope.horizontalWidth(context)
                 : MediaCardSizeScope.cardWidth(context);
-            final columns = ((space.maxWidth + 24) / (preferredWidth + 24))
+            final columns = ((space.maxWidth + 20) / (preferredWidth + 20))
                 .floor()
                 .clamp(1, 12);
-            final width = (space.maxWidth - (columns - 1) * 24) / columns;
+            final width = (space.maxWidth - (columns - 1) * 20) / columns;
             return CustomScrollView(
  controller: rootScroll,
  slivers: [
@@ -873,8 +950,8 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 mainAxisExtent: compact
                     ? MediaCardSizeScope.horizontalHeight(context)
                     : width + 56 * MediaQuery.textScalerOf(context).scale(1),
-                crossAxisSpacing: 24,
-                mainAxisSpacing: compact ? 12 : 28,
+                crossAxisSpacing: 20,
+                mainAxisSpacing: compact ? 12 : 26,
               ),
               itemCount: values.length,
               itemBuilder: (context, index) {
@@ -897,7 +974,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                     ),
                   );
                 }
-                return pickable(id, outset: 5, ItemActionRegion(
+                return pickable(id, outset: 5, radius: 28, ItemActionRegion(
                   child: InkWell(
                     // Cards react to hover on the artwork (CoverStack), not with a box.
                     hoverColor: Colors.transparent,
@@ -910,14 +987,21 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                         AspectRatio(
                           aspectRatio: 1,
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Stack(
-                              children: [
-                                Positioned.fill(child: artwork(item)),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: playlistActions(item),
+                            borderRadius: BorderRadius.circular(24),
+                            child: CoverStack(
+                              cover: artwork(item),
+                              actions: [
+                                (
+                                  Alignment.topLeft,
+                                  IconButton(
+                                    tooltip: ui(context, 'Reproduzir'),
+                                    onPressed: () => playItem(item),
+                                    icon: const MtIcon(Icons.play_arrow),
+                                  ),
+                                ),
+                                (
+                                  Alignment.bottomRight,
+                                  playlistActions(item),
                                 ),
                               ],
                             ),
@@ -960,7 +1044,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         );
       }
       if (view == 'detailed') {
-        return MediaDetailsTable(
+        return PaperPanel(
+          radius: 32,
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+          child: MediaDetailsTable(
           controller: rootScroll,
           columnKey: 'playlists',
           headers: [
@@ -1000,55 +1087,80 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
               ),
             ];
           },
+        ),
         );
       }
       return CustomScrollView(
  controller: rootScroll,
  slivers: [
  if (shelf() case final header?) SliverToBoxAdapter(child: header),
- SliverList.builder(
-        
+ PanelSliver(
+   sliver: SliverList.builder(
         itemCount: values.length,
-        itemBuilder: (context, index) => pickable(
-          values[index]['id'] as int,
-          radius: 12,
-          ItemActionRegion(
-          child: ListTile(
-            tileColor: index.isOdd
-                ? Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: .035)
-                : null,
-            dense: view == 'compact',
-            leading: SizedBox.square(
-              dimension: view == 'detailed' ? 64 : 40,
-              child: artwork(values[index]),
-            ),
-            minTileHeight: view == 'detailed' ? 88 : null,
-            title: Text(values[index]['name'] as String),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if ((values[index]['pending_count'] as int? ?? 0) > 0)
-                  playlistPendingBadge(
-                    context,
-                    values[index]['pending_count'] as int,
+        itemBuilder: (context, index) {
+          final item = values[index];
+          final id = item['id'] as int;
+          return pickable(
+            id,
+            radius: 18,
+            ItemActionRegion(
+              child: Material(
+                type: MaterialType.transparency,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: index == values.length - 1
+                        ? null
+                        : Border(
+                            bottom: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
+                            ),
+                          ),
                   ),
-                favoriteButton(values[index]['id'] as int),
-                playlistActions(values[index]),
-              ],
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    leading: SizedBox.square(
+                      dimension: 48,
+                      child: artwork(item),
+                    ),
+                    title: Text(
+                      item['name'] as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(countOf(item)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if ((item['pending_count'] as int? ?? 0) > 0)
+                          playlistPendingBadge(
+                            context,
+                            item['pending_count'] as int,
+                          ),
+                        favoriteButton(id),
+                        playlistActions(item),
+                      ],
+                    ),
+                    onTap: busy ? null : () => tapPlaylist(id),
+                  ),
+                ),
+              ),
             ),
-            subtitle: Text(
-              uiCount(context, values[index]['track_count'], 'música', 'músicas'),
-            ),
-            onTap: busy
-                ? null
-                : () {
-                    tapPlaylist(values[index]['id'] as int);
-                  },
-          ),
-        ),
-        ),
+          );
+        },
       ),
+ ),
  SliverToBoxAdapter(child: SizedBox(height: DockInset.of(context) + 24)),
  ],
  );
@@ -1063,6 +1175,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       onPlay: playPlaylist,
       trackActions: widget.trackActions,
       onAction: widget.onAction,
+      header: playlistHeader(),
+      stats: stats,
+      favorite: MediaIndicatorScope.of(context)?.favorites.contains,
+      onAppend: append,
     );
   }
 
@@ -1078,231 +1194,232 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     }
   }
 
-  Widget playlistHeader() => Padding(
-    padding: const EdgeInsets.only(bottom: 24),
-    child: LayoutBuilder(
-      builder: (context, constraints) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IconButton(
-            tooltip: ui(context, 'Todas as playlists'),
-            onPressed: busy
-                ? null
-                : () {
-                    setState(() => selected = null);
-                  },
-            icon: const MtIcon(Icons.arrow_back),
+  Map<String, Object?> get opened =>
+      playlists.where((p) => p['id'] == selected).firstOrNull ??
+      {'id': selected, 'has_cover': 0};
+
+  void playShuffled() {
+    if (widget.onPlayNamed != null || widget.onShuffle == null) {
+      final mixed = List<Track>.of(queue)..shuffle();
+      widget.onPlayNamed != null
+          ? playPlaylist(mixed, 0)
+          : widget.onPlay(mixed, 0);
+    } else {
+      widget.onShuffle!(queue);
+    }
+  }
+
+  /// The cover in front of two others of its songs.
+  Widget playlistArt(BuildContext context, Size room) {
+    final front = math.min(room.height * .78, room.width * .68);
+    final others = coverSamples(queue, 4).skip(1).take(2).toList();
+    final left = (room.width - front * 1.36) / 2;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final (i, track) in others.indexed.toList().reversed)
+          Positioned(
+            left: left + front * (i == 0 ? .5 : .74),
+            top: (room.height - front * .82) / 2 + i * 8,
+            child: Transform.rotate(
+              angle: (i == 0 ? 5 : 11) * math.pi / 180,
+              child: ToneCover(track, front * .82),
+            ),
           ),
-          SizedBox.square(
-            dimension: constraints.maxWidth < 650 ? 112 : 240,
+        Positioned(
+          left: left,
+          top: (room.height - front) / 2,
+          width: front,
+          height: front,
+          child: Transform.rotate(
+            angle: -4 * math.pi / 180,
             child: ClipRRect(
-             borderRadius: BorderRadius.circular(16),
-             child: Tooltip(
-              message: ui(context, 'Escolher capa da playlist'),
-              child: InkWell(
-                onTap: busy ? null : chooseCover,
-                child: artwork(
-                  playlists.where((p) => p['id'] == selected).firstOrNull ??
-                      {'id': selected, 'has_cover': 0},
-                  fallback: queue.firstOrNull,
+              borderRadius: BorderRadius.circular(front * .1),
+              child: Tooltip(
+                message: ui(context, 'Escolher capa da playlist'),
+                child: InkWell(
+                  onTap: busy ? null : chooseCover,
+                  child: artwork(opened, fallback: queue.firstOrNull),
                 ),
               ),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget playlistHeader() {
+    final name = opened['name'] as String? ?? 'Playlist';
+    final time = queue.fold(Duration.zero, (sum, t) => sum + t.duration);
+    final artists = {for (final t in queue) ...t.artistNames}.length;
+    final minutes = time.inMinutes;
+    final heard = queue
+        .where((t) => (stats[t.id]?['play_count'] as int? ?? 0) > 0)
+        .length;
+    final pending = occurrences.length - queue.length;
+    final tone = toneFor(context, name);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Tooltip(
+            message: ui(context, 'Todas as playlists'),
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              onPressed: busy ? null : () => setState(() => selected = null),
+              icon: const MtIcon(Icons.arrow_back, size: 18),
+              label: const UiText('Todas as playlists'),
             ),
           ),
-          SizedBox(width: constraints.maxWidth < 650 ? 16 : 28),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (constraints.maxWidth >= 650)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      ui(context, 'Playlist').toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: .8,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                Text(
-                  playlists
-                              .where((p) => p['id'] == selected)
-                              .firstOrNull?['name']
-                          as String? ??
-                      'Playlist',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: constraints.maxWidth < 650 ? 32 : 56,
-                    height: constraints.maxWidth < 650 ? 1.2 : 60 / 56,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '${occurrences.length} ${ui(context, 'total')} - ${queue.length} ${ui(context, 'resolved')}',
-                ),
-                if (files[selected] case final file?)
-                  Padding(
-                    key: const ValueKey('playlist.file'),
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        MtIcon(
-                          Icons.folder,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            path.basename(file),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (occurrences.length > queue.length)
-                  playlistPendingBadge(
-                    context,
-                    occurrences.length - queue.length,
-                  ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: busy || queue.isEmpty
-                          ? null
-                          : () => playPlaylist(queue, 0),
-                      icon: const MtIcon(Icons.play_arrow),
-                      label: const UiText('Reproduzir'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: busy || queue.isEmpty
-                          ? null
-                          : () {
-                              if (widget.onPlayNamed != null) {
-                                playPlaylist(
-                                  List<Track>.of(queue)..shuffle(),
-                                  0,
-                                );
-                              } else if (widget.onShuffle != null) {
-                                widget.onShuffle!(queue);
-                              } else {
-                                widget.onPlay(
-                                  List<Track>.of(queue)..shuffle(),
-                                  0,
-                                );
-                              }
-                            },
-                      icon: const MtIcon(Icons.shuffle),
-                      label: const UiText('Aleatório'),
-                    ),
-                    if (widget.onQueue != null)
-                      IconButton(
-                        tooltip: ui(context, 'Adicionar à fila'),
-                        onPressed: busy || queue.isEmpty
-                            ? null
-                            : () => widget.onQueue!(queue),
-                        icon: const MtIcon(Icons.queue_music),
-                      ),
-                    if (selected != null) favoriteButton(selected!),
-                    PopupMenuButton<String>(
-                      key: const ValueKey('playlist.actions'),
-                      tooltip: ui(context, 'Ações da playlist'),
-                      enabled: !busy,
-                      onSelected: (value) {
-                        switch (value) {
-                          case 'append':
-                            append();
-                          case 'offline':
-                            widget.onOffline?.call('playlist:$selected', queue);
-                          case 'rename':
-                            rename();
-                          case 'export':
-                            exportPlaylist();
-                          case 'delete':
-                            delete();
-                          case 'folder':
-                            run(() => widget.folder!.send(selected!));
-                          case 'cover':
-                            chooseCover();
-                          case 'remove_cover':
-                            run(() async {
-                              await widget.store.setPlaylistCover(
-                                selected!,
-                                null,
-                              );
-                              coverRevision++;
-                            });
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(
-                          value: 'cover',
-                          child: UiText('Escolher capa da playlist'),
-                        ),
-                        if (playlists
-                                .where((p) => p['id'] == selected)
-                                .firstOrNull?['has_cover'] ==
-                            1)
-                          const PopupMenuItem(
-                            value: 'remove_cover',
-                            child: UiText('Remover capa personalizada'),
-                          ),
-                        const PopupMenuItem(
-                          value: 'append',
-                          child: UiText('Adicionar música'),
-                        ),
-                        if (widget.onOffline != null)
-                          PopupMenuItem(
-                            value: 'offline',
-                            enabled: queue.isNotEmpty,
-                            child: const UiText('Disponibilizar offline'),
-                          ),
-                        const PopupMenuItem(
-                          value: 'rename',
-                          child: UiText('Renomear'),
-                        ),
-                        if (widget.folder?.folder() != null &&
-                            !files.containsKey(selected))
-                          const PopupMenuItem(
-                            value: 'folder',
-                            child: UiText('Salvar na pasta de playlists'),
-                          ),
-                        const PopupMenuItem(
-                          value: 'export',
-                          child: UiText('Exportar playlist'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: UiText('Excluir playlist'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+        ),
+        const SizedBox(height: 8),
+        PageHero(
+          tone: tone,
+          kind: 'Playlist',
+          title: name,
+          titleSize: 80,
+          art: playlistArt,
+          about: [
+            Text(
+              [
+                uiCount(context, queue.length, 'faixa', 'faixas'),
+                if (minutes > 0)
+                  minutes < 60
+                      ? '$minutes min'
+                      : '${minutes ~/ 60} h ${minutes % 60} min',
+                if (artists > 0)
+                  uiCount(context, artists, 'artista', 'artistas'),
+              ].join(' · '),
             ),
+            if (files[selected] case final file?)
+              Tooltip(
+                message: path.basename(file),
+                child: Text(
+                  uiFormat(
+                    context,
+                    'Salva na pasta de playlists',
+                    'Saved in the playlist folder',
+                  ),
+                  key: const ValueKey('playlist.file'),
+                ),
+              ),
+            if (pending > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: TonePill(
+                  '$pending ${ui(context, 'items not found')}',
+                  Tone(tone.ink, tone.paper, tone.ghost),
+                ),
+              ),
+          ],
+          aside: stats.isEmpty || queue.isEmpty
+              ? null
+              : HeardCard(heard: heard, total: queue.length),
+          actions: [
+            FilledButton.icon(
+              onPressed: busy || queue.isEmpty
+                  ? null
+                  : () => playPlaylist(queue, 0),
+              icon: const MtIcon(Icons.play_arrow, size: 20),
+              label: const UiText('Reproduzir'),
+            ),
+            IconButton(
+              tooltip: ui(context, 'Aleatório'),
+              onPressed: busy || queue.isEmpty ? null : playShuffled,
+              icon: const MtIcon(Icons.shuffle, size: 20),
+            ),
+            if (widget.onQueue != null)
+              IconButton(
+                tooltip: ui(context, 'Adicionar à fila'),
+                onPressed: busy || queue.isEmpty
+                    ? null
+                    : () => widget.onQueue!(queue),
+                icon: const MtIcon(Icons.queue_music, size: 20),
+              ),
+            if (selected != null) favoriteButton(selected!),
+      PopupMenuButton<String>(
+        key: const ValueKey('playlist.actions'),
+        tooltip: ui(context, 'Ações da playlist'),
+        enabled: !busy,
+        onSelected: (value) {
+          switch (value) {
+            case 'append':
+              append();
+            case 'offline':
+              widget.onOffline?.call('playlist:$selected', queue);
+            case 'rename':
+              rename();
+            case 'export':
+              exportPlaylist();
+            case 'delete':
+              delete();
+            case 'folder':
+              run(() => widget.folder!.send(selected!));
+            case 'cover':
+              chooseCover();
+            case 'remove_cover':
+              run(() async {
+                await widget.store.setPlaylistCover(
+                  selected!,
+                  null,
+                );
+                coverRevision++;
+              });
+          }
+        },
+        itemBuilder: (_) => [
+          const PopupMenuItem(
+            value: 'cover',
+            child: UiText('Escolher capa da playlist'),
+          ),
+          if (playlists
+                  .where((p) => p['id'] == selected)
+                  .firstOrNull?['has_cover'] ==
+              1)
+            const PopupMenuItem(
+              value: 'remove_cover',
+              child: UiText('Remover capa personalizada'),
+            ),
+          const PopupMenuItem(
+            value: 'append',
+            child: UiText('Adicionar música'),
+          ),
+          if (widget.onOffline != null)
+            PopupMenuItem(
+              value: 'offline',
+              enabled: queue.isNotEmpty,
+              child: const UiText('Disponibilizar offline'),
+            ),
+          const PopupMenuItem(
+            value: 'rename',
+            child: UiText('Renomear'),
+          ),
+          if (widget.folder?.folder() != null &&
+              !files.containsKey(selected))
+            const PopupMenuItem(
+              value: 'folder',
+              child: UiText('Salvar na pasta de playlists'),
+            ),
+          const PopupMenuItem(
+            value: 'export',
+            child: UiText('Exportar playlist'),
+          ),
+          const PopupMenuItem(
+            value: 'delete',
+            child: UiText('Excluir playlist'),
           ),
         ],
       ),
-    ),
-  );
+          ],
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => SelectionKeys(
@@ -1316,7 +1433,6 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (selected != null) playlistHeader(),
         if (error != null)
           UiText(
             error!,
@@ -1333,101 +1449,92 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             child: const UiText('Tentar novamente'),
           ),
         if (selected == null)
-          LayoutBuilder(
-            builder: (context, space) {
-              final compact =
-                  space.maxWidth <
-                  760 * MediaQuery.textScalerOf(context).scale(1);
-              return Row(
-                key: const ValueKey('playlists.heading'),
+          PageHeading(
+            'Playlists',
+            key: const ValueKey('playlists.heading'),
+            narrow: controlsExpanded ? 1240 : 860,
+            about: loading && playlists.isEmpty
+                ? ''
+                : [
+                    '${thousands(context, playlists.length)} playlist${playlists.length == 1 ? '' : 's'}',
+                    if (playlists.isNotEmpty)
+                      '${thousands(context, playlists.fold(0, (sum, p) => sum + (p['track_count'] as int? ?? 0)))} ${ui(context, 'faixas')}',
+                    if (files.isNotEmpty)
+                      uiFormat(
+                        context,
+                        '${files.length} na pasta sincronizada',
+                        '${files.length} in the synced folder',
+                      ),
+                  ].join(' · '),
+            controls: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              reverse: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
                 children: [
-                  Expanded(
-                    child: UiText(
-                      'Playlists',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 40,
-                            height: 1.3,
-                          ),
-                    ),
+                  PlayPill(
+                    label: 'Criar playlist',
+                    icon: Icons.add,
+                    onPressed: busy ? null : create,
                   ),
-                  if (compact) ...[
-                    IconButton.filledTonal(
-                      tooltip: ui(context, 'Criar playlist'),
-                      onPressed: busy ? null : create,
-                      icon: const MtIcon(Icons.add),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: const StadiumBorder(),
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
+                      side: BorderSide(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: .22),
+                      ),
                     ),
-                    IconButton(
-                      tooltip: ui(context, 'Importar playlist'),
-                      onPressed: busy ? null : importPlaylist,
-                      icon: const MtIcon(Icons.file_open),
-                    ),
-                  ] else ...[
-                    FilledButton.icon(
-                      onPressed: busy ? null : create,
-                      icon: const MtIcon(Icons.add),
-                      label: const UiText('Criar playlist'),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: busy ? null : importPlaylist,
-                      icon: const MtIcon(Icons.file_open),
-                      label: const UiText('Importar playlist'),
-                    ),
-                  ],
+                    onPressed: busy ? null : importPlaylist,
+                    icon: const MtIcon(Icons.file_open, size: 18),
+                    label: const UiText('Importar playlist'),
+                  ),
                   if (widget.folder != null && widget.settings != null)
                     AnimatedBuilder(
                       animation: widget.folder!,
-                      builder: (context, _) => IconButton(
+                      builder: (context, _) => RoundButton(
                         key: const ValueKey('playlists.folder'),
-                        tooltip: ui(context, 'Pasta de playlists'),
+                        tooltip: 'Pasta de playlists',
+                        icon: Icons.folder_open,
+                        badge:
+                            widget.folder!.error != null ||
+                            widget.folder!.last?.failed.isNotEmpty == true,
                         onPressed: openFolder,
-                        icon: Badge(
-                          isLabelVisible:
-                              widget.folder!.error != null ||
-                              widget.folder!.last?.failed.isNotEmpty == true,
-                          smallSize: 8,
-                          child: const MtIcon(Icons.folder_open),
-                        ),
                       ),
                     ),
                   if (widget.settings != null)
-                    IconButton(
+                    RoundButton(
                       key: const ValueKey('playlists.smart'),
-                      tooltip: ui(context, 'Playlists inteligentes'),
+                      tooltip: 'Playlists inteligentes',
+                      icon: Icons.auto_awesome,
                       onPressed: busy ? null : openSmartPlaylists,
-                      icon: const MtIcon(Icons.auto_awesome),
                     ),
                   if (playlists.length > 1)
-                    IconButton(
+                    RoundButton(
                       key: const ValueKey('playlists.delete_several'),
-                      tooltip: ui(context, 'Excluir várias playlists'),
+                      tooltip: 'Excluir várias playlists',
+                      icon: Icons.checklist,
                       onPressed: busy ? null : () => deleteSeveral({...picked}),
-                      icon: const MtIcon(Icons.checklist),
                     ),
-                  if (controlsExpanded)
-                    Flexible(
-                      flex: 3,
-                      fit: FlexFit.tight,
-                      child: playlistControls(),
-                    ),
-                  IconButton.filledTonal(
+                  if (controlsExpanded) playlistControls(),
+                  RoundButton(
                     key: const ValueKey('playlists.controls.toggle'),
-                    tooltip: ui(context, 'Visualização e ordenação'),
+                    tooltip: 'Visualização e ordenação',
+                    icon: controlsExpanded ? Icons.chevron_right : Icons.tune,
+                    selected: controlsExpanded,
                     onPressed: () =>
                         setState(() => controlsExpanded = !controlsExpanded),
-                    icon: MtIcon(
-                      controlsExpanded ? Icons.chevron_right : Icons.tune,
-                    ),
                   ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
-        const SizedBox(height: 12),
+        if (selected == null) const SizedBox(height: 24),
         Expanded(child: content()),
       ],
     ),

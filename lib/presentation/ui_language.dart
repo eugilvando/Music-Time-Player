@@ -2277,6 +2277,7 @@ const englishLabels = <String, String>{
   'Tempo': 'Time',
   'Pasta': 'Folder',
   'Tocar': 'Play',
+  'Arrastar para reordenar': 'Drag to reorder',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

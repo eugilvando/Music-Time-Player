@@ -16,6 +16,7 @@ import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
+import 'package:music_time/presentation/playlists_dialog.dart';
 import 'package:music_time/presentation/design_preview.dart';
 import 'package:music_time/presentation/library_screen.dart';
 import 'package:music_time/settings/app_settings.dart';
@@ -188,6 +189,7 @@ void main() {
               in all.where((track) => track.trackNumber == 1).indexed)
             if (i.isEven) 'album:${albumKey(track)}': const <String>[],
           'artist:Lina Vale': const <String>[],
+          for (final i in [1, 2, 3]) 'playlist:$i': const <String>[],
         }, true),
       );
       await settle();
@@ -312,6 +314,20 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       await tapKey('navigation.playlists');
       await shot('playlists');
+      tester.view.physicalSize = const Size(1440, 1700);
+      await settle();
+      await shot('playlists-whole');
+      final dynamic lists = tester.state(find.byType(PlaylistsPage));
+      lists.openPlaylist((lists.playlists as List).first['id'] as int);
+      await settle();
+      await shot('playlists-open');
+      await tester.tap(
+        find.byTooltip('Todas as playlists').evaluate().isEmpty
+            ? find.byTooltip('All playlists')
+            : find.byTooltip('Todas as playlists'),
+      );
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

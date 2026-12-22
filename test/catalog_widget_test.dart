@@ -190,6 +190,7 @@ void main() {
     expect(played, 75);
     expect(start, 50);
     state.change(() => state.showSelection = true);
+    state.alphabetScroll.jumpTo(0);
     await tester.pump();
     await tester.ensureVisible(find.text('Selecionar todas'));
     await tester.tap(find.text('Selecionar todas'));
@@ -485,8 +486,9 @@ void main() {
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);
       expect(key.currentState!.category, 'albumArtists');
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
+      await tester.pump();
       expect(find.byKey(const ValueKey('artist.albums.all')), findsOneWidget);
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
       await drainCatalog(tester);
       await waitForCatalog(tester, () => !tester.binding.hasScheduledFrame);
       await tester.tap(find.text('Album B').first);
