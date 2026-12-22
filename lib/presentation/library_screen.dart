@@ -38,6 +38,7 @@ import '../library/catalog.dart' show artistNameKey;
 import '../library/artist_similarity.dart';
 import '../library/artist_selection.dart';
 import 'artist_selection_dialog.dart';
+import 'stage.dart';
 import 'ui_language.dart';
 
 import 'dart:math';
@@ -180,6 +181,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
   bool? lyricsOpen;
   bool get lyricsActive =>
       lyricsOpen ?? widget.settings.nowPlayingStyle == 'lyrics';
+
+  /// In *Now playing* the lyrics are part of the page, beside the cover, and
+  /// the panel is left for the queue.
+  bool get lyricsInPage =>
+      topBar &&
+      widget.section == AppSection.nowPlaying &&
+      MediaQuery.sizeOf(context).width >= 900;
+  bool get lyricsPanel => lyricsActive && !lyricsInPage;
+  bool get pageLyrics {
+    final content = widget.settings.visualChoice('now_playing_content', '');
+    return content.isEmpty
+        ? widget.settings.nowPlayingStyle == 'lyrics_only'
+        : content != 'cover';
+  }
+
+  /// The colors of *Now playing* over the whole window.
+  StageColors? get stage =>
+      topBar &&
+          widget.section == AppSection.nowPlaying &&
+          !(globalSearch && (searchOpen || query.trim().isNotEmpty)) &&
+          controller.current != null
+      ? stageColors(context, widget.settings)
+      : null;
   Set<String> favorites = {};
   bool favoritesOnly = false;
   String? storageError;
@@ -1572,7 +1596,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
-  Widget sidePanel({bool drawer = false}) => lyricsActive
+  Widget sidePanel({bool drawer = false}) => lyricsPanel
       ? Padding(
           padding: EdgeInsets.fromLTRB(
             24,
@@ -2397,7 +2421,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       track: controller.current,
       downloads: downloads,
     ),
-    lyricsActive: lyricsActive,
+    lyricsActive: lyricsInPage ? pageLyrics : lyricsActive,
+    queueActive:
+        widget.settings.visualBool('show_queue', fallback: false) &&
+        !lyricsPanel,
     lastfmActive:
         providers.lastfmConnected &&
         ((widget.settings.preferences.getBool('lastfm.scrobbling') ?? false) ||
@@ -2439,7 +2466,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       }
     },
     onLyrics: () {
-      if (lyricsActive) {
+      if (lyricsInPage) {
+        widget.settings.updateVisual(
+          'now_playing_content',
+          pageLyrics ? 'cover' : 'side',
+        );
+      } else if (lyricsActive) {
         setState(() => lyricsOpen = false);
       } else {
         openLyrics();
@@ -2469,10 +2501,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Positioned.fill(
           child: RepaintBoundary(
             child: IgnorePointer(
-              child: PageBackground(
-                settings: widget.settings,
-                cover: controller.current?.cover,
-              ),
+              child: switch (stage) {
+                final stage? => StageBackground(stage: stage),
+                _ => PageBackground(
+                  settings: widget.settings,
+                  cover: controller.current?.cover,
+                ),
+              },
             ),
           ),
         ),
@@ -2529,14 +2564,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           flexibleSpace:
                               (widget.nativeIntegration || widget.designPreview)
                               ? TopBarGlass(
-                                  enabled: topBar,
+                                  enabled: topBar && stage == null,
                                   blur: widget.settings.visualBool('top_blur'),
                                   child: const DragToMoveArea(
                                     child: SizedBox.expand(),
                                   ),
                                 )
                               : TopBarGlass(
-                                  enabled: topBar,
+                                  enabled: topBar && stage == null,
                                   blur: widget.settings.visualBool('top_blur'),
                                   child: const SizedBox.expand(),
                                 ),
@@ -2616,6 +2651,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                   Text(
                                                     'Music Time',
                                                     style: TextStyle(
+                                                      color: stage?.ink,
                                                       fontFamily:
                                                           MtDesign.brandFont,
                                                       fontSize: 22,
@@ -2655,7 +2691,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                             child: Align(
                                               alignment:
                                                   Alignment.centerRight,
-                                              child: Row(
+                                              child: OnStage(stage: stage, child: Row(
                                                 mainAxisSize:
                                                     MainAxisSize.min,
                                                 children: [
@@ -2692,7 +2728,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                     const WindowControls(),
                                                   ],
                                                 ],
-                                              ),
+                                              )),
                                             ),
                                           ),
                                         ],
@@ -2924,6 +2960,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           ),
                                                         AppSection.nowPlaying =>
                                                           NowPlayingPage(
+                                                            stage: stage,
                                                             loadLyrics:
                                                                 libraryLyrics
                                                                     .load,
@@ -3241,18 +3278,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                             (widget.settings.visualBool(
                                                   'show_queue',
                                                 ) ||
-                                                lyricsActive)) ...[
+                                                lyricsPanel)) ...[
                                           ResizableSidePanel(
                                             key: ValueKey(
-                                              lyricsActive
+                                              lyricsPanel
                                                   ? 'lyrics.panel'
                                                   : 'queue.panel',
                                             ),
                                             settings: widget.settings,
-                                            preference: lyricsActive
+                                            preference: lyricsPanel
                                                 ? 'lyrics_panel_width'
                                                 : 'queue_panel_width',
-                                            defaultWidth: lyricsActive
+                                            defaultWidth: lyricsPanel
                                                 ? MtDesign.lyrics
                                                 : MtDesign.queue,
                                             maxWidth: constraints.maxWidth * .6,
@@ -3363,7 +3400,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     // edge like a sidebar; the page keeps its margin on the left.
     final sideOpen =
         MediaQuery.sizeOf(context).width >= 900 &&
-        (widget.settings.visualBool('show_queue') || lyricsActive);
+        (widget.settings.visualBool('show_queue') || lyricsPanel);
     return Builder(
       // The Scaffold reports the bar as padding of the body; the pages read
       // it from TopInset, so nested lists do not add it again.

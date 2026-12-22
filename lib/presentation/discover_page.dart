@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
@@ -22,41 +21,33 @@ import 'now_playing_artwork.dart';
 import 'playlists_dialog.dart';
 import 'remembered_builder.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
 
-const _paper = Color(0xfff4f0e8);
-
-/// A big card has its own colors, the same in both themes: [paper] behind and
-/// [ink] for what is written over it (4.5:1 or more).
-class _Tone {
-  const _Tone(this.paper, this.ink, this.ghost);
-  final Color paper, ink, ghost;
-}
-
-const _yellow = _Tone(Color(0xfff2c14e), Color(0xff3a2503), Color(0xffd99b1e));
-const _purple = _Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff3c2a78));
-const _teal = _Tone(Color(0xff1f7a6d), Color(0xffeafbf6), Color(0xff17635a));
-const _blue = _Tone(Color(0xff214e9c), Color(0xfff0f5ff), Color(0xff0e2447));
+const _yellow = Tone(Color(0xfff2c14e), Color(0xff3a2503), Color(0xffd99b1e));
+const _purple = Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff3c2a78));
+const _teal = Tone(Color(0xff1f7a6d), Color(0xffeafbf6), Color(0xff17635a));
+const _blue = Tone(Color(0xff214e9c), Color(0xfff0f5ff), Color(0xff0e2447));
 const _heroTones = [
-  _Tone(Color(0xffb7a2ff), Color(0xff1d1240), Color(0xff9a80f5)),
-  _Tone(Color(0xfff2c14e), Color(0xff2e1d02), Color(0xffd99b1e)),
-  _Tone(Color(0xff7fd1c7), Color(0xff0b2e2a), Color(0xff5fb8ad)),
-  _Tone(Color(0xffffb3a8), Color(0xff3d0f08), Color(0xfff08c7d)),
+  Tone(Color(0xffb7a2ff), Color(0xff1d1240), Color(0xff9a80f5)),
+  Tone(Color(0xfff2c14e), Color(0xff2e1d02), Color(0xffd99b1e)),
+  Tone(Color(0xff7fd1c7), Color(0xff0b2e2a), Color(0xff5fb8ad)),
+  Tone(Color(0xffffb3a8), Color(0xff3d0f08), Color(0xfff08c7d)),
 ];
 const _forgottenTones = [
-  _Tone(Color(0xffb23a78), Colors.white, Color(0xffcc5a95)),
-  _Tone(Color(0xffb7e07a), Color(0xff17300b), Color(0xff9bcb57)),
-  _Tone(Color(0xffffd2a1), Color(0xff43210a), Color(0xfff0b273)),
-  _Tone(Color(0xff2c6e8f), Colors.white, Color(0xff4488a9)),
+  Tone(Color(0xffb23a78), Colors.white, Color(0xffcc5a95)),
+  Tone(Color(0xffb7e07a), Color(0xff17300b), Color(0xff9bcb57)),
+  Tone(Color(0xffffd2a1), Color(0xff43210a), Color(0xfff0b273)),
+  Tone(Color(0xff2c6e8f), Colors.white, Color(0xff4488a9)),
 ];
 
 /// Mixes: one color after the other, so neighbors never repeat.
 const _madeTones = [
-  _Tone(Color(0xffff5b4a), mtInk, Color(0xffe0402f)),
-  _Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff7a5fe0)),
+  Tone(Color(0xffff5b4a), mtInk, Color(0xffe0402f)),
+  Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff7a5fe0)),
   _yellow,
-  _Tone(Color(0xff1f7a6d), Color(0xffeafbf6), Color(0xff2f9383)),
-  _Tone(Color(0xffffb3d1), Color(0xff3d0b24), Color(0xfff08fb8)),
-  _Tone(Color(0xff214e9c), Color(0xfff0f5ff), Color(0xff3a6bc2)),
+  Tone(Color(0xff1f7a6d), Color(0xffeafbf6), Color(0xff2f9383)),
+  Tone(Color(0xffffb3d1), Color(0xff3d0b24), Color(0xfff08fb8)),
+  Tone(Color(0xff214e9c), Color(0xfff0f5ff), Color(0xff3a6bc2)),
 ];
 
 /// The years of "This week, in other years", over [mtInk].
@@ -70,10 +61,10 @@ const _yearInks = [
 /// Discographies: each artist of the pile has its color.
 const _deckTones = [
   _blue,
-  _Tone(Color(0xff8a2f5e), Colors.white, Color(0xff43122c)),
-  _Tone(Color(0xff1f6b60), Color(0xffeafbf6), Color(0xff0d3530)),
-  _Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff271865)),
-  _Tone(Color(0xff8a4513), Colors.white, Color(0xff3f1d05)),
+  Tone(Color(0xff8a2f5e), Colors.white, Color(0xff43122c)),
+  Tone(Color(0xff1f6b60), Color(0xffeafbf6), Color(0xff0d3530)),
+  Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff271865)),
+  Tone(Color(0xff8a4513), Colors.white, Color(0xff3f1d05)),
 ];
 const _artistTones = [
   Color(0xff3c2a78),
@@ -771,14 +762,14 @@ class _DiscoverPageState extends State<DiscoverPage>
                       )
                     : uiFormat(
                         context,
-                        '${cell.genre}, ${decadeName(context, cell.decade).toLowerCase()}: ${_percent(1 - cell.share)}% ainda por ouvir',
-                        '${cell.genre}, ${decadeName(context, cell.decade)}: ${_percent(1 - cell.share)}% still to hear',
+                        '${cell.genre}, ${decadeName(context, cell.decade).toLowerCase()}: ${wholePercent(1 - cell.share)}% ainda por ouvir',
+                        '${cell.genre}, ${decadeName(context, cell.decade)}: ${wholePercent(1 - cell.share)}% still to hear',
                       ),
                 key: const ValueKey('discover.map.selected'),
                 style: label.copyWith(fontSize: 22, color: colors.onPrimary),
               ),
             ),
-            _solid(
+            solidButton(
               key: const ValueKey('discover.map.play'),
               label: 'Tocar o que falta',
               back: colors.onPrimary,
@@ -827,14 +818,14 @@ class _DiscoverPageState extends State<DiscoverPage>
     ];
     if (cards.isEmpty) return const [];
     return [
-      _Carousel(
+      CardCarousel(
         key: const ValueKey('discover.nearby'),
         heading: (arrows) =>
             _heading('Perto do que você tem ouvido', trailing: arrows),
         width: width,
         least: 280,
         most: 460,
-        height: 380 * _grow(context),
+        height: 380 * letterGrowth(context),
         cards: cards,
       ),
     ];
@@ -914,13 +905,13 @@ class _DiscoverPageState extends State<DiscoverPage>
                     ),
                   ),
                   const SizedBox(width: 12),
-                  _Arrow(
+                  RowArrow(
                     key: const ValueKey('discover.made.previous'),
                     forward: false,
                     onPressed: () => turn(-1),
                   ),
                   const SizedBox(width: 8),
-                  _Arrow(
+                  RowArrow(
                     key: const ValueKey('discover.made.next'),
                     forward: true,
                     onPressed: () => turn(1),
@@ -984,7 +975,7 @@ class _DiscoverPageState extends State<DiscoverPage>
     ) {
       if (lists.isEmpty && autos.isEmpty) return const SizedBox.shrink();
       final auto = lists.isEmpty || (automatic && autos.isNotEmpty);
-      return _Carousel(
+      return CardCarousel(
         key: ValueKey('discover.selections.${auto ? 'auto' : 'own'}'),
         heading: (arrows) => _heading(
           'Suas seleções',
@@ -1011,7 +1002,7 @@ class _DiscoverPageState extends State<DiscoverPage>
         most: 360,
         // The cover is square; name and count go below it.
         height: null,
-        below: 62 * _grow(context),
+        below: 62 * letterGrowth(context),
         cards: [
           if (auto)
             for (final (playlist, tracks) in autos)
@@ -1077,7 +1068,7 @@ class _DiscoverPageState extends State<DiscoverPage>
     ];
     if (cards.isEmpty) return const [];
     return [
-      _Carousel(
+      CardCarousel(
         key: const ValueKey('discover.almost'),
         heading: (arrows) => _heading(
           'Quase lá',
@@ -1087,7 +1078,7 @@ class _DiscoverPageState extends State<DiscoverPage>
         width: width,
         least: 360,
         most: 480,
-        height: 182 * _grow(context),
+        height: 182 * letterGrowth(context),
         cards: cards,
       ),
     ];
@@ -1207,7 +1198,7 @@ class _DiscoverPageState extends State<DiscoverPage>
       for (var i = 1; i <= math.min(2, piles.length - 1); i++)
         piles[(top + i) % piles.length],
     ];
-    final strip = 50.0 * _grow(context);
+    final strip = 50.0 * letterGrowth(context);
     final inset = width >= 980 ? 28.0 : 14.0;
     return [
       _heading(
@@ -1230,13 +1221,13 @@ class _DiscoverPageState extends State<DiscoverPage>
                     ),
                   ),
                   const SizedBox(width: 12),
-                  _Arrow(
+                  RowArrow(
                     key: const ValueKey('discover.discography.previous'),
                     forward: false,
                     onPressed: () => turn(-1),
                   ),
                   const SizedBox(width: 8),
-                  _Arrow(
+                  RowArrow(
                     key: const ValueKey('discover.discography.next'),
                     forward: true,
                     onPressed: () => turn(1),
@@ -1313,7 +1304,7 @@ class _DiscoverPageState extends State<DiscoverPage>
   Widget _record(
     String artist,
     List<DiscoverAlbum> all,
-    _Tone tone,
+    Tone tone,
     double width,
   ) {
     final missing = [
@@ -1356,7 +1347,7 @@ class _DiscoverPageState extends State<DiscoverPage>
           style: TextStyle(fontSize: 16, color: tone.ink),
         ),
         const SizedBox(height: 22),
-        _solid(
+        solidButton(
           key: const ValueKey('discover.discography.play'),
           label: missing.length == 1
               ? uiFormat(context, 'Ouvir o que falta', 'Play the missing one')
@@ -1420,44 +1411,6 @@ class _DiscoverPageState extends State<DiscoverPage>
   }
 }
 
-int _percent(double share) {
-  final value = (share * 100).round();
-  // "0%" and "100%" only when it is exactly that.
-  if (value == 0 && share > 0) return 1;
-  if (value == 100 && share < 1) return 99;
-  return value;
-}
-
-Widget _solid({
-  Key? key,
-  required String label,
-  required Color back,
-  required Color ink,
-  required VoidCallback? onPressed,
-}) => FilledButton(
-  key: key,
-  style: FilledButton.styleFrom(
-    backgroundColor: back,
-    foregroundColor: ink,
-    disabledBackgroundColor: back.withValues(alpha: .25),
-    disabledForegroundColor: back,
-    minimumSize: const Size(0, 50),
-    padding: const EdgeInsets.symmetric(horizontal: 26),
-    shape: const StadiumBorder(),
-    textStyle: TextStyle(
-      fontFamily: MtDesign.bodyFont,
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-    ),
-  ),
-  onPressed: onPressed,
-  child: UiText(label),
-);
-
-/// Room a text gets when the person makes the letters bigger.
-double _grow(BuildContext context) =>
-    (MediaQuery.textScalerOf(context).scale(20) / 20).clamp(1.0, 1.6);
-
 class _Hero extends StatelessWidget {
   const _Hero({
     super.key,
@@ -1514,7 +1467,7 @@ class _Hero extends StatelessWidget {
     if (album == null || track == null) return explored;
     final colors = Theme.of(context).colorScheme;
     final tone = page.pick == 0
-        ? _Tone(colors.primary, colors.onPrimary, colors.primary)
+        ? Tone(colors.primary, colors.onPrimary, colors.primary)
         : _heroTones[(page.pick - 1) % _heroTones.length];
     final still = MediaQuery.disableAnimationsOf(context);
     final heroWidth = wide ? width - 340 : width;
@@ -1595,11 +1548,11 @@ class _Hero extends StatelessWidget {
           spacing: 10,
           runSpacing: 10,
           children: [
-            _solid(
+            solidButton(
               key: const ValueKey('discover.hero.play'),
               label: 'Tocar agora',
               back: mtInk,
-              ink: _paper,
+              ink: mtPaper,
               onPressed: () => page.play(album.tracks, track.album),
             ),
             if (data.albums.length > 1)
@@ -1619,7 +1572,7 @@ class _Hero extends StatelessWidget {
         ),
       ],
     );
-    final height = 500.0 * _grow(context);
+    final height = 500.0 * letterGrowth(context);
     final card = AnimatedContainer(
       duration: still ? Duration.zero : const Duration(milliseconds: 350),
       height: row ? height : null,
@@ -1692,8 +1645,8 @@ class _Explored extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final paper = dark ? _paper : mtInk, ink = dark ? mtInk : _paper;
-    final percent = _percent(data.share);
+    final paper = dark ? mtPaper : mtInk, ink = dark ? mtInk : mtPaper;
+    final percent = wholePercent(data.share);
     final left = data.total - data.heard;
     final title = Text(
       uiFormat(context, 'Sua biblioteca explorada', 'Your library, explored'),
@@ -1706,7 +1659,7 @@ class _Explored extends StatelessWidget {
     final blocks = AspectRatio(
       aspectRatio: 1,
       child: CustomPaint(
-        painter: _BlocksPainter(
+        painter: BlocksPainter(
           percent,
           readableAccent(colors.primary, paper, minimum: 3),
           dark ? const Color(0xffdad4c8) : const Color(0xff3b382f),
@@ -1796,37 +1749,6 @@ class _Explored extends StatelessWidget {
       .replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}$mark');
 }
 
-class _BlocksPainter extends CustomPainter {
-  const _BlocksPainter(this.filled, this.on, this.off);
-  final int filled;
-  final Color on, off;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final gap = size.width * .022;
-    final side = (size.width - gap * 9) / 10;
-    final lit = Paint()..color = on, dim = Paint()..color = off;
-    for (var i = 0; i < 100; i++) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(
-            (i % 10) * (side + gap),
-            (i ~/ 10) * (side + gap),
-            side,
-            side,
-          ),
-          Radius.circular(side * .3),
-        ),
-        i < filled ? lit : dim,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BlocksPainter old) =>
-      old.filled != filled || old.on != on || old.off != off;
-}
-
 class _ChanceCard extends StatelessWidget {
   const _ChanceCard({
     super.key,
@@ -1836,7 +1758,7 @@ class _ChanceCard extends StatelessWidget {
     required this.picture,
     required this.onTap,
   });
-  final _Tone tone;
+  final Tone tone;
   final String title, detail;
   final Widget picture;
   final VoidCallback onTap;
@@ -1845,7 +1767,7 @@ class _ChanceCard extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: SizedBox(
-      height: 360 * _grow(context),
+      height: 360 * letterGrowth(context),
       child: Material(
         color: tone.paper,
         borderRadius: BorderRadius.circular(36),
@@ -1915,7 +1837,7 @@ class _Disc extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final percent = '${_percent(cell.share)}%';
+    final percent = '${wholePercent(cell.share)}%';
     final about = uiFormat(
       context,
       '${cell.genre}, ${decadeName(context, cell.decade).toLowerCase()}: ${uiCount(context, cell.total, 'faixa', 'faixas')}, $percent ouvido',
@@ -2050,7 +1972,7 @@ class _ArtistCard extends StatelessWidget {
     return Semantics(
       button: true,
       child: SizedBox(
-        height: 380 * _grow(context),
+        height: 380 * letterGrowth(context),
         child: Material(
           color: tone,
           borderRadius: BorderRadius.circular(36),
@@ -2140,7 +2062,7 @@ class _ArtistCard extends StatelessWidget {
               Positioned(
                 right: 16,
                 top: 16,
-                child: _PlayDot(
+                child: PlayDot(
                   tooltip: 'Tocar o que falta',
                   onPressed: onPlay,
                 ),
@@ -2153,142 +2075,6 @@ class _ArtistCard extends StatelessWidget {
   }
 }
 
-/// One line of cards. The arrows, the wheel over it, or dragging, bring the
-/// others; what fits is always whole.
-class _Carousel extends StatefulWidget {
-  const _Carousel({
-    super.key,
-    required this.heading,
-    required this.width,
-    required this.least,
-    required this.most,
-    required this.height,
-    required this.cards,
-    this.below = 0,
-  });
-  final Widget Function(Widget? arrows) heading;
-  final double width, least, most;
-
-  /// Null for square cards, with [below] for what is written under them.
-  final double? height;
-  final double below;
-  final List<Widget> cards;
-
-  @override
-  State<_Carousel> createState() => _CarouselState();
-}
-
-class _CarouselState extends State<_Carousel> {
-  final scroll = ScrollController();
-  static const gap = 20.0;
-
-  @override
-  void dispose() {
-    scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final fits = math.max(
-      1,
-      ((widget.width + gap) / (widget.least + gap)).floor(),
-    );
-    final columns = math.min(fits, widget.cards.length);
-    final each = math
-        .min(widget.most, (widget.width - gap * (columns - 1)) / columns)
-        .floorToDouble();
-    final more = widget.cards.length > columns;
-    void move(int direction) {
-      if (!scroll.hasClients) return;
-      final step = each + gap;
-      final here = (scroll.offset / step).round();
-      final to = ((here + direction * columns) * step).clamp(
-        0.0,
-        scroll.position.maxScrollExtent,
-      );
-      MediaQuery.disableAnimationsOf(context)
-          ? scroll.jumpTo(to)
-          : scroll.animateTo(
-              to,
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-            );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        widget.heading(
-          !more
-              ? null
-              : ListenableBuilder(
-                  listenable: scroll,
-                  builder: (context, _) {
-                    final ready =
-                        scroll.hasClients && scroll.position.hasContentDimensions;
-                    final start = !ready || scroll.offset <= 1;
-                    final end =
-                        ready &&
-                        scroll.offset >= scroll.position.maxScrollExtent - 1;
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _Arrow(
-                          forward: false,
-                          onPressed: start ? null : () => move(-1),
-                        ),
-                        const SizedBox(width: 8),
-                        _Arrow(
-                          forward: true,
-                          onPressed: end ? null : () => move(1),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-        ),
-        SizedBox(
-          height: widget.height ?? each + widget.below,
-          child: ScrollConfiguration(
-            behavior: ScrollConfiguration.of(context).copyWith(
-              dragDevices: PointerDeviceKind.values.toSet(),
-              scrollbars: false,
-            ),
-            child: ListView.separated(
-              controller: scroll,
-              scrollDirection: Axis.horizontal,
-              itemCount: widget.cards.length,
-              separatorBuilder: (_, _) => const SizedBox(width: gap),
-              itemBuilder: (_, index) =>
-                  SizedBox(width: each, child: widget.cards[index]),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Arrow extends StatelessWidget {
-  const _Arrow({super.key, required this.forward, required this.onPressed});
-  final bool forward;
-  final VoidCallback? onPressed;
-  @override
-  Widget build(BuildContext context) => IconButton.outlined(
-    tooltip: ui(context, forward ? 'Próxima' : 'Anterior'),
-    style: IconButton.styleFrom(
-      minimumSize: const Size.square(40),
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    onPressed: onPressed,
-    icon: MtIcon(
-      forward ? Icons.chevron_right : Icons.chevron_left,
-      size: 20,
-    ),
-  );
-}
-
 /// A discography waiting under the one on top.
 class _PileEdge extends StatelessWidget {
   const _PileEdge({
@@ -2299,7 +2085,7 @@ class _PileEdge extends StatelessWidget {
     required this.onTap,
   });
   final String name;
-  final _Tone tone;
+  final Tone tone;
   final double height;
   final VoidCallback onTap;
 
@@ -2461,7 +2247,7 @@ class _Bento extends StatelessWidget {
       });
     final placed = {for (final i in order) i: take(cells[i])};
     final cell = (width - gap * (columns - 1)) / columns;
-    final row = 240.0 * _grow(context);
+    final row = 240.0 * letterGrowth(context);
     return SizedBox(
       height: row * 2 + gap,
       child: Stack(
@@ -2500,7 +2286,7 @@ class _MadeCard extends StatelessWidget {
 
   /// Lends the cover when there are no songs yet.
   final Track? sample;
-  final _Tone tone;
+  final Tone tone;
   final VoidCallback onPlay;
 
   /// A ranking or a set of covers, which a small card would not show.
@@ -2558,7 +2344,7 @@ class _MadeCard extends StatelessWidget {
   Widget rings(double size, List<Track> found) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      painter: _RingsPainter(tone.ghost),
+      painter: RingsPainter(tone.ghost),
       child: Center(
         child: found.isEmpty
             ? DecoratedBox(
@@ -2753,7 +2539,7 @@ class _MadeCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.biggest;
-        final big = size.height > 380 * _grow(context);
+        final big = size.height > 380 * letterGrowth(context);
         final wide = !big && size.width >= 300;
         final side = big
             ? 34.0
@@ -2843,7 +2629,7 @@ class _MadeCard extends StatelessWidget {
                       : wide
                       ? 24
                       : 16,
-                  child: _PlayDot(
+                  child: PlayDot(
                     tooltip: 'Tocar agora',
                     onPressed: onPlay,
                     size: big
@@ -2860,24 +2646,6 @@ class _MadeCard extends StatelessWidget {
       },
     );
   }
-}
-
-class _RingsPainter extends CustomPainter {
-  const _RingsPainter(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * .044
-      ..color = color;
-    for (final part in [.29, .385, .48]) {
-      canvas.drawCircle(size.center(Offset.zero), size.width * part, line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingsPainter old) => old.color != color;
 }
 
 /// An automatic playlist: its name over the color of the cover the app drew.
@@ -3149,7 +2917,7 @@ class _YearCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: _paper,
+              color: mtPaper,
             ),
           ),
           Text(
@@ -3162,7 +2930,7 @@ class _YearCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14,
-              color: _paper.withValues(alpha: .78),
+              color: mtPaper.withValues(alpha: .78),
             ),
           ),
         ],
@@ -3224,28 +2992,6 @@ class _SelectionCard extends StatelessWidget {
   );
 }
 
-class _PlayDot extends StatelessWidget {
-  const _PlayDot({
-    required this.tooltip,
-    required this.onPressed,
-    this.size = 48,
-  });
-  final double size;
-  final String tooltip;
-  final VoidCallback onPressed;
-  @override
-  Widget build(BuildContext context) => IconButton.filled(
-    tooltip: ui(context, tooltip),
-    style: IconButton.styleFrom(
-      backgroundColor: mtInk,
-      foregroundColor: _paper,
-      minimumSize: Size.square(size),
-    ),
-    onPressed: onPressed,
-    icon: MtIcon(Icons.play_arrow, size: size / 2, color: _paper),
-  );
-}
-
 class _ForgottenCard extends StatelessWidget {
   const _ForgottenCard({
     super.key,
@@ -3256,7 +3002,7 @@ class _ForgottenCard extends StatelessWidget {
     required this.onTap,
     required this.onPlay,
   });
-  final _Tone tone;
+  final Tone tone;
   final DiscoverAlbum album;
   final Track track;
   final String why;
@@ -3266,7 +3012,7 @@ class _ForgottenCard extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: SizedBox(
-      height: 320 * _grow(context),
+      height: 320 * letterGrowth(context),
       child: Material(
         color: tone.paper,
         borderRadius: BorderRadius.circular(40),
@@ -3355,7 +3101,7 @@ class _ForgottenCard extends StatelessWidget {
                 Positioned(
                   right: 20,
                   bottom: 20,
-                  child: _PlayDot(tooltip: 'Tocar agora', onPressed: onPlay),
+                  child: PlayDot(tooltip: 'Tocar agora', onPressed: onPlay),
                 ),
               ],
             );
@@ -3377,7 +3123,7 @@ class _DiscographyCover extends StatelessWidget {
   final double side;
   final Track track;
   final bool heard;
-  final _Tone tone;
+  final Tone tone;
   final VoidCallback onTap;
 
   @override

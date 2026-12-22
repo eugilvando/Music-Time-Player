@@ -2272,6 +2272,7 @@ const englishLabels = <String, String>{
   'clique': 'click',
   'Limpar a seleção ou a busca, sair da tela cheia':
       'Clear the selection or the search, leave full screen',
+  'Cor da capa na janela toda': 'Color of the cover over the whole window',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

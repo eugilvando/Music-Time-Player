@@ -169,9 +169,10 @@ class AppSettings extends ChangeNotifier {
     if (usesCoverColor) notifyListeners();
   }
 
-  /// The accent or the page background follow the cover playing.
+  /// The accent, the page background or *Now playing* follow the cover.
   bool get usesCoverColor =>
       accentSource == 'cover' ||
+      visualBool('now_playing_fill') ||
       visualChoice('background', 'solid') == 'cover';
 
   int get effectiveAccent => switch (accentSource) {
@@ -418,6 +419,7 @@ class AppSettings extends ChangeNotifier {
   Future<void> resetNowPlaying() => resetVisualKeys({
     'style',
     'now_playing_content',
+    'now_playing_fill',
     'fullscreen_lyrics',
     'cover_shape',
     'cover_position',
@@ -445,6 +447,7 @@ class AppSettings extends ChangeNotifier {
   Future<void> resetInterface() => resetVisualKeys({
     'style',
     'now_playing_content',
+    'now_playing_fill',
     'fullscreen_lyrics',
     'cover_shape',
     'cover_position',

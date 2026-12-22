@@ -14,6 +14,7 @@ import '../lyrics/lyrics_view.dart';
 import '../lyrics/lyrics.dart';
 import '../domain/track.dart';
 import 'now_playing_artwork.dart';
+import 'stage.dart';
 
 // Map the full saved slider range to the available layout, without an early plateau.
 double coverFraction(double value) =>
@@ -41,7 +42,11 @@ class NowPlayingPage extends StatelessWidget {
     this.onArtist,
     this.onAlbum,
     this.loadLyrics,
+    this.stage,
   });
+
+  /// The colors of the window behind the page; null over the usual background.
+  final StageColors? stage;
   final Future<LyricsDocument?> Function(Track, bool)? loadLyrics;
   final bool? showLyrics;
   final VoidCallback? onArtist, onAlbum;
@@ -130,7 +135,7 @@ class NowPlayingPage extends StatelessWidget {
     );
   }
 
-  Widget information(BuildContext context) => Column(
+  Widget information(BuildContext context, {double? size}) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -157,8 +162,9 @@ class NowPlayingPage extends StatelessWidget {
         key: const ValueKey('nowPlaying.title'),
         style: TextStyle(
           fontFamily: MtDesign.headingFont,
-          fontWeight: FontWeight.w700,
-          fontSize: MediaQuery.sizeOf(context).width >= 1000 ? 64 : 40,
+          fontWeight: FontWeight.w800,
+          fontSize:
+              size ?? (MediaQuery.sizeOf(context).width >= 1000 ? 80 : 40),
           height: 1.02,
           letterSpacing: -1.6,
         ),
@@ -217,6 +223,53 @@ class NowPlayingPage extends StatelessWidget {
         ),
       ...trackButtons(context),
     ],
+  );
+
+  /// The cover, a little turned, and the name of the track beside the lyrics.
+  /// The cover gives up its size first, so nothing needs to scroll.
+  Widget besideLyrics(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final inset = box.maxWidth >= 340 ? 24.0 : 12.0;
+      final room = box.maxWidth - inset * 2;
+      final texts = 250 * MediaQuery.textScalerOf(context).scale(1);
+      final side =
+          math.max(
+            120.0,
+            math.min(room, math.max(150, box.maxHeight - texts)),
+          ) *
+          coverFraction(settings.visualNumber('cover_scale', 1)).clamp(.72, 1);
+      return Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: inset, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox.square(
+                key: const ValueKey('nowPlaying.sizedCover'),
+                dimension: side,
+                child: Transform.rotate(
+                  angle: settings.visualChoice('cover_shape', 'rounded') ==
+                          'circle'
+                      ? 0
+                      : -3.5 * math.pi / 180,
+                  // The cover itself: a record would need the whole page.
+                  child: NowPlayingArtwork(
+                    style: 'classic',
+                    track: controller.current,
+                    coverShape: settings.visualChoice('cover_shape', 'rounded'),
+                    playing: false,
+                    reduceMotion: true,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 32),
+              information(context, size: 40),
+            ],
+          ),
+        ),
+      );
+    },
   );
 
   Widget composition(
@@ -306,7 +359,7 @@ class NowPlayingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: settings,
-    builder: (context, _) => LayoutBuilder(
+    builder: (context, _) => OnStage(stage: stage, child: LayoutBuilder(
       builder: (context, constraints) {
         final selectedStyle =
             nowPlayingStyles.containsKey(settings.nowPlayingStyle)
@@ -492,61 +545,22 @@ class NowPlayingPage extends StatelessWidget {
                                             key: const ValueKey(
                                               'nowPlaying.lyricsInformation',
                                             ),
-                                            width: constraints.maxWidth * .25,
-                                            child: Center(
-                                              child: SingleChildScrollView(
-                                                padding: const EdgeInsets.all(
-                                                  24,
-                                                ),
-                                                child: Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    FractionallySizedBox(
-                                                      widthFactor:
-                                                          coverFraction(
-                                                            settings
-                                                                .visualNumber(
-                                                                  'cover_scale',
-                                                                  1,
-                                                                ),
-                                                          ),
-                                                      child: AspectRatio(
-                                                        key: const ValueKey(
-                                                          'nowPlaying.sizedCover',
-                                                        ),
-                                                        aspectRatio: 1,
-                                                        // The cover itself
-                                                        // beside the lyrics.
-                                                        child:
-                                                            NowPlayingArtwork(
-                                                          style: 'classic',
-                                                          track: controller
-                                                              .current,
-                                                          coverShape: settings
-                                                              .visualChoice(
-                                                                'cover_shape',
-                                                                'rounded',
-                                                              ),
-                                                          playing: false,
-                                                          reduceMotion: true,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 16),
-                                                    information(context),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
+                                            width: (constraints.maxWidth * .36)
+                                                .clamp(260.0, 520.0),
+                                            child: besideLyrics(context),
+                                          ),
+                                          SizedBox(
+                                            width: constraints.maxWidth >= 1100
+                                                ? 56
+                                                : 20,
                                           ),
                                           Expanded(
                                             child: LyricsView(
                                               loader: loadLyrics,
                                               controller: controller,
                                               settings: settings,
+                                              large: true,
+                                              dim: stage?.dim,
                                             ),
                                           ),
                                         ],
@@ -621,7 +635,7 @@ class NowPlayingPage extends StatelessWidget {
           ),
         );
       },
-    ),
+    )),
   );
 }
 
@@ -699,6 +713,17 @@ class NowPlayingCustomize extends StatelessWidget {
                     'now_playing_content',
                     value ? 'side' : 'cover',
                   ),
+                ),
+                SwitchListTile(
+                  key: const ValueKey('nowPlaying.customize.fill'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const UiText(
+                    'Cor da capa na janela toda',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                  value: settings.visualBool('now_playing_fill'),
+                  onChanged: (value) =>
+                      settings.updateVisual('now_playing_fill', value),
                 ),
                 const SizedBox(height: 10),
                 label('POSIÇÃO'),

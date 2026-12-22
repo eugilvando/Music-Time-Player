@@ -162,6 +162,7 @@ class PlayerBar extends StatelessWidget {
     this.onFullscreen,
     this.nowPlayingOpen = false,
     this.lyricsActive = false,
+    this.queueActive,
     this.lastfmActive = false,
     this.lastfmStatus,
     this.onArtist,
@@ -180,6 +181,9 @@ class PlayerBar extends StatelessWidget {
   final VoidCallback? onMiniPlayer, onFullscreen;
   final bool nowPlayingOpen;
   final bool lyricsActive;
+
+  /// Null while the queue and the lyrics share one panel.
+  final bool? queueActive;
   final bool lastfmActive;
   final String? lastfmStatus;
   final Widget? availability;
@@ -443,7 +447,9 @@ class PlayerBar extends StatelessWidget {
     final lyrics = id == 'lyrics';
     final selected = lyrics
         ? lyricsActive
-        : settings.visualBool('show_queue', fallback: false) && !lyricsActive;
+        : queueActive ??
+              settings.visualBool('show_queue', fallback: false) &&
+                  !lyricsActive;
     final colors = Theme.of(context).colorScheme;
     return IconButton(
       style: IconButton.styleFrom(

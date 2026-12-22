@@ -20,8 +20,17 @@ class LyricsView extends StatefulWidget {
     required this.settings,
     this.loader,
     this.immersive = false,
+    this.large = false,
+    this.dim,
   });
   final bool immersive;
+
+  /// The subject of the page: big lines, as tall as each one needs, with the
+  /// options in a menu.
+  final bool large;
+
+  /// Color of the lines that are not being sung.
+  final Color? dim;
   final PlayerController controller;
   final AppSettings settings;
   final Future<LyricsDocument?> Function(Track, bool)? loader;
@@ -78,12 +87,31 @@ class _LyricsViewState extends State<LyricsView> {
     super.dispose();
   }
 
-  void reveal(int index, double height, double extent) {
+  final measured = <(String, double, double), double>{};
+
+  /// Height of [text] in [style], over as many lines as it needs.
+  double lineHeight(BuildContext context, String text, TextStyle style, double width) {
+    if (measured.length > 800) measured.clear();
+    return measured.putIfAbsent((text, style.fontSize!, width), () {
+      final painter = TextPainter(
+        text: TextSpan(text: text.isEmpty ? '♪' : text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: TextSizes.system(context),
+        maxLines: 4,
+      )..layout(maxWidth: width);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    });
+  }
+
+  void reveal(int index, double height, double extent, {double? at}) {
     if (index < 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !scroll.hasClients) return;
-      final target = (index * extent - (widget.immersive ? 0 : height * .30))
-          .clamp(0.0, scroll.position.maxScrollExtent);
+      final target =
+          ((at ?? index * extent) - (widget.immersive ? 0 : height * .30))
+              .clamp(0.0, scroll.position.maxScrollExtent);
       if (widget.settings.visualBool('reduce_motion', fallback: false) ||
           MediaQuery.disableAnimationsOf(context)) {
         scroll.jumpTo(target);
@@ -151,7 +179,7 @@ class _LyricsViewState extends State<LyricsView> {
         final active = lyrics.activeIndex(position, adjustment: offset);
         return Column(
           children: [
-            if (widget.immersive)
+            if (widget.immersive || widget.large)
               Align(
                 alignment: Alignment.centerRight,
                 child: PopupMenuButton<String>(
@@ -204,7 +232,7 @@ class _LyricsViewState extends State<LyricsView> {
                   ),
                 ],
               ),
-            if (!widget.immersive && lyrics.synchronized)
+            if (!widget.immersive && !widget.large && lyrics.synchronized)
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 4,
@@ -235,7 +263,7 @@ class _LyricsViewState extends State<LyricsView> {
                   ),
                 ],
               )
-            else if (!widget.immersive)
+            else if (!widget.immersive && !widget.large)
               const Padding(
                 padding: EdgeInsets.all(8),
                 child: UiText('Letra sem sincronização'),
@@ -253,6 +281,9 @@ class _LyricsViewState extends State<LyricsView> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  if (widget.large) {
+                    return largeLines(context, constraints, lyrics, active, offset);
+                  }
                   final extent =
                       (widget.settings.visualNumber('lyrics_font', 26) *
                               widget.settings.visualNumber(
@@ -409,6 +440,124 @@ class _LyricsViewState extends State<LyricsView> {
           ],
         );
       },
+    );
+  }
+
+  /// The lines of the page: the one being sung bigger, the others softer.
+  Widget largeLines(
+    BuildContext context,
+    BoxConstraints box,
+    LyricsDocument lyrics,
+    int active,
+    Duration offset,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    // The size chosen in Settings, in proportion to the room of the page.
+    final base =
+        widget.settings.visualNumber('lyrics_font', 26) *
+        (box.maxWidth / 620).clamp(.8, 1.35);
+    final spacing = widget.settings.visualNumber('lyrics_spacing', 1.25);
+    TextStyle style(bool current) => TextStyle(
+      fontSize: current && lyrics.synchronized ? base * 1.42 : base,
+      height: 1.14,
+      fontWeight: current ? FontWeight.w800 : FontWeight.w700,
+      fontFamily: MtDesign.headingFont,
+      letterSpacing: -base * .01,
+      color: current || !lyrics.synchronized
+          ? colors.onSurface
+          : widget.dim ?? colors.onSurface.withValues(alpha: .5),
+    );
+    final gap = base * .72 * spacing / 1.25;
+    final width = box.maxWidth - 40;
+    double heightOf(int index) =>
+        lineHeight(
+          context,
+          lyrics.lines[index].text,
+          style(index == active),
+          width,
+        ) +
+        gap;
+    if (active != lastActive &&
+        !exploring &&
+        widget.settings.visualBool('lyrics_auto_scroll')) {
+      lastActive = active;
+      var at = 0.0;
+      for (var i = 0; i < active; i++) {
+        at += heightOf(i);
+      }
+      reveal(active, box.maxHeight, 0, at: at);
+    }
+    final position = widget.controller.position - lyrics.offset - offset;
+    return NotificationListener<UserScrollNotification>(
+      onNotification: (notification) {
+        if (notification.direction != ScrollDirection.idle && !exploring) {
+          setState(() => exploring = true);
+        }
+        return false;
+      },
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: ListView.builder(
+          key: const ValueKey('lyrics.large'),
+          controller: scroll,
+          padding: EdgeInsets.only(
+            top: lyrics.synchronized ? box.maxHeight * .12 : 0,
+            bottom: box.maxHeight * .5,
+          ),
+          itemExtentBuilder: (index, _) =>
+              index < lyrics.lines.length ? heightOf(index) : null,
+          itemCount: lyrics.lines.length,
+          itemBuilder: (context, index) {
+            final line = lyrics.lines[index];
+            final current = index == active;
+            final look = style(current);
+            return InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: line.at == null
+                  ? null
+                  : () {
+                      exploring = false;
+                      lastActive = -2;
+                      final target = line.at! + lyrics.offset + offset;
+                      widget.controller.seek(
+                        target < Duration.zero ? Duration.zero : target,
+                      );
+                    },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    line.words.isEmpty || !current
+                        ? TextSpan(text: line.text.isEmpty ? '♪' : line.text)
+                        : TextSpan(
+                            children: [
+                              // What was not sung yet waits in the soft color.
+                              for (final word in line.words)
+                                TextSpan(
+                                  text: word.text,
+                                  style: TextStyle(
+                                    color: position >= word.at
+                                        ? colors.onSurface
+                                        : widget.dim ??
+                                              colors.onSurface.withValues(
+                                                alpha: .5,
+                                              ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                    textScaler: TextSizes.system(context),
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: look,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
