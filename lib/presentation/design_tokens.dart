@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'design_icon.dart';
@@ -218,6 +220,7 @@ class FittedTitle extends StatelessWidget {
     TextStyle style,
     double width, {
     double minSize = 22,
+    int maxLines = 3,
   }) {
     final size = style.fontSize ?? 32;
     if (!width.isFinite || width <= 0) return size;
@@ -233,8 +236,25 @@ class FittedTitle extends StatelessWidget {
       if (painter.width > widest) widest = painter.width;
       painter.dispose();
     }
-    if (widest <= width) return size;
-    return (size * width / widest * .98).clamp(minSize, size);
+    var fitted = widest <= width
+        ? size
+        : (size * width / widest * .98).clamp(math.min(minSize, size), size);
+    // A long name gets smaller letters before it loses its end, but still
+    // looks like the title it is.
+    final least = math.min(fitted, math.max(minSize, size * .56));
+    while (fitted > least) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style.copyWith(fontSize: fitted)),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: maxLines,
+      )..layout(maxWidth: width);
+      final cut = painter.didExceedMaxLines;
+      painter.dispose();
+      if (!cut) break;
+      fitted = math.max(least, fitted * .92);
+    }
+    return fitted.toDouble();
   }
 
   @override
@@ -245,7 +265,14 @@ class FittedTitle extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       textAlign: textAlign,
       style: style.copyWith(
-        fontSize: fit(context, text, style, box.maxWidth, minSize: minSize),
+        fontSize: fit(
+          context,
+          text,
+          style,
+          box.maxWidth,
+          minSize: minSize,
+          maxLines: maxLines,
+        ),
       ),
     ),
   );

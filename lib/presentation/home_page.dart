@@ -34,6 +34,7 @@ import 'catalog_browser.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
 import 'first_run_guide.dart';
+import 'home_editor.dart';
 import 'home_tiles.dart';
 import 'made_for_you.dart';
 import 'vivid.dart';

@@ -297,7 +297,11 @@ class NowPlayingPage extends StatelessWidget {
       1.0,
       math.min(
         horizontal
-            ? math.min(width * (vinyl ? .82 : .70), width - 204)
+            // The name of the song keeps a third of the page.
+            ? math.min(
+                math.min(width, 1304) * (vinyl ? .82 : .70),
+                width - 64 - (width * .36).clamp(204.0, 620.0),
+              )
             : math.min(width, vinyl ? 960.0 : 640.0),
         availableCover,
       ),
@@ -331,7 +335,7 @@ class NowPlayingPage extends StatelessWidget {
         child: Align(
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: 1000),
             child: information(context),
           ),
         ),
@@ -353,7 +357,7 @@ class NowPlayingPage extends StatelessWidget {
         cover,
         const SizedBox(height: 24),
         SizedBox(
-          width: math.max(size, math.min(width, roomy ? 520 : 240)),
+          width: math.max(size, math.min(width, roomy ? 760 : 240)),
           child: information(context),
         ),
       ],
@@ -473,7 +477,7 @@ class NowPlayingPage extends StatelessWidget {
                                               children: [
                                                 Text(
                                                   controller.current!.title,
-                                                  maxLines: 1,
+                                                  maxLines: 2,
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
@@ -598,8 +602,12 @@ class NowPlayingPage extends StatelessWidget {
                                               key: const ValueKey(
                                                 'nowPlaying.composition',
                                               ),
-                                              constraints: const BoxConstraints(
-                                                maxWidth: 1400,
+                                              constraints: BoxConstraints(
+                                                // Beside the cover the texts
+                                                // use the whole page.
+                                                maxWidth: position == 'center'
+                                                    ? 1400
+                                                    : double.infinity,
                                               ),
                                               child: Padding(
                                                 padding: EdgeInsets.symmetric(
@@ -616,7 +624,12 @@ class NowPlayingPage extends StatelessWidget {
                                                           (space.maxWidth < 740
                                                               ? 48
                                                               : 96))
-                                                      .clamp(120.0, 1304.0),
+                                                      .clamp(
+                                                        120.0,
+                                                        position == 'center'
+                                                            ? 1304.0
+                                                            : 3000.0,
+                                                      ),
                                                   math.max(
                                                     120,
                                                     space.maxHeight - 48,

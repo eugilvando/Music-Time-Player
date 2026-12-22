@@ -134,7 +134,7 @@ class _HomeEditorState extends State<HomeEditor> {
   static const counts = [
     1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 24, 30, 40, 50, 75, 100, //
   ];
-  static const spaces = <double, String>{
+  static final spaces = <double, String>{
     0: 'Nenhum',
     12: 'Pequeno',
     24: 'Médio',

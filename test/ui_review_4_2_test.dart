@@ -433,6 +433,28 @@ void main() {
         await shot('now-$style');
       }
       await visual('style', 'vinyl');
+      if (only.isEmpty || RegExp(only).hasMatch('now-long')) {
+        final dynamic now = state.controller;
+        final playing = now.current as Track;
+        now.current = Track(
+          id: playing.id,
+          title: 'The Sound of Silence (2015 Remastered Version)',
+          artist: playing.artist,
+          album: playing.album,
+          genre: 'Rock',
+          year: 2015,
+          coverAvailable: playing.hasArtwork,
+          localPath: playing.localPath,
+        );
+        for (final width in [1440.0, 1920.0, 1000.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          now.notifyListeners();
+          await settle();
+          await shot('now-long-${width.round()}');
+        }
+        now.current = playing;
+        tester.view.physicalSize = const Size(1440, 900);
+      }
       final dynamic player = state.controller;
       player.playing = true;
       player.notifyListeners();

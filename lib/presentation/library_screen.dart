@@ -1,3 +1,4 @@
+import 'vivid.dart';
 import 'vivid_dialog.dart';
 import 'artist_portrait.dart';
 import 'artwork_image.dart';
