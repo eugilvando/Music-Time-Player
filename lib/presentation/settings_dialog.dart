@@ -25,7 +25,10 @@ import 'sources_dialog.dart';
 import 'media_indicators.dart';
 import 'now_playing_artwork.dart';
 import 'now_playing_page.dart';
-import 'downloads_dialog.dart';
+import 'downloads_page.dart';
+import 'appearance_previews.dart';
+import 'player_bar.dart' show barStyles;
+import 'text_sizes.dart';
 import '../application/player_controller.dart';
 import 'equalizer_panel.dart';
 import 'data_settings.dart';
@@ -66,6 +69,7 @@ class SettingsPage extends StatefulWidget {
     this.onImported,
     this.onRelink,
     this.previewTrack,
+    this.onOpenDownloads,
     this.downloads,
     this.localSources,
     this.onCustomizeHome,
@@ -90,6 +94,7 @@ class SettingsPage extends StatefulWidget {
   final Future<void> Function(Future<void> Function())? onRelink;
   final ProviderConnections? providers;
   final Track? previewTrack;
+  final VoidCallback? onOpenDownloads;
   final DownloadManager? downloads;
   final int trackCount;
 
@@ -100,17 +105,18 @@ class SettingsPage extends StatefulWidget {
       'Capas e fundo',
       'Ícones',
       'Tipografia',
-      'Movimento e acessibilidade',
     ],
     SettingsCategory.interface: [
       'Navegação e início',
       'Menu lateral',
+      'Estilo da barra de reprodução',
       'Organizar barra de reprodução',
       'Informações da barra',
       'Tocando agora',
       'Letras',
       'Informações e painéis',
       'Exibição da biblioteca',
+      'Movimento e transparência',
     ],
     SettingsCategory.playback: [
       'Equalizador',
@@ -129,8 +135,7 @@ class SettingsPage extends StatefulWidget {
       'Reparar a biblioteca',
     ],
     SettingsCategory.storage: [
-      'Visão geral',
-      'Downloads permanentes',
+      'Downloads e cache',
       'Cache e pré-carregamento',
       'Modo offline e disponibilidade',
       'Espaço usado',
@@ -157,8 +162,10 @@ class SettingsPage extends StatefulWidget {
     'Ícones': 'icons solar phosphor material filled outlined contorno preenchido pacote',
     'Idioma': 'language idioma português english inglês',
     'Tipografia': 'font text texto fontes tamanho size primária secundária títulos titles',
-    'Movimento e acessibilidade':
-        'animation accessibility reduce motion animações',
+    'Movimento e transparência':
+        'animation accessibility acessibilidade reduce motion animações transparency transparente desfoque blur vidro glass',
+    'Estilo da barra de reprodução':
+        'barra do player bar style estilo aparência flutuante compacta cartão destaque minimalista floating compact card minimal predefinido preset',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
     'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
     'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic offline',
@@ -166,12 +173,12 @@ class SettingsPage extends StatefulWidget {
         'group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
     'Menu lateral': 'menu lateral sidebar navigation navegação',
     'Tocando agora':
-        'now playing model style classic vinyl minimal cover lyrics modelo capa letras',
+        'now playing model style classic vinyl minimal cover lyrics modelo capa letras tamanho size formato posição shape position',
     'Capas e fundo':
-        'artwork cover background blur size capa fundo desfoque tamanho',
+        'artwork cover background blur gradient capa fundo desfoque degradê cores colors intensidade',
     'Informações e painéis': 'queue panel fila painel álbum information',
     'Organizar barra de reprodução':
-        'barra do player organize order controls separator volume ordem controles separador fila queue fluxo flow desfoque blur',
+        'barra do player organize order controls separator volume ordem controles separador fila queue fluxo flow tamanho size',
     'Informações da barra':
         'artist album year format source artista ano formato fonte',
     'Letras': 'lyrics font scroll spacing letras rolagem espaçamento apresentação',
@@ -183,7 +190,7 @@ class SettingsPage extends StatefulWidget {
     'Play contínuo':
         'continuous smart flow queue fluxo inteligente fila contínua autoplay',
     'Timer para dormir': 'sleep timer dormir pausar pause desligar',
-    'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain',
+    'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain pré-amplificação preamp volume caixas speakers fone headphones graves bass',
     'Dados de artistas': 'biography photos theaudiodb artist biografias fotos artistas',
     'Manutenção da biblioteca':
         'maintenance repair health converted moved duplicates reparar saúde convertidos movidos duplicadas',
@@ -201,13 +208,12 @@ class SettingsPage extends StatefulWidget {
         'cache automático preload prefetch limit gb pré-carregamento limite fila queue automático automatic',
     'Modo offline e disponibilidade':
         'offline only modo offline disponível available disponibilidade',
-    'Downloads permanentes': 'downloads offline permanent permanentes arquivos baixados',
     'Limpeza':
         'clear cache photos incomplete downloads limpar fotos incompletos optimize artwork capas compactar banco database otimizar diagnóstico diagnostic',
     'Espaço usado':
         'storage space size used tamanho espaço ocupado armazenamento cache',
-    'Visão geral':
-        'offline disk storage space occupied espaço ocupação armazenamento',
+    'Downloads e cache':
+        'offline disk storage space occupied downloads baixados permanentes arquivos espaço ocupação armazenamento overview visão geral',
     'Provedores de letras': 'lyrics lrclib online fallback letras',
     'Last.fm': 'scrobble keys account import queue pro export índices chaves conta fila importar exportar',
     'Dados e recomendações':
@@ -255,7 +261,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late SettingsCategory category = widget.initialCategory;
   String subpage = '', search = '';
-  bool storageFiles = false, maintenance = false;
+  bool maintenance = false;
   final searchController = TextEditingController();
   final sectionKeys = <String, GlobalKey>{};
   @override
@@ -268,7 +274,6 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       category = next;
       subpage = page;
-      storageFiles = next == SettingsCategory.storage && page == 'Downloads permanentes';
       maintenance =
           next == SettingsCategory.library &&
           SettingsPage.maintenancePages.contains(page);
@@ -433,78 +438,135 @@ class _SettingsPageState extends State<SettingsPage> {
         },
       );
 
-  List<Widget> typography({bool lyrics = false}) => [
-    if (!lyrics) ...[
-      fontChoice(
-        'primary_font_family',
-        'Fonte primária',
-        widget.settings.primaryFont,
+  SettingSlider percentSlider(String key, String label, String description) {
+    final design = TextSizes.design[key]!;
+    return SettingSlider(
+      sliderKey: ValueKey('fonts.$key'),
+      label: label,
+      description: description,
+      value: TextSizes.factor(widget.settings, key) * 100,
+      min: TextSizes.smallest * 100,
+      max: TextSizes.largest * 100,
+      divisions: 14,
+      initial: 100,
+      format: (value) => '${value.round()}%',
+      onChanged: widget.settings.saving
+          ? null
+          : (value) => widget.settings.updateVisual(
+              key,
+              (design * value / 100 * 100).roundToDouble() / 100,
+            ),
+    );
+  }
+
+  List<Widget> typography() => [
+    fontChoice(
+      'primary_font_family',
+      'Fonte dos títulos',
+      widget.settings.primaryFont,
+    ),
+    fontChoice(
+      'secondary_font_family',
+      'Fonte dos textos',
+      widget.settings.secondaryFont,
+      description: 'Usada também nos menus, botões e campos.',
+    ),
+    const SizedBox(height: 8),
+    DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .05),
+        borderRadius: BorderRadius.circular(16),
       ),
-      const SizedBox(height: 16),
-      fontChoice(
-        'secondary_font_family',
-        'Fonte secundária',
-        widget.settings.secondaryFont,
-      ),
-      const SizedBox(height: 16),
-      const UiText(
-        'A fonte primária é usada nos títulos; a secundária, nos textos, menus e campos.',
-      ),
-      const SizedBox(height: 8),
-      const UiText(
-        'As fontes do Google Fonts estão incluídas no app; Segoe UI, Arial, Verdana, Georgia, Times New Roman e Consolas dependem do sistema. Funnel Display, Syne e Unbounded são só para títulos.',
-      ),
-      const SizedBox(height: 16),
-      Text(
-        'Music Time — Aa Bb Cc 123',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 8),
-      Text(
-        ui(context, 'Prévia dos textos, menus e campos.'),
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      const SizedBox(height: 20),
-    ],
-    for (final entry in {
-      'font_title': 'Títulos',
-      'font_body': 'Textos e campos',
-      'font_secondary': 'Informações secundárias',
-      'font_navigation': 'Menu lateral',
-      'lyrics_font': 'Letras',
-      'lyrics_spacing': 'Espaçamento das letras',
-    }.entries.where((entry) => entry.key.startsWith('lyrics_') == lyrics)) ...[
-      UiText(entry.value),
-      Slider(
-        value: widget.settings.visualNumber(
-          entry.key,
-          entry.key == 'lyrics_font'
-              ? 26
-              : entry.key == 'lyrics_spacing'
-              ? 1.25
-              : entry.key == 'font_title'
-              ? 22
-              : entry.key == 'font_secondary'
-              ? 12
-              : 14,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          key: const ValueKey('fonts.preview'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Music Time',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: MtDesign.headingFont,
+                fontSize: 32,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const UiText(
+              'Nome da faixa, menus e campos',
+              style: TextStyle(fontSize: 14),
+            ),
+            const SizedBox(height: 2),
+            UiText(
+              'Artista, duração e descrições',
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        min: entry.key == 'lyrics_spacing' ? .8 : 10,
-        max: entry.key == 'lyrics_spacing'
-            ? 2
-            : entry.key == 'lyrics_font'
-            ? 80
-            : 40,
-        divisions: entry.key == 'lyrics_spacing'
-            ? 24
-            : entry.key == 'lyrics_font'
-            ? 70
-            : 30,
-        onChanged: (v) => widget.settings.updateVisual(entry.key, v),
       ),
-    ],
+    ),
+    const SizedBox(height: 12),
+    percentSlider(
+      'font_title',
+      'Tamanho dos títulos',
+      'Nomes de páginas, seções, álbuns e artistas.',
+    ),
+    percentSlider(
+      'font_body',
+      'Tamanho dos textos',
+      'Nomes de faixas, botões e campos.',
+    ),
+    percentSlider(
+      'font_secondary',
+      'Tamanho das informações secundárias',
+      'Descrições, durações e legendas.',
+    ),
+    percentSlider(
+      'font_navigation',
+      'Tamanho do menu',
+      'Abas do topo e menu lateral.',
+    ),
   ];
-  Widget fontChoice(String key, String label, String family) => SettingRow(
+
+  List<Widget> lyricsText() => [
+    SettingSlider(
+      sliderKey: const ValueKey('fonts.lyrics_font'),
+      label: 'Tamanho das letras',
+      value: widget.settings.visualNumber('lyrics_font', 26),
+      min: 10,
+      max: 80,
+      divisions: 70,
+      initial: 26,
+      format: (value) => '${value.round()} px',
+      onChanged: (value) => widget.settings.updateVisual('lyrics_font', value),
+    ),
+    SettingSlider(
+      sliderKey: const ValueKey('fonts.lyrics_spacing'),
+      label: 'Espaço entre as linhas',
+      value: widget.settings.visualNumber('lyrics_spacing', 1.25),
+      min: .8,
+      max: 2,
+      divisions: 24,
+      initial: 1.25,
+      format: (value) => '${uiDecimal(context, value, digits: 2)}×',
+      onChanged: (value) =>
+          widget.settings.updateVisual('lyrics_spacing', value),
+    ),
+  ];
+  Widget fontChoice(
+    String key,
+    String label,
+    String family, {
+    String? description,
+  }) => SettingRow(
     label: label,
+    description: description,
     controlWidth: 220,
     control: MtSelect<String>(
       key: ValueKey('$key:$family'),
@@ -654,108 +716,168 @@ class _SettingsPageState extends State<SettingsPage> {
           label: const UiText('Página inicial · personalizar seções'),
         ),
     ]),
-    subsection('Tocando agora', [
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final entry in nowPlayingStyles.entries)
-            SizedBox(
-              width: 144,
-              child: Semantics(
-                button: true,
-                selected: widget.settings.nowPlayingStyle == entry.key,
-                child: InkWell(
-                  key: ValueKey('style.${entry.key}'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: widget.settings.saving
-                      ? null
-                      : () => widget.settings.updateVisual('style', entry.key),
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        width: 2,
-                        color: widget.settings.nowPlayingStyle == entry.key
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).dividerColor,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          height: 92,
-                          // Previews show only the layout, without badges.
-                          child: Center(
-                            child: MediaIndicatorScope(
-                              favorites: const {},
-                              collections: const {},
-                              child: NowPlayingArtwork(
-                                style: entry.key == 'lyrics_only'
-                                    ? 'lyrics'
-                                    : entry.key,
-                                track: widget.previewTrack,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        UiText(entry.value),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      choice('cover_shape', 'Formato da capa', {
-        'rounded': 'Arredondada',
-        'square': 'Quadrada',
-        'circle': 'Circular',
-      }, 'rounded'),
-      choice('cover_position', 'Posição da capa', {
-        'left': 'À esquerda',
-        'center': 'Centralizada',
-        'right': 'À direita',
-        'above': 'Acima das informações',
-      }, 'left'),
-      const UiText('Tamanho da capa'),
-      Slider(
-        value: widget.settings.visualNumber('cover_scale', 1).clamp(.7, 2.6),
-        min: .7,
-        max: 2.6,
-        divisions: 19,
-        onChanged:
-            widget.settings.saving ||
-                widget.settings.nowPlayingStyle == 'lyrics_only'
-            ? null
-            : (value) => widget.settings.updateVisual('cover_scale', value),
-      ),
-    ]),
+    subsection('Tocando agora', [nowPlayingSettings()]),
     subsection('Capas e fundo', [
-      choice('background', 'Fundo', {
-        'solid': 'Sólido',
-        'cover': 'Cores da capa',
-        'blur': 'Capa desfocada',
-      }, 'solid'),
-      const UiText('Intensidade do fundo'),
-      Slider(
-        value: widget.settings
-            .visualNumber('background_intensity', .20)
-            .clamp(.05, .45),
-        min: .05,
-        max: .45,
-        divisions: 8,
+      UiText(
+        'O que aparece atrás de todas as páginas.',
+        style: hintStyle,
+      ),
+      const SizedBox(height: 12),
+      PreviewChoices(
+        keyPrefix: 'background',
+        value: background,
+        previewHeight: 96,
+        items: const {
+          'solid': 'Cor lisa',
+          'cover': 'Cores da capa',
+          'blur': 'Capa desfocada',
+        },
+        preview: (mode) => BackgroundPreview(
+          mode: mode,
+          settings: widget.settings,
+          track: widget.previewTrack,
+        ),
         onChanged: widget.settings.saving
             ? null
-            : (value) =>
-                  widget.settings.updateVisual('background_intensity', value),
+            : (value) => widget.settings.updateVisual('background', value),
       ),
+      const SizedBox(height: 12),
+      UiText(switch (background) {
+        'cover' =>
+          'Degradês suaves com a cor principal da capa. Sem capa, vale a cor de destaque.',
+        'blur' => 'A própria capa, fora de foco. Sem capa, a página fica lisa.',
+        _ => 'A cor do tema, sem imagem.',
+      }, style: hintStyle),
+      if (background != 'solid')
+        SettingSlider(
+          sliderKey: const ValueKey('background.intensity'),
+          label: 'Intensidade',
+          value: widget.settings.visualNumber('background_intensity', .20),
+          min: .05,
+          max: .45,
+          divisions: 8,
+          initial: .20,
+          format: (value) => '${(value / .45 * 100).round()}%',
+          onChanged: widget.settings.saving
+              ? null
+              : (value) => widget.settings.updateVisual(
+                  'background_intensity',
+                  value,
+                ),
+        ),
     ]),
   ];
+
+  String get background =>
+      widget.settings.visualChoice('background', 'solid');
+  TextStyle get hintStyle => TextStyle(
+    fontSize: 13,
+    height: 1.45,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+
+  /// Cover size being dragged, shown by the preview before it is saved.
+  double? coverDrag;
+
+  Widget nowPlayingSettings() {
+    final settings = widget.settings;
+    final style = settings.nowPlayingStyle;
+    final scale = coverDrag ?? settings.visualNumber('cover_scale', 1);
+    // Only what changes the chosen style is offered.
+    final shape = const {'classic', 'minimal', 'cover_only'}.contains(style);
+    final place = const {'classic', 'vinyl'}.contains(style);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NowPlayingPreview(
+          key: const ValueKey('nowPlaying.preview'),
+          settings: settings,
+          scale: scale,
+          track: widget.previewTrack,
+        ),
+        const SizedBox(height: 16),
+        PreviewChoices(
+          keyPrefix: 'style',
+          value: style,
+          minWidth: 124,
+          previewHeight: 84,
+          items: nowPlayingStyles,
+          // Previews show only the layout, without badges.
+          preview: (id) => Center(
+            child: MediaIndicatorScope(
+              favorites: const {},
+              collections: const {},
+              child: NowPlayingArtwork(
+                style: id == 'lyrics_only' ? 'lyrics' : id,
+                track: widget.previewTrack,
+              ),
+            ),
+          ),
+          onChanged: settings.saving
+              ? null
+              : (value) => settings.updateVisual('style', value),
+        ),
+        const SizedBox(height: 12),
+        if (shape)
+          SettingRow(
+            label: 'Formato da capa',
+            control: MtSegments<String>(
+              keyPrefix: 'cover_shape',
+              value: settings.visualChoice('cover_shape', 'rounded'),
+              items: const {
+                'rounded': 'Arredondada',
+                'square': 'Quadrada',
+                'circle': 'Circular',
+              },
+              onChanged: (value) =>
+                  settings.updateVisual('cover_shape', value),
+            ),
+          ),
+        if (place)
+          SettingRow(
+            label: 'Posição da capa',
+            description: 'Em janelas estreitas ela fica acima.',
+            control: MtSegments<String>(
+              keyPrefix: 'cover_position',
+              value: settings.visualChoice('cover_position', 'left'),
+              items: const {
+                'left': 'Esquerda',
+                'center': 'Centro',
+                'right': 'Direita',
+                'above': 'Acima',
+              },
+              onChanged: (value) =>
+                  settings.updateVisual('cover_position', value),
+            ),
+          ),
+        if (style != 'lyrics_only')
+          SettingSlider(
+            sliderKey: const ValueKey('cover.scale'),
+            label: 'Tamanho da capa',
+            description: 'Em relação ao espaço livre da página.',
+            value: settings.visualNumber('cover_scale', 1),
+            min: .7,
+            max: 2.6,
+            divisions: 19,
+            initial: 1,
+            format: (value) => '${(coverFraction(value) * 100).round()}%',
+            onDrag: (value) => setState(() => coverDrag = value),
+            onChanged: settings.saving
+                ? null
+                : (value) async {
+                    await settings.updateVisual('cover_scale', value);
+                    if (mounted) setState(() => coverDrag = null);
+                  },
+          ),
+        if (style == 'lyrics_only')
+          UiText(
+            'Este estilo mostra só as letras. O tamanho delas está em Letras, logo abaixo.',
+            style: hintStyle,
+          ),
+      ],
+    );
+  }
+
   List<Widget> language() => [
     subsection('Idioma', [
       SettingRow(
@@ -786,42 +908,36 @@ class _SettingsPageState extends State<SettingsPage> {
         'Cache automático de áudio',
         fallback: true,
       ),
-      Text(
-        '${ui(context, 'Limite')}: ${widget.settings.visualNumber('cache_gb', 10).round()} GB',
-      ),
-      Slider(
-        value: widget.settings.visualNumber('cache_gb', 10).clamp(1, 100),
+      SettingSlider(
+        sliderKey: const ValueKey('cache.limit'),
+        label: 'Limite',
+        value: widget.settings.visualNumber('cache_gb', 10),
         min: 1,
         max: 100,
         divisions: 99,
+        initial: 10,
+        format: (value) => '${value.round()} GB',
         onChanged: (v) => widget.settings.updateVisual('cache_gb', v),
       ),
-      Text(
-        uiFormat(
-          context,
-          'Pré-carregar ${widget.settings.visualNumber('prefetch_count', 5).round()} faixas',
-          'Preload ${widget.settings.visualNumber('prefetch_count', 5).round()} tracks',
-        ),
-      ),
-      Slider(
-        value: widget.settings.visualNumber('prefetch_count', 5).clamp(0, 20),
+      SettingSlider(
+        sliderKey: const ValueKey('cache.prefetch'),
+        label: 'Baixar as próximas da fila',
+        description: 'Faixas preparadas antes de tocar.',
+        value: widget.settings.visualNumber('prefetch_count', 5),
         min: 0,
         max: 20,
         divisions: 20,
+        initial: 5,
+        format: (value) => '${value.round()}',
         onChanged: (v) => widget.settings.updateVisual('prefetch_count', v),
       ),
+      const SizedBox(height: 8),
       const UiText(
         'Somente arquivos completos. Cache automático é limpo após 30 dias sem uso, respeitando o limite. Downloads explícitos são permanentes até você removê-los.',
       ),
     ]);
   List<Widget> controls() => [
     subsection('Organizar barra de reprodução', [
-      visualSwitch(
-        'dock_blur',
-        'Desfoque na barra flutuante',
-        subtitle:
-            'Desfoca o que passa por baixo da barra. Desligue se a rolagem engasgar; a barra fica mais opaca.',
-      ),
       PlayerBarOrganizer(settings: widget.settings),
     ], collapsible: true),
     subsection('Crossfade', [CrossfadeSettings(settings: widget.settings)]),
@@ -871,27 +987,91 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ]),
   ];
+  Widget groupTitle(String title, {String? detail}) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: UiText(
+            title,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (detail != null) Text(detail, style: hintStyle),
+      ],
+    ),
+  );
+
   Widget libraryDisplay() => subsection('Exibição da biblioteca', [
+    groupTitle('Nomes e cópias'),
     visualSwitch(
       'merge_artists',
-      'Agrupar variações de nomes de artistas',
+      'Juntar nomes de artistas iguais',
       fallback: true,
-      subtitle: 'Normaliza somente caixa e espaços. Não divide nomes por vírgula, ponto ou &. Use mesclar para correções explícitas.',
+      subtitle: 'Ignora maiúsculas e espaços a mais. Para os outros casos, use Mesclar no artista.',
     ),
     visualSwitch(
       'merge_albums',
-      'Agrupar cópias de álbuns por tags e faixas',
+      'Juntar cópias do mesmo álbum',
       fallback: true,
-      subtitle: 'Preserva edições/identificadores diferentes e os arquivos originais. Requer numeração e duração conhecidas.',
+      subtitle: 'Compara as faixas e a duração. Edições diferentes continuam separadas.',
     ),
     if (widget.providers != null) ...[
-      const SizedBox(height: 12),
-      const UiText('Mostrar bibliotecas por fonte'),
+      const Divider(height: 24),
       SourceVisibilitySettings(
         providers: widget.providers!,
         onChanged: widget.onImported ?? () {},
       ),
     ],
+  ]);
+
+  Widget motionSettings() => subsection('Movimento e transparência', [
+    visualSwitch(
+      'top_blur',
+      'Barra do topo transparente',
+      subtitle: 'A página passa desfocada por baixo dela.',
+    ),
+    visualSwitch(
+      'dock_blur',
+      'Barra de reprodução transparente',
+      subtitle: 'Se a rolagem engasgar, desligue as duas.',
+    ),
+    visualSwitch(
+      'animations',
+      'Disco girando em Tocando agora',
+      subtitle: 'No estilo Vinil, enquanto a música toca.',
+    ),
+    visualSwitch(
+      'reduce_motion',
+      'Reduzir movimento',
+      fallback: false,
+      subtitle: 'Tira as animações do app. A opção do sistema também vale.',
+    ),
+  ]);
+
+  Widget barStyleSettings() => subsection('Estilo da barra de reprodução', [
+    PreviewChoices(
+      keyPrefix: 'bar_style',
+      value: widget.settings.visualChoice('bar_style', 'floating'),
+      minWidth: 160,
+      previewHeight: 88,
+      items: barStyles,
+      preview: (style) =>
+          BarStylePreview(style: style, settings: widget.settings),
+      onChanged:
+          widget.settings.saving ||
+              widget.settings.visualBool('classic_navigation', fallback: false)
+          ? null
+          : (value) => widget.settings.updateVisual('bar_style', value),
+    ),
+    if (widget.settings.visualBool('classic_navigation', fallback: false))
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: UiText(
+          'O menu lateral clássico usa a barra dele. Desligue-o para escolher um estilo.',
+          style: hintStyle,
+        ),
+      ),
   ]);
   Widget offlineCard() => subsection('Modo offline e disponibilidade', [
     visualSwitch(
@@ -992,19 +1172,6 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
   );
 
-  Widget storageSwitch() => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: SegmentedButton<bool>(
-      key: const ValueKey('settings.storage.view'),
-      segments: const [
-        ButtonSegment(value: false, label: UiText('Resumo e cache')),
-        ButtonSegment(value: true, label: UiText('Arquivos offline')),
-      ],
-      selected: {storageFiles},
-      onSelectionChanged: (value) => setState(() => storageFiles = value.first),
-    ),
-  );
-
   Widget content() {
     switch (category) {
       case SettingsCategory.appearance:
@@ -1014,18 +1181,9 @@ class _SettingsPageState extends State<SettingsPage> {
           appearance()[3],
           subsection('Ícones', [IconSettings(settings: widget.settings)]),
           subsection('Tipografia', typography()),
-          subsection('Movimento e acessibilidade', [
-            visualSwitch('animations', 'Animações da reprodução'),
-            visualSwitch(
-              'reduce_motion',
-              'Reduzir movimento',
-              fallback: false,
-              subtitle: 'A preferência de acessibilidade do sistema também é respeitada.',
-            ),
-          ]),
           resetButton(
             'Restaurar aparência',
-            'Tema, cores, ícones, fontes e animações voltam ao padrão. O idioma, a biblioteca e as playlists são preservados.',
+            'Tema, cores, ícones e fontes voltam ao padrão. O idioma, a biblioteca e as playlists não mudam.',
             widget.settings.resetAppearanceGroup,
           ),
         ]);
@@ -1035,21 +1193,23 @@ class _SettingsPageState extends State<SettingsPage> {
           subsection('Menu lateral', [
             SidebarSettings(settings: widget.settings),
           ], collapsible: true),
+          barStyleSettings(),
           controls().first,
           controls()[3],
           appearance()[2],
           subsection('Letras', [
             visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
-            ...typography(lyrics: true),
+            ...lyricsText(),
           ]),
           subsection('Informações e painéis', [
             visualSwitch('show_queue', 'Mostrar fila lateral'),
             visualSwitch('additional_info', 'Mostrar álbum nas informações'),
           ]),
           libraryDisplay(),
+          motionSettings(),
           resetButton(
             'Restaurar interface e player',
-            'Fontes, Tocando agora, menu e barra do player voltam ao padrão. A biblioteca e as playlists são preservadas.',
+            'Tocando agora, menu, barra de reprodução, movimento e transparência voltam ao padrão. A biblioteca e as playlists não mudam.',
             widget.settings.resetInterface,
           ),
         ]);
@@ -1181,28 +1341,13 @@ class _SettingsPageState extends State<SettingsPage> {
         if (widget.downloads == null) {
           return unavailable('Downloads indisponíveis.');
         }
-        if (storageFiles) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              storageSwitch(),
-              Expanded(
-                child: DownloadsDialog(
-                  manager: widget.downloads!,
-                  embedded: true,
-                ),
-              ),
-            ],
-          );
-        }
         return pageList([
-          storageSwitch(),
-          DownloadsDialog(
-            manager: widget.downloads!,
-            embedded: true,
-            overviewOnly: true,
-            shrinkWrap: true,
-          ),
+          subsection('Downloads e cache', [
+            DownloadsSummary(
+              manager: widget.downloads!,
+              onOpen: widget.onOpenDownloads,
+            ),
+          ]),
           offlineCard(),
           cacheSettings(),
           subsection('Espaço usado', [
@@ -1381,14 +1526,10 @@ class _SettingsPageState extends State<SettingsPage> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    // Only the offline-files table uses the full width.
-                    final side =
-                        category == SettingsCategory.storage && storageFiles
-                        ? 0.0
-                        : ((box.maxWidth - contentMaxWidth) / 2).clamp(
-                            0.0,
-                            double.infinity,
-                          );
+                    final side = ((box.maxWidth - contentMaxWidth) / 2).clamp(
+                      0.0,
+                      double.infinity,
+                    );
                     return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

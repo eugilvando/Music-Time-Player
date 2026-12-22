@@ -88,3 +88,10 @@ test/design_test.dart
 test/navigation_performance_test.dart
 test/refinements_2_4_1_test.dart
 test/scrobbles_4_2_test.dart
+test/interface_4_2_test.dart
+test/equalizer_presets_test.dart
+test/output_equalizer_panel_test.dart
+test/output_equalizer_test.dart
+test/icon_pack_test.dart
+test/ui_0_7_1_test.dart
+test/interface_update_test.dart

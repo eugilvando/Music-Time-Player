@@ -236,7 +236,5 @@ void main() {
     expect(sizeIn(200, 'Daydreaming'), lessThan(64));
     expect(sizeIn(200, 'Daydreaming'), greaterThanOrEqualTo(22));
     expect(sizeIn(900, 'Short words'), 64);
-    expect(titleScale(32), 1);
-    expect(titleScale(24), .75);
   });
 }

@@ -20,16 +20,16 @@ class IconSettings extends StatelessWidget {
         'icon_scale',
         ((percent + delta) / 100).clamp(.8, 1.3).toDouble(),
       );
-      final muted = TextStyle(
-        fontSize: 13,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SettingRow(
             label: 'Pacote de ícones',
-            description: 'Atual: Material Symbols. Também Solar e Phosphor.',
+            description: switch (settings.iconPack) {
+              'solar' => 'Traços arredondados e suaves.',
+              'phosphor' => 'Traços firmes e geométricos.',
+              _ => 'O conjunto padrão do app.',
+            },
             controlWidth: 220,
             control: MtSelect<String>(
               key: ValueKey('icons.pack.${settings.iconPack}'),
@@ -47,6 +47,8 @@ class IconSettings extends StatelessWidget {
           ),
           SettingRow(
             label: 'Estilo',
+            description:
+                'Setas, menus e outros ícones de linha são iguais nos dois.',
             control: MtSegments<String>(
               keyPrefix: 'icons.style',
               value: settings.iconStyle,
@@ -69,40 +71,55 @@ class IconSettings extends StatelessWidget {
                   : () => step(10),
             ),
           ),
-          SettingRow(
-            label: 'Prévia',
-            description: 'Biblioteca, Favoritos, Reproduzir, Aleatório, Configurações.',
-            control: MtIconTheme(
-              pack: settings.iconPack,
-              style: settings.iconStyle,
-              scale: scale.toDouble(),
-              child: Wrap(
-                spacing: 18,
-                runSpacing: 12,
-                children: [
-                  for (final entry in <IconData, String>{
-                    Icons.library_music: 'Biblioteca',
-                    Icons.favorite: 'Favoritos',
-                    Icons.play_arrow: 'Reproduzir',
-                    Icons.shuffle: 'Aleatório',
-                    Icons.settings: 'Configurações',
-                  }.entries)
-                    Tooltip(
-                      message: ui(context, entry.value),
-                      child: MtIcon(
-                        entry.key,
-                        size: 22,
-                        semanticLabel: ui(context, entry.value),
+          const SizedBox(height: 12),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.onSurface.withValues(
+                alpha: .05,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: MtIconTheme(
+                pack: settings.iconPack,
+                style: settings.iconStyle,
+                scale: scale.toDouble(),
+                child: Wrap(
+                  key: const ValueKey('icons.preview'),
+                  alignment: WrapAlignment.center,
+                  spacing: 24,
+                  runSpacing: 16,
+                  children: [
+                    for (final entry in <IconData, String>{
+                      Icons.home: 'Início',
+                      Icons.library_music: 'Biblioteca',
+                      Icons.album: 'Álbuns',
+                      Icons.person: 'Artistas',
+                      Icons.favorite: 'Favoritos',
+                      Icons.play_arrow: 'Reproduzir',
+                      Icons.skip_next: 'Próxima',
+                      Icons.shuffle: 'Aleatório',
+                      Icons.repeat: 'Repetir',
+                      Icons.queue_music: 'Fila',
+                      Icons.volume_up: 'Volume',
+                      Icons.cloud: 'Nuvem',
+                      Icons.settings: 'Configurações',
+                      Icons.add: 'Adicionar',
+                      Icons.close: 'Fechar',
+                    }.entries)
+                      Tooltip(
+                        message: ui(context, entry.value),
+                        child: MtIcon(
+                          entry.key,
+                          size: 24,
+                          semanticLabel: ui(context, entry.value),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          UiText(
-            'A escolha se aplica imediatamente e fica salva neste dispositivo.',
-            style: muted,
           ),
         ],
       );

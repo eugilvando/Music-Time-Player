@@ -1,3 +1,4 @@
+import '../settings/equalizer_presets.dart';
 import '../settings/parametric_eq.dart';
 
 import 'dart:async';
@@ -675,7 +676,33 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
-  static const equalizerFrequencies = [60, 230, 910, 3600, 14000];
+  static const equalizerFrequencies = equalizerBands;
+
+  /// Volume added to the equalizer of the current output, in dB, on top of
+  /// the reduction that makes room for its boosts.
+  double _eqPreamp = 0;
+  double get equalizerPreamp => _eqPreamp;
+
+  /// Keeps [value] for the next equalizer change.
+  set equalizerPreamp(double value) =>
+      _eqPreamp = value.isFinite ? value.clamp(-12.0, 12.0).toDouble() : 0;
+
+  /// Changes only the preamp: the filters stay, so it is not audible as a cut.
+  Future<void> setEqualizerPreamp(double value) async {
+    equalizerPreamp = value;
+    if (!_eqEnabled || player.platform is! NativePlayer) return;
+    await _applyGain(
+      player,
+      _eqProfile?.effectivePreamp ?? filterHeadroom(bandFilters(_eqGains)),
+    );
+  }
+
+  // replaygain-fallback is mpv's native dB gain when replaygain is off.
+  Future<void> _applyGain(Player target, double headroom) =>
+      (target.platform as NativePlayer).setProperty(
+        'replaygain-fallback',
+        (headroom + _eqPreamp).toStringAsFixed(2),
+      );
   Future<void> setEqualizer(bool enabled, List<double> gains) async {
     await _finishFade();
     await _applyEqualizer(player, enabled, gains);
@@ -703,10 +730,11 @@ class PlayerController extends ChangeNotifier {
       throw UnsupportedError('Equalizador indisponível');
     }
     final native = target.platform as NativePlayer;
-    await native.setProperty(
-      'replaygain-fallback',
-      enabled ? profile.effectivePreamp.toString() : '0',
-    );
+    if (enabled) {
+      await _applyGain(target, profile.effectivePreamp);
+    } else {
+      await native.setProperty('replaygain-fallback', '0');
+    }
     await native.setProperty('af', enabled ? profile.nativeChain : '');
   }
 
@@ -722,19 +750,23 @@ class PlayerController extends ChangeNotifier {
         gains.any((v) => !v.isFinite || v < -12 || v > 12)) {
       throw ArgumentError('Ganhos inválidos');
     }
-    final boost = gains.fold<double>(0, (a, b) => a + (b > 0 ? b : 0));
-    final chain = [
-      for (var i = 0; i < gains.length; i++)
-        'equalizer=f=${equalizerFrequencies[i]}:t=o:w=1:r=f32:g=${gains[i]}',
-    ].join(',');
+    final filters = bandFilters(gains);
     final native = player.platform as NativePlayer;
     // The bundled FFmpeg omits volume & aresample. Convert in mpv before
     // entering lavfi; 48 kHz also keeps all five bands below Nyquist.
-    // replaygain-fallback is mpv's native dB gain when replaygain is off.
-    await native.setProperty('replaygain-fallback', enabled ? '-$boost' : '0');
+    if (enabled) {
+      // Room for the loudest point of the curve, not for the sum of the
+      // bands: adding them up made presets such as Rock 9 dB quieter than
+      // needed.
+      await _applyGain(player, filterHeadroom(filters));
+    } else {
+      await native.setProperty('replaygain-fallback', '0');
+    }
     await native.setProperty(
       'af',
-      enabled ? 'format=format=floatp:srate=48000,lavfi=[$chain]' : '',
+      enabled
+          ? 'format=format=floatp:srate=48000,lavfi=[${filters.map((f) => f.native).join(',')}]'
+          : '',
     );
   }
 

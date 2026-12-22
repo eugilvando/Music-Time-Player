@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'library_screen.dart';
 import 'navigation.dart';
+import 'text_sizes.dart';
 import 'top_nav.dart';
 import '../settings/sidebar_layout.dart';
 import '../settings/app_settings.dart';
@@ -212,6 +213,7 @@ class _AppShellState extends State<AppShell> {
                     ? Center(child: MtIcon(section.icon, size: 20))
                     : UiText(
                         section.label,
+                        textScaler: TextSizes.system(context),
                         style: TextStyle(
                           fontSize: widget.settings.visualNumber(
                             'font_navigation',

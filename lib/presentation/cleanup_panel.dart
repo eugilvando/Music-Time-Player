@@ -144,7 +144,7 @@ class _CleanupPanelState extends State<CleanupPanel> {
   );
 
   String withSize(String text, int? bytes) =>
-      bytes == null ? text : '$text · ${storageSize(bytes)}';
+      bytes == null ? text : '$text · ${storageSize(bytes, context)}';
 
   Future<String> clearFolder(
     String name,
@@ -366,8 +366,8 @@ class _CleanupPanelState extends State<CleanupPanel> {
                     );
                     final after = await file.length();
                     return t(
-                      'Banco compactado: de ${storageSize(before)} para ${storageSize(after)}.',
-                      'Database compacted: from ${storageSize(before)} to ${storageSize(after)}.',
+                      'Banco compactado: de ${storageSize(before, context)} para ${storageSize(after, context)}.',
+                      'Database compacted: from ${storageSize(before, context)} to ${storageSize(after, context)}.',
                     );
                   },
                 ),

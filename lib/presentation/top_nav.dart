@@ -1,8 +1,11 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import 'design_icon.dart';
 import '../settings/sidebar_layout.dart';
 import 'navigation.dart';
+import 'text_sizes.dart';
 import 'ui_language.dart';
 
 /// Sections grouped under the "Library" split button, in menu order.
@@ -66,6 +69,8 @@ class TopNav extends StatelessWidget {
           const SizedBox(width: 8),
           UiText(
             text,
+            // The menu has its own size in Settings.
+            textScaler: TextSizes.system(context),
             style: TextStyle(
               fontSize: fontSize,
               fontFamily: fontFamily,
@@ -185,7 +190,7 @@ class TopNav extends StatelessWidget {
                 child: SizedBox(
                   height: 40,
                   width: 32,
-                  child: Icon(Icons.expand_more, size: 20, color: color),
+                  child: MtIcon(Icons.expand_more, size: 20, color: color),
                 ),
               ),
             ),
@@ -323,6 +328,48 @@ class LibrarySubNav extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Glass of the top bar: the page and its background pass under it, blurred.
+/// Without the blur (Settings → Interface → Movement and transparency) the
+/// bar is solid.
+class TopBarGlass extends StatelessWidget {
+  const TopBarGlass({
+    super.key,
+    required this.enabled,
+    required this.blur,
+    required this.child,
+  });
+  final bool enabled, blur;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final surface = DecoratedBox(
+      key: const ValueKey('navigation.glass'),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor.withValues(
+          alpha: blur ? (dark ? .62 : .72) : 1,
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.onSurface.withValues(alpha: .08),
+          ),
+        ),
+      ),
+      child: child,
+    );
+    if (!blur) return surface;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        child: surface,
       ),
     );
   }

@@ -245,7 +245,7 @@ void main() {
       expect(await ownedCacheFiles(root, accepts: accepts, clear: true), 3);
       expect(await original.exists(), true);
       expect(await File('${sub.path}/cached.jpg').exists(), true);
-      expect(storageSize(1024), '1.0 KiB');
+      expect(storageSize(1024), '1 KB');
     },
   );
 }

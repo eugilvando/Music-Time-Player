@@ -147,6 +147,32 @@ class DockInset extends InheritedWidget {
   bool updateShouldNotify(DockInset oldWidget) => value != oldWidget.value;
 }
 
+/// Room the top bar takes over the page. Pages that scroll under the bar
+/// leave it as padding at their start; the others are placed below it.
+class TopInset extends InheritedWidget {
+  const TopInset({super.key, required this.value, required super.child});
+  final double value;
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TopInset>()?.value ?? 0;
+  @override
+  bool updateShouldNotify(TopInset oldWidget) => value != oldWidget.value;
+}
+
+/// [base] plus the room of the top bar.
+EdgeInsets topPadding(BuildContext context, EdgeInsets base) =>
+    base.copyWith(top: base.top + TopInset.of(context));
+
+/// Places [child] below the top bar.
+class BelowTopBar extends StatelessWidget {
+  const BelowTopBar({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: TopInset.of(context)),
+    child: TopInset(value: 0, child: child),
+  );
+}
+
 /// [base] plus the room the floating player needs, so the end of a
 /// scrolling page is never hidden behind it.
 EdgeInsets dockPadding(
@@ -211,6 +237,3 @@ class FittedTitle extends StatelessWidget {
     ),
   );
 }
-
-/// Scale of the "Titles" size chosen in Settings (32 by default).
-double titleScale(double fontTitle) => (fontTitle / 32).clamp(.6, 1.6);

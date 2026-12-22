@@ -360,9 +360,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               maxLines: 2,
               style: TextStyle(
                 fontFamily: MtDesign.headingFont,
-                fontSize:
-                    titleSize *
-                    titleScale(widget.settings.visualNumber('font_title', 32)),
+                fontSize: titleSize,
                 height: 60 / 56,
                 fontWeight: FontWeight.w700,
                 color: ink,

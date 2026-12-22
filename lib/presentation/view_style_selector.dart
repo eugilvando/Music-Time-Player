@@ -107,7 +107,9 @@ class ViewStyleButton extends StatelessWidget {
                         ),
                       ],
                     ),
-                  if (sizes != null) ...[
+                  // Lists have no card size.
+                  if (sizes != null &&
+                      (value.startsWith('grid') || value == 'compact_card')) ...[
                     const Divider(),
                     MediaCardSizePicker(scope: sizes),
                   ],

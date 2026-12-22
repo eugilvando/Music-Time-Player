@@ -43,7 +43,7 @@ void main() {
     );
     await restored.resetGeneral();
     expect(restored.primaryFont, 'Georgia');
-    await restored.resetInterface();
+    await restored.resetAppearanceGroup();
     expect(restored.primaryFont, 'Bricolage Grotesque');
     expect(restored.secondaryFont, 'Inter');
   });

@@ -36,7 +36,7 @@ class CoverAccent {
   /// Call when the track playing or the settings change. Without a track the
   /// last cover's color stays.
   Future<void> update(Track? track) async {
-    if (settings.accentSource != 'cover' || track == null) return;
+    if (!settings.usesCoverColor || track == null) return;
     final album = albumKey(track);
     if (album == _album) return;
     _album = album;

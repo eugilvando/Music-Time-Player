@@ -31,7 +31,7 @@
       ],
       "palette": false
     },
-    "modifications": "Linear stroke-width increased from 1.5 to 2; containers and runtime colors adapted."
+    "modifications": "Linear stroke-width increased from 1.5 to 2; containers and runtime colors adapted. Icons added in 4.2 come from @iconify-json/solar 1.2.18."
   },
   "ph": {
     "source": "https://github.com/iconify/icon-sets/blob/master/json/ph.json",
@@ -64,6 +64,7 @@
       ],
       "palette": false
     },
+    "additions": "Icons added in 4.2 come from @iconify-json/ph 1.2.2.",
     "includedStyles": [
       "fill",
       "bold"

@@ -16,6 +16,8 @@ import '../persistence/backup_archive.dart';
 import '../persistence/backup_file.dart';
 import 'backup_progress.dart';
 import 'design_tokens.dart';
+import 'page_background.dart';
+import 'top_nav.dart' show TopBarGlass;
 import '../lyrics/lyrics_view.dart';
 import 'exit_confirmation.dart';
 import '../library/catalog.dart' show CatalogGroup;
@@ -23,7 +25,6 @@ import 'global_library_search.dart';
 import 'media_indicators.dart';
 import 'track_availability_button.dart';
 
-import 'dart:ui' as ui_effects;
 
 import 'metadata_editor.dart';
 import '../offline/media_cache.dart';
@@ -83,7 +84,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../sources/provider_connections.dart';
 import '../offline/download_manager.dart';
-import 'downloads_dialog.dart';
+import 'downloads_page.dart';
 import 'search_launcher.dart';
 import 'history_page.dart';
 import '../platform/global_hotkeys.dart';
@@ -2294,38 +2295,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
   );
 
   bool get sharedBackdrop => true;
+
+  /// The top bar of the 4.x layout, over the page.
+  bool get topBar => widget.topNav != null;
+  double get topBarHeight => 72 + (widget.subNav == null ? 0 : 45);
   Widget playbackSurface(Widget child) {
     if (!sharedBackdrop) return child;
-    final cover = controller.current?.cover;
-    final background = widget.settings.visualChoice('background', 'solid');
     return Stack(
       key: const ValueKey('app.global-background'),
       children: [
-        if (cover != null && background != 'solid')
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: widget.settings
-                      .visualNumber('background_intensity', .20)
-                      .clamp(.05, .45),
-                  child: ImageFiltered(
-                    imageFilter: ui_effects.ImageFilter.blur(
-                      sigmaX: background == 'cover' ? 64 : 32,
-                      sigmaY: background == 'cover' ? 64 : 32,
-                    ),
-                    child: Image(
-                      // Blurred beyond detail: a small picture is enough.
-                      image: ArtworkImage(cover, edge: 512),
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: IgnorePointer(
+              child: PageBackground(
+                settings: widget.settings,
+                cover: controller.current?.cover,
               ),
             ),
           ),
+        ),
         child,
       ],
     );
@@ -2354,7 +2342,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       child: Scaffold(
                         backgroundColor: Colors.transparent,
                         key: queueScaffoldKey,
-                        extendBodyBehindAppBar: false,
+                        extendBodyBehindAppBar: topBar,
                         endDrawer: Drawer(
                           backgroundColor: Colors.transparent,
                           elevation: 0,
@@ -2368,11 +2356,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           ),
                         ),
                         appBar: AppBar(
-                          // The top bar stays solid; a cover-tinted
-                          // background only shows under the page.
-                          backgroundColor: widget.topNav != null
-                              ? Theme.of(context).scaffoldBackgroundColor
-                              : sharedBackdrop
+                          // The bar of the 4.x layout draws its own glass.
+                          scrolledUnderElevation: topBar ? 0 : null,
+                          backgroundColor: topBar || sharedBackdrop
                               ? Colors.transparent
                               : null,
                           surfaceTintColor: sharedBackdrop
@@ -2380,8 +2366,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               : null,
                           flexibleSpace:
                               (widget.nativeIntegration || widget.designPreview)
-                              ? const DragToMoveArea(child: SizedBox.expand())
-                              : null,
+                              ? TopBarGlass(
+                                  enabled: topBar,
+                                  blur: widget.settings.visualBool('top_blur'),
+                                  child: const DragToMoveArea(
+                                    child: SizedBox.expand(),
+                                  ),
+                                )
+                              : TopBarGlass(
+                                  enabled: topBar,
+                                  blur: widget.settings.visualBool('top_blur'),
+                                  child: const SizedBox.expand(),
+                                ),
                           actions: [
                             if (widget.designPreview)
                               Tooltip(
@@ -2580,7 +2576,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   onPressed: widget.onMenu,
                                 ),
                         ),
-                        body: topFade(SafeArea(
+                        body: pageFrame(SafeArea(
+                          top: !topBar,
                           child: Padding(
                             padding: EdgeInsets.zero,
                             child: Column(
@@ -2610,6 +2607,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 AppSection.nowPlaying,
                                                 AppSection.playlists,
                                                 AppSection.insights,
+                                                AppSection.downloads,
                                               }.contains(widget.section))
                                                 Padding(
                                                   key: const ValueKey(
@@ -2641,7 +2639,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                   ),
                                                 ),
                                               Expanded(
-                                                child:
+                                                child: underTopBar(
                                                     globalSearch &&
                                                         searchOpen &&
                                                         query.trim().isEmpty
@@ -2909,18 +2907,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 trackActions,
                                                           ),
                                                         AppSection.downloads =>
-                                                          Padding(
-                                                            padding:
-                                                                const EdgeInsets.fromLTRB(
-                                                                  24,
-                                                                  0,
-                                                                  24,
-                                                                  24,
-                                                                ),
-                                                            child: DownloadsDialog(
-                                                              manager: downloads,
-                                                              embedded: true,
-                                                            ),
+                                                          DownloadsPage(
+                                                            manager: downloads,
+                                                            settings:
+                                                                widget.settings,
+                                                            tracks: tracks,
+                                                            onPlay: play,
+                                                            onPlaylist: (id) {
+                                                              setState(
+                                                                () =>
+                                                                    selectedPlaylist =
+                                                                        id,
+                                                              );
+                                                              widget.onNavigate(
+                                                                AppSection
+                                                                    .playlists,
+                                                              );
+                                                            },
+                                                            trackActions:
+                                                                trackActions,
                                                           ),
                                                         AppSection.settings => SettingsPage(
                                                           outputEqualizer:
@@ -2985,6 +2990,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                               controller
                                                                   .current,
                                                           downloads: downloads,
+                                                          onOpenDownloads: () =>
+                                                              widget.onNavigate(
+                                                                AppSection
+                                                                    .downloads,
+                                                              ),
                                                           controller:
                                                               controller,
                                                           onBackup:
@@ -2994,7 +3004,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           onReset: () =>
                                                               restartForMaintenance(),
                                                         ),
-                                                      },
+                                                      }),
                                               ),
                                             ],
                                           ),
@@ -3019,13 +3029,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                 : MtDesign.queue,
                                             maxWidth: constraints.maxWidth * .6,
                                             child: Padding(
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(
-                                                    0,
-                                                    0,
-                                                    0,
-                                                    0,
-                                                  ),
+                                              padding: EdgeInsets.only(
+                                                top: topBar ? topBarHeight : 0,
+                                              ),
                                               child: Card(
                                                 color: Colors.transparent,
                                                 key: const ValueKey(
@@ -3094,9 +3100,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
     ),
   );
 
-  /// A soft fade under the top bar, so the page slides under it.
-  Widget topFade(Widget content) {
-    if (widget.topNav == null) return content;
+  /// Sections that scroll under the top bar: they leave its room themselves.
+  /// The others are placed below it.
+  Widget underTopBar(Widget page) {
+    if (!topBar) return page;
+    final searching = globalSearch && (searchOpen || query.trim().isNotEmpty);
+    final scrolls =
+        !searching &&
+        const {
+          AppSection.home,
+          AppSection.library,
+          AppSection.songs,
+          AppSection.favorites,
+          AppSection.years,
+          AppSection.genres,
+          AppSection.artists,
+          AppSection.albums,
+          AppSection.downloads,
+        }.contains(widget.section);
+    return scrolls ? page : BelowTopBar(child: page);
+  }
+
+  /// Side margins of the page and the room of the top bar over it.
+  Widget pageFrame(Widget content) {
+    if (!topBar) return content;
     // The page keeps 48 px from the window's sides (24 of its own + 24 here),
     // inside the page's own background so no band shows at the edges.
     // With the queue or lyrics open, that panel sits at the window's right
@@ -3104,46 +3131,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final sideOpen =
         MediaQuery.sizeOf(context).width >= 900 &&
         (widget.settings.visualBool('show_queue') || lyricsActive);
-    final body = Padding(
-      padding: EdgeInsets.only(left: 24, right: sideOpen ? 0 : 24),
-      child: content,
-    );
-    final color = Theme.of(context).scaffoldBackgroundColor;
-    return Stack(
-      children: [
-        Positioned.fill(child: body),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: 36,
-          child: IgnorePointer(
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (rect) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black, Colors.transparent],
-              ).createShader(rect),
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: ui_effects.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  child: DecoratedBox(
-                    key: const ValueKey('navigation.fade'),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [color, color.withValues(alpha: .4)],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+    return Builder(
+      // The Scaffold reports the bar as padding of the body; the pages read
+      // it from TopInset, so nested lists do not add it again.
+      builder: (context) => MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        child: TopInset(
+          value: topBarHeight,
+          child: Padding(
+            padding: EdgeInsets.only(left: 24, right: sideOpen ? 0 : 24),
+            child: content,
           ),
         ),
-      ],
+      ),
     );
   }
 

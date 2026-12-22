@@ -192,7 +192,10 @@ class LibraryHub extends StatelessWidget {
       };
       return ListView(
         key: const PageStorageKey('library.overview'),
-        padding: dockPadding(context, const EdgeInsets.all(24)),
+        padding: topPadding(
+          context,
+          dockPadding(context, const EdgeInsets.all(24)),
+        ),
         children: [
           LayoutBuilder(
             builder: (context, box) {

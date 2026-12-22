@@ -99,8 +99,8 @@ class _StaleFilesPanelState extends State<StaleFilesPanel> {
               : UiText(
                   uiFormat(
                     context,
-                    '$cacheFiles no cache e $downloads downloads permanentes, ${storageSize(bytes)} no total.',
-                    '$cacheFiles in the cache and $downloads permanent downloads, ${storageSize(bytes)} in total.',
+                    '$cacheFiles no cache e $downloads downloads permanentes, ${storageSize(bytes, context)} no total.',
+                    '$cacheFiles in the cache and $downloads permanent downloads, ${storageSize(bytes, context)} in total.',
                   ),
                 ),
         if (busy) const LinearProgressIndicator(),

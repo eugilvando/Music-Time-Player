@@ -18,6 +18,7 @@ import '../library/intelligent_queue.dart';
 import '../settings/app_settings.dart';
 import '../settings/player_bar_layout.dart';
 import '../main.dart' show musicTimeTheme;
+import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
 
 String playbackTime(Duration value) =>
@@ -33,9 +34,9 @@ String playbackTime(Duration value) =>
   final height = max(
     barCoverSize(settings),
     1.5 *
-        (scale.scale(settings.visualNumber('font_secondary', 12)) +
+        (scale.scale(12) +
             (visible.contains('info')
-                ? scale.scale(settings.visualNumber('font_body', 16))
+                ? scale.scale(16)
                 : 0)),
   );
   final info = (width * .20).clamp(100.0, 300.0);
@@ -124,7 +125,9 @@ List<String> fittedBarItems(
 
 /// Cover size in the player bar: Small, Medium (default) or Large.
 double barCoverSize(AppSettings settings) =>
-    switch (settings.visualChoice('bar_size', 'medium')) {
+    barStyle(settings) == 'compact'
+    ? 40.0
+    : switch (settings.visualChoice('bar_size', 'medium')) {
       'small' => 44.0,
       'large' => 72.0,
       _ => 56.0,
@@ -223,8 +226,15 @@ class PlayerBar extends StatelessWidget {
       onTap: onExpand,
       child: SizedBox.square(
         dimension: barCoverSize(settings),
-        child: ClipOval(
-          child: TrackCover(track: controller.current, indicators: false),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(
+            BarLook.of(context, settings).coverRadius,
+          ),
+          child: TrackCover(
+            track: controller.current,
+            indicators: false,
+            rounded: false,
+          ),
         ),
       ),
     ),
@@ -244,7 +254,7 @@ class PlayerBar extends StatelessWidget {
               style: TextStyle(
                 fontFamily: settings.primaryFont,
                 fontWeight: FontWeight.w700,
-                fontSize: settings.visualNumber('font_body', 16),
+                fontSize: 16,
               ),
             ),
             if (controller.current != null) secondaryInfo(context),
@@ -334,7 +344,7 @@ class PlayerBar extends StatelessWidget {
         playbackTime(
           id == 'elapsed' ? controller.position : controller.duration,
         ),
-        style: TextStyle(fontSize: settings.visualNumber('font_secondary', 11)),
+        style: const TextStyle(fontSize: 12),
       ),
     ),
     'progress' => ConstrainedBox(
@@ -412,7 +422,7 @@ class PlayerBar extends StatelessWidget {
             key: const ValueKey('player.mini'),
             tooltip: ui(context, 'Mini player'),
             onPressed: onMiniPlayer,
-            icon: const MtIcon(Icons.crop_square, size: 20),
+            icon: const MtIcon(Icons.picture_in_picture_alt, size: 20),
           ),
     'expand' => nowPlayingOpen && onFullscreen != null
         ? IconButton(
@@ -459,6 +469,7 @@ class PlayerBar extends StatelessWidget {
     List<String> order,
     double width, {
     bool wrap = false,
+    bool spread = false,
   }) {
     Widget keyed(String id) => Padding(
       key: ValueKey('player.item.$id'),
@@ -497,6 +508,8 @@ class PlayerBar extends StatelessWidget {
         );
       } else {
         result.add(keyed(id));
+        // Without the progress in the row, the controls go to the far side.
+        if (spread && id == 'info') result.add(const Spacer());
       }
     }
     final spacing = settings
@@ -572,9 +585,7 @@ class PlayerBar extends StatelessWidget {
                 values[shown[i]]!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: settings.visualNumber('font_secondary', 12),
-                ),
+                style: const TextStyle(fontSize: 12),
               ),
             ),
           ),
@@ -614,148 +625,329 @@ class PlayerBar extends StatelessWidget {
   bool get floating => !settings.visualBool('classic_navigation', fallback: false);
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: floating
-        ? const EdgeInsets.fromLTRB(64, 0, 64, 12)
-        : EdgeInsets.zero,
-    child: GestureDetector(
-    onSecondaryTapDown: controller.current == null ? null : (_) => onDetails(),
-    child: _frosted(
-      floating,
-      blur: settings.visualBool('dock_blur'),
-      DecoratedBox(
-      decoration: floating
-          ? BoxDecoration(
-              // Light pages and covers pass under the bar: it needs enough body
-              // for the accent and the icons to stay readable (WCAG AA).
-              color:
-                  settings.visualBool('dock_blur') &&
-                      Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xcc16140f)
-                  : const Color(0xeb16140f),
-              borderRadius: BorderRadius.circular(40),
-            )
-          : BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surface.withValues(alpha: .78),
-              border: Border(
-                top: BorderSide(color: Theme.of(context).dividerColor),
+  Widget build(BuildContext context) {
+    final look = BarLook.of(context, settings);
+    return GestureDetector(
+      onSecondaryTapDown: controller.current == null
+          ? null
+          : (_) => onDetails(),
+      child: BarSurface(
+        look: look,
+        child: Theme(
+          data: look.theme ?? Theme.of(context),
+          child: DefaultTextStyle.merge(
+            style: look.ink == null
+                ? const TextStyle()
+                : TextStyle(color: look.ink),
+            child: IconButtonTheme(
+              data: IconButtonThemeData(
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(32, 32),
+                  visualDensity: VisualDensity.standard,
+                  maximumSize: const Size(32, 32),
+                  iconSize: 20,
+                  padding: const EdgeInsets.all(6),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ).copyWith(
+                  // On the accent, "on" cannot be told by the accent itself.
+                  backgroundColor: look.style == 'accent'
+                      ? WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? look.ink!.withValues(alpha: .18)
+                              : null,
+                        )
+                      : null,
+                ),
+              ),
+              child: Builder(builder: (context) => _content(context, look)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, BarLook look) => Padding(
+    padding: look.padding,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = barMetrics(context, settings, constraints.maxWidth);
+        final visible = playerBarVisible(settings);
+        var order = playerBarOrder(settings).where(visible.contains).toList();
+        if (floating) {
+          order = fittedBarItems(
+            context,
+            settings,
+            constraints.maxWidth,
+            order,
+          );
+        }
+        if (layout.rows > 1) {
+          return SizedBox(
+            height: playerBarHeight(context, settings) - 24,
+            child: SingleChildScrollView(
+              key: const ValueKey('player.controls.scroll'),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                heightFactor: 1,
+                child: Wrap(
+                  key: const ValueKey('player.wrapped'),
+                  spacing: settings
+                      .visualNumber('bar_icon_spacing', 4)
+                      .clamp(0, 24),
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final child in barItems(
+                      context,
+                      order,
+                      layout.infoWidth,
+                      wrap: true,
+                    ))
+                      SizedBox(
+                        height: layout.rowHeight,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 1,
+                          child: child,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-      child: Theme(
-        data: floating
-            ? _dockTheme(Theme.of(context), settings)
-            : Theme.of(context),
-        child: DefaultTextStyle.merge(
-          style: floating
-              ? const TextStyle(color: Color(0xfff4f0e8))
-              : const TextStyle(),
-          child: IconButtonTheme(
-        data: IconButtonThemeData(
-          style: IconButton.styleFrom(
-            minimumSize: const Size(32, 32),
-            visualDensity: VisualDensity.standard,
-            maximumSize: const Size(32, 32),
-            iconSize: 20,
-            padding: const EdgeInsets.all(6),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          );
+        }
+        final edge = look.edgeProgress && order.contains('progress');
+        if (edge) order.remove('progress');
+        final row = SizedBox(
+          height: layout.rowHeight,
+          child: Row(
+            key: const ValueKey('player.single-line'),
+            children: barItems(
+              context,
+              order,
+              layout.infoWidth,
+              spread: !order.contains('progress'),
+            ),
           ),
-        ),
-        child: Padding(
-          padding: floating
-              ? const EdgeInsets.fromLTRB(10, 8, 18, 8)
-              : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final layout = barMetrics(
-                context,
-                settings,
-                constraints.maxWidth,
-              );
-              final visible = playerBarVisible(settings);
-              var order = playerBarOrder(settings)
-                  .where(visible.contains)
-                  .toList();
-              if (floating) {
-                order = fittedBarItems(
-                  context,
-                  settings,
-                  constraints.maxWidth,
-                  order,
-                );
-              }
-              if (layout.rows > 1) {
-                return SizedBox(
-                  height: playerBarHeight(context, settings) - 24,
-                  child: SingleChildScrollView(
-                    key: const ValueKey('player.controls.scroll'),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      heightFactor: 1,
-                      child: Wrap(
-                        key: const ValueKey('player.wrapped'),
-                        spacing: settings
-                            .visualNumber('bar_icon_spacing', 4)
-                            .clamp(0, 24),
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          for (final child in barItems(
-                            context,
-                            order,
-                            layout.infoWidth,
-                            wrap: true,
-                          ))
-                            SizedBox(
-                              height: layout.rowHeight,
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                widthFactor: 1,
-                                child: child,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+        );
+        if (!edge) return row;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              key: const ValueKey('player.seekbar'),
+              height: 16,
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 3,
+                  padding: EdgeInsets.zero,
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 5,
                   ),
-                );
-              }
-              return SizedBox(
-                height: layout.rowHeight,
-                child: Row(
-                  key: const ValueKey('player.single-line'),
-                  children: barItems(context, order, layout.infoWidth),
+                  overlayShape: SliderComponentShape.noOverlay,
                 ),
-              );
-            },
-          ),
-        ),
-      ),
-        ),
-      ),
-    ),
-    ),
+                child: progress(),
+              ),
+            ),
+            row,
+          ],
+        );
+      },
     ),
   );
 }
 
-/// The floating dock of 4.0 is dark paper in both themes.
-/// The dock is dark in both themes, so it uses the app's dark theme with
-/// the same accent. Dialogs opened from it then stay readable too.
-ThemeData _dockTheme(ThemeData base, AppSettings settings) => musicTimeTheme(
-  Brightness.dark,
-  Color(settings.effectiveAccent),
-  settings,
-);
+/// Ready-made looks of the player bar (Settings → Interface).
+const barStyles = {
+  'floating': 'Flutuante',
+  'full': 'Largura total',
+  'compact': 'Compacta',
+  'card': 'Cartão',
+  'accent': 'Em destaque',
+  'minimal': 'Minimalista',
+};
 
+/// Look in use; the classic layout keeps its own bar.
+String barStyle(AppSettings settings) {
+  if (settings.visualBool('classic_navigation', fallback: false)) {
+    return 'classic';
+  }
+  final value = settings.visualChoice('bar_style', 'floating');
+  return barStyles.containsKey(value) ? value : 'floating';
+}
 
-/// The floating dock blurs what scrolls under it, like frosted glass. The
-/// blur can be turned off (Settings → Interface) for weaker graphics cards.
-Widget _frosted(bool floating, Widget child, {bool blur = true}) => floating
-    ? Container(
+/// Shape, colors and theme of a player bar look.
+class BarLook {
+  const BarLook({
+    required this.style,
+    required this.color,
+    required this.padding,
+    this.margin = EdgeInsets.zero,
+    this.radius = 0,
+    this.coverRadius = 999,
+    this.maxWidth = double.infinity,
+    this.blur = false,
+    this.shadow = false,
+    this.edgeProgress = false,
+    this.border,
+    this.theme,
+    this.ink,
+  });
+
+  final String style;
+  final Color color;
+  final EdgeInsets padding, margin;
+  final double radius, coverRadius, maxWidth;
+  final bool blur, shadow, edgeProgress;
+  final BoxBorder? border;
+
+  /// Theme and text color when the bar does not follow the page.
+  final ThemeData? theme;
+  final Color? ink;
+
+  static const _paperInk = Color(0xfff4f0e8);
+
+  static BarLook of(BuildContext context, AppSettings settings) =>
+      BarLook.resolve(
+        settings,
+        barStyle(settings),
+        Theme.of(context),
+      );
+
+  static BarLook resolve(AppSettings settings, String style, ThemeData page) {
+    final blur = settings.visualBool('dock_blur');
+    final dark = page.brightness == Brightness.dark;
+    final accent = Color(settings.effectiveAccent);
+    // Light pages and covers pass under the bar: it needs enough body for
+    // the accent and the icons to stay readable (WCAG AA).
+    final paper = blur && dark
+        ? const Color(0xcc16140f)
+        : const Color(0xeb16140f);
+    ThemeData night() => musicTimeTheme(Brightness.dark, accent, settings);
+    switch (style) {
+      case 'classic':
+        return BarLook(
+          style: style,
+          color: page.colorScheme.surface.withValues(alpha: .78),
+          border: Border(top: BorderSide(color: page.dividerColor)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        );
+      case 'full':
+        return BarLook(
+          style: style,
+          color: paper,
+          blur: blur,
+          coverRadius: 10,
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
+          theme: night(),
+          ink: _paperInk,
+        );
+      case 'compact':
+        return BarLook(
+          style: style,
+          color: paper,
+          blur: blur,
+          shadow: true,
+          radius: 40,
+          maxWidth: 960,
+          margin: const EdgeInsets.fromLTRB(64, 0, 64, 16),
+          padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+          theme: night(),
+          ink: _paperInk,
+        );
+      case 'card':
+        return BarLook(
+          style: style,
+          color: page.cardColor.withValues(alpha: blur ? .82 : 1),
+          blur: blur,
+          shadow: true,
+          radius: 20,
+          coverRadius: 12,
+          border: Border.all(color: page.colorScheme.outlineVariant),
+          margin: const EdgeInsets.fromLTRB(48, 0, 48, 14),
+          padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
+        );
+      case 'accent':
+        final ink = onAccentColor(accent);
+        final light = ink.computeLuminance() > .5;
+        return BarLook(
+          style: style,
+          color: accent,
+          shadow: true,
+          radius: 28,
+          coverRadius: 14,
+          margin: const EdgeInsets.fromLTRB(64, 0, 64, 12),
+          padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
+          // The ink takes the place of the accent: buttons, progress and
+          // volume are drawn with it over the accent.
+          theme: musicTimeTheme(
+            light ? Brightness.dark : Brightness.light,
+            ink,
+            settings,
+          ),
+          ink: ink,
+        );
+      case 'minimal':
+        return BarLook(
+          style: style,
+          color: page.scaffoldBackgroundColor.withValues(
+            alpha: blur ? .72 : 1,
+          ),
+          blur: blur,
+          coverRadius: 8,
+          edgeProgress: true,
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+        );
+      default:
+        return BarLook(
+          style: style,
+          color: paper,
+          blur: blur,
+          shadow: true,
+          radius: 40,
+          margin: const EdgeInsets.fromLTRB(64, 0, 64, 12),
+          padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
+          theme: night(),
+          ink: _paperInk,
+        );
+    }
+  }
+}
+
+/// Body of the bar. With the blur on (Settings → Interface → Movement and
+/// transparency) what scrolls under it shows out of focus.
+class BarSurface extends StatelessWidget {
+  const BarSurface({super.key, required this.look, required this.child});
+  final BarLook look;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(look.radius);
+    Widget body = DecoratedBox(
+      key: const ValueKey('player.surface'),
+      decoration: BoxDecoration(
+        color: look.color,
+        border: look.border,
+        borderRadius: look.radius == 0 ? null : radius,
+      ),
+      child: child,
+    );
+    if (look.blur) {
+      body = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: body,
+      );
+    }
+    if (look.blur || look.radius > 0) {
+      body = ClipRRect(borderRadius: radius, child: body);
+    }
+    if (look.shadow) {
+      body = DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: radius,
           boxShadow: const [
             BoxShadow(
               color: Color(0x2616140f),
@@ -764,14 +956,21 @@ Widget _frosted(bool floating, Widget child, {bool blur = true}) => floating
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(40),
-          child: blur
-              ? BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                  child: child,
-                )
-              : child,
+        child: body,
+      );
+    }
+    if (look.maxWidth.isFinite) {
+      body = Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: look.maxWidth),
+          child: body,
         ),
-      )
-    : child;
+      );
+    }
+    return look.margin == EdgeInsets.zero
+        ? body
+        : Padding(padding: look.margin, child: body);
+  }
+}

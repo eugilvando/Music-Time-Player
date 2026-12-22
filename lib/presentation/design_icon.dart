@@ -391,6 +391,50 @@ class MtIcon extends Icon {
       0xe050,
       fontFamily: 'Material Symbols Rounded',
     ),
+    Icons.category: const IconData(
+      0xe574,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.dns: const IconData(
+      0xe875,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.file_download: const IconData(
+      0xf090,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.folder_shared: const IconData(
+      0xe2c9,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.fullscreen_exit: const IconData(
+      0xe5d1,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.info_outline: const IconData(
+      0xe88e,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.my_location: const IconData(
+      0xe55c,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.playlist_add: const IconData(
+      0xe03b,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.swap_vert: const IconData(
+      0xe8d5,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.view_column: const IconData(
+      0xe8ec,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.picture_in_picture_alt: const IconData(
+      0xe911,
+      fontFamily: 'Material Symbols Rounded',
+    ),
     Icons.warning_amber: const IconData(
       0xf083,
       fontFamily: 'Material Symbols Rounded',
@@ -456,6 +500,7 @@ class MtIcon extends Icon {
   }) {
     final names = iconCatalog[icon];
     if (names == null) return null;
+    if (lineIcons.contains(icon)) outlined = true;
     return switch (pack) {
       'solar' =>
         'assets/icons/solar/${names.$1}-${outlined ? 'linear' : 'bold'}.svg',

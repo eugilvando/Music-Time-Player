@@ -988,6 +988,7 @@ class _HomePageState extends State<HomePage> {
     if (refresh) {
       widget.memory?.remove(snapshotKey);
       widget.dailyMixes?.clear();
+      FavoriteShuffle.renew();
     }
     signature = dataSignature;
     derivedSignature = '';
@@ -1729,70 +1730,83 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget upNextColumn(List<Track> tracks) => SizedBox(
+  /// The next tracks, as many whole rows as the card fits, spread so the
+  /// space above and below the list is the same.
+  Widget upNextColumn(List<Track> tracks) => LayoutBuilder(
     key: const ValueKey('home.continue.upNext'),
-    width: double.infinity,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        UiText('A seguir', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 262),
-          child: SingleChildScrollView(
+    builder: (context, box) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final row = max(44.0, 40 * scale);
+      final room = box.maxHeight - 24 * scale - 12;
+      final fits = ((room + 8) / (row + 8)).floor().clamp(1, 8);
+      final shown = tracks.take(fits).toList();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          UiText(
+            'A seguir',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(height: 1.2),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: shown.length < fits
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.spaceBetween,
+              spacing: 8,
               children: [
-          for (final next in tracks.take(8))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox.square(
-                    dimension: 44,
-                    child: TrackCover(track: next, indicators: false),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        next.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        next.artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                if (next.duration > Duration.zero)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: Text(
-                      '${next.duration.inMinutes}:${(next.duration.inSeconds % 60).toString().padLeft(2, '0')}',
-                      key: const ValueKey('home.upNext.duration'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
+                for (final next in shown)
+                  SizedBox(height: row, child: upNextRow(next)),
               ],
             ),
           ),
-              ],
+        ],
+      );
+    },
+  );
+
+  Widget upNextRow(Track next) => Row(
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox.square(
+          dimension: 44,
+          child: TrackCover(track: next, indicators: false),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              next.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(height: 1.3),
             ),
+            Text(
+              next.artist,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.3),
+            ),
+          ],
+        ),
+      ),
+      if (next.duration > Duration.zero)
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text(
+            '${next.duration.inMinutes}:${(next.duration.inSeconds % 60).toString().padLeft(2, '0')}',
+            key: const ValueKey('home.upNext.duration'),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
-      ],
-    ),
+    ],
   );
 
   /// "Quick picks": albums from recent listening, one card each with a
@@ -1971,6 +1985,8 @@ class _HomePageState extends State<HomePage> {
       child: InkWell(
         onTap: widget.onNowPlaying,
         child: Stack(
+          // The same room above and below when the card is taller.
+          alignment: AlignmentDirectional.centerStart,
           children: [
             Positioned(
               right: -90,
@@ -2171,7 +2187,8 @@ class _HomePageState extends State<HomePage> {
             return hero;
           }
           return SizedBox(
-            height: 340,
+            // Cover (236) plus 32 around it; larger texts make it grow.
+            height: 64 + max(236.0, 204 * scale),
             child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -2405,7 +2422,7 @@ class _HomePageState extends State<HomePage> {
     final visibleIds = values.map((t) => t.id).toSet();
     final sections = homeSectionsShown(widget.settings);
     return ListView(
-      padding: dockPadding(context),
+      padding: topPadding(context, dockPadding(context)),
       key: const PageStorageKey('home.content'),
       children: [
         if (homeError != null)

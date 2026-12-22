@@ -248,3 +248,210 @@ class AccentSwatches extends StatelessWidget {
     );
   }
 }
+
+/// Slider of a setting with its value on the side. The choice is saved when
+/// the slider is released, so dragging never redraws the whole app; [onDrag]
+/// can follow it, such as a preview beside it.
+class SettingSlider extends StatefulWidget {
+  const SettingSlider({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.format,
+    required this.onChanged,
+    this.description,
+    this.divisions,
+    this.initial,
+    this.onDrag,
+    this.sliderKey,
+  });
+  final String label;
+  final String? description;
+  final double value, min, max;
+  final int? divisions;
+
+  /// Value of the design; when it differs, a button goes back to it.
+  final double? initial;
+  final String Function(double) format;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onDrag;
+  final Key? sliderKey;
+
+  @override
+  State<SettingSlider> createState() => _SettingSliderState();
+}
+
+class _SettingSliderState extends State<SettingSlider> {
+  double? dragging;
+
+  @override
+  void didUpdateWidget(SettingSlider old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) dragging = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = (dragging ?? widget.value)
+        .clamp(widget.min, widget.max)
+        .toDouble();
+    final initial = widget.initial;
+    final changed =
+        initial != null && (widget.value - initial).abs() > .0001;
+    return SettingRow(
+      label: widget.label,
+      description: widget.description,
+      controlWidth: 340,
+      control: Row(
+        children: [
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 4,
+                tickMarkShape: SliderTickMarkShape.noTickMark,
+                showValueIndicator: ShowValueIndicator.never,
+              ),
+              child: Slider(
+                key: widget.sliderKey,
+                value: value,
+                min: widget.min,
+                max: widget.max,
+                divisions: widget.divisions,
+                semanticFormatterCallback: widget.format,
+                onChanged: widget.onChanged == null
+                    ? null
+                    : (next) {
+                        setState(() => dragging = next);
+                        widget.onDrag?.call(next);
+                      },
+                onChangeEnd: widget.onChanged,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 56,
+            child: Text(
+              widget.format(value),
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 36,
+            child: changed
+                ? IconButton(
+                    tooltip: ui(context, 'Voltar ao padrão'),
+                    iconSize: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 32,
+                      height: 32,
+                    ),
+                    onPressed: widget.onChanged == null
+                        ? null
+                        : () => widget.onChanged!(initial),
+                    icon: const MtIcon(Icons.restore, size: 18),
+                  )
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Choices with a picture, in an even grid: every card has the same width
+/// and the chosen one gets the accent ring.
+class PreviewChoices extends StatelessWidget {
+  const PreviewChoices({
+    super.key,
+    required this.keyPrefix,
+    required this.value,
+    required this.items,
+    required this.preview,
+    required this.onChanged,
+    this.minWidth = 150,
+    this.previewHeight = 92,
+  });
+  final String keyPrefix, value;
+  final Map<String, String> items;
+  final Widget Function(String) preview;
+  final ValueChanged<String>? onChanged;
+  final double minWidth, previewHeight;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = 12.0;
+      final width = box.maxWidth.isFinite ? box.maxWidth : 600.0;
+      final columns = ((width + gap) / (minWidth + gap))
+          .floor()
+          .clamp(1, items.length);
+      final side = (width - gap * (columns - 1)) / columns;
+      final colors = Theme.of(context).colorScheme;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final entry in items.entries)
+            SizedBox(
+              // Rounded down so the row never wraps by a fraction.
+              width: (side * 10).floor() / 10,
+              child: Semantics(
+                button: true,
+                selected: entry.key == value,
+                child: InkWell(
+                  key: ValueKey('$keyPrefix.${entry.key}'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: onChanged == null ? null : () => onChanged!(entry.key),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                    decoration: BoxDecoration(
+                      color: colors.onSurface.withValues(alpha: .05),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        width: 2,
+                        color: entry.key == value
+                            ? colors.primary
+                            : Colors.transparent,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: previewHeight,
+                          width: double.infinity,
+                          child: ExcludeSemantics(
+                            child: IgnorePointer(child: preview(entry.key)),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        UiText(
+                          entry.value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: entry.key == value
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}

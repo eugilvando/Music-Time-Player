@@ -5,9 +5,11 @@ import 'package:file_selector/file_selector.dart';
 
 import '../settings/parametric_eq.dart';
 import 'design_icon.dart';
+import 'settings_controls.dart';
 import 'ui_language.dart';
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -39,9 +41,23 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
   Map<String, ParametricEqProfile> get parametric => decodeParametricProfiles(
     widget.settings.visualChoice('eq_autoeq_profiles', '{}'),
   );
-  ParametricEqProfile? get activeProfile => selection.startsWith('autoeq:')
-      ? parametric[selection.substring(7)]
-      : null;
+  ParametricEqProfile? get activeProfile =>
+      parametricFor(selection, parametric);
+
+  bool get enabled =>
+      widget.settings.visualBool('eq_enabled', fallback: false);
+
+  /// Band being dragged and its gain, before it is applied.
+  int? dragBand;
+  double dragGain = 0;
+
+  /// The gains on screen: the saved ones or the fader being dragged.
+  List<double> get shownGains => [
+    for (var i = 0; i < gains.length; i++) i == dragBand ? dragGain : gains[i],
+  ];
+  double? dragPreamp;
+  double get preamp =>
+      dragPreamp ?? widget.settings.visualNumber('eq_preamp', 0);
   Map<String, List<double>> get custom =>
       decodeEqualizerPresets(widget.settings.visualChoice('eq_presets', '{}'));
   Map<String, List<double>> get presets => {
@@ -51,10 +67,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
   };
   String get selection {
     final saved = widget.settings.visualChoice('eq_preset', '');
-    if (saved.startsWith('autoeq:') &&
-        parametric.containsKey(saved.substring(7))) {
-      return saved;
-    }
+    if (parametricFor(saved, parametric) != null) return saved;
     final current = gains;
     final matches = presets.entries
         .where(
@@ -80,9 +93,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
   }
 
   Future<void> applyPreset(String id) async {
-    final profile = id.startsWith('autoeq:')
-        ? parametric[id.substring(7)]
-        : null;
+    final profile = parametricFor(id, parametric);
     final values = id == 'manual' ? gains : presets[id];
     if (values == null && profile == null) return;
     setState(() {
@@ -90,16 +101,12 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
       error = null;
     });
     try {
+      // Choosing a preset is asking to hear it.
+      widget.controller.equalizerPreamp = preamp;
       if (profile != null) {
-        await widget.controller.setParametricEqualizer(
-          widget.settings.visualBool('eq_enabled', fallback: false),
-          profile,
-        );
+        await widget.controller.setParametricEqualizer(true, profile);
       } else {
-        await widget.controller.setEqualizer(
-          widget.settings.visualBool('eq_enabled', fallback: false),
-          values!,
-        );
+        await widget.controller.setEqualizer(true, values!);
         for (var i = 0; i < values.length; i++) {
           await persist(
             'eq_${PlayerController.equalizerFrequencies[i]}',
@@ -108,6 +115,7 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
         }
       }
       await persist('eq_preset', id);
+      await persist('eq_enabled', true);
       await widget.outputs?.rememberCurrent();
     } catch (_) {
       if (mounted) {
@@ -348,20 +356,19 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
       error = null;
     });
     try {
-      final enabled = key == 'eq_enabled'
-          ? value as bool
-          : widget.settings.visualBool('eq_enabled', fallback: false);
-      final gains = [
+      final on = key == 'eq_enabled' ? value as bool : enabled;
+      final next = [
         for (final f in PlayerController.equalizerFrequencies)
           key == 'eq_$f'
               ? value as double
               : widget.settings.visualNumber('eq_$f', 0),
       ];
       final profile = activeProfile;
+      widget.controller.equalizerPreamp = preamp;
       if (profile != null && key == 'eq_enabled') {
-        await widget.controller.setParametricEqualizer(enabled, profile);
+        await widget.controller.setParametricEqualizer(on, profile);
       } else {
-        await widget.controller.setEqualizer(enabled, gains);
+        await widget.controller.setEqualizer(on, next);
       }
       await persist(key, value);
       if (key != 'eq_enabled') await persist('eq_preset', 'manual');
@@ -371,36 +378,76 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
         setState(() => error = 'O motor não conseguiu aplicar o equalizador.');
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() {
+          busy = false;
+          dragBand = null;
+        });
+      }
     }
   }
 
+  Future<void> savePreamp(double value) async {
+    setState(() => error = null);
+    try {
+      await widget.controller.setEqualizerPreamp(value);
+      await persist('eq_preamp', value);
+      await widget.outputs?.rememberCurrent();
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'O motor não conseguiu aplicar o equalizador.');
+      }
+    } finally {
+      if (mounted) setState(() => dragPreamp = null);
+    }
+  }
+
+  String presetName(String id) => switch (id) {
+    'manual' => ui(context, 'Ajuste manual'),
+    _ when id.startsWith('autoeq:') => 'AutoEQ: ${id.substring(7)}',
+    _ when id.startsWith('speaker:') => ui(context, id.substring(8)),
+    _ when id.startsWith('custom:') => id.substring(7),
+    _ when id.startsWith('builtin:') => ui(context, id.substring(8)),
+    _ => id,
+  };
+
+  String decibels(double value) =>
+      '${value > .04 ? '+' : ''}${uiDecimal(context, value)} dB';
+
+  TextStyle get muted => TextStyle(
+    fontSize: 13,
+    height: 1.45,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+
+  /// The output playing now and what the settings below apply to.
   Widget outputSettings() => ListenableBuilder(
     listenable: widget.outputs!,
     builder: (context, _) {
       final outputs = widget.outputs!;
       final current = outputs.current;
-      final binding = outputs.binding;
-      final selected = binding?['enabled'] == true
-          ? binding!['preset'] as String? ?? 'off'
-          : 'off';
-      final choices = <String, String>{
-        'off': ui(context, 'Sem equalização'),
-        'manual': ui(context, 'Ajuste manual'),
-        for (final id in presets.keys)
-          id: id.startsWith('custom:')
-              ? id.substring(7)
-              : ui(context, id.substring(8)),
-        for (final name in parametric.keys) 'autoeq:$name': 'AutoEQ: $name',
-      };
+      final colors = Theme.of(context).colorScheme;
+      final others = [
+        if (outputs.automatic)
+          for (final entry in outputs.bindings.entries)
+            if (entry.key != current?.id && entry.value is Map)
+              entry.value as Map,
+      ];
+      String profileOf(Map binding) => binding['enabled'] == true
+          ? presetName('${binding['preset'] ?? 'manual'}')
+          : ui(context, 'Sem equalização');
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const UiText('Perfil por dispositivo de saída'),
-            subtitle: const UiText(
-              'Troca o equalizador quando a saída padrão do sistema muda.',
+            title: const UiText(
+              'Um ajuste para cada saída de áudio',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            ),
+            subtitle: UiText(
+              'Fone, caixas e outros aparelhos guardam o próprio ajuste, trocado quando a saída do sistema muda.',
+              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
             value: outputs.automatic,
             onChanged: busy
@@ -414,199 +461,363 @@ class _EqualizerPanelState extends State<EqualizerPanel> {
                     }
                   },
           ),
-          const SizedBox(height: 12),
-          Text(
-            '${ui(context, 'Saída atual')}: ${current?.name ?? ui(context, 'Não identificada')}',
-          ),
-          const SizedBox(height: 20),
-          PlaybackSettingField<String>(
-            label: 'Perfil desta saída',
-            value: choices.containsKey(selected) ? selected : 'off',
-            items: [
-              for (final entry in choices.entries)
-                DropdownMenuItem(
-                  value: entry.key,
-                  child: Text(entry.value, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: busy || !outputs.automatic || current == null
-                ? null
-                : (value) async {
-                    if (value == null) return;
-                    setState(() => busy = true);
-                    try {
-                      await outputs.bindPreset(value);
-                    } finally {
-                      if (mounted) setState(() => busy = false);
-                    }
-                  },
-          ),
-          const SizedBox(height: 12),
-          const UiText(
-            'Escolha a saída no sistema e associe um perfil aqui. Saídas sem associação ficam sem equalização.',
+          const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.onSurface.withValues(alpha: .05),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const MtIcon(Icons.volume_up, size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              current?.name ??
+                                  ui(context, 'Saída não identificada'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            UiText(
+                              outputs.automatic
+                                  ? 'Saída atual. Os ajustes abaixo valem só para ela.'
+                                  : 'Saída atual. Os ajustes abaixo valem para todas as saídas.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  for (final other in others)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 32, top: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${other['name'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              profileOf(other),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
           if (outputs.error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: UiText(
                 outputs.error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: TextStyle(color: colors.error),
               ),
             ),
-          const Divider(height: 40),
+          const SizedBox(height: 12),
         ],
       );
     },
   );
 
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (widget.outputs != null) outputSettings(),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const UiText('Equalizador'),
-        subtitle: UiText(
-          activeProfile == null
-              ? 'Cinco bandas; redução automática de ganho para compensar reforços.'
-              : 'Perfil AutoEQ com filtros paramétricos e proteção de ganho.',
+  Widget preampRow(List<EqFilter> filters) {
+    final room = activeProfile?.effectivePreamp ?? filterHeadroom(filters);
+    final total = room + preamp;
+    final risk = total > filterHeadroom(filters) + .05;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingSlider(
+          sliderKey: const ValueKey('equalizer.preamp'),
+          label: 'Pré-amplificação',
+          description:
+              'Aumenta ou reduz o volume deste ajuste. Use quando a saída ficar baixa ou alta demais.',
+          value: preamp,
+          min: -12,
+          max: 12,
+          divisions: 48,
+          initial: 0,
+          format: decibels,
+          onDrag: (value) {
+            setState(() => dragPreamp = value);
+            // Only the gain changes, so it can follow the finger.
+            widget.controller.setEqualizerPreamp(value).ignore();
+          },
+          onChanged: savePreamp,
         ),
-        value: widget.settings.visualBool('eq_enabled', fallback: false),
-        onChanged: busy ? null : (v) => change('eq_enabled', v),
-      ),
-      const SizedBox(height: 16),
-      PlaybackSettingField<String>(
-        key: ValueKey('equalizer:$selection'),
-        label: 'Preset do equalizador',
-        value: selection,
-        items: [
-          const DropdownMenuItem(
-            value: 'manual',
-            child: UiText('Ajuste manual'),
-          ),
-          for (final profile in parametric.values)
-            DropdownMenuItem(
-              value: 'autoeq:${profile.name}',
-              child: Text(
-                'AutoEQ: ${profile.name}',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          for (final id in presets.keys)
-            DropdownMenuItem(
-              value: id,
-              child: Text(
-                id.startsWith('custom:')
-                    ? '${ui(context, 'Personalizado')}: ${id.substring(7)}'
-                    : ui(context, id.substring(8)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-        onChanged: busy
-            ? null
-            : (value) {
-                if (value != null) applyPreset(value);
-              },
-      ),
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          TextButton.icon(
-            onPressed: busy ? null : importAutoEq,
-            icon: const MtIcon(Icons.file_open),
-            label: const UiText('Importar AutoEQ'),
-          ),
-          if (activeProfile == null)
-            TextButton.icon(
-              onPressed: busy ? null : savePreset,
-              icon: const MtIcon(Icons.save),
-              label: const UiText('Salvar preset'),
-            ),
-          if (selection.startsWith('custom:') ||
-              selection.startsWith('autoeq:'))
-            TextButton.icon(
-              onPressed: busy ? null : deletePreset,
-              icon: const MtIcon(Icons.delete_outline),
-              label: const UiText('Excluir preset'),
-            ),
-        ],
-      ),
-      if (error != null)
-        UiText(
-          error!,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
-      if (activeProfile != null) ...[
-        const SizedBox(height: 12),
         Text(
-          '${uiCount(context, activeProfile!.filters.length, 'filtro', 'filtros')} · Preamp ${activeProfile!.effectivePreamp.toStringAsFixed(1)} dB',
-        ),
-        const SizedBox(height: 8),
-        const UiText(
-          'O perfil é aplicado integralmente. Os presets de cinco bandas continuam disponíveis.',
+          '${uiFormat(context, 'Ganho final', 'Final gain')}: ${decibels(total)}. '
+          '${ui(context, risk ? 'Trechos muito altos podem distorcer.' : 'Sem risco de distorção.')}',
+          key: const ValueKey('equalizer.gain'),
+          style: risk
+              ? muted.copyWith(color: Theme.of(context).colorScheme.error)
+              : muted,
         ),
       ],
-      if (activeProfile == null &&
-          widget.settings.visualBool('eq_enabled', fallback: false))
-        // 4.0 design: vertical faders in a card, frequency and gain below.
-        Container(
-          margin: const EdgeInsets.only(top: 12),
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
+    );
+  }
+
+  Widget faders() => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      children: [
+        for (var i = 0; i < equalizerBands.length; i++)
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 150,
+                  child: RotatedBox(
+                    quarterTurns: 3,
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        tickMarkShape: SliderTickMarkShape.noTickMark,
+                        showValueIndicator: ShowValueIndicator.never,
+                      ),
+                      child: Slider(
+                        key: ValueKey('equalizer.band.${equalizerBands[i]}'),
+                        value: shownGains[i],
+                        min: -12,
+                        max: 12,
+                        divisions: 24,
+                        semanticFormatterCallback: decibels,
+                        onChanged: (value) => setState(() {
+                          dragBand = i;
+                          dragGain = value;
+                        }),
+                        onChangeEnd: (value) =>
+                            change('eq_${equalizerBands[i]}', value),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${shownGains[i] > 0 ? '+' : ''}${shownGains[i].round()} dB',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  equalizerBands[i] >= 1000
+                      ? '${uiDecimal(context, equalizerBands[i] / 1000)} kHz'
+                      : '${equalizerBands[i]} Hz',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              for (final f in PlayerController.equalizerFrequencies)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      height: 180,
-                      child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Slider(
-                          value: widget.settings.visualNumber('eq_$f', 0),
-                          min: -12,
-                          max: 12,
-                          divisions: 24,
-                          label:
-                              '${widget.settings.visualNumber('eq_$f', 0).round()} dB',
-                          onChanged: busy ? null : (v) => change('eq_$f', v),
-                        ),
-                      ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = activeProfile;
+    final filters = profile?.filters ?? bandFilters(shownGains);
+    final colors = Theme.of(context).colorScheme;
+    DropdownMenuItem<String> option(String id) => DropdownMenuItem(
+      value: id,
+      child: Text(
+        presetName(id),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.outputs != null) outputSettings(),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const UiText(
+            'Usar o equalizador',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+          value: enabled,
+          onChanged: busy ? null : (v) => change('eq_enabled', v),
+        ),
+        PlaybackSettingField<String>(
+          key: ValueKey('equalizer:$selection'),
+          label: 'Ajuste',
+          description: switch (selection) {
+            _ when selection.startsWith('speaker:') =>
+              'Curva para caixas: corta o grave que elas não reproduzem e reforça a voz e o brilho.',
+            _ when profile != null => 'Curva do AutoEQ para o seu fone.',
+            _ => 'Cinco bandas que você também pode mudar abaixo.',
+          },
+          value: selection,
+          items: [
+            option('manual'),
+            for (final name in parametric.keys) option('autoeq:$name'),
+            for (final name in custom.keys) option('custom:$name'),
+            for (final name in speakerProfiles.keys) option('speaker:$name'),
+            for (final name in equalizerPresets.keys) option('builtin:$name'),
+          ],
+          onChanged: busy
+              ? null
+              : (value) {
+                  if (value != null) applyPreset(value);
+                },
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: UiText(error!, style: TextStyle(color: colors.error)),
+          ),
+        const SizedBox(height: 12),
+        AnimatedOpacity(
+          opacity: enabled ? 1 : .45,
+          duration: const Duration(milliseconds: 150),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            decoration: BoxDecoration(
+              color: colors.onSurface.withValues(alpha: .05),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 120,
+                  child: CustomPaint(
+                    key: const ValueKey('equalizer.curve'),
+                    painter: EqualizerCurvePainter(
+                      filters: filters,
+                      line: colors.primary,
+                      grid: colors.onSurface.withValues(alpha: .12),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '$f Hz',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      '${widget.settings.visualNumber('eq_$f', 0) > 0 ? '+' : ''}${widget.settings.visualNumber('eq_$f', 0).round()} dB',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-            ],
+                if (profile == null) faders(),
+              ],
+            ),
           ),
         ),
-      const Divider(height: 32),
-    ],
-  );
+        const SizedBox(height: 12),
+        preampRow(filters),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: busy ? null : importAutoEq,
+              icon: const MtIcon(Icons.file_open),
+              label: const UiText('Importar AutoEQ'),
+            ),
+            if (profile == null)
+              TextButton.icon(
+                onPressed: busy ? null : savePreset,
+                icon: const MtIcon(Icons.save),
+                label: const UiText('Salvar preset'),
+              ),
+            if (selection.startsWith('custom:') ||
+                selection.startsWith('autoeq:'))
+              TextButton.icon(
+                onPressed: busy ? null : deletePreset,
+                icon: const MtIcon(Icons.delete_outline),
+                label: const UiText('Excluir preset'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Response of the equalizer from 20 Hz to 20 kHz, 15 dB each way.
+class EqualizerCurvePainter extends CustomPainter {
+  EqualizerCurvePainter({
+    required this.filters,
+    required this.line,
+    required this.grid,
+  }) : signature = filters.map((f) => f.native).join('|');
+  final List<EqFilter> filters;
+  final Color line, grid;
+  final String signature;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const reach = 15.0;
+    double y(double db) =>
+        size.height / 2 - (db.clamp(-reach, reach) / reach) * size.height / 2;
+    final guide = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (final db in const [-10.0, 0.0, 10.0]) {
+      canvas.drawLine(Offset(0, y(db)), Offset(size.width, y(db)), guide);
+    }
+    for (final hz in const [100, 1000, 10000]) {
+      final x = math.log(hz / 20) / math.log(1000) * size.width;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), guide);
+    }
+    final path = Path();
+    const steps = 160;
+    for (var i = 0; i <= steps; i++) {
+      final hz = (20 * math.pow(1000, i / steps)).toDouble();
+      final point = Offset(
+        i / steps * size.width,
+        y(filterResponse(filters, hz)),
+      );
+      i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
+    }
+    canvas.drawPath(
+      Path.from(path)
+        ..lineTo(size.width, size.height / 2)
+        ..lineTo(0, size.height / 2)
+        ..close(),
+      Paint()..color = line.withValues(alpha: .16),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(EqualizerCurvePainter old) =>
+      old.signature != signature || old.line != line || old.grid != grid;
 }

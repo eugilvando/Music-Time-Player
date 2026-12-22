@@ -158,9 +158,7 @@ class NowPlayingPage extends StatelessWidget {
         style: TextStyle(
           fontFamily: MtDesign.headingFont,
           fontWeight: FontWeight.w700,
-          fontSize:
-              (MediaQuery.sizeOf(context).width >= 1000 ? 64 : 40) *
-              titleScale(settings.visualNumber('font_title', 32)),
+          fontSize: MediaQuery.sizeOf(context).width >= 1000 ? 64 : 40,
           height: 1.02,
           letterSpacing: -1.6,
         ),

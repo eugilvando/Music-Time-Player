@@ -12,7 +12,7 @@ import 'package:music_time/offline/download_manager.dart';
 import 'package:music_time/offline/media_cache.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/data_settings.dart';
-import 'package:music_time/presentation/downloads_dialog.dart';
+import 'package:music_time/presentation/downloads_page.dart';
 import 'package:music_time/presentation/settings_card.dart';
 import 'package:music_time/presentation/sources_dialog.dart';
 import 'package:music_time/presentation/ui_language.dart';
@@ -103,7 +103,7 @@ void main() {
         });
       });
       await tester.pumpWidget(
-        app(DownloadsDialog(manager: manager, embedded: true)),
+        app(DownloadsPage(manager: manager)),
       );
       for (
         var i = 0;
@@ -117,26 +117,20 @@ void main() {
       }
       expect(find.text('Permanent Fixture'), findsOneWidget);
       expect(find.text('Cache Fixture'), findsNothing);
-      await tester.tap(find.text('Automatic cache'));
+      await tester.tap(find.byKey(const ValueKey('downloads.tab.cache')));
       await tester.pumpAndSettle();
       expect(find.text('Cache Fixture'), findsOneWidget);
       expect(find.text('Permanent Fixture'), findsNothing);
-      await tester.tap(find.text('Permanent downloads'));
+      await tester.tap(find.byKey(const ValueKey('downloads.tab.downloads')));
       await tester.pumpAndSettle();
       expect(find.text('Permanent Fixture'), findsOneWidget);
       expect(find.text('Cache Fixture'), findsNothing);
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byKey(const PageStorageKey('downloads.files.permanent')),
-              matching: find.byType(ListTile),
-            )
-            .first,
-      );
+      // By album: one line per album, opened with a tap.
+      await tester.tap(find.byKey(const ValueKey('downloads.group.albums')));
       await tester.pumpAndSettle();
       expect(find.text('Permanent Fixture'), findsNothing);
       await tester.tap(
-        find.byKey(const PageStorageKey('downloads.files.permanent')),
+        find.byKey(const ValueKey('downloads.album.|')),
       );
       await tester.pumpAndSettle();
       expect(find.text('Permanent Fixture'), findsOneWidget);

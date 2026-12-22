@@ -81,7 +81,8 @@ void main() {
     expect(player.profile, 'Meu fone');
     expect(player.enabled, true);
     expect(outputs.binding?['preset'], 'autoeq:Meu fone');
-    expect(find.byType(Slider), findsNothing);
+    // No bands with an AutoEQ profile: only the preamp.
+    expect(find.byType(Slider), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.runAsync(() async {
       final image =

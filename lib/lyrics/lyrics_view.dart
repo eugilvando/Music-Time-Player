@@ -1,3 +1,4 @@
+import '../presentation/text_sizes.dart';
 import '../presentation/design_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -325,6 +326,7 @@ class _LyricsViewState extends State<LyricsView> {
                               child: line.words.isEmpty
                                   ? Text(
                                       line.text.isEmpty ? '♪' : line.text,
+                                      textScaler: TextSizes.system(context),
                                       textAlign: widget.immersive
                                           ? TextAlign.center
                                           : TextAlign.start,

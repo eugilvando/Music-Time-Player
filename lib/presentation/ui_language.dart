@@ -138,6 +138,18 @@ String uiFormat(BuildContext context, String portuguese, String english) =>
     ? english
     : portuguese;
 
+/// Number with the decimal mark of the language: "3,6" / "3.6". Whole
+/// numbers have no decimals.
+String uiDecimal(BuildContext context, double value, {int digits = 1}) {
+  var text = value.toStringAsFixed(digits);
+  if (digits > 0 && double.parse(text) == double.parse(text).roundToDouble()) {
+    text = double.parse(text).round().toString();
+  }
+  return Localizations.of<UiLanguage>(context, UiLanguage)?.code == 'en'
+      ? text
+      : text.replaceAll('.', ',');
+}
+
 /// "1 faixa" / "2 faixas": the noun follows the count in both languages.
 String uiCount(
   BuildContext context,
@@ -190,7 +202,9 @@ class UiText extends StatelessWidget {
     this.textAlign,
     this.softWrap,
     this.semanticsLabel,
+    this.textScaler,
   });
+  final TextScaler? textScaler;
   final String data;
   final TextStyle? style;
   final int? maxLines;
@@ -207,6 +221,7 @@ class UiText extends StatelessWidget {
     textAlign: textAlign,
     softWrap: softWrap,
     semanticsLabel: semanticsLabel,
+    textScaler: textScaler,
   );
 }
 

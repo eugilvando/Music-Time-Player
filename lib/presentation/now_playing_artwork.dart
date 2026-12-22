@@ -191,6 +191,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
             indicators: false,
             track: widget.track,
             circular: widget.coverShape == 'circle',
+            rounded: widget.coverShape != 'square',
           ),
         ),
       ),

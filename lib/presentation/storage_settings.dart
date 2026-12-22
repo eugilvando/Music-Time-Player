@@ -8,10 +8,21 @@ import '../offline/download_manager.dart';
 import 'artist_portrait.dart';
 import 'ui_language.dart';
 
-String storageSize(int bytes) {
+/// Size as Windows shows it, with the decimal mark of the language when there
+/// is a [context].
+String storageSize(int bytes, [BuildContext? context]) {
   if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KiB';
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MiB';
+  var value = bytes / 1024, unit = 0;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  final digits = value >= 100 || unit == 0 ? 0 : 1;
+  final number = context == null
+      ? value.toStringAsFixed(digits)
+      : uiDecimal(context, value, digits: digits);
+  return '$number ${units[unit]}';
 }
 
 /// Only regular files in a dedicated cache directory; never follows links.
@@ -200,11 +211,11 @@ class _StorageSettingsState extends State<StorageSettings> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('${ui(context, entry.key)} · ${storageSize(entry.value)}'),
+                Text('${ui(context, entry.key)} · ${storageSize(entry.value, context)}'),
                 const SizedBox(height: 8),
                 Semantics(
                   label: ui(context, entry.key),
-                  value: storageSize(entry.value),
+                  value: storageSize(entry.value, context),
                   child: LinearProgressIndicator(
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(6),

@@ -23,6 +23,7 @@ import 'persistence/library_store.dart';
 import 'persistence/app_data.dart';
 import 'sources/microsoft_auth.dart';
 import 'platform/mini_window.dart';
+import 'presentation/text_sizes.dart';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
@@ -271,6 +272,7 @@ class MusicTimeApp extends StatelessWidget {
           : const Duration(milliseconds: 200),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
+          textScaler: TextSizes.of(settings, MediaQuery.textScalerOf(context)),
           disableAnimations:
               MediaQuery.disableAnimationsOf(context) ||
               settings.visualBool('reduce_motion', fallback: false) ||
@@ -329,8 +331,6 @@ ThemeData musicTimeTheme(
     settings == null,
     settings?.primaryFont,
     settings?.secondaryFont,
-    for (final name in ['font_title', 'font_body', 'font_secondary'])
-      settings?.visualNumber(name, 0),
   ].join('|');
   final cached = _themes[key];
   if (cached != null) return cached;
@@ -409,41 +409,41 @@ ThemeData _buildTheme(
       headlineLarge: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.bold,
-        fontSize: settings?.visualNumber('font_title', 32) ?? 32,
+        fontSize: 32,
       ),
       titleMedium: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.bold,
-        fontSize: (settings?.visualNumber('font_body', 14) ?? 14) * 16 / 14,
+        fontSize: 16,
       ),
       titleSmall: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.bold,
-        fontSize: settings?.visualNumber('font_body', 14) ?? 14,
+        fontSize: 14,
       ),
       titleLarge: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.w600,
-        fontSize: settings?.visualNumber('font_title', 20) ?? 20,
+        fontSize: 20,
       ),
       headlineSmall: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.bold,
-        fontSize: settings?.visualNumber('font_title', 32) ?? 32,
+        fontSize: 32,
       ),
       headlineMedium: TextStyle(
         fontFamily: settings?.primaryFont ?? 'Bricolage Grotesque',
         fontWeight: FontWeight.bold,
-        fontSize: settings?.visualNumber('font_title', 32) ?? 32,
+        fontSize: 32,
       ),
       bodyLarge: TextStyle(
-        fontSize: settings?.visualNumber('font_body', 14) ?? 14,
+        fontSize: 14,
       ),
       bodyMedium: TextStyle(
-        fontSize: settings?.visualNumber('font_body', 14) ?? 14,
+        fontSize: 14,
       ),
       bodySmall: TextStyle(
-        fontSize: settings?.visualNumber('font_secondary', 12) ?? 12,
+        fontSize: 12,
       ),
     ),
     fontFamily: settings?.secondaryFont ?? 'Inter',
@@ -527,8 +527,12 @@ ThemeData _buildTheme(
               : Colors.transparent,
         ),
         foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
-        textStyle: const WidgetStatePropertyAll(
-          TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        textStyle: WidgetStatePropertyAll(
+          TextStyle(
+            fontFamily: settings?.secondaryFont ?? 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ),
     ),

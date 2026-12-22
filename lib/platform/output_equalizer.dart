@@ -24,10 +24,14 @@ Future<void> applyConfiguredEqualizer(
 }) async {
   final id = preset ?? settings.visualChoice('eq_preset', 'manual');
   final active = enabled ?? settings.visualBool('eq_enabled', fallback: false);
-  if (id.startsWith('autoeq:')) {
-    final profile = decodeParametricProfiles(
-      settings.visualChoice('eq_autoeq_profiles', '{}'),
-    )[id.substring(7)];
+  controller.equalizerPreamp = settings.visualNumber('eq_preamp', 0);
+  if (id.startsWith('autoeq:') || id.startsWith('speaker:')) {
+    final profile = parametricFor(
+      id,
+      decodeParametricProfiles(
+        settings.visualChoice('eq_autoeq_profiles', '{}'),
+      ),
+    );
     if (profile == null) {
       throw const FormatException('Perfil AutoEQ indisponível.');
     }
@@ -149,6 +153,10 @@ class OutputEqualizer extends ChangeNotifier {
             )
         ? storedGains.cast<num>().map((v) => v.toDouble()).toList()
         : null;
+    final stored = choice?['preamp'];
+    final preamp = stored is num && stored.isFinite
+        ? stored.toDouble().clamp(-12.0, 12.0).toDouble()
+        : 0.0;
     final signature =
         '$automatic|${current?.id}|$id|$enabled|${jsonEncode(choice)}|${settings.visualChoice('eq_autoeq_profiles', '{}')}|${settings.visualChoice('eq_presets', '{}')}';
     if (_signature == signature) return;
@@ -162,6 +170,8 @@ class OutputEqualizer extends ChangeNotifier {
       if (_disposed || suspended || generation != _generation) return;
       PlaybackDiagnostics.shared.record('equalizer_apply');
       try {
+        await settings.updateVisual('eq_preamp', preamp);
+        controller.equalizerPreamp = preamp;
         if (id == 'manual' && manualGains != null) {
           await controller.setEqualizer(enabled, manualGains);
         } else {
@@ -236,6 +246,7 @@ class OutputEqualizer extends ChangeNotifier {
       'name': current!.name,
       'preset': preset,
       'enabled': enabled,
+      'preamp': settings.visualNumber('eq_preamp', 0),
       if (preset == 'manual')
         'gains': [
           for (final f in PlayerController.equalizerFrequencies)

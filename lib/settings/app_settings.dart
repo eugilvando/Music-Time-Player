@@ -166,8 +166,13 @@ class AppSettings extends ChangeNotifier {
   void receiveCoverAccent(int? value) {
     if (coverAccent == value) return;
     coverAccent = value;
-    if (accentSource == 'cover') notifyListeners();
+    if (usesCoverColor) notifyListeners();
   }
+
+  /// The accent or the page background follow the cover playing.
+  bool get usesCoverColor =>
+      accentSource == 'cover' ||
+      visualChoice('background', 'solid') == 'cover';
 
   int get effectiveAccent => switch (accentSource) {
     'system' => systemAccent ?? accent,
@@ -365,14 +370,18 @@ class AppSettings extends ChangeNotifier {
       'font_body',
       'font_secondary',
       'font_navigation',
-      'animations',
-      'reduce_motion',
     });
   }
 
   Future<void> resetAppearanceGroup() async {
     await resetAppearance();
-    await resetVisualKeys({'icon_pack', 'icon_style'});
+    await resetVisualKeys({
+      'icon_pack',
+      'icon_style',
+      'icon_scale',
+      'background',
+      'background_intensity',
+    });
   }
 
   Future<void> resetNowPlaying() => resetVisualKeys({
@@ -403,22 +412,14 @@ class AppSettings extends ChangeNotifier {
   }
 
   Future<void> resetInterface() => resetVisualKeys({
-    'primary_font_family',
-    'secondary_font_family',
     'style',
     'now_playing_content',
     'fullscreen_lyrics',
     'cover_shape',
     'cover_position',
     'cover_scale',
-    'background',
-    'background_intensity',
     'show_queue',
     'additional_info',
-    'font_title',
-    'font_body',
-    'font_secondary',
-    'font_navigation',
     'sidebar_order',
     'sidebar_items',
     'nav_groups',
@@ -429,7 +430,12 @@ class AppSettings extends ChangeNotifier {
     'bar_items',
     'bar_item_order',
     'bar_icon_spacing',
+    'bar_size',
+    'bar_style',
     'dock_blur',
+    'top_blur',
+    'animations',
+    'reduce_motion',
     'home_section_spacing',
   });
   Future<void> resetVisualKeys(Set<String> keys) async {

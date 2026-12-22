@@ -2,6 +2,8 @@ import 'cover_stack.dart';
 import 'design_icon.dart';
 import 'media_details_table.dart';
 
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
@@ -44,19 +46,58 @@ class HomeFavoritePlaylists extends StatefulWidget {
   State<HomeFavoritePlaylists> createState() => _HomeFavoritePlaylistsState();
 }
 
+/// Order of the favorite playlists in Home: drawn when the app opens, once a
+/// day and by the refresh button of Home. In between it stays, so coming back
+/// to Home shows the same row.
+class FavoriteShuffle {
+  FavoriteShuffle._();
+  static int _seed = Random().nextInt(1 << 30);
+
+  static void renew() => _seed = Random().nextInt(1 << 30);
+
+  static String key([DateTime? now]) {
+    final day = now ?? DateTime.now();
+    return '$_seed:${day.year}-${day.month}-${day.day}';
+  }
+
+  /// [rows] drawn for [key]; the same key always gives the same order.
+  static List<T> order<T>(
+    Iterable<T> rows,
+    int Function(T) id, [
+    String? key,
+  ]) {
+    final base = key ?? FavoriteShuffle.key();
+    final drawn = [
+      for (final row in rows) (Random('$base:${id(row)}'.hashCode).nextDouble(), id(row), row),
+    ];
+    drawn.sort((a, b) {
+      final first = a.$1.compareTo(b.$1);
+      return first != 0 ? first : a.$2.compareTo(b.$2);
+    });
+    return [for (final item in drawn) item.$3];
+  }
+}
+
 class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
+  String shuffle = FavoriteShuffle.key();
+  String get memoryKey => 'home.favorites:$shuffle';
   final carouselKey = GlobalKey<HomeCarouselState>();
   late Future<List<({Map<String, Object?> row, List<Track> tracks})>> pending;
   String signature = '';
   void load() {
     final favorites = widget.settings.collectionFavorites.toList()..sort();
+    shuffle = FavoriteShuffle.key();
     final next =
-        '${identityHashCode(widget.tracks)}:${identityHashCode(widget.playlists)}:${favorites.join('|')}:${widget.settings.visualNumber('home_count_favorite_playlists', 12)}';
+        '$shuffle:${identityHashCode(widget.tracks)}:${identityHashCode(widget.playlists)}:${favorites.join('|')}:${widget.settings.visualNumber('home_count_favorite_playlists', 12)}';
     if (next == signature) return;
     signature = next;
-    final rows = widget.playlists
-        .where((p) => favorites.contains('playlist:${p['id']}'))
-        .take(
+    final rows = FavoriteShuffle.order(
+      widget.playlists.where(
+        (p) => favorites.contains('playlist:${p['id']}'),
+      ),
+      (p) => p['id'] as int,
+      shuffle,
+    ).take(
           widget.settings
               .visualNumber('home_count_favorite_playlists', 12)
               .round(),
@@ -64,7 +105,7 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
         .toList();
     pending = widget.store == null
         ? _read(rows)
-        : widget.store!.remembered.read('home.favorites', () => _read(rows));
+        : widget.store!.remembered.read(memoryKey, () => _read(rows));
   }
 
   Future<List<({Map<String, Object?> row, List<Track> tracks})>> _read(
@@ -173,7 +214,7 @@ class _HomeFavoritePlaylistsState extends State<HomeFavoritePlaylists> {
           future: pending,
           initialData: widget.store?.remembered
               .peek<List<({Map<String, Object?> row, List<Track> tracks})>>(
-                'home.favorites',
+                memoryKey,
               ),
           builder: (context, snapshot) {
             if (snapshot.hasError) {

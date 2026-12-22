@@ -100,16 +100,7 @@ class ParametricEqProfile {
   final String name;
   final double preamp;
   final List<EqFilter> filters;
-  late final double effectivePreamp = _headroom();
-  double _headroom() {
-    double peak = 0;
-    for (var i = 0; i <= 2048; i++) {
-      final hz = (20 * math.pow(1000, i / 2048)).toDouble();
-      final db = filters.fold<double>(0, (sum, f) => sum + f.responseDb(hz));
-      peak = math.max(peak, db);
-    }
-    return math.min(preamp, peak > 0 ? -(peak + .2) : 0);
-  }
+  late final double effectivePreamp = math.min(preamp, filterHeadroom(filters));
 
   String get nativeChain =>
       'format=format=floatp:srate=48000,lavfi=[${filters.map((f) => f.native).join(',')}]';
@@ -204,4 +195,19 @@ Map<String, ParametricEqProfile> decodeParametricProfiles(String text) {
     /* Older installations have no parametric profiles. */
   }
   return result;
+}
+
+/// Sum of the responses of [filters] at [hz], in dB.
+double filterResponse(List<EqFilter> filters, double hz) =>
+    filters.fold<double>(0, (sum, filter) => sum + filter.responseDb(hz));
+
+/// Gain that keeps the loudest point of the curve just under full scale: 0
+/// when nothing is boosted.
+double filterHeadroom(List<EqFilter> filters) {
+  var peak = 0.0;
+  for (var i = 0; i <= 2048; i++) {
+    final hz = (20 * math.pow(1000, i / 2048)).toDouble();
+    peak = math.max(peak, filterResponse(filters, hz));
+  }
+  return peak > 0 ? -(peak + .2) : 0;
 }

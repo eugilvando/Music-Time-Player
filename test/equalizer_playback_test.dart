@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:music_time/application/player_controller.dart';
 import 'package:music_time/domain/track.dart';
+import 'package:music_time/settings/equalizer_presets.dart';
+import 'package:music_time/settings/parametric_eq.dart';
 
 void main() {
   final library = Platform.environment['MUSIC_TIME_LIBMPV'];
@@ -55,7 +57,7 @@ void main() {
           await controller.setEqualizer(true, [2, 3, 0, -2, 3]);
           expect(
             double.parse(await native.getProperty('replaygain-fallback')),
-            -8,
+            closeTo(-3.41, .03),
           );
           await controller.playQueue([
             Track(
@@ -79,6 +81,12 @@ void main() {
             reason: 'Audio must advance after changing EQ',
           );
           expect(controller.playing, isTrue);
+          await controller.setEqualizerPreamp(2);
+          expect(
+            double.parse(await native.getProperty('replaygain-fallback')),
+            closeTo(filterHeadroom(bandFilters([0, 1, -2, 1, 0])) + 2, .02),
+          );
+          await controller.setEqualizerPreamp(0);
           await controller.setEqualizer(false, [0, 0, 0, 0, 0]);
           expect(
             double.parse(await native.getProperty('replaygain-fallback')),

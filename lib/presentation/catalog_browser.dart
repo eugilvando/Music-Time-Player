@@ -242,8 +242,31 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     final options = sortOptions(detail: true, all: true);
     final choice = detailSortChoice;
     if (choice != null && options.containsKey(choice)) return choice;
+    // An artist's discography starts in release order.
+    if (detailGroups == 'albums' && _artistOpen) return 'year';
     return category == 'albums' ? 'track' : 'title';
   }
+
+  bool get _artistOpen =>
+      selectedGroup != null && {'artists', 'albumArtists'}.contains(category);
+
+  /// What an opened artist, genre, year or decade is showing, when it is not
+  /// songs. The orders offered are the ones of that list.
+  String? get detailGroups {
+    if (selectedGroup == null) return null;
+    if (_artistOpen) return artistTab == 'albums' ? 'albums' : null;
+    return {'genres', 'years', 'decades'}.contains(category) &&
+            {'albums', 'artists'}.contains(artistTab)
+        ? artistTab
+        : null;
+  }
+
+  /// List whose order is saved. Each tab of Favorites has its own.
+  String get sortList => sortListFor(category);
+  String sortListFor(String category) =>
+      category == 'favorites' && {'albums', 'artists'}.contains(favoriteTab)
+      ? 'favorite_$favoriteTab'
+      : category;
 
   String get activeSort => selectedGroup != null ? detailSort : sort;
 
@@ -264,7 +287,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
 
   /// Orders offered for the current list ([detail]: the songs of an opened
   /// group). Each grouped list gets the orders that make sense for it.
-  List<Track>? _sortFieldsOf;
+  String _sortFieldsOf = '';
   ({bool added, bool timed, bool dated}) _sortFields = (
     added: false,
     timed: false,
@@ -275,9 +298,15 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     bool all = false,
     String? list,
   }) {
-    final category = list ?? this.category;
-    if (!identical(_sortFieldsOf, widget.tracks)) {
-      _sortFieldsOf = widget.tracks;
+    final chosen = list ?? (detail ? detailGroups : null) ?? sortList;
+    final category = chosen.startsWith('favorite_')
+        ? chosen.substring(9)
+        : chosen;
+    final songs = detail && detailGroups == null;
+    // The shell refills the same list object, so its identity is not enough.
+    final fieldsOf = '${widget.revision}|${widget.tracks.length}';
+    if (_sortFieldsOf != fieldsOf) {
+      _sortFieldsOf = fieldsOf;
       _sortFields = (
         added: widget.tracks.any((t) => t.addedAt != null),
         timed: widget.tracks.any((t) => t.duration > Duration.zero),
@@ -290,9 +319,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     final timed = all || _sortFields.timed;
     final dated = all || _sortFields.dated;
     final played = all || stats.isNotEmpty;
-    if (detail || !groupCategories.contains(category)) {
+    if (songs || !groupCategories.contains(category)) {
       return {
-        if (detail && category == 'albums') 'track': 'Disco / faixa',
+        if (songs && this.category == 'albums') 'track': 'Disco / faixa',
         'title': 'Título',
         'artist': 'Artista',
         'album': 'Álbum',
@@ -324,7 +353,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   }
 
   void loadSort() {
-    final (listSort, listDescending) = savedSort(category);
+    final (listSort, listDescending) = savedSort(sortList);
     sort = listSort;
     descending = listDescending;
   }
@@ -469,7 +498,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       return;
     }
     setState(() => sort = value);
-    widget.settings.updateVisual('sort_$category', value);
+    widget.settings.updateVisual('sort_$sortList', value);
   }
 
   void toggleDescending() {
@@ -478,7 +507,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       return;
     }
     setState(() => descending = !descending);
-    widget.settings.updateVisual('descending_$category', descending);
+    widget.settings.updateVisual('descending_$sortList', descending);
   }
   bool showSelection = false;
   bool controlsExpanded = false;
@@ -1257,7 +1286,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             artistTab == 'albums' &&
             {'artists', 'albumArtists'}.contains(category)
       ? 'albums'
-      : category;
+      : detailGroups ??
+            (category == 'favorites' &&
+                    selectedGroup == null &&
+                    {'albums', 'artists'}.contains(favoriteTab)
+                ? favoriteTab
+                : category);
   String get view => widget.settings.visualChoice(
     '${viewCategory}_view',
     widget.settings.visualChoice('songs_view', 'compact'),
@@ -2133,14 +2167,18 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         view == 'detailed') {
       return groupDetails(values, type);
     }
-    if (!smallCards && {'years', 'decades', 'genres'}.contains(type)) {
+    if (!smallCards &&
+        widget.settings.visualBool('${type}_grid') &&
+        {'years', 'decades', 'genres'}.contains(type)) {
       final scale = MediaQuery.textScalerOf(context).scale(1);
+      // The size chosen in View; Medium keeps the measures of the design.
+      final factor = (cardSizes.gridWidth / 196).clamp(.7, 1.7);
       return GridView.builder(
         controller: rootScroll,
         padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 200,
-          mainAxisExtent: 130 + 20 * (scale - 1),
+          maxCrossAxisExtent: 200 * factor,
+          mainAxisExtent: 130 * factor.clamp(.8, 1.4) + 20 * (scale - 1),
           mainAxisSpacing: 16,
           crossAxisSpacing: 20,
         ),
@@ -2396,28 +2434,13 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     List<CatalogGroup> values,
     String type, {
     bool compact = false,
-    bool releaseOrder = false,
   }) {
-    // Albums and artists inside an opened group follow its order when it
-    // applies to groups; the artist page keeps release order.
-    final groupSort = {
-      'title',
-      'artist',
-      'year',
-      'added',
-      'last',
-      'plays',
-      'duration',
-    }.contains(activeSort) && !releaseOrder
-        ? activeSort
-        : 'title';
     values = index.sortGroups(
       values,
-      groupSort == 'artist' && type != 'albums' ? 'title' : groupSort,
-      !releaseOrder && activeDescending,
+      activeSort == 'artist' && type != 'albums' ? 'title' : activeSort,
+      activeDescending,
       category: type,
     );
-    if (releaseOrder) values = chronologicalAlbums(values);
     final smallCards =
         !compact &&
         widget.settings.visualChoice('${type}_view', '') == 'compact_card';
@@ -3297,7 +3320,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ),
         ),
       );
-      content.add(collectionSliver(albums, 'albums', releaseOrder: true));
+      content.add(collectionSliver(albums, 'albums'));
     } else if ({'genres', 'years', 'decades'}.contains(category)) {
       headers.add(
         Wrap(
@@ -3401,6 +3424,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     return CustomScrollView(
       key: ValueKey('detail:$category:${original.id}'),
       slivers: [
+        // Albums and artists scroll under the top bar.
+        SliverToBoxAdapter(child: SizedBox(height: TopInset.of(context) + 12)),
         SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3553,9 +3578,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         activeSort: sortOptions(detail: detail, all: true)[activeSort]!,
     };
     final collections = selectedGroup == null
-        ? !{'songs', 'favorites', 'offline'}.contains(category)
-        : {'artists', 'albumArtists'}.contains(category) &&
-              artistTab == 'albums';
+        ? groupCategories.contains(viewCategory)
+        : detailGroups != null;
+    // Folders, playlists and the summary of Favorites have a fixed layout.
+    final fixed =
+        selectedGroup == null &&
+        ({'folders', 'playlists'}.contains(category) ||
+            favoritesPage && favoriteTab == 'all');
+    final ordered = !{'folders', 'playlists'}.contains(category) || detail;
     final cover = cardSizes.gridWidth;
     final selectedView = view == 'compact_card'
         ? view
@@ -3600,6 +3630,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 ),
               ),
             ),
+          if (ordered)
           SizedBox(
             width: detail ? 160 : 220,
             child: RoundedSelect(
@@ -3621,6 +3652,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               ),
             ),
           ),
+          if (ordered)
           IconButton(
             key: const ValueKey('catalog.direction'),
             tooltip: ui(
@@ -3632,13 +3664,17 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             ),
             onPressed: toggleDescending,
           ),
+          if (!fixed)
           ViewStyleButton(
             key: const ValueKey('catalog.view'),
             sizeScope: viewCategory == 'album_tracks' ? cardSizes : null,
             value: selectedView,
             actions: {
-              'columns': 'Escolher colunas',
-              'dense': dense ? 'Densidade confortável' : 'Densidade compacta',
+              // Only what changes the layout in use.
+              if (!collections && selectedView == 'detailed')
+                'columns': 'Escolher colunas',
+              if (selectedView == 'compact')
+                'dense': dense ? 'Densidade confortável' : 'Densidade compacta',
             },
             families: {
               'list': const {
@@ -3821,8 +3857,17 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         albums = favoriteData.albums,
         artists = favoriteData.artists;
     if (favoriteTab == 'songs') return trackList(songs);
-    if (favoriteTab == 'albums') return groups(albums, 'albums');
-    if (favoriteTab == 'artists') return groups(artists, 'artists');
+    if ({'albums', 'artists'}.contains(favoriteTab)) {
+      return groups(
+        index.sortGroups(
+          favoriteTab == 'albums' ? albums : artists,
+          sort,
+          descending,
+          category: favoriteTab,
+        ),
+        favoriteTab,
+      );
+    }
     if (songs.isEmpty && artists.isEmpty && albums.isEmpty) return empty();
     final theme = Theme.of(context);
     Widget heading(String text) => Padding(
@@ -4074,11 +4119,17 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         child: body,
       );
     }
+    // Home and an opened album or artist scroll under the top bar. The other
+    // pages keep their heading fixed below it.
+    final under = widget.home || selectedGroup != null;
+    final inset = TopInset.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+      padding: EdgeInsets.fromLTRB(24, under ? 0 : inset + 12, 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (under && inset > 0 && (widget.tracks.isEmpty || error != null))
+            SizedBox(height: inset),
           if (widget.tracks.isEmpty &&
               (widget.loading ||
                   refreshing ||
@@ -4120,8 +4171,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             'albums': 'Albums',
                           },
                           keyPrefix: 'favorites',
-                          onChanged: (value) =>
-                              setState(() => favoriteTab = value),
+                          onChanged: (value) => setState(() {
+                            favoriteTab = value;
+                            loadSort();
+                          }),
                         ),
                       ),
                     ),

@@ -243,12 +243,17 @@ class AppData {
           return false;
         }
         final binding = entry.value as Map;
-        final gains = binding['gains'];
+        final gains = binding['gains'], preamp = binding['preamp'];
         return binding['name'] is String &&
             (binding['name'] as String).length <= 256 &&
             binding['preset'] is String &&
             (binding['preset'] as String).length <= 128 &&
             binding['enabled'] is bool &&
+            (preamp == null ||
+                preamp is num &&
+                    preamp.isFinite &&
+                    preamp >= -12 &&
+                    preamp <= 12) &&
             (gains == null ||
                 gains is List &&
                     gains.length == 5 &&
@@ -311,6 +316,7 @@ class AppData {
       'home_quick_picks',
       // 4.1
       'dock_blur',
+      'top_blur',
     };
     if (flags.contains(name) ||
         name.startsWith('descending_') ||

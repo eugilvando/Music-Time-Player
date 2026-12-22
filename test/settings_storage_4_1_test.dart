@@ -21,13 +21,12 @@ void main() {
       'Capas e fundo',
       'Ícones',
       'Tipografia',
-      'Movimento e acessibilidade',
     ]);
     expect(pages[SettingsCategory.interface]!.take(4), [
       'Navegação e início',
       'Menu lateral',
+      'Estilo da barra de reprodução',
       'Organizar barra de reprodução',
-      'Informações da barra',
     ]);
     expect(pages[SettingsCategory.playback]!.first, 'Equalizador');
     expect(pages[SettingsCategory.storage], contains('Espaço usado'));
@@ -170,7 +169,7 @@ void main() {
     expect(AppData.validPreferenceType('visual.dock_blur', false), isTrue);
     expect(
       SettingsPage.matches('desfoque').map((m) => m.$2),
-      contains('Organizar barra de reprodução'),
+      contains('Movimento e transparência'),
     );
     await settings.resetInterface();
     expect(settings.visualBool('dock_blur'), isTrue);
