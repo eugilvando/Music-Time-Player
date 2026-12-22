@@ -279,7 +279,7 @@ void main() {
         expect(footer.bottom, greaterThan(bar.top));
         expect(bar.left, greaterThan(footer.right));
         // And beside the queue, which goes down to the bottom.
-        expect(bar.right, closeTo(queue.left, 9));
+        expect(bar.right, closeTo(queue.left - 16, 2));
         if (section == 'playlists') {
           final header = tester.getRect(
             find.byKey(const ValueKey('playlists.heading')),

@@ -455,8 +455,10 @@ class ListeningReports extends StatelessWidget {
             : box.maxWidth >= 660
             ? 2
             : 1;
-        Widget grid(List<Widget> cards, double height) {
-          final per = math.min(columns, math.max(1, cards.length));
+        Widget grid(List<Widget> cards, double height, {bool fill = false}) {
+          final per = fill
+              ? math.min(columns, math.max(1, cards.length))
+              : columns;
           return Column(
             children: [
               for (var i = 0; i < cards.length; i += columns)
@@ -465,7 +467,7 @@ class ListeningReports extends StatelessWidget {
                   child: Row(
                     spacing: 20,
                     children: [
-                      for (var j = i; j < i + (cards.length < columns ? per : columns); j++)
+                      for (var j = i; j < i + per; j++)
                         Expanded(
                           child: SizedBox(
                             height: height,
@@ -535,7 +537,7 @@ class ListeningReports extends StatelessWidget {
                   'O que mudou desde ${name(previous.key).toLowerCase()}',
                 ),
               ),
-              grid(changed, 140 * scale),
+              grid(changed, 140 * scale, fill: true),
             ],
             if (before.isNotEmpty) ...[
               SectionTitle(

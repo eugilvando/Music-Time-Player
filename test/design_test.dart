@@ -457,7 +457,7 @@ void main() {
       final span = tester.widget<Text>(wordLine).textSpan as TextSpan;
       expect(
         (span.children!.last as TextSpan).style!.color,
-        Theme.of(tester.element(wordLine)).colorScheme.primary,
+        Theme.of(tester.element(wordLine)).colorScheme.onSurface,
       );
       await capture('now-playing-lyrics');
       final lyricsPosition = controller.position;
@@ -465,7 +465,7 @@ void main() {
       await settle();
       expect(find.byTooltip('Ativar letras'), findsOneWidget);
       expect(settings.nowPlayingStyle, 'minimal');
-      expect(find.text('Ajuste: 0 ms'), findsNothing);
+      expect(find.byTooltip('Opções das letras'), findsNothing);
       expect(controller.position, lyricsPosition);
       expect(controller.queue.length, 6);
       await tester.tap(find.byTooltip('Ativar letras'));
@@ -473,12 +473,12 @@ void main() {
       expect(find.byTooltip('Desativar letras'), findsOneWidget);
       for (
         var attempt = 0;
-        attempt < 10 && find.text('Ajuste: 0 ms').evaluate().isEmpty;
+        attempt < 10 && find.byTooltip('Opções das letras').evaluate().isEmpty;
         attempt++
       ) {
         await settle();
       }
-      expect(find.text('Ajuste: 0 ms'), findsOneWidget);
+      expect(find.byTooltip('Opções das letras'), findsOneWidget);
       expect(identical(controller.player, player), isTrue);
       for (final section in [
         'home',

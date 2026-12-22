@@ -172,8 +172,12 @@ class DialogHeading extends StatelessWidget {
                     const SizedBox(height: 6),
                     DefaultTextStyle.merge(
                       style: TextStyle(
+                        fontFamily: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.fontFamily,
                         fontSize: 14.5,
                         height: 1.4,
+                        letterSpacing: 0,
                         fontWeight: FontWeight.w400,
                         color: tone.ink,
                       ),
@@ -253,6 +257,7 @@ class MtDialog extends StatelessWidget {
         actionsPadding: smallWindow(context)
             ? const EdgeInsets.fromLTRB(20, 0, 20, 16)
             : const EdgeInsets.fromLTRB(30, 0, 30, 28),
+        actionsOverflowButtonSpacing: 8,
         scrollable: scrollable,
         title: DialogHeading(
           title: title,

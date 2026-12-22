@@ -126,7 +126,7 @@ class _QueuePanelState extends State<QueuePanel> {
       final bottom = DockInset.of(context);
       return Padding(
         padding: EdgeInsets.fromLTRB(
-          narrow ? 0 : 6, 8, narrow ? 0 : 12, 8 + bottom),
+          narrow ? 0 : 6, 8, 12, 8 + bottom),
         child: Material(
         key: const ValueKey('queue.surface'),
         color: Theme.of(context).cardColor,

@@ -180,9 +180,20 @@ class _LyricsViewState extends State<LyricsView> {
         return Column(
           children: [
             if (widget.immersive || widget.large)
-              Align(
-                alignment: Alignment.centerRight,
-                child: PopupMenuButton<String>(
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (offset != Duration.zero && lyrics.synchronized)
+                    Text(
+                      '${ui(context, 'Ajuste')}: ${offset.inMilliseconds} ms',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color:
+                            widget.dim ??
+                            Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  PopupMenuButton<String>(
                   tooltip: ui(context, 'Opções das letras'),
                   icon: const MtIcon(Icons.more_horiz),
                   onSelected: (action) {
@@ -219,6 +230,7 @@ class _LyricsViewState extends State<LyricsView> {
                     ],
                   ],
                 ),
+                ],
               )
             else
               Row(

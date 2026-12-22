@@ -233,6 +233,7 @@ void main() {
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('album.year'));
       await tester.enterText(field, '2020');
+      await tester.pump();
       await tester.ensureVisible(find.text('Salvar 1 campo'));
       await tester.tap(find.text('Salvar 1 campo'));
       await tester.pumpAndSettle();

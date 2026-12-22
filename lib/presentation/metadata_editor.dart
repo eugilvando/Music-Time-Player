@@ -211,9 +211,10 @@ class _TrackEditorState extends State<_TrackEditor> {
     ),
   );
 
-  Widget list(String key, String label) => FieldLabel(
+  Widget list(String key, String label, {bool short = false}) => FieldLabel(
     label,
     child: NamesField(
+      short: short,
       key: ValueKey('metadata.$key'),
       controller: widget.names[key]!,
     ),
@@ -248,7 +249,7 @@ class _TrackEditorState extends State<_TrackEditor> {
               FieldRow(
                 children: [
                   field('album', 'Álbum'),
-                  list('albumArtist', 'Artistas de álbum'),
+                  list('albumArtist', 'Artistas de álbum', short: true),
                 ],
               ),
               list('genre', 'Gêneros'),
@@ -266,11 +267,18 @@ class _TrackEditorState extends State<_TrackEditor> {
       ),
     ),
     actions: [
-      TextButton.icon(
-        onPressed: () => Navigator.pop(context, 'reset'),
-        icon: const MtIcon(Icons.refresh, size: 18),
-        label: const UiText('Restaurar originais'),
-      ),
+      if (MediaQuery.sizeOf(context).width < 560)
+        IconButton.outlined(
+          tooltip: ui(context, 'Restaurar originais'),
+          onPressed: () => Navigator.pop(context, 'reset'),
+          icon: const MtIcon(Icons.refresh, size: 18),
+        )
+      else
+        TextButton.icon(
+          onPressed: () => Navigator.pop(context, 'reset'),
+          icon: const MtIcon(Icons.refresh, size: 18),
+          label: const UiText('Restaurar originais'),
+        ),
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: const UiText('Cancelar'),

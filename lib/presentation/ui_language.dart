@@ -1420,6 +1420,7 @@ const englishLabels = <String, String>{
   'Escolher': 'Choose',
   'capa ao lado': 'cover beside them',
   'capas ao lado': 'covers beside them',
+  'Menu': 'Menu',
   'Recolher': 'Collapse',
   'Cartão colorido': 'Colored card',
   'Cartões coloridos': 'Colored cards',

@@ -132,7 +132,11 @@ class NamesField extends StatefulWidget {
     super.key,
     required this.controller,
     this.hint = 'Adicionar',
+    this.short = false,
   });
+
+  /// With little room, the place to write only opens when it is chosen.
+  final bool short;
   final NamesController controller;
   final String hint;
   @override
@@ -188,7 +192,13 @@ class _NamesFieldState extends State<NamesField> {
                   onRemove: () => widget.controller.remove(name),
                 ),
               SizedBox(
-                width: 130,
+                width:
+                    widget.short &&
+                        !focus.hasFocus &&
+                        widget.controller.kept.isNotEmpty &&
+                        widget.controller.text.text.isEmpty
+                    ? 30
+                    : 130,
                 child: TextField(
                   controller: widget.controller.text,
                   focusNode: focus,

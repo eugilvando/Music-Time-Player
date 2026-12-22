@@ -14,7 +14,12 @@ void main() {
     tester,
   ) async {
     final store = (await tester.runAsync(() => LibraryStore.open(':memory:')))!;
-    const song = Track(id: 'one', title: 'Song', artist: 'Artist');
+    const song = Track(
+      id: 'one',
+      title: 'Song',
+      artist: 'Artist',
+      localPath: 'C:/one.mp3',
+    );
     late int road;
     await tester.runAsync(() async {
       await store.addTracks([song]);
