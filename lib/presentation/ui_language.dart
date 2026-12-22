@@ -2265,6 +2265,7 @@ const englishLabels = <String, String>{
   'Quase lá': 'Almost there',
   'Álbuns que você ouviu quase inteiros. Falta pouco para fechar.': 'Albums you heard almost to the end. Just a little left.',
   'Nesta semana, em outros anos': 'This week, in other years',
+  'Disponível offline': 'Available offline',
   'Ouvir': 'Listen',
   'Você': 'You',
   'A seguir': 'Up next',

@@ -1,4 +1,5 @@
 import 'design_icon.dart';
+import 'design_tokens.dart' show readableAccent;
 import '../library/local_metadata.dart' show albumFavoriteAliases;
 
 import 'package:flutter/foundation.dart';
@@ -37,16 +38,88 @@ class MediaIndicatorScope extends InheritedWidget {
       !setEquals(old.collections, collections);
 }
 
+/// Size and place of the badges over a cover. They share the grid of the
+/// buttons that show on hover ([CoverStack]): on a card, the center of a badge
+/// is on the line of the center of the buttons.
+///
+/// Corners of a card: play on the top left, favorite on the top right, the
+/// menu on the bottom right and what is playing or offline on the bottom left.
+({double badge, double icon, double inset}) badgeMetrics(double side) =>
+    side < 60
+    ? (badge: 16, icon: 10, inset: 2)
+    : side < 130
+    ? (badge: 22, icon: 13, inset: 5)
+    : side < 300
+    ? (badge: 28, icon: 16, inset: 10)
+    : (badge: 34, icon: 20, inset: 16);
+
+/// A round mark over a cover, readable over any picture and in any accent.
+class CoverBadge extends StatelessWidget {
+  const CoverBadge({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.side,
+    this.color,
+  });
+  final IconData icon;
+  final String label;
+
+  /// Of the cover: the badge follows it.
+  final double side;
+
+  /// Kept readable over the badge; without it, the color of the text.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final size = badgeMetrics(side);
+    return Tooltip(
+      message: ui(context, label),
+      child: Semantics(
+        label: ui(context, label),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surface.withValues(alpha: .92),
+            shape: BoxShape.circle,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 6,
+                offset: Offset(0, 1),
+              ),
+            ],
+          ),
+          child: SizedBox.square(
+            dimension: size.badge,
+            child: Center(
+              child: MtIcon(
+                icon,
+                size: size.icon,
+                color: color == null
+                    ? colors.onSurface
+                    : readableAccent(color!, colors.surface, minimum: 3),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MediaBadges extends StatelessWidget {
   const MediaBadges({
     super.key,
     required this.child,
     this.favorite = false,
     this.playing = false,
+    this.offline = false,
     this.circular = false,
   });
   final Widget child;
-  final bool favorite, playing;
+  final bool favorite, playing, offline;
 
   /// Round artwork (artists): badges sit on the circle's edge, at the bottom
   /// and the top, clear of the corner buttons of the card.
@@ -56,78 +129,56 @@ class MediaBadges extends StatelessWidget {
     fit: StackFit.passthrough,
     children: [
       child,
-      if (favorite || playing)
+      if (favorite || playing || offline)
         Positioned.fill(
           child: IgnorePointer(
             child: LayoutBuilder(
-              builder: (context, size) {
-                final small = size.maxWidth < 60 || size.maxHeight < 60;
-                Widget badge(IconData icon, String label) => Tooltip(
-                  message: ui(context, label),
-                  child: Semantics(
-                    label: ui(context, label),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: circular
-                            ? Theme.of(context).colorScheme.surface
-                            : Colors.black.withValues(alpha: .76),
-                        shape: BoxShape.circle,
-                        boxShadow: circular
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x33000000),
-                                  blurRadius: 6,
-                                  offset: Offset(0, 1),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(circular && !small ? 5 : 2),
-                        child: MtIcon(
-                          icon,
-                          size: small ? 12 : 16,
-                          color: icon == Icons.favorite
-                              ? Theme.of(context).colorScheme.primary
-                              : circular
-                              ? Theme.of(context).colorScheme.onSurface
-                              : Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-                if (circular) {
-                  return Stack(
+              builder: (context, box) {
+                final side = box.biggest.shortestSide;
+                final inset = circular ? 0.0 : badgeMetrics(side).inset;
+                return Padding(
+                  padding: EdgeInsets.all(inset),
+                  child: Stack(
                     children: [
                       if (favorite)
                         Align(
-                          alignment: Alignment.bottomCenter,
-                          child: badge(Icons.favorite, 'Favorito'),
+                          alignment: circular
+                              ? Alignment.bottomCenter
+                              : Alignment.topRight,
+                          child: CoverBadge(
+                            icon: Icons.favorite,
+                            label: 'Favorito',
+                            side: side,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
-                      if (playing)
+                      if (playing || offline)
                         Align(
-                          alignment: Alignment.topCenter,
-                          child: badge(Icons.graphic_eq, 'Em reprodução'),
+                          alignment: circular
+                              ? Alignment.topCenter
+                              : Alignment.bottomLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              if (playing)
+                                CoverBadge(
+                                  icon: Icons.graphic_eq,
+                                  label: 'Em reprodução',
+                                  side: side,
+                                ),
+                              if (offline)
+                                CoverBadge(
+                                  icon: Icons.offline_pin,
+                                  label: 'Disponível offline',
+                                  side: side,
+                                  color: const Color(0xff54cf9b),
+                                ),
+                            ],
+                          ),
                         ),
                     ],
-                  );
-                }
-                return Stack(
-                  children: [
-                    if (favorite)
-                      Positioned(
-                        top: 2,
-                        right: 4,
-                        child: badge(Icons.favorite, 'Favorito'),
-                      ),
-                    if (playing)
-                      Positioned(
-                        bottom: 2,
-                        left: 2,
-                        child: badge(Icons.graphic_eq, 'Em reprodução'),
-                      ),
-                  ],
+                  ),
                 );
               },
             ),

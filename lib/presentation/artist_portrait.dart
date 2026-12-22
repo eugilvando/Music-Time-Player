@@ -177,7 +177,9 @@ class ArtistPortrait extends StatelessWidget {
     this.enabled = true,
     this.fallbackTrack,
     this.cachedOnly = false,
+    this.offline = false,
   });
+  final bool offline;
   final Track? fallbackTrack;
   final String artist;
   final bool enabled;
@@ -191,6 +193,7 @@ class ArtistPortrait extends StatelessWidget {
       aspectRatio: 1,
       child: MediaBadges(
         circular: true,
+        offline: offline,
         favorite:
             MediaIndicatorScope.of(context)?.artistFavorite(artist) ?? false,
         child: FutureBuilder<Uint8List?>(

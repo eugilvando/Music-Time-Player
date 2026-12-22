@@ -1,5 +1,6 @@
 import 'support/flutter_sdk.dart';
 import 'support/wide_library.dart';
+import 'package:music_time/library/local_metadata.dart' show albumKey;
 
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -178,6 +179,14 @@ void main() {
         await settle();
       }
 
+      // Favorite albums and an artist, to see the hearts over the covers.
+      await tester.runAsync(() async {
+        final all = await store.loadTracks(includeCovers: false);
+        for (final (i, track) in all.where((t) => t.trackNumber == 1).indexed) {
+          if (i.isEven) await settings.favoriteCollection('album:${albumKey(track)}');
+        }
+        await settings.favoriteCollection('artist:Lina Vale');
+      });
       await shot('home');
       final modes = settings.visualChoice('home_modes', '{}');
       await visual('home_modes', '{"quick_picks":"carousel"}');

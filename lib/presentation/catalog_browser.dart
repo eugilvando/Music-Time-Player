@@ -48,6 +48,7 @@ import 'artist_biography.dart';
 import 'collection_browser.dart';
 import 'now_playing_artwork.dart';
 import 'home_page.dart';
+import 'media_indicators.dart';
 
 class CatalogPageSnapshot {
   CatalogPageSnapshot(this.tracks, this.total, this.offset);
@@ -1997,11 +1998,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     detailSortChoice = null;
     detailDescending = false;
   });
-  Widget groupImage(CatalogGroup g, String type) =>
+  Widget groupImage(CatalogGroup g, String type, {bool offline = false}) =>
       {'artists', 'albumArtists'}.contains(type)
       ? ArtistPortrait(
           artist: g.name,
           enabled: widget.settings.visualBool('artist_photos'),
+          offline: offline,
           fallbackTrack: g.tracks.where((t) => t.hasArtwork).firstOrNull,
           cachedOnly: widget.settings.visualBool(
             'offline_only',
@@ -2011,11 +2013,15 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       : type == 'albums'
       ? TrackCover(
           album: true,
+          offline: offline,
           track:
               g.tracks.where((t) => t.hasArtwork).firstOrNull ?? g.tracks.first,
         )
       : {'genres', 'years', 'decades'}.contains(type)
-      ? CategoryArtwork(label: g.name, kind: type)
+      ? MediaBadges(
+          offline: offline,
+          child: CategoryArtwork(label: g.name, kind: type),
+        )
       : MtIcon(switch (type) {
           'genres' => Icons.piano,
           'years' || 'decades' => Icons.calendar_month,
@@ -2306,7 +2312,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: CoverStack(
-                      cover: groupImage(g, type),
+                      cover: groupImage(
+                        g,
+                        type,
+                        offline: g.tracks.every((t) => offline.contains(t.id)),
+                      ),
                       actions: [
                         (
                           Alignment.topLeft,
@@ -2323,17 +2333,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             collection: collectionKey(g, type),
                           ),
                         ),
-                      ],
-                      status: [
-                        if (g.tracks.every((t) => offline.contains(t.id)))
-                          const Positioned(
-                            left: 4,
-                            bottom: 4,
-                            child: MtIcon(
-                              Icons.offline_pin,
-                              color: Color(0xff54cf9b),
-                            ),
-                          ),
                       ],
                     ),
                     ),
@@ -2545,24 +2544,22 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 AspectRatio(
                   aspectRatio: 1,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(child: groupImage(group, type)),
-                        Positioned(
-                          left: 4,
-                          top: 4,
-                          child: IconButton.filled(
+                    borderRadius: BorderRadius.circular(16),
+                    child: CoverStack(
+                      cover: groupImage(group, type),
+                      actions: [
+                        (
+                          Alignment.topLeft,
+                          IconButton(
                             tooltip: ui(context, 'Reproduzir'),
                             onPressed: () =>
                                 batch('play', ordered(group.tracks)),
                             icon: const MtIcon(Icons.play_arrow),
                           ),
                         ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: actions(
+                        (
+                          Alignment.bottomRight,
+                          actions(
                             group.tracks,
                             collection: collectionKey(group, type),
                           ),
@@ -2572,11 +2569,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                // A long word gets smaller instead of breaking in the middle.
+                FittedTitle(
                   group.name,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  minSize: 12,
+                  style: Theme.of(context).textTheme.titleMedium!,
                 ),
                 if (group.tracks.first.year != null)
                   Text(
@@ -3923,7 +3921,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                             borderRadius: BorderRadius.circular(16),
                             child: groupImage(g, type),
                           )
-                        : ClipOval(child: groupImage(g, type)),
+                        // Round by itself; cutting it would cut the heart.
+                        : groupImage(g, type),
                   ),
                   const SizedBox(height: 10),
                   Text(

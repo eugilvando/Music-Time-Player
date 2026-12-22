@@ -19,8 +19,12 @@ class TrackCover extends StatelessWidget {
     this.rounded = true,
     this.album = false,
     this.indicators = true,
+    this.offline = false,
   });
   final Track? track;
+
+  /// Everything in it is kept on this computer.
+  final bool offline;
   final bool circular, rounded, album, indicators;
   @override
   Widget build(BuildContext context) {
@@ -54,6 +58,7 @@ class TrackCover extends StatelessWidget {
           (album && state?.currentTrack != null
               ? albumKey(state!.currentTrack!) == albumKey(track!)
               : state?.currentId == track?.id),
+      offline: offline,
       child: circular
           ? ClipOval(child: image)
           : LayoutBuilder(

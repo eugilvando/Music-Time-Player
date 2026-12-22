@@ -16,6 +16,7 @@ import 'package:music_time/library/favorite_catalog.dart';
 import 'package:music_time/library/local_metadata.dart' show albumKey;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/artist_portrait.dart';
+import 'package:music_time/presentation/design_tokens.dart' show contrastRatio;
 import 'package:music_time/presentation/media_indicators.dart';
 import 'package:music_time/presentation/media_card_size.dart';
 import 'package:music_time/presentation/compact_media_card.dart';
@@ -356,10 +357,14 @@ void main() {
       );
       final size = tester.getSize(portrait);
       expect(size.width, size.height);
-      expect(
-        tester.widget<Icon>(find.byIcon(Icons.favorite)).color,
-        Colors.green,
-      );
+      // The accent, darker only as much as the badge needs to be readable.
+      final heart = tester.widget<Icon>(find.byIcon(Icons.favorite)).color!;
+      final surface = Theme.of(
+        tester.element(find.byIcon(Icons.favorite)),
+      ).colorScheme.surface;
+      expect(contrastRatio(heart, surface), greaterThanOrEqualTo(3));
+      expect(heart.g, greaterThan(heart.r));
+      expect(heart.g, greaterThan(heart.b));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

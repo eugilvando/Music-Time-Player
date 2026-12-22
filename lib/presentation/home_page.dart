@@ -1652,25 +1652,18 @@ class _HomePageState extends State<HomePage> {
                     child: artwork(group),
                   ),
                   actions: [
+                    // The same corners of the other pages: the top right one
+                    // belongs to the heart.
                     (
-                      Alignment.bottomRight,
-                      IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .primary,
-                          foregroundColor: Theme.of(context)
-                              .colorScheme
-                              .onPrimary,
-                          minimumSize: const Size(40, 40),
-                        ),
+                      Alignment.topLeft,
+                      IconButton(
                         tooltip: ui(context, 'Reproduzir'),
                         onPressed: () => widget.onPlay(group.tracks, 0),
                         icon: const MtIcon(Icons.play_arrow),
                       ),
                     ),
                     (
-                      Alignment.topRight,
+                      Alignment.bottomRight,
                       menu(
                         group.tracks,
                         artistName: type == 'albums' ? null : group.name,
