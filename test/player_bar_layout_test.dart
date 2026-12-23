@@ -208,17 +208,36 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('taking out the progress makes the bar with a line lower', (
+  testWidgets('the progress is an edge of the bar with a line and of the minimal one', (
     tester,
   ) async {
-    await open(tester, {'visual.bar_style': 'line'});
+    await open(tester, {});
+    for (final style in ['line', 'minimal']) {
+      await settings.updateVisual('bar_style', style);
+      await pump(tester, 1600);
+      final surface = at(tester, 'player.surface');
+      final edge = at(tester, 'player.seekbar');
+      // Below in the one that floats, above in the one that holds to the
+      // bottom of the window.
+      style == 'line'
+          ? expect(edge.bottom, surface.bottom, reason: style)
+          : expect(edge.top, surface.top, reason: style);
+      expect(edge.width, surface.width, reason: style);
+      expect(edge.height, lessThan(14), reason: style);
+      expect(find.byKey(const ValueKey('player.item.cover')), findsOneWidget);
+    }
+    await settings.updateVisual('bar_style', 'line');
     await pump(tester, 1600);
-    final before = at(tester, 'player.surface').height;
+    // The times are beside the controls, which do not leave the middle.
+    final controls = at(tester, 'player.block.controls');
+    expect(controls.center.dx, closeTo(800, 1));
+    expect(
+      at(tester, 'player.item.times').left - controls.right,
+      inInclusiveRange(0, 24),
+    );
     await showBarItem(settings, 'line', false);
-    await showBarItem(settings, 'times', false);
     await tester.pump();
     expect(find.byKey(const ValueKey('player.seekbar')), findsNothing);
-    expect(at(tester, 'player.surface').height, lessThan(before));
     expect(tester.takeException(), isNull);
     await close(tester);
   });

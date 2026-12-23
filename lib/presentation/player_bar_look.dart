@@ -131,6 +131,10 @@ class BarLook {
   /// The two times and the line are in the row only here.
   bool get inline => progress == BarProgress.inline;
 
+  /// The edge of the bar where the progress goes, when it is one.
+  Alignment get edge =>
+      style == 'line' ? Alignment.bottomCenter : Alignment.topCenter;
+
   static BarLook of(BuildContext context, AppSettings settings) =>
       BarLook.resolve(settings, barStyle(settings), Theme.of(context));
 
@@ -163,7 +167,7 @@ class BarLook {
         return BarLook(
           style: style,
           color: paper,
-          height: 100,
+          height: 76,
           cover: 54,
           coverRadius: 16,
           progress: BarProgress.top,
@@ -298,15 +302,17 @@ class BarLook {
       case 'minimal':
         return BarLook(
           style: style,
-          color: page.scaffoldBackgroundColor.withValues(alpha: blur ? .72 : 1),
-          height: 78,
-          cover: 0,
-          coverPlace: BarCover.none,
+          color: paper,
+          height: 76,
+          cover: 52,
+          coverRadius: 14,
           titleSize: 20,
           playFilled: false,
           progress: BarProgress.top,
           gutter: EdgeInsets.symmetric(horizontal: side),
           blur: blur,
+          theme: own(),
+          ink: ink,
         );
       default:
         return BarLook(
@@ -367,13 +373,7 @@ double barBodyHeight(
   );
   final shown = barShown(settings);
   final line = shown.contains('line') || shown.contains('times');
-  final less = line
-      ? 0.0
-      : switch (look.progress) {
-          BarProgress.top => look.style == 'minimal' ? 8.0 : 26.0,
-          BarProgress.under => 26.0,
-          _ => 0.0,
-        };
+  final less = !line && look.progress == BarProgress.under ? 26.0 : 0.0;
   return look.height + barSizeStep(settings) + growth - less;
 }
 

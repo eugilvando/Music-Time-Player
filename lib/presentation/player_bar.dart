@@ -317,7 +317,9 @@ class _PlayerBarState extends State<PlayerBar> {
               (items.contains('line') ? 110 : 0);
         }
         // Where the line has its own place, the times read as one.
-        return _timesApart(look) && items.contains('times')
+        return _timesApart(look) &&
+                !_timesBeside(look) &&
+                items.contains('times')
             ? times * 2 + 14
             : 0;
       case BarBlock.sound:
@@ -341,7 +343,48 @@ class _PlayerBarState extends State<PlayerBar> {
 
   /// The times are in the row by themselves.
   bool _timesApart(BarLook look) =>
-      look.progress == BarProgress.fill || look.style == 'minimal';
+      look.progress == BarProgress.fill || look.progress == BarProgress.top;
+
+  /// The times go with the controls, which stay in the middle.
+  bool _timesBeside(BarLook look) => look.style == 'line';
+
+  /// What the times take on each side of the controls.
+  double _besideWidth(BuildContext context, BarLook look, Set<String> shown) =>
+      _timesBeside(look) && shown.contains('times')
+      ? _textWidth(context, '00:00', 12.5) * 2 + 14 + 14
+      : 0;
+
+  /// The controls, with the times beside them in the look that asks for it.
+  /// They are on the side where the person has the progress.
+  Widget centre(BuildContext context, BarLook look, BarPlan plan) {
+    final controls = block(context, look, plan, BarBlock.controls);
+    final beside = _besideWidth(context, look, plan.shown);
+    if (beside == 0) return controls;
+    final order = barBlocks(settings);
+    final before =
+        order.indexOf(BarBlock.progress) < order.indexOf(BarBlock.controls);
+    final numbers = SizedBox(
+      width: beside,
+      child: Align(
+        alignment: before ? Alignment.centerRight : Alignment.centerLeft,
+        child: Padding(
+          padding: EdgeInsets.only(left: before ? 0 : 14, right: before ? 14 : 0),
+          child: KeyedSubtree(
+            key: named('player.item.times'),
+            child: times(context, both: true),
+          ),
+        ),
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (before) numbers else SizedBox(width: beside),
+        controls,
+        if (before) SizedBox(width: beside) else numbers,
+      ],
+    );
+  }
 
   double _need(
     BuildContext context,
@@ -380,7 +423,8 @@ class _PlayerBarState extends State<PlayerBar> {
               _gap * (part.length - 1);
     final start = side(row.take(at)), end = side(row.skip(at + 1));
     final last = end + (end > 0 ? 10 : 0) + _more;
-    var middle = widths[BarBlock.controls]!;
+    var middle =
+        widths[BarBlock.controls]! + _besideWidth(context, look, shown) * 2;
     if (look.progress == BarProgress.under) middle = max(middle, 240);
     // The names of Lyrics and Queue may not push the controls out of the
     // middle; without them the controls only have to fit.
@@ -853,8 +897,8 @@ class _PlayerBarState extends State<PlayerBar> {
     );
   }
 
-  /// The bar that fills up. A click where there is nothing else goes to that
-  /// part of the song.
+  /// The bar that fills up, or one of its edges. A click where there is nothing
+  /// else goes to that part of the song.
   Widget filled(BuildContext context, BarLook look, bool line) => LayoutBuilder(
     builder: (context, box) {
       void go(double x) {
@@ -892,14 +936,28 @@ class _PlayerBarState extends State<PlayerBar> {
             onHorizontalDragUpdate: picture
                 ? null
                 : (at) => go(at.localPosition.dx),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: played,
-                heightFactor: 1,
-                child: ColoredBox(color: look.played),
-              ),
-            ),
+            child: look.progress == BarProgress.top
+                ? Align(
+                    alignment: look.edge,
+                    child: SizedBox(
+                      height: 4,
+                      child: LinearProgressIndicator(
+                        value: played,
+                        color: Theme.of(context).colorScheme.primary,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: .2),
+                      ),
+                    ),
+                  )
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: played,
+                      heightFactor: 1,
+                      child: ColoredBox(color: look.played),
+                    ),
+                  ),
           ),
         ),
       );
@@ -966,6 +1024,8 @@ class _PlayerBarState extends State<PlayerBar> {
     final ink = Theme.of(context).colorScheme.onSurface;
     final plain = look.style == 'minimal';
     final parts = [for (final id in items) panel(context, look, plan, id)];
+    bool on(String id) =>
+        id == 'lyrics' && widget.lyricsActive || id == 'queue' && queueShown;
     if (plain) {
       return Row(
         key: named('player.panelSelector'),
@@ -984,7 +1044,9 @@ class _PlayerBarState extends State<PlayerBar> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (i, part) in parts.indexed) ...[
-            if (i > 0)
+            // What is on is a shape by itself: a line beside it would only
+            // leave a gap between the two.
+            if (i > 0 && !on(items[i - 1]) && !on(items[i]))
               Container(width: 1, height: 18, color: ink.withValues(alpha: .2)),
             part,
           ],
@@ -1313,7 +1375,7 @@ class _PlayerBarState extends State<PlayerBar> {
         key: named('player.single-line'),
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          part(BarBlock.controls),
+          centre(context, look, plan),
           for (final (i, w) in end.indexed)
             if (i == end.length - 1) joined([w, more(context)], gap: 10) else w,
           if (end.isEmpty) more(context),
@@ -1342,7 +1404,7 @@ class _PlayerBarState extends State<PlayerBar> {
           child: KeyedSubtree(
             key: named('player.part.middle'),
             child: !under || line.isEmpty
-                ? part(BarBlock.controls)
+                ? centre(context, look, plan)
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 6,
@@ -1455,33 +1517,11 @@ class _PlayerBarState extends State<PlayerBar> {
     BarPlan plan,
     double height,
   ) {
-    final line = barItemsOf(BarBlock.progress, plan.shown);
     final inner = Padding(
       padding: look.gutter.copyWith(
         left: look.gutter.left + _lead(context, look, plan.shown),
       ),
-      child: look.progress != BarProgress.top || line.isEmpty
-          ? row(context, look, plan)
-          : Column(
-              children: [
-                SizedBox(height: look.style == 'minimal' ? 0 : 10),
-                SizedBox(
-                  height: (look.style == 'minimal' ? 14 : 20) *
-                      _letters(context),
-                  child: look.style == 'minimal'
-                      ? (line.contains('line')
-                            ? KeyedSubtree(
-                                key: named('player.seekbar'),
-                                child: slider(context, height: 3, thumb: 6),
-                              )
-                            : null)
-                      : line.contains('line')
-                      ? progressRow(context, line, height: 5)
-                      : Center(child: times(context, both: true)),
-                ),
-                Expanded(child: row(context, look, plan)),
-              ],
-            ),
+      child: row(context, look, plan),
     );
     return SizedBox(height: height, child: inner);
   }
@@ -1557,6 +1597,16 @@ class _PlayerBarState extends State<PlayerBar> {
                 ? BarBackdrop(track!)
                 : look.progress == BarProgress.fill
                 ? filled(context, look, plan.shown.contains('line'))
+                : look.progress == BarProgress.top &&
+                      plan.shown.contains('line')
+                // Taller than what is drawn, so it is easy to reach.
+                ? Align(
+                    alignment: look.edge,
+                    child: SizedBox(
+                      height: 12,
+                      child: filled(context, look, true),
+                    ),
+                  )
                 : null,
             child: leading && look.coverPlace == BarCover.edge
                 ? Stack(
