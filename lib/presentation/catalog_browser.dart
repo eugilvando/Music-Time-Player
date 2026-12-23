@@ -16,6 +16,7 @@ import 'design_icon.dart';
 import 'design_tokens.dart';
 import '../library/favorite_catalog.dart';
 import 'media_card_size.dart';
+import 'page_scrollbar.dart';
 import 'item_action_region.dart';
 import 'compact_media_card.dart';
 import 'media_details_table.dart';
@@ -269,7 +270,18 @@ class CatalogBrowser extends StatefulWidget {
   State<CatalogBrowser> createState() => CatalogBrowserState();
 }
 
+typedef CatalogPlace = ({
+  String category,
+  CatalogGroup? group,
+  String tab,
+  List<(String, CatalogGroup?, String)> history,
+  bool arrived,
+});
+
 class CatalogBrowserState extends State<CatalogBrowser> {
+  /// The open album or artist was asked for in another page.
+  bool arrived = false;
+
   late final memory = widget.memory ?? CatalogMemory();
   late bool mergeArtists, mergeAlbums;
   late String category;
@@ -1173,6 +1185,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         oldWidget.home != widget.home) {
       category = widget.home ? 'songs' : widget.initialCategory;
       selectedGroup = null;
+      arrived = false;
       groupHistory.clear();
       loadSort();
       clearSelection();
@@ -1523,6 +1536,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   void resetRoot(String value) {
     chooseCategory(value);
     setState(() {
+      arrived = false;
       groupHistory.clear();
       homeReset++;
       if (value == 'songs') {
@@ -1967,7 +1981,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     Track track,
     bool album, {
     bool preferAlbumArtist = false,
+    bool fromPage = false,
   }) {
+    final before = (category, selectedGroup, artistTab);
     chooseCategory(
       album
           ? 'albums'
@@ -1985,7 +2001,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         )
         .firstOrNull;
     if (group != null) {
-      setState(() => selectedGroup = group);
+      setState(() {
+        selectedGroup = group;
+        if (!fromPage) groupHistory.add(before);
+      });
     } else if (!album) {
       // Not in the list: a guest, or who performs a song of a compilation.
       openArtist(artist);
@@ -2001,6 +2020,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     onAction: widget.onAddSource,
   );
   void openGroup(CatalogGroup g, {String? type}) => setState(() {
+    if (selectedGroup == null) arrived = false;
     if (selectedGroup != null || type != null && type != category) {
       groupHistory.add((category, selectedGroup, artistTab));
     }
@@ -2860,7 +2880,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       onClear: leaveSelection,
       child: SelectionPage(
         bar: widget.home ? null : selectionBar(),
-        child: Padding(
+        child: PageScrollbar(child: Padding(
       padding: EdgeInsets.fromLTRB(24, under ? 0 : inset + 12, 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2993,7 +3013,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             Expanded(child: body),
         ],
       ),
-        ),
+        )),
       ),
     );
   }

@@ -138,7 +138,9 @@ extension VividCatalog on CatalogBrowserState {
     );
     return LayoutBuilder(
       builder: (context, box) => box.maxWidth <
-              (controlsExpanded ? 1500 : favoritesPage ? 900 : 720)
+              // The same open or closed: the controls never change lines, and
+              // scroll when the title leaves them little room.
+              (favoritesPage ? 900 : 720)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -207,11 +209,7 @@ extension VividCatalog on CatalogBrowserState {
       case 'artists' || 'albumArtists':
         return count(shown, 'artista', 'artistas');
       case 'genres':
-        return uiFormat(
-          context,
-          '${count(shown, 'gênero', 'gêneros')}. Os que você mais tem ficam maiores.',
-          '${count(shown, 'gênero', 'gêneros')}. The ones you have most of are bigger.',
-        );
+        return count(shown, 'gênero', 'gêneros');
       case 'years':
         final years = [
           for (final g in shownGroups) ?int.tryParse(g.id),
@@ -220,8 +218,8 @@ extension VividCatalog on CatalogBrowserState {
         if (years.length < 2) return n;
         return uiFormat(
           context,
-          '$n, de ${years.first} a ${years.last}. A barra colorida mostra os anos com mais músicas.',
-          '$n, from ${years.first} to ${years.last}. The colored bar shows the years with the most songs.',
+          '$n, de ${years.first} a ${years.last}',
+          '$n, from ${years.first} to ${years.last}',
         );
       default:
         return '';
@@ -301,15 +299,14 @@ extension VividCatalog on CatalogBrowserState {
                 child: _CoverClip(
                   round: round,
                   child: CoverStack(
-                    cover: groupImage(
-                      g,
-                      type,
-                      offline: g.tracks.every((t) => offline.contains(t.id)),
+                    cover: CoverNote(
+                      note: badge,
+                      child: groupImage(
+                        g,
+                        type,
+                        offline: g.tracks.every((t) => offline.contains(t.id)),
+                      ),
                     ),
-                    status: [
-                      if (badge != null)
-                        Positioned(left: 12, bottom: 12, child: badge),
-                    ],
                     actions: [
                       (
                         Alignment.topLeft,
@@ -1440,14 +1437,45 @@ extension VividCatalog on CatalogBrowserState {
   void leaveGroup() => change(() {
     if (groupHistory.isNotEmpty) {
       final previous = groupHistory.removeLast();
+      // The order and the filters are those of each list.
+      if (previous.$1 != category) chooseCategory(previous.$1);
       category = previous.$1;
       selectedGroup = previous.$2;
       artistTab = previous.$3;
     } else {
       selectedGroup = null;
     }
+    arrived = false;
     showSelection = false;
     clearSelection();
+  });
+
+  /// The step back inside this page; an album opened from another page is
+  /// only left for its list when [force]d.
+  bool goBack({required bool force}) {
+    if (selectedGroup == null) return false;
+    if (!force && arrived && groupHistory.isEmpty) return false;
+    leaveGroup();
+    return true;
+  }
+
+  /// What is open, for the page history.
+  CatalogPlace get place => (
+    category: category,
+    group: selectedGroup,
+    tab: artistTab,
+    history: List.of(groupHistory),
+    arrived: arrived,
+  );
+
+  void openPlace(CatalogPlace place) => change(() {
+    if (place.category != category) chooseCategory(place.category);
+    selectedGroup = place.group;
+    artistTab = place.tab;
+    groupHistory
+      ..clear()
+      ..addAll(place.history);
+    arrived = place.arrived;
   });
 
   /// Where the arrow goes back to.

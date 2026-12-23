@@ -15,6 +15,7 @@ import 'artwork_placeholder.dart';
 import 'auto_playlists.dart';
 import 'bounded_artwork.dart';
 import 'design_icon.dart';
+import 'item_action_region.dart';
 import 'design_tokens.dart';
 import 'home_mix_picker.dart';
 import 'now_playing_artwork.dart';
@@ -89,6 +90,7 @@ class DiscoverPage extends StatefulWidget {
     this.mixes,
     this.topMix,
     this.onArtistRadio,
+    this.onAction,
     this.photos = true,
     this.loading = false,
     this.now,
@@ -116,6 +118,10 @@ class DiscoverPage extends StatefulWidget {
   /// The songs of "Your most played", which come from the statistics service.
   final Future<List<Track>> Function(String period)? topMix;
   final void Function(String artist)? onArtistRadio;
+
+  /// What the menus of the library do with songs: `queue`, `next`,
+  /// `playlist`, `save` and `offline`.
+  final Future<void> Function(String action, List<Track> tracks)? onAction;
 
   /// Pictures of artists may be fetched; otherwise only the ones kept.
   final bool photos;
@@ -289,6 +295,58 @@ class _DiscoverPageState extends State<DiscoverPage>
     final tracks = found(ids);
     if (tracks.isNotEmpty) await widget.onPlay(tracks, 0, title);
   }
+
+  /// Does something with songs without playing them now.
+  Future<void> act(String action, Iterable<String> ids) async {
+    final tracks = found(ids);
+    if (tracks.isEmpty) return;
+    await widget.onAction?.call(action, tracks);
+    if (!mounted || action != 'queue' && action != 'next') return;
+    final n = tracks.length;
+    ScaffoldMessenger.of(context).showSnackBar(
+      Notice(
+        content: Text(
+          uiFormat(
+            context,
+            n == 1 ? '1 faixa foi para a fila' : '$n faixas foram para a fila',
+            n == 1 ? '1 track added to the queue' : '$n tracks added to the queue',
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The menu for the songs that are left; the right button opens it too.
+  Widget? leftMenu(
+    Iterable<String> ids, {
+    Color? color,
+    Key? key,
+    String tooltip = 'Ações do que falta',
+  }) =>
+      widget.onAction == null
+      ? null
+      : PopupMenuButton<String>(
+          key: key,
+          tooltip: ui(context, tooltip),
+          icon: MtIcon(Icons.more_vert, size: 22, color: color),
+          onSelected: (action) => act(action, ids),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'queue', child: UiText('Adicionar à fila')),
+            PopupMenuItem(value: 'next', child: UiText('Tocar a seguir')),
+            PopupMenuItem(
+              value: 'playlist',
+              child: UiText('Adicionar à playlist'),
+            ),
+            PopupMenuItem(
+              value: 'save',
+              child: UiText('Salvar seleção como playlist'),
+            ),
+            PopupMenuItem(
+              value: 'offline',
+              child: UiText('Disponibilizar offline'),
+            ),
+          ],
+        );
 
   void draw() => setState(() => pick++);
 
@@ -805,6 +863,7 @@ class _DiscoverPageState extends State<DiscoverPage>
             photos: widget.photos,
             onTap: () => widget.onArtist(sample),
             onPlay: () => play(near.artist.unheard, near.artist.name),
+            menu: leftMenu(near.artist.unheard, color: Colors.white),
           ),
     ];
     if (cards.isEmpty) return const [];
@@ -948,6 +1007,7 @@ class _DiscoverPageState extends State<DiscoverPage>
             track: track,
             onTap: () => widget.onAlbum(track),
             onPlay: () => play(album.unheard, track.album),
+            menu: leftMenu(album.unheard),
           ),
     ];
     if (cards.isEmpty) return const [];
@@ -1032,6 +1092,11 @@ class _DiscoverPageState extends State<DiscoverPage>
             why: _whyForgotten(album),
             onTap: () => widget.onAlbum(track),
             onPlay: () => play(album.tracks, track.album),
+            menu: leftMenu(
+              album.tracks,
+              color: mtPaper,
+              tooltip: 'Ações da coleção',
+            ),
           ),
     ];
     if (cards.isEmpty) return const [];
@@ -1195,6 +1260,7 @@ class _DiscoverPageState extends State<DiscoverPage>
       for (final album in all)
         if (!known(album)) album,
     ];
+    final left = [for (final album in missing) ...album.tracks];
     // Up to twelve covers, the missing ones first in line for a place.
     final shown = {...missing.take(12)};
     for (final album in all) {
@@ -1231,6 +1297,11 @@ class _DiscoverPageState extends State<DiscoverPage>
           style: TextStyle(fontSize: 16, color: tone.ink),
         ),
         const SizedBox(height: 22),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
         solidButton(
           key: const ValueKey('discover.discography.play'),
           label: missing.length == 1
@@ -1242,8 +1313,25 @@ class _DiscoverPageState extends State<DiscoverPage>
                 ),
           back: tone.ink,
           ink: tone.ghost,
-          onPressed: () =>
-              play([for (final album in missing) ...album.tracks], artist),
+          onPressed: () => play(left, artist),
+        ),
+        if (widget.onAction != null)
+          IconButton.outlined(
+            key: const ValueKey('discover.discography.queue'),
+            tooltip: ui(context, 'Adicionar o que falta à fila'),
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(48),
+              side: BorderSide(color: tone.ink.withValues(alpha: .5)),
+            ),
+            onPressed: () => act('queue', left),
+            icon: MtIcon(Icons.queue_music, size: 22, color: tone.ink),
+          ),
+        ?leftMenu(
+          left,
+          color: tone.ink,
+          key: const ValueKey('discover.discography.menu'),
+        ),
+          ],
         ),
       ],
     );
@@ -1838,7 +1926,9 @@ class _ArtistCard extends StatelessWidget {
     required this.photos,
     required this.onTap,
     required this.onPlay,
+    this.menu,
   });
+  final Widget? menu;
   final bool photos;
   final Color tone;
   final NearbyArtist near;
@@ -1855,7 +1945,7 @@ class _ArtistCard extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      child: SizedBox(
+      child: ItemActionRegion(child: SizedBox(
         height: 380 * letterGrowth(context),
         child: Material(
           color: tone,
@@ -1888,7 +1978,12 @@ class _ArtistCard extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      20,
+                      menu == null ? 24 : 50,
+                      24,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1951,10 +2046,11 @@ class _ArtistCard extends StatelessWidget {
                   onPressed: onPlay,
                 ),
               ),
+              if (menu != null) Positioned(right: 10, bottom: 14, child: menu!),
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -2086,16 +2182,18 @@ class _AlmostCard extends StatelessWidget {
     required this.track,
     required this.onTap,
     required this.onPlay,
+    this.menu,
   });
   final DiscoverAlbum album;
   final Track track;
   final VoidCallback onTap, onPlay;
+  final Widget? menu;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final left = album.unheard.length, missing = album.unheard.toSet();
-    return Material(
+    return ItemActionRegion(child: Material(
       color: colors.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
@@ -2197,6 +2295,7 @@ class _AlmostCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                        ?menu,
                         IconButton.filled(
                           tooltip: ui(context, 'Tocar o que falta'),
                           style: IconButton.styleFrom(
@@ -2220,7 +2319,7 @@ class _AlmostCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -2368,7 +2467,9 @@ class _ForgottenCard extends StatelessWidget {
     required this.why,
     required this.onTap,
     required this.onPlay,
+    this.menu,
   });
+  final Widget? menu;
   final Tone tone;
   final DiscoverAlbum album;
   final Track track;
@@ -2378,7 +2479,7 @@ class _ForgottenCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    child: SizedBox(
+    child: ItemActionRegion(child: SizedBox(
       height: 320 * letterGrowth(context),
       child: Material(
         color: tone.paper,
@@ -2470,12 +2571,26 @@ class _ForgottenCard extends StatelessWidget {
                   bottom: 20,
                   child: PlayDot(tooltip: 'Tocar agora', onPressed: onPlay),
                 ),
+                if (menu != null)
+                  Positioned(
+                    right: 76,
+                    bottom: 20,
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: Material(
+                        color: mtInk,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: menu,
+                      ),
+                    ),
+                  ),
               ],
             );
           },
         ),
       ),
-    ),
+    )),
   );
 }
 

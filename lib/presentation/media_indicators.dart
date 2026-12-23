@@ -109,6 +109,17 @@ class CoverBadge extends StatelessWidget {
   }
 }
 
+/// Something to write on the cover inside it, after the marks at the bottom
+/// left: they never cover each other.
+class CoverNote extends InheritedWidget {
+  const CoverNote({super.key, required this.note, required super.child});
+  final Widget? note;
+  static Widget? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CoverNote>()?.note;
+  @override
+  bool updateShouldNotify(CoverNote old) => note != old.note;
+}
+
 class MediaBadges extends StatelessWidget {
   const MediaBadges({
     super.key,
@@ -125,11 +136,13 @@ class MediaBadges extends StatelessWidget {
   /// and the top, clear of the corner buttons of the card.
   final bool circular;
   @override
-  Widget build(BuildContext context) => Stack(
+  Widget build(BuildContext context) {
+    final note = CoverNote.of(context);
+    return Stack(
     fit: StackFit.passthrough,
     children: [
       child,
-      if (favorite || playing || offline)
+      if (favorite || playing || offline || note != null)
         Positioned.fill(
           child: IgnorePointer(
             child: LayoutBuilder(
@@ -152,7 +165,7 @@ class MediaBadges extends StatelessWidget {
                             color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
-                      if (playing || offline)
+                      if (playing || offline || note != null)
                         Align(
                           alignment: circular
                               ? Alignment.topCenter
@@ -174,6 +187,13 @@ class MediaBadges extends StatelessWidget {
                                   side: side,
                                   color: const Color(0xff54cf9b),
                                 ),
+                              if (note != null)
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: note,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -185,5 +205,6 @@ class MediaBadges extends StatelessWidget {
           ),
         ),
     ],
-  );
+    );
+  }
 }

@@ -2010,6 +2010,18 @@ END''');
     );
   }
 
+  /// The tracks a selection keeps offline, in the order they were chosen.
+  Future<List<String>> offlineSelectionTracks(String selection) async => [
+    for (final row in await database.query(
+      'offline_memberships',
+      columns: ['track_id'],
+      where: 'selection=?',
+      whereArgs: [selection],
+      orderBy: 'rowid',
+    ))
+      row['track_id'] as String,
+  ];
+
   Future<List<Map<String, Object?>>> offlineSelections() => database.rawQuery(
     'SELECT selection, COUNT(*) AS count FROM offline_memberships GROUP BY selection',
   );

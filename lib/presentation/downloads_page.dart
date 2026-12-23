@@ -980,8 +980,37 @@ class _DownloadsPageState extends State<DownloadsPage>
       if (!'${row['selection']}'.startsWith('track:')) row,
   ];
 
+  /// The tracks of the selections that were opened.
+  final selectionTracks = <String, List<String>>{};
+
+  Future<void> toggleSelection(String id) async {
+    if (expanded.contains(id)) {
+      setState(() => expanded.remove(id));
+      return;
+    }
+    final ids = await manager.store.offlineSelectionTracks(id);
+    if (!mounted) return;
+    setState(() {
+      selectionTracks[id] = ids;
+      expanded.add(id);
+    });
+  }
+
+  /// What is known of the tracks of an opened selection.
+  List<(Map<String, Object?>, Track)> selectionItems(String id) {
+    final kept = {for (final row in copies.downloads) idOf(row): row};
+    return [
+      for (final track in selectionTracks[id] ?? const <String>[])
+        if (kept[track] case final row?)
+          (row, trackOf(row))
+        else if (byId[track] case final known?)
+          (<String, Object?>{'id': track}, known),
+    ];
+  }
+
   Widget selectionLine(Map<String, Object?> row) {
     final id = '${row['selection']}';
+    final open = expanded.contains(id);
     final cut = id.indexOf(':');
     final kind = cut < 0 ? '' : id.substring(0, cut);
     final rest = cut < 0 ? id : id.substring(cut + 1);
@@ -1008,7 +1037,7 @@ class _DownloadsPageState extends State<DownloadsPage>
       title: name,
       detail: uiCount(context, row['count'], 'faixa', 'faixas'),
       onTap: playlist == null || widget.onPlaylist == null
-          ? null
+          ? () => toggleSelection(id)
           : () => widget.onPlaylist!(playlist),
       trailing: [
         iconButton('Não manter offline', Icons.delete_outline, () async {
@@ -1020,6 +1049,12 @@ class _DownloadsPageState extends State<DownloadsPage>
             await refreshCopies();
           }
         }),
+        iconButton(
+          open ? 'Esconder as faixas' : 'Ver as faixas',
+          open ? Icons.expand_less : Icons.expand_more,
+          () => toggleSelection(id),
+          key: ValueKey('downloads.selection.open.$id'),
+        ),
       ],
     );
   }
@@ -1195,6 +1230,18 @@ class _DownloadsPageState extends State<DownloadsPage>
     if (tab == 'selections') {
       for (final row in collections) {
         lines.add((_) => selectionLine(row));
+        final id = '${row['selection']}';
+        if (!expanded.contains(id)) continue;
+        final items = selectionItems(id);
+        final chosen = [for (final item in items) item.$2];
+        for (var i = 0; i < items.length; i++) {
+          lines.add(
+            (fields) => KeyedSubtree(
+              key: ValueKey('$id.$i'),
+              child: trackLine(items[i], chosen, i, fields, nested: true),
+            ),
+          );
+        }
       }
     } else if (group == 'albums') {
       final albums = <String, List<(Map<String, Object?>, Track)>>{};

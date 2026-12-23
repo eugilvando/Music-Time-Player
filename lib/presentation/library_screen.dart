@@ -110,6 +110,7 @@ import '../offline/prefetch_scheduler.dart';
 import '../application/playback_diagnostics.dart';
 import '../platform/mini_window.dart';
 import 'mini_player.dart';
+import 'page_history.dart';
 import 'undo.dart';
 import 'drop_overlay.dart';
 import '../library/discover.dart';
@@ -133,7 +134,13 @@ class LibraryScreen extends StatefulWidget {
     this.topTrailing,
     this.smokeAudio,
     this.navigationReset = 0,
+    this.history,
+    this.onBack,
   });
+
+  /// The pages before this one.
+  final PageHistory? history;
+  final bool Function()? onBack;
   final AppSettings settings;
   final LibraryStore store;
   final bool nativeIntegration, validation;
@@ -322,6 +329,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
+    widget.history
+      ?..capture = capturePlace
+      ..restore = restorePlace
+      ..inside = backInside;
     BackgroundMode.instance.addTrim(trimMemory);
     localSync = LocalSourceSync(widget.store);
     coverCache = CatalogCoverCache(widget.store);
@@ -732,7 +743,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ? navigationArtistName(track)
         : track.mainArtists.first;
     if (name.isEmpty) return;
-    widget.onNavigate(album ? AppSection.albums : AppSection.artists);
+    final target = album ? AppSection.albums : AppSection.artists;
+    final arrived = widget.section != target;
+    widget.onNavigate(target);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final state = catalogKey.currentState;
@@ -740,9 +753,62 @@ class _LibraryScreenState extends State<LibraryScreen> {
         track,
         album,
         preferAlbumArtist: preferAlbumArtist,
+        fromPage: arrived,
       );
+      if (arrived) state?.arrived = true;
     });
   }
+
+  // Back -------------------------------------------------------------------
+
+  int? openedPlaylist;
+
+  Object? capturePlace() => (
+    query: globalSearch ? query : '',
+    playlist: widget.section == AppSection.playlists ? openedPlaylist : null,
+    catalog: catalogKey.currentState?.place,
+  );
+
+  void restorePlace(Object? place) {
+    if (place is! ({String query, int? playlist, CatalogPlace? catalog})) {
+      return;
+    }
+    setState(() {
+      searchOpen = false;
+      selectedPlaylist = place.playlist;
+      if (place.query.isNotEmpty) query = place.query;
+      cachedLibraryPage = null;
+    });
+    final catalog = place.catalog;
+    if (catalog == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) catalogKey.currentState?.openPlace(catalog);
+    });
+  }
+
+  bool backInside({required bool force}) {
+    if (searchOpen || globalSearch && query.isNotEmpty) {
+      setState(() {
+        searchOpen = false;
+        query = '';
+      });
+      return true;
+    }
+    if (widget.section == AppSection.playlists) {
+      if (openedPlaylist == null) return false;
+      // Opened from another page: that is where it goes back to.
+      if (!force && openedPlaylist == selectedPlaylist) return false;
+      setState(() {
+        selectedPlaylist = null;
+        playlistsClosed++;
+      });
+      return true;
+    }
+    return catalogKey.currentState?.goBack(force: force) ?? false;
+  }
+
+  /// Asks the page of playlists to show all of them.
+  int playlistsClosed = 0;
 
   Future<void> load({bool registerSources = true}) async {
     try {
@@ -1943,6 +2009,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         barrierDismissible: false,
         builder: (routeContext) => PlaybackShortcuts(
           controller: controller,
+          onBack: () {
+            unawaited(Navigator.of(routeContext).maybePop());
+            return true;
+          },
           child: FullscreenNowPlaying(
             controller: controller,
             settings: widget.settings,
@@ -2197,6 +2267,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   void openSearchResult(String type, CatalogGroup group) {
     rememberSearch();
+    widget.history?.hold(widget.section);
     setState(() => query = '');
     widget.onNavigate(
       type == 'albums'
@@ -2205,8 +2276,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ? AppSection.artists
           : AppSection.songs,
     );
+    widget.history?.release();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) catalogKey.currentState?.openGroup(group, type: type);
+      if (!mounted) return;
+      final state = catalogKey.currentState;
+      state?.groupHistory.clear();
+      state?.openGroup(group, type: type);
+      state?.groupHistory.clear();
+      state?.arrived = true;
     });
   }
 
@@ -2744,7 +2821,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         child: DropOverlay(
           files: IncomingFiles.instance,
           onChoice: dropFiles,
-          child: PlaybackShortcuts(controller: controller, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
+          child: PlaybackShortcuts(controller: controller, onBack: widget.onBack, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
           besideMenu(dockLayout(
             Scaffold(
                         backgroundColor: Colors.transparent,
@@ -3184,6 +3261,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 markCatalogDirty,
                                                             initialPlaylist:
                                                                 selectedPlaylist,
+                                                            closed:
+                                                                playlistsClosed,
+                                                            onOpened: (id) =>
+                                                                openedPlaylist =
+                                                                    id,
                                                             query: query,
                                                             store: widget.store,
                                                             settings:
@@ -3270,6 +3352,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 favoriteArtistKeys,
                                                             similar:
                                                                 similarForDiscover,
+                                                            onAction: catalogAction,
                                                             onPlay: playNamed,
                                                             onAlbum: (track) =>
                                                                 openCollection(

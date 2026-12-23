@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'page_history.dart';
 import 'vivid_dialog.dart';
 import 'design_icon.dart';
 import 'media_card_size.dart';
@@ -42,6 +46,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    GestureBinding.instance.pointerRouter.addGlobalRoute(mouseBack);
     if (widget.validation) selected = AppSection.nowPlaying;
     if (widget.startupNotice != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -57,11 +62,44 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  void goHome() {
+  final history = PageHistory();
+
+  /// Shows [section]; [reset] also takes it to its beginning.
+  void open(AppSection section, {bool reset = true}) {
+    if (section != selected) history.remember(selected);
     setState(() {
-      selected = AppSection.home;
-      navigationReset++;
+      selected = section;
+      if (reset) navigationReset++;
     });
+  }
+
+  bool back() => history.back((visit) {
+    setState(() => selected = visit.section);
+    history.restore?.call(visit.place);
+  });
+
+  /// The button on the side of the mouse; over a dialog it closes it.
+  void mouseBack(PointerEvent event) {
+    if (!mounted ||
+        event is! PointerDownEvent ||
+        event.buttons & kBackMouseButton == 0) {
+      return;
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      unawaited(Navigator.of(context, rootNavigator: true).maybePop());
+    } else {
+      back();
+    }
+  }
+
+  @override
+  void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(mouseBack);
+    super.dispose();
+  }
+
+  void goHome() {
+    open(AppSection.home);
     scaffoldKey.currentState?.closeDrawer();
   }
 
@@ -107,10 +145,7 @@ class _AppShellState extends State<AppShell> {
         ? null
         : () => widget.settings.updateVisual('sidebar_collapsed', !compact),
     onSelect: (section) {
-      setState(() {
-        selected = section;
-        navigationReset++;
-      });
+      open(section);
       if (drawer) scaffoldKey.currentState?.closeDrawer();
     },
   );
@@ -161,8 +196,9 @@ class _AppShellState extends State<AppShell> {
                           onMenu: topNav || desktop
                               ? null
                               : () => scaffoldKey.currentState?.openDrawer(),
-                          onNavigate: (section) =>
-                              setState(() => selected = section),
+                          onNavigate: (section) => open(section, reset: false),
+                          history: history,
+                          onBack: back,
                           settings: widget.settings,
                           store: widget.store,
                           nativeIntegration: widget.nativeIntegration,
@@ -181,10 +217,7 @@ class _AppShellState extends State<AppShell> {
                                   ),
                                   fontFamily: widget.settings.secondaryFont,
                                   maxWidth: (constraints.maxWidth - 680).clamp(320.0, 900.0),
-                                  onSelect: (section) => setState(() {
-                                    selected = section;
-                                    navigationReset++;
-                                  }),
+                                  onSelect: open,
                                 )
                               : null,
                           subNav:
@@ -197,10 +230,7 @@ class _AppShellState extends State<AppShell> {
                                   groups: menuGroups(),
                                   sections: topSections(),
                                   selected: selected,
-                                  onSelect: (section) => setState(() {
-                                    selected = section;
-                                    navigationReset++;
-                                  }),
+                                  onSelect: open,
                                 )
                               : null,
                           topTrailing: topNav
@@ -209,10 +239,7 @@ class _AppShellState extends State<AppShell> {
                                   tooltip: ui(context, 'Configurações'),
                                   isSelected: selected == AppSection.settings,
                                   icon: const MtIcon(Icons.settings),
-                                  onPressed: () => setState(() {
-                                    selected = AppSection.settings;
-                                    navigationReset++;
-                                  }),
+                                  onPressed: () => open(AppSection.settings),
                                 )
                               : null,
                           sidebar: desktop && !topNav

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
@@ -313,6 +314,7 @@ void main() {
         data.withNearby([(artist: data.artists['bento']!, like: 'Ana')]),
       ));
       final played = <(String, int)>[], opened = <String>[];
+      final done = <(String, int)>[];
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -328,6 +330,8 @@ void main() {
                   played.add((title, tracks.length)),
               onAlbum: (track) => opened.add(track.album),
               onArtist: (track) => opened.add(track.artist),
+              onAction: (action, tracks) async =>
+                  done.add((action, tracks.length)),
               mixes: ({fresh = false}) async => {
                 'Mix de favoritos': library.take(12).toList(),
                 'Rádio da década · 1990s': library.skip(8).take(9).toList(),
@@ -428,6 +432,28 @@ void main() {
       expect(opened.last, 'Eco');
       await tap('discover.discography.play');
       expect(played.last, ('Ana', 16));
+      // The same songs, without playing them now.
+      await tap('discover.discography.queue');
+      expect(done.last, ('queue', 16));
+      final playing = played.length;
+      for (final (card, song) in [
+        ('discover.almost.Aurora', 'almost'),
+        ('discover.artist.Bento', 'artist'),
+        ('discover.forgotten.0', 'album'),
+      ]) {
+        final target = find.byKey(ValueKey(card));
+        await tester.ensureVisible(target);
+        await tester.pump();
+        await tester.tap(target, buttons: kSecondaryButton);
+        await tester.pump(const Duration(seconds: 1));
+        final before = done.length;
+        await tester.tap(find.byType(PopupMenuItem<String>).first);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(done.length, before + 1, reason: song);
+        expect(done.last.$1, 'queue');
+      }
+      expect(played.length, playing);
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(store.close);
     });

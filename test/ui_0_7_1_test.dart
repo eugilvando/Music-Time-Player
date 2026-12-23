@@ -138,6 +138,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Permanent Fixture'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // A selection opens to show the tracks it keeps.
+      await tester.tap(find.byKey(const ValueKey('downloads.tab.selections')));
+      await tester.pumpAndSettle();
+      expect(find.text('Permanent Fixture'), findsNothing);
+      final open = find.byKey(
+        const ValueKey('downloads.selection.open.Fixture selection'),
+      );
+      await tester.runAsync(() async {
+        await tester.tap(open);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Permanent Fixture'), findsOneWidget);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text('Permanent Fixture'), findsNothing);
       await tester.pumpWidget(const SizedBox());
       manager.dispose();
       cache.dispose();

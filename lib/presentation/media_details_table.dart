@@ -98,8 +98,12 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, size) {
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: true),
+    child: LayoutBuilder(builder: table),
+  );
+
+  Widget table(BuildContext context, BoxConstraints size) {
       final scope = MediaCardSizeScope.of(context);
       final key =
           'details_columns_${widget.columnKey ?? scope?.contextKey ?? 'catalog'}_${widget.headers.length}';
@@ -264,6 +268,5 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
           ),
         ),
       );
-    },
-  );
+  }
 }

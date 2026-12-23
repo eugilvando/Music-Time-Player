@@ -1105,9 +1105,9 @@ class BarLook {
     final paper = const Color(
       0xff16140f,
     ).withValues(alpha: !blur ? 1 : (dark ? .72 : .76));
-    // Beside the side menu the bar is as wide as what the page shows.
+    // The bar is as wide as what the page shows.
     final beside = settings.visualBool('classic_navigation', fallback: false);
-    final side = beside ? 24.0 : 64.0;
+    final side = beside ? 24.0 : 48.0;
     ThemeData night() => musicTimeTheme(Brightness.dark, accent, settings);
     switch (style) {
       case 'full':
@@ -1142,7 +1142,7 @@ class BarLook {
           radius: 20,
           coverRadius: 12,
           border: Border.all(color: page.colorScheme.outlineVariant),
-          margin: EdgeInsets.fromLTRB(beside ? 24 : 48, 0, beside ? 24 : 48, 14),
+          margin: EdgeInsets.fromLTRB(side, 0, side, 14),
           padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
         );
       case 'accent':
@@ -1232,8 +1232,8 @@ class _CenteredBar extends MultiChildLayoutDelegate {
 
 /// Body of the bar. With the blur on (Settings → Interface → Movement and
 /// transparency) what scrolls under it shows out of focus.
-/// Whether something is right beside the bar, which then ends close to it
-/// instead of keeping its margin to the edge of the window.
+/// Whether something is right beside the bar, which then ends where the page
+/// does: closer to it than to the edge of the window.
 class BarRoom extends InheritedWidget {
   const BarRoom({super.key, required this.beside, required super.child});
   final bool beside;
@@ -1295,7 +1295,7 @@ class BarSurface extends StatelessWidget {
       );
     }
     final margin = BarRoom.of(context) && look.margin.right > 0
-        ? look.margin.copyWith(right: 0)
+        ? look.margin.copyWith(right: MtDesign.pageInset)
         : look.margin;
     return margin == EdgeInsets.zero
         ? body

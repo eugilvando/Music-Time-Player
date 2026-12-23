@@ -8,6 +8,7 @@ import 'design_icon.dart';
 import 'media_details_table.dart';
 import 'compact_media_card.dart';
 import 'media_card_size.dart';
+import 'page_scrollbar.dart';
 import 'media_indicators.dart';
 import 'item_action_region.dart';
 import 'view_style_selector.dart';
@@ -150,7 +151,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   @override
   void didUpdateWidget(covariant PlaylistsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialPlaylist != widget.initialPlaylist) {
+    if (oldWidget.closed != widget.closed && selected != null) {
+      selected = null;
+    } else if (oldWidget.initialPlaylist != widget.initialPlaylist) {
       selected = widget.initialPlaylist;
       refresh();
     }
@@ -1447,13 +1450,16 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => SelectionKeys(
-    onSelectAll: selectEverything,
-    onClear: leaveSelection,
-    child: SelectionPage(bar: selectionBar(), child: page(context)),
-  );
+  Widget build(BuildContext context) {
+    widget.onOpened?.call(selected);
+    return SelectionKeys(
+      onSelectAll: selectEverything,
+      onClear: leaveSelection,
+      child: SelectionPage(bar: selectionBar(), child: page(context)),
+    );
+  }
 
-  Widget page(BuildContext context) => Padding(
+  Widget page(BuildContext context) => PageScrollbar(child: Padding(
     padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1477,7 +1483,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           PageHeading(
             'Playlists',
             key: const ValueKey('playlists.heading'),
-            narrow: controlsExpanded ? 1240 : 860,
+            narrow: controlsExpanded ? 1040 : 860,
             about: loading && playlists.isEmpty
                 ? ''
                 : [
@@ -1502,6 +1508,14 @@ spacing: 8,
                     icon: Icons.add,
                     onPressed: busy ? null : create,
                   ),
+                  // Open, the order and the view need its room.
+                  if (controlsExpanded)
+                    RoundButton(
+                      tooltip: 'Importar playlist',
+                      icon: Icons.file_open,
+                      onPressed: busy ? null : importPlaylist,
+                    )
+                  else
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 48),
@@ -1561,7 +1575,7 @@ spacing: 8,
         Expanded(child: content()),
       ],
     ),
-  );
+  ));
   @override
   void dispose() {
     widget.folder?.removeListener(folderChanged);

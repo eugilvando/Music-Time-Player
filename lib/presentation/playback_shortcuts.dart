@@ -19,6 +19,7 @@ enum PlaybackShortcut {
   help,
   settings,
   undo,
+  back,
 }
 
 /// The playback action bound to [key]. [command] is Ctrl, or ⌘ on macOS.
@@ -28,7 +29,11 @@ PlaybackShortcut? playbackShortcut(
   bool shift = false,
   bool alt = false,
 }) {
-  if (alt) return null;
+  if (alt) {
+    return key == LogicalKeyboardKey.arrowLeft && !command && !shift
+        ? PlaybackShortcut.back
+        : null;
+  }
   if (key == LogicalKeyboardKey.f1) return PlaybackShortcut.help;
   if (command && key == LogicalKeyboardKey.slash) return PlaybackShortcut.help;
   if (shift) return null;
@@ -36,6 +41,7 @@ PlaybackShortcut? playbackShortcut(
     return PlaybackShortcut.settings;
   }
   if (!command) {
+    if (key == LogicalKeyboardKey.backspace) return PlaybackShortcut.back;
     return key == LogicalKeyboardKey.space ? PlaybackShortcut.toggle : null;
   }
   if (key == LogicalKeyboardKey.keyZ) return PlaybackShortcut.undo;
@@ -54,8 +60,12 @@ class PlaybackShortcuts extends StatefulWidget {
     required this.controller,
     required this.child,
     this.onSettings,
+    this.onBack,
   });
   final VoidCallback? onSettings;
+
+  /// Returns to the page before; false when there is none.
+  final bool Function()? onBack;
   final PlayerController controller;
   final Widget child;
   @override
@@ -94,6 +104,7 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
     );
     if (action == null ||
         action == PlaybackShortcut.settings && widget.onSettings == null ||
+        action == PlaybackShortcut.back && widget.onBack == null ||
         // With nothing to undo, the keys belong to whoever wants them.
         action == PlaybackShortcut.undo && !Undo.waiting) {
       return false;
@@ -132,6 +143,8 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
         widget.onSettings?.call();
       case PlaybackShortcut.undo:
         unawaited(Undo.run());
+      case PlaybackShortcut.back:
+        return widget.onBack!();
     }
     return true;
   }
@@ -179,6 +192,7 @@ class KeyboardShortcutList extends StatelessWidget {
           ('Buscar', '$command + F'),
           ('Selecionar tudo na página', '$command + A'),
           ('Desfazer', '$command + Z'),
+          ('Voltar à página anterior', 'Backspace'),
           ('Selecionar um item', '$command + ${ui(context, 'clique')}'),
           ('Abrir as configurações', '$command + .'),
           ('Limpar a seleção ou a busca, sair da tela cheia', 'Esc'),

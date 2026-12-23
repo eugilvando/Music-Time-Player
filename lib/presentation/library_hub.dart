@@ -233,8 +233,8 @@ class LibraryHub extends StatelessWidget {
                 Text(
                   uiFormat(
                     context,
-                    'Arraste para mudar a ordem. Estas escolhas não alteram o menu lateral.',
-                    'Drag to change the order. These choices do not change the sidebar.',
+                    'Estas escolhas não alteram o menu lateral.',
+                    'These choices do not change the sidebar.',
                   ),
                 ),
                 const SizedBox(height: 8),

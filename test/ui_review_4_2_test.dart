@@ -258,6 +258,9 @@ void main() {
         await openLibrary('artists');
         await visual('albumArtists_view', 'compact_card');
         await shot('artists-compact');
+        await tapKey('catalog.controls.toggle');
+        await shot('artists-compact-open');
+        await tapKey('catalog.controls.toggle');
         await visual('albumArtists_view', 'grid');
       }
       for (final section in [
