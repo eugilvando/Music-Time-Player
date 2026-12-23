@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'vivid.dart' show thousands;
 import 'vivid_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../library/community_data.dart';
 import '../library/lastfm_profile.dart';
+import '../library/play_history.dart';
 import '../persistence/scrobble_archive.dart';
 import '../sources/provider_connections.dart';
 import 'playlist_import_review.dart';
@@ -92,7 +96,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
       ),
       const SizedBox(height: 8),
       const UiText(
-        'Vale para rankings, mixes, semelhantes, card do álbum e a fonte inicial das Estatísticas. Se faltar um dado, o outro serviço é usado. Os envios não mudam.',
+        'Vale para rankings, mixes, semelhantes e card do álbum. Se faltar um dado, o outro serviço é usado. Os envios não mudam.',
       ),
       const SizedBox(height: 16),
     ];
@@ -189,6 +193,18 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             'Consultar recomendações do ListenBrainz',
             'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.',
           ),
+          SwitchListTile(
+            key: const ValueKey('integrations.unified_history'),
+            contentPadding: EdgeInsets.zero,
+            title: const UiText('Juntar o que tocou em outros players'),
+            subtitle: const UiText(
+              'O que outros players registraram no ListenBrainz ou no Last.fm entra no histórico, nas contagens e no Descobrir. O que tocou aqui e também foi enviado conta uma vez.',
+            ),
+            value: p.unifiedHistory,
+            onChanged: p.busy ? null : p.setUnifiedHistory,
+          ),
+          if (p.unifiedHistory && p.playHistory != null)
+            _TogetherStatus(p.playHistory!),
           const UiText(
             'As sugestões da biblioteca usam gêneros, playlists, época e favoritos. O áudio não é analisado.',
           ),
@@ -289,9 +305,12 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                 onPressed: p.busy
                     ? null
                     : () => p.run(
-                        () => ScrobbleArchive(
-                          p.store.database,
-                        ).clear('listenbrainz'),
+                        () async {
+                          await ScrobbleArchive(
+                            p.store.database,
+                          ).clear('listenbrainz');
+                          unawaited(p.playHistory?.restart());
+                        },
                       ),
                 child: const UiText('Esquecer reproduções lidas'),
               ),
@@ -362,6 +381,69 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             ),
           ]),
         ],
+      );
+    },
+  );
+}
+
+/// How much came from other players and how the reading goes.
+class _TogetherStatus extends StatelessWidget {
+  const _TogetherStatus(this.history);
+  final PlayHistory history;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: history,
+    builder: (context, _) {
+      final plays = thousands(context, history.plays);
+      final missing = thousands(context, history.missing);
+      final since = history.since?.year;
+      final year = history.year;
+      final muted = TextStyle(
+        fontSize: 12,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      );
+      final lines = [
+        history.plays == 0
+            ? uiFormat(
+                context,
+                'Nada veio de outros players ainda.',
+                'Nothing came from other players yet.',
+              )
+            : uiFormat(
+                context,
+                '$plays reproduções de outros players desde $since · $missing de músicas fora da biblioteca',
+                '$plays plays from other players since $since · $missing of songs outside the library',
+              ),
+        if (history.working)
+          year == null
+              ? uiFormat(context, 'Atualizando…', 'Updating…')
+              : uiFormat(context, 'Lendo $year…', 'Reading $year…')
+        else if (history.failed)
+          uiFormat(
+            context,
+            'A leitura parou e continua na próxima atualização.',
+            'The reading stopped and goes on in the next update.',
+          ),
+      ];
+      return Padding(
+        key: const ValueKey('integrations.unified_status'),
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [for (final line in lines) Text(line, style: muted)],
+              ),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton(
+              onPressed: history.working ? null : history.update,
+              child: const UiText('Atualizar agora'),
+            ),
+          ],
+        ),
       );
     },
   );

@@ -51,6 +51,8 @@ typedef PlaylistCopy = ({
   List<Map<String, Object?>> entries,
 });
 
+typedef HeardPlay = ({Track track, DateTime at, Duration heard, bool outside});
+
 class LibraryStore {
   LibraryStore._(this.database);
   final Database database;
@@ -213,38 +215,75 @@ class LibraryStore {
     }
   }
 
-  /// Play counts kept up to date by triggers on history (4.1), so lists and
+  /// Plays that other players registered in the connected services (5.0.1),
+  /// already without what also played here, and `all_plays`, which puts them
+  /// with the history of this app. Only plays of songs in the library have a
+  /// track; the others keep their names for the statistics.
+  static Future<void> _outsideSchema(Database db) async {
+    await db.execute(
+      "CREATE TABLE IF NOT EXISTS outside_plays(track_id TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, started_at TEXT NOT NULL, listened_ms INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', UNIQUE(at, track_id, artist, title))",
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS outside_plays_track_idx ON outside_plays(track_id, started_at)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS outside_plays_started_idx ON outside_plays(started_at)',
+    );
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS outside_state(id INTEGER PRIMARY KEY CHECK(id=1), signature TEXT NOT NULL)',
+    );
+    await db.execute(
+      "CREATE VIEW IF NOT EXISTS all_plays AS SELECT track_id, started_at, listened_ms, 0 AS outside FROM history UNION ALL SELECT track_id, started_at, listened_ms, 1 AS outside FROM outside_plays WHERE track_id<>''",
+    );
+  }
+
+  /// Play counts kept up to date by triggers on the plays (4.1), so lists and
   /// statistics no longer aggregate the whole history on every read. Older
   /// versions of the app also fire the triggers, and the counts are checked
-  /// against history at each start and rebuilt if they ever differ.
+  /// against the plays at each start and rebuilt if they ever differ.
   static Future<void> _statsSchema(Database db) async {
+    await _outsideSchema(db);
     await db.execute(
       'CREATE INDEX IF NOT EXISTS history_started_idx ON history(started_at)',
     );
     await db.execute(
       'CREATE TABLE IF NOT EXISTS track_stats(track_id TEXT PRIMARY KEY, play_count INTEGER NOT NULL, last_played TEXT)',
     );
+    // The ones of the versions before 5.0.1 count only the history.
+    for (final row in await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN ('track_stats_delete','track_stats_update') AND sql NOT LIKE '%all_plays%'",
+    )) {
+      await db.execute('DROP TRIGGER ${row['name']}');
+    }
     const recount =
-        'INSERT INTO track_stats(track_id,play_count,last_played) SELECT track_id,COUNT(*),MAX(started_at) FROM history';
-    await db.execute('''
-CREATE TRIGGER IF NOT EXISTS track_stats_insert AFTER INSERT ON history BEGIN
+        'INSERT INTO track_stats(track_id,play_count,last_played) SELECT track_id,COUNT(*),MAX(started_at) FROM all_plays';
+    const played = '''
   INSERT OR IGNORE INTO track_stats(track_id,play_count,last_played) VALUES(new.track_id,0,NULL);
   UPDATE track_stats SET play_count=play_count+1,
     last_played=CASE WHEN last_played IS NULL OR new.started_at>last_played THEN new.started_at ELSE last_played END
   WHERE track_id=new.track_id;
-END''');
-    await db.execute('''
-CREATE TRIGGER IF NOT EXISTS track_stats_delete AFTER DELETE ON history BEGIN
+END''';
+    const forgotten =
+        '''
   DELETE FROM track_stats WHERE track_id=old.track_id;
   $recount WHERE track_id=old.track_id GROUP BY track_id;
-END''');
-    await db.execute('''
-CREATE TRIGGER IF NOT EXISTS track_stats_update AFTER UPDATE OF track_id, started_at ON history BEGIN
+END''';
+    const moved =
+        '''
   DELETE FROM track_stats WHERE track_id IN (old.track_id,new.track_id);
   $recount WHERE track_id IN (old.track_id,new.track_id) GROUP BY track_id;
-END''');
+END''';
+    for (final trigger in [
+      'track_stats_insert AFTER INSERT ON history BEGIN$played',
+      'track_stats_delete AFTER DELETE ON history BEGIN$forgotten',
+      'track_stats_update AFTER UPDATE OF track_id, started_at ON history BEGIN$moved',
+      "outside_stats_insert AFTER INSERT ON outside_plays WHEN new.track_id<>'' BEGIN$played",
+      "outside_stats_delete AFTER DELETE ON outside_plays WHEN old.track_id<>'' BEGIN$forgotten",
+    ]) {
+      await db.execute('CREATE TRIGGER IF NOT EXISTS $trigger');
+    }
     final check = await db.rawQuery(
-      'SELECT (SELECT COUNT(*) FROM history) AS plays, (SELECT COALESCE(SUM(play_count),0) FROM track_stats) AS counted, (SELECT COUNT(*) FROM track_stats WHERE play_count<=0) AS empty',
+      'SELECT (SELECT COUNT(*) FROM all_plays) AS plays, (SELECT COALESCE(SUM(play_count),0) FROM track_stats) AS counted, (SELECT COUNT(*) FROM track_stats WHERE play_count<=0) AS empty',
     );
     final row = check.single;
     if (row['plays'] != row['counted'] || row['empty'] != 0) {
@@ -551,6 +590,7 @@ END''');
       'media_cache',
       'offline_memberships',
       'history',
+      'outside_plays',
       'favorites',
       'scrobble_outbox',
       'local_source_tracks',
@@ -1603,6 +1643,13 @@ END''');
       'started_at': started.toUtc().toIso8601String(),
       'listened_ms': listened.inMilliseconds,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    // The service may have told of this play before it ended.
+    final at = started.millisecondsSinceEpoch ~/ 1000;
+    await database.delete(
+      'outside_plays',
+      where: 'track_id=? AND at BETWEEN ? AND ?',
+      whereArgs: [trackId, at - 60, at + 60],
+    );
   }
 
   /// How loud a track is, in LUFS, and its highest point, in dB. [tagged] when
@@ -1674,17 +1721,17 @@ END''');
     int sum(List<Map<String, Object?>> rows) =>
         (rows.first['ms'] as num?)?.toInt() ?? 0;
     final thisWeek = sum(await database.rawQuery(
-      'SELECT SUM(listened_ms) AS ms FROM history WHERE started_at >= ?',
+      'SELECT SUM(listened_ms) AS ms FROM all_plays WHERE started_at >= ?',
       [at(week)],
     ));
     final lastWeek = sum(await database.rawQuery(
-      'SELECT SUM(listened_ms) AS ms FROM history WHERE started_at >= ? AND started_at < ?',
+      'SELECT SUM(listened_ms) AS ms FROM all_plays WHERE started_at >= ? AND started_at < ?',
       [at(before), at(week)],
     ));
     // The index already knows the main artist of each song; the name itself
     // comes from one of them.
     final top = await database.rawQuery(
-      'SELECT MIN(h.track_id) AS sample, COUNT(*) AS plays FROM history h JOIN catalog_search c ON c.track_id=h.track_id WHERE h.started_at >= ? AND c.artist_key <> \'\' GROUP BY c.artist_key ORDER BY plays DESC LIMIT 1',
+      'SELECT MIN(h.track_id) AS sample, COUNT(*) AS plays FROM all_plays h JOIN catalog_search c ON c.track_id=h.track_id WHERE h.started_at >= ? AND c.artist_key <> \'\' GROUP BY c.artist_key ORDER BY plays DESC LIMIT 1',
       [at(DateTime.utc(now.year))],
     );
     final sample = top.isEmpty
@@ -1694,7 +1741,7 @@ END''');
             [top.first['sample']],
           );
     final days = await database.rawQuery(
-      'SELECT DISTINCT substr(started_at,1,10) AS day FROM history ORDER BY day DESC LIMIT 400',
+      'SELECT DISTINCT substr(started_at,1,10) AS day FROM all_plays ORDER BY day DESC LIMIT 400',
     );
     var streak = 0;
     var expected = DateTime.utc(now.year, now.month, now.day);
@@ -1712,7 +1759,7 @@ END''');
     final today = DateTime.now();
     final each = List.filled(7, 0);
     for (final row in await database.rawQuery(
-      'SELECT started_at, listened_ms FROM history WHERE started_at >= ?',
+      'SELECT started_at, listened_ms FROM all_plays WHERE started_at >= ?',
       [at(DateTime(today.year, today.month, today.day - 6).toUtc())],
     )) {
       final when = DateTime.tryParse('${row['started_at']}')?.toLocal();
@@ -1739,15 +1786,35 @@ END''');
 
   /// Without the covers: 200 pictures would be read each time.
   Future<List<Map<String, Object?>>> history() => database.rawQuery(
-    'SELECT ${trackColumns('t', includeCovers: false)}, h.started_at, h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id ORDER BY h.started_at DESC, h.id DESC LIMIT 200',
+    'SELECT ${trackColumns('t', includeCovers: false)}, h.started_at, h.listened_ms, h.outside FROM all_plays h JOIN tracks t ON t.id=h.track_id ORDER BY h.started_at DESC LIMIT 200',
   );
 
-  /// What was played since [since], the last first. Without the covers too.
-  Future<List<Map<String, Object?>>> historySince(DateTime since) =>
-      database.rawQuery(
-        'SELECT ${trackColumns('t', includeCovers: false)}, h.started_at, h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.started_at >= ? ORDER BY h.started_at DESC, h.id DESC LIMIT 5000',
-        [since.toUtc().toIso8601String()],
-      );
+  /// What was played since [since], the last first, here or, with `outside`,
+  /// in another player. Without the covers too. Each song is read once.
+  Future<List<HeardPlay>> playsSince(DateTime since) async {
+    final from = [since.toUtc().toIso8601String()];
+    final songs = {
+      for (final row in await database.rawQuery(
+        'SELECT ${trackColumns('t', includeCovers: false)} FROM tracks t WHERE t.id IN (SELECT track_id FROM all_plays WHERE started_at >= ?)',
+        from,
+      ))
+        row['id'] as String: trackFromRow(row),
+    };
+    return [
+      for (final row in await database.rawQuery(
+        'SELECT track_id, started_at, listened_ms, outside FROM all_plays WHERE started_at >= ? ORDER BY started_at DESC LIMIT 40000',
+        from,
+      ))
+        if ((songs[row['track_id']], DateTime.tryParse('${row['started_at']}'))
+            case (final Track track, final DateTime at))
+          (
+            track: track,
+            at: at.toLocal(),
+            heard: Duration(milliseconds: (row['listened_ms'] as int?) ?? 0),
+            outside: row['outside'] == 1,
+          ),
+    ];
+  }
 
   Future<void> enqueueScrobble(
     Track track,

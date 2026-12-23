@@ -61,7 +61,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
     if (ids.isNotEmpty) {
       try {
         final rows = await widget.providers.store.database.rawQuery(
-          'SELECT count(*) AS n FROM history WHERE track_id IN (SELECT value FROM json_each(?))',
+          'SELECT count(*) AS n FROM all_plays WHERE track_id IN (SELECT value FROM json_each(?))',
           [jsonEncode(ids.toSet().toList())],
         );
         mine = (rows.first['n'] as int?) ?? 0;

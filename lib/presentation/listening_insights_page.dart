@@ -131,7 +131,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
               '')
           .trim();
   bool get currentOffline =>
-      widget.repository.source != 'local' &&
+      !widget.repository.onThisComputer &&
       (widget.settings.visualBool('offline_only', fallback: false) ||
           (widget.settings.preferences.getBool('integrations.local_only') ??
               false));
@@ -592,6 +592,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             child: Text(
               profile.isEmpty
                   ? t('Configure Last.fm', 'Configurar Last.fm')
+                  : widget.repository.onThisComputer
+                  ? widget.sourceLabel
                   : '${widget.sourceLabel} · $profile',
             ),
           ),

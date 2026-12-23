@@ -40,6 +40,34 @@ class AlternativeInsights extends ListeningInsightsRepository {
   final BrainzTransport? transport;
   final bool Function()? allowed;
 
+  /// The plays this source counts, with the names of their songs. `local` is
+  /// what played in this app; `all` adds what other players registered, songs
+  /// that are not in the library included.
+  static String playsOf(String source, String where) =>
+      'SELECT COALESCE(t.id,\'\') AS id,COALESCE(t.title,p.title) AS title,COALESCE(t.artist,p.artist) AS artist,COALESCE(t.album,p.album) AS album,p.started_at,p.listened_ms FROM ('
+      "SELECT track_id,started_at,listened_ms,'' AS title,'' AS artist,'' AS album FROM history"
+      '${source == 'all' ? ' UNION ALL SELECT track_id,started_at,listened_ms,title,artist,album FROM outside_plays' : ''}'
+      ") p LEFT JOIN tracks t ON t.id=p.track_id WHERE (t.id IS NOT NULL OR p.title<>'') AND p.listened_ms>0 AND $where";
+
+  /// The history each report was made with.
+  final _versions = <String, int>{};
+
+  /// What is on this computer is read again only when something played.
+  @override
+  bool beginAutomaticRefresh(String user, String period) {
+    if (!onThisComputer) return super.beginAutomaticRefresh(user, period);
+    final version = store.historyVersion;
+    if (_versions['$user|$period'] == version) return false;
+    _versions['$user|$period'] = version;
+    return true;
+  }
+
+  @override
+  void retryAutomaticRefresh(String user, String period) {
+    _versions.remove('$user|$period');
+    super.retryAutomaticRefresh(user, period);
+  }
+
   /// Brings the plays of a period to the archive.
   Future<void> readPeriod(
     String user,
@@ -232,9 +260,9 @@ class AlternativeInsights extends ListeningInsightsRepository {
     final events = <LastFmTrack>[];
     var invalid = 0;
     final cursor = (until.millisecondsSinceEpoch + 999) ~/ 1000;
-    if (source == 'local') {
+    if (onThisComputer) {
       final rows = await store.database.rawQuery(
-        'SELECT t.title,t.artist,t.album,h.started_at FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.listened_ms>0 AND h.started_at>=? AND h.started_at<? ORDER BY h.started_at',
+        '${playsOf(source, 'p.started_at>=? AND p.started_at<?')} ORDER BY p.started_at',
         [previous.toUtc().toIso8601String(), until.toUtc().toIso8601String()],
       );
       for (final row in rows) {

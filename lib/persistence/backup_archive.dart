@@ -129,6 +129,7 @@ class BackupArchive {
     'lastfm.sync_favorites',
     'listenbrainz.recommendations',
     'listenbrainz.sync_favorites',
+    'integrations.unified_history',
   };
   static const smartPlaylists = 'collections.smart_playlists';
   static const _plays = [

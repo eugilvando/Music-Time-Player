@@ -6,6 +6,9 @@ import 'library_hub.dart';
 import 'queue_panel.dart';
 import 'fullscreen_now_playing.dart';
 import 'playback_shortcuts.dart';
+import '../library/community_data.dart';
+import '../library/year_reviews.dart';
+import '../library/play_history.dart';
 import '../library/artist_ranking.dart';
 import '../library/insight_artist_templates.dart';
 import '../platform/reveal_file.dart';
@@ -325,6 +328,85 @@ class _LibraryScreenState extends State<LibraryScreen> {
     providers,
     catalog: () => tracks,
   );
+
+  /// What played here with what other players registered.
+  late final playHistory = PlayHistory(
+    widget.store,
+    library: () => [
+      for (final track in tracks)
+        if (!track.libraryHidden) track,
+    ],
+    enabled: () => providers.unifiedHistory,
+    ready: () => mounted && !dataBusy && !importingBackup && !shutdownRequested,
+    readers: () {
+      if (!providers.integrationReadsAllowed) return const [];
+      final brainz = providers.listenBrainz.user, lastfm = lastfmUser;
+      return [
+        if (brainz.isNotEmpty)
+          OutsideReader(
+            source: 'listenbrainz',
+            user: brainz,
+            first: (request) =>
+                insightSources.brainz.firstPlay(brainz, request),
+            read: (from, until, request) => insightSources.brainz.readPeriod(
+              brainz,
+              from,
+              until,
+              request,
+              null,
+            ),
+          ),
+        if (lastfm.isNotEmpty &&
+            providers.lastfmConnected &&
+            providers.lastfmPro &&
+            (providers.preferences.getBool('lastfm.recommendations') ?? true) &&
+            (brainz.isEmpty || providers.dataPriority == DataSource.lastfm))
+          OutsideReader(
+            source: 'lastfm',
+            user: lastfm,
+            first: (_) async => DateTime(2005),
+            read: YearReviews(listeningInsights).fill,
+          ),
+      ];
+    },
+    accounts: () => {
+      if (providers.listenBrainz.user.isNotEmpty)
+        'listenbrainz': providers.listenBrainz.user,
+      if (lastfmUser.isNotEmpty) 'lastfm': lastfmUser,
+    },
+    changed: () {
+      if (!mounted) return;
+      setState(() {
+        catalogRevision++;
+        historyRevision++;
+      });
+    },
+  );
+  String get lastfmUser =>
+      (providers.preferences.getString('lastfm.profile_user') ?? '').trim();
+  Timer? historyTimer;
+  bool historyFollowed = false;
+
+  /// The history of the services is read while the app is open, starting
+  /// after the library is on the screen.
+  void followHistory() {
+    if (widget.validation || widget.designPreview) return;
+    if (historyFollowed) {
+      // The library changed: plays may belong to other songs now.
+      if (!playHistory.working) unawaited(playHistory.update());
+      return;
+    }
+    historyFollowed = true;
+    providers.playHistory = playHistory;
+    historyTimer = Timer(const Duration(seconds: 6), () {
+      unawaited(playHistory.update());
+      historyTimer = Timer.periodic(
+        const Duration(minutes: 15),
+        (_) => unawaited(playHistory.update()),
+      );
+    });
+  }
+
   Widget? cachedLibraryPage;
   String cachedLibraryPageKey = '';
   final queueScaffoldKey = GlobalKey<ScaffoldState>();
@@ -910,6 +992,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           unawaited(playFiles(paths));
         };
         prepareDiscoverAhead();
+        followHistory();
       }
     }
   }
@@ -1033,6 +1116,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     leveling.enabled = false;
     outputEqualizer?.suspended = true;
     localSync.cancel();
+    if (historyFollowed) playHistory.stop();
     downloads.suspended = true;
     if (downloads.current != null) downloads.cancelled.add(downloads.current!);
     mediaCache.suspendForExit();
@@ -2058,6 +2142,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     playlistFolder.dispose();
     backupTimer?.cancel();
     discoverTimer?.cancel();
+    historyTimer?.cancel();
+    if (historyFollowed) playHistory.dispose();
     autoBackup.dispose();
     IncomingFiles.instance.onOpen = null;
     leveling.dispose();

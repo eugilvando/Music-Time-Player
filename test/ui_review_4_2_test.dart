@@ -22,6 +22,7 @@ import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
+import 'package:music_time/persistence/scrobble_archive.dart';
 import 'package:music_time/presentation/playlists_dialog.dart';
 import 'package:music_time/presentation/design_preview.dart';
 import 'package:music_time/presentation/library_screen.dart';
@@ -103,6 +104,30 @@ void main() {
         )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
       });
       await tester.runAsync(() => widenLibrary(store));
+      if (RegExp(r'together').hasMatch(only)) {
+        // What another player registered, some of it outside the library.
+        await tester.runAsync(() async {
+          final songs = await store.loadTracks(includeCovers: false);
+          final now = DateTime.now();
+          await ScrobbleArchive(store.database).save(
+            'listenbrainz',
+            'review',
+            (from: 1, until: now.millisecondsSinceEpoch ~/ 1000),
+            [
+              for (var i = 1; i <= 1500; i++)
+                () {
+                  final song = songs[i * i % songs.length], known = i % 7 != 0;
+                  return Scrobble(
+                    known ? song.title : 'Elsewhere ${i % 9}',
+                    known ? song.mainArtist : 'Somebody Else',
+                    known ? song.album : '',
+                    now.toUtc().subtract(Duration(minutes: 50 + i * 190)),
+                  );
+                }(),
+            ],
+          );
+        });
+      }
       // The sample library comes in English.
       await prefs.setString(
         'visual.language',

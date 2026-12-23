@@ -41,6 +41,8 @@ class AppData {
     'downloads',
     'sync_cursors',
     'scrobble_outbox',
+    'outside_plays',
+    'outside_state',
   ];
   static const maxBytes = 128 * 1024 * 1024;
 

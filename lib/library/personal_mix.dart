@@ -42,7 +42,7 @@ Future<List<Track>> personalTopMix({
   }
   final since = DateTime.now().toUtc().subtract(const Duration(days: 30));
   final rows = await store.database.rawQuery(
-    'SELECT track_id, COUNT(*) AS total, MAX(started_at) AS latest FROM history'
+    'SELECT track_id, COUNT(*) AS total, MAX(started_at) AS latest FROM all_plays'
     '${month ? ' WHERE started_at>=?' : ''}'
     ' GROUP BY track_id ORDER BY total DESC, latest DESC',
     [if (month) since.toIso8601String()],

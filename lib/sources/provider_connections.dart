@@ -19,6 +19,7 @@ import '../domain/track.dart';
 import '../infrastructure/onedrive.dart';
 import '../infrastructure/lastfm.dart';
 import '../infrastructure/brainz.dart';
+import '../library/play_history.dart';
 import '../library/community_data.dart';
 import '../library/listenbrainz_catalog.dart';
 import '../library/listenbrainz_favorites.dart';
@@ -1692,6 +1693,19 @@ class ProviderConnections extends ChangeNotifier
       await listenBrainzFavorites.enqueue(values);
       unawaited(listenBrainzFavorites.flush());
     }
+  }
+
+  /// Whether plays of other players count together with the ones of this app.
+  bool get unifiedHistory =>
+      preferences.getBool('integrations.unified_history') ?? true;
+
+  /// Set by the app; the settings show how it goes.
+  PlayHistory? playHistory;
+
+  Future<void> setUnifiedHistory(bool value) async {
+    await preferences.setBool('integrations.unified_history', value);
+    _notify();
+    unawaited(playHistory?.restart());
   }
 
   /// Chosen by the user: the API does not report the account type.

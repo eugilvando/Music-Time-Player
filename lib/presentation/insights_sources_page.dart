@@ -11,11 +11,14 @@ import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
 import '../library/insight_artist_templates.dart';
 import 'listening_insights_page.dart';
+import 'ui_language.dart';
 
 Map<String, String> availableInsightSources({
   required bool lastfm,
   required bool listenbrainz,
+  bool together = false,
 }) => {
+  if (together) 'all': 'Tudo',
   if (lastfm) 'lastfm': 'Last.fm',
   if (listenbrainz) 'listenbrainz': 'ListenBrainz',
   'local': 'Local',
@@ -40,6 +43,9 @@ class InsightsSourceRepositories {
     localApi,
     source: 'local',
   );
+
+  /// This app and what other players registered, each play once.
+  late final all = AlternativeInsights(store, localApi, source: 'all');
   late final brainz = AlternativeInsights(
     store,
     localApi,
@@ -106,20 +112,25 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
             p.lastfmConnected &&
             (p.preferences.getBool('lastfm.recommendations') ?? true),
         listenbrainz: p.listenBrainz.user.isNotEmpty,
+        together: p.unifiedHistory && (p.playHistory?.plays ?? 0) > 0,
       );
       final preferred = p.dataPriority.name;
       final source = available.containsKey(selected)
           ? selected!
+          : available.containsKey('all')
+          ? 'all'
           : available.containsKey(preferred)
           ? preferred
           : available.keys.first;
-      final user = source == 'local'
+      final user = source == 'local' || source == 'all'
           ? 'Music Time'
           : source == 'lastfm'
           ? lastUser
           : p.listenBrainz.user;
       final repository = source == 'local'
           ? widget.sources.local
+          : source == 'all'
+          ? widget.sources.all
           : source == 'lastfm'
           ? widget.repository
           : widget.sources.brainz;
@@ -137,8 +148,11 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
                 community: p.community,
               ),
               profileUser: user,
-              sourceLabel: available[source]!,
-              sources: available,
+              sourceLabel: ui(context, available[source]!),
+              sources: {
+                for (final entry in available.entries)
+                  entry.key: ui(context, entry.value),
+              },
               source: source,
               onSource: (value) => setState(() => selected = value),
               settings: widget.settings,

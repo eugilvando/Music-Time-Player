@@ -751,7 +751,7 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
   Future<Set<String>> load() async {
     try {
       final rows = await widget.store.database.rawQuery(
-        'SELECT DISTINCT track_id FROM history',
+        'SELECT DISTINCT track_id FROM all_plays',
       );
       return {for (final r in rows) r['track_id'] as String};
     } catch (_) {

@@ -17,12 +17,7 @@ import 'vivid.dart';
 import 'vivid_rows.dart';
 
 /// One time a song was played.
-class _Play {
-  const _Play(this.track, this.at, this.heard);
-  final Track track;
-  final DateTime at;
-  final Duration heard;
-}
+typedef _Play = HeardPlay;
 
 /// Library → History: what was played, day by day.
 class HistoryPage extends StatefulWidget {
@@ -50,6 +45,7 @@ class _HistoryPageState extends State<HistoryPage> {
     7: 'Últimos 7 dias',
     30: 'Últimos 30 dias',
     90: 'Últimos 3 meses',
+    365: 'Último ano',
     3650: 'Tudo',
   };
   int days = 7;
@@ -83,17 +79,17 @@ class _HistoryPageState extends State<HistoryPage> {
   Future<void> load() async {
     final ticket = ++request;
     final reads = widget.store.remembered;
-    final known = reads.peek<List<Map<String, Object?>>>(cacheName);
-    if (known != null) plays = decode(known);
+    final known = reads.peek<List<_Play>>(cacheName);
+    if (known != null) plays = known;
     final now = DateTime.now();
     final since = DateTime(now.year, now.month, now.day - days + 1);
     try {
       // The long periods can be thousands of rows: they are not kept.
       final rows = days > 30
-          ? await widget.store.historySince(since)
+          ? await widget.store.playsSince(since)
           : await reads.read(
               cacheName,
-              () => widget.store.historySince(since),
+              () => widget.store.playsSince(since),
               version: widget.store.historyVersion,
             );
       if (!mounted || ticket != request) return;
@@ -104,24 +100,13 @@ class _HistoryPageState extends State<HistoryPage> {
         return;
       }
       setState(() {
-        plays = decode(rows);
+        plays = rows;
         failed = false;
       });
     } catch (_) {
       if (mounted && ticket == request) setState(() => failed = plays == null);
     }
   }
-
-  List<_Play> decode(List<Map<String, Object?>> rows) => [
-    for (final row in rows)
-      if (DateTime.tryParse('${row['started_at'] ?? ''}')?.toLocal()
-          case final at?)
-        _Play(
-          widget.store.trackFromRow(row),
-          at,
-          Duration(milliseconds: (row['listened_ms'] as num?)?.toInt() ?? 0),
-        ),
-  ];
 
   static DateTime dayOf(DateTime at) => DateTime(at.year, at.month, at.day);
 
@@ -661,6 +646,18 @@ class _HistoryPageState extends State<HistoryPage> {
               onTap: () => playAll(plays, i),
             ),
           ),
+          if (p.outside)
+            Tooltip(
+              message: uiFormat(context, 'Em outro player', 'In another player'),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: MtIcon(
+                  Icons.sensors,
+                  size: 15,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       );
     }

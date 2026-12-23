@@ -385,9 +385,13 @@ Future<(List<PlayedTrack>, List<PlayedName>)> readPlays(
       : ' WHERE ${[for (final _ in weeks) '($column>=? AND $column<?)'].join(' OR ')}';
   DateTime date(Object? value) =>
       DateTime.tryParse('$value')?.toUtc() ?? DateTime.utc(1970);
+  // Once put together, the history already has what came from the services.
+  final together = (await store.database.rawQuery(
+    "SELECT 1 FROM outside_state WHERE signature<>''",
+  )).isNotEmpty;
   final local = [
     for (final row in await store.database.rawQuery(
-      "SELECT track_id, CAST(strftime('%Y',started_at) AS INTEGER) AS year, COUNT(*) AS plays, MAX(started_at) AS last FROM history${within('started_at')} GROUP BY track_id, year",
+      "SELECT track_id, CAST(strftime('%Y',started_at) AS INTEGER) AS year, COUNT(*) AS plays, MAX(started_at) AS last FROM ${together ? 'all_plays' : 'history'}${within('started_at')} GROUP BY track_id, year",
       [
         for (final (from, to) in weeks) ...[
           from.toIso8601String(),
@@ -402,6 +406,7 @@ Future<(List<PlayedTrack>, List<PlayedName>)> readPlays(
         last: date(row['last']),
       ),
   ];
+  if (together) return (local, <PlayedName>[]);
   final known = await store.database.rawQuery(
     "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scrobble_archive'",
   );

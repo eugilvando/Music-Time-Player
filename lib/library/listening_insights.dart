@@ -265,6 +265,9 @@ String encodeListening(ListeningReport report) => jsonEncode(report.toJson());
 class ListeningInsightsRepository {
   ListeningInsightsRepository(this.store, this.api, {this.source = 'lastfm'});
   final String source;
+
+  /// Everything it reads is already here: no connection is needed.
+  bool get onThisComputer => source == 'local' || source == 'all';
   String get cachePrefix =>
       source == 'lastfm' ? 'insights.v1' : 'insights.$source.v1';
   final LibraryStore store;

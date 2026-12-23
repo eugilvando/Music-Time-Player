@@ -1992,8 +1992,12 @@ const englishLabels = <String, String>{
   'Atualizar recomendações': 'Refresh recommendations',
   'Priorizar dados de': 'Prioritize data from',
   'só dados salvos': 'saved data only',
-  'Vale para rankings, mixes, semelhantes, card do álbum e a fonte inicial das Estatísticas. Se faltar um dado, o outro serviço é usado. Os envios não mudam.':
-      'Applies to rankings, mixes, similar artists, the album card and the first source shown in Statistics. When data is missing, the other service is used. Submissions are not affected.',
+  'Vale para rankings, mixes, semelhantes e card do álbum. Se faltar um dado, o outro serviço é usado. Os envios não mudam.':
+      'Applies to rankings, mixes, similar artists and the album card. When data is missing, the other service is used. Submissions are not affected.',
+  'Juntar o que tocou em outros players':
+      'Include what other players played',
+  'O que outros players registraram no ListenBrainz ou no Last.fm entra no histórico, nas contagens e no Descobrir. O que tocou aqui e também foi enviado conta uma vez.':
+      'What other players registered in ListenBrainz or Last.fm joins the history, the counts and Discover. What played here and was also sent counts once.',
   'Consultar recomendações do ListenBrainz':
       'Use ListenBrainz recommendations',
   'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.':
@@ -2439,6 +2443,7 @@ const englishLabels = <String, String>{
   'Últimos 7 dias': 'Last 7 days',
   'Últimos 30 dias': 'Last 30 days',
   'Últimos 3 meses': 'Last 3 months',
+  'Último ano': 'Last year',
   'Buscar no histórico': 'Search the history',
   'Fechar busca': 'Close search',
   'Nada tocou neste período.': 'Nothing was played in this period.',

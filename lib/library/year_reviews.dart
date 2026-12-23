@@ -14,7 +14,7 @@ class YearReviews {
   final ListeningInsightsRepository repository;
   final DateTime Function() now;
 
-  bool get local => repository.source == 'local';
+  bool get local => repository.onThisComputer;
   late final archive = ScrobbleArchive(repository.store.database, now: now);
 
   /// The latest years that were put together, for when they are seen again.
@@ -40,7 +40,7 @@ class YearReviews {
     }
     return [
       for (final row in await repository.store.database.rawQuery(
-        "SELECT DISTINCT CAST(strftime('%Y',started_at,'localtime') AS INTEGER) AS year FROM history WHERE listened_ms>0 ORDER BY year DESC",
+        "SELECT DISTINCT CAST(strftime('%Y',started_at,'localtime') AS INTEGER) AS year FROM (${AlternativeInsights.playsOf(repository.source, '1')}) ORDER BY year DESC",
       ))
         if (row['year'] case final int year when year <= current) year,
     ];
@@ -78,7 +78,23 @@ class YearReviews {
     void Function(int percent)? onProgress,
   }) async {
     if (local) return;
-    final from = DateTime(year - 1), until = _end(year);
+    await fill(
+      user,
+      DateTime(year - 1),
+      _end(year),
+      request,
+      onProgress: onProgress,
+    );
+  }
+
+  /// Reads from the service what is missing of a period.
+  Future<void> fill(
+    String user,
+    DateTime from,
+    DateTime until,
+    ListeningRequest request, {
+    void Function(int percent)? onProgress,
+  }) async {
     if (repository case final AlternativeInsights online) {
       await online.readPeriod(
         user,
@@ -160,7 +176,7 @@ class YearReviews {
     final Set<String> known;
     if (local) {
       final rows = await repository.store.database.rawQuery(
-        'SELECT t.id,t.title,t.artist,t.album,h.started_at,h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.listened_ms>0 AND h.started_at>=? AND h.started_at<? ORDER BY h.started_at',
+        '${AlternativeInsights.playsOf(repository.source, 'p.started_at>=? AND p.started_at<?')} ORDER BY p.started_at',
         [from.toUtc().toIso8601String(), until.toUtc().toIso8601String()],
       );
       plays = [
@@ -175,14 +191,20 @@ class YearReviews {
               id: row['id'] as String,
             ),
       ];
-      final before = {
-        for (final row in await repository.store.database.rawQuery(
-          'SELECT DISTINCT track_id FROM history WHERE listened_ms>0 AND started_at<?',
-          [from.toUtc().toIso8601String()],
-        ))
-          row['track_id'] as String,
-      };
+      final before = <String>{};
+      final others = <String>{};
+      for (final row in await repository.store.database.rawQuery(
+        "SELECT DISTINCT id,CASE id WHEN '' THEN artist ELSE '' END AS artist FROM (${AlternativeInsights.playsOf(repository.source, 'p.started_at<?')})",
+        [from.toUtc().toIso8601String()],
+      )) {
+        if (row['id'] == '') {
+          others.add(row['artist'] as String);
+        } else {
+          before.add(row['id'] as String);
+        }
+      }
       known = {
+        ...others,
         for (final track in library)
           if (before.contains(track.id)) track.mainArtist,
       };
