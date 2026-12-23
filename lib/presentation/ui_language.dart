@@ -2513,6 +2513,7 @@ const englishLabels = <String, String>{
   'Acima das informações': 'Above information',
   'Tamanho da capa': 'Cover size',
   'Tamanho do nome da música': 'Song title size',
+  'Tamanho do nome': 'Title size',
   'Tamanhos': 'Sizes',
   'Segunda linha': 'Second line',
   'Organizar os botões': 'Organize the buttons',

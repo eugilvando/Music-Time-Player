@@ -874,7 +874,7 @@ class NowPlayingCustomize extends StatelessWidget {
                   // the row cannot be measured: it needs its own height.
                   SizedBox(
                     height: 72 * letterGrowth(context),
-                    child: TitleSizeSlider(settings),
+                    child: TitleSizeSlider(settings, label: 'Tamanho do nome'),
                   ),
                 ],
                 const SizedBox(height: 18),
@@ -945,8 +945,16 @@ class NowPlayingCustomize extends StatelessWidget {
 
 /// Settings → Interface and Customize, in the page itself.
 class TitleSizeSlider extends StatelessWidget {
-  const TitleSizeSlider(this.settings, {super.key, this.detail = false});
+  const TitleSizeSlider(
+    this.settings, {
+    super.key,
+    this.detail = false,
+    this.label,
+  });
   final AppSettings settings;
+
+  /// A shorter name, for where the page is already in sight.
+  final String? label;
 
   /// The size of the artist and the album instead.
   final bool detail;
@@ -956,9 +964,9 @@ class TitleSizeSlider extends StatelessWidget {
     sliderKey: ValueKey(
       detail ? 'nowPlaying.detailSize' : 'nowPlaying.titleSize',
     ),
-    label: detail
+    label: label ?? (detail
         ? 'Tamanho do artista e do álbum'
-        : 'Tamanho do nome da música',
+        : 'Tamanho do nome da música'),
     value: detail ? detailScale(settings) : titleScale(settings),
     min: .5,
     max: 1.6,

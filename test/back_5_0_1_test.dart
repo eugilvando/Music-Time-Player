@@ -272,6 +272,8 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await settle();
+    // What the player still waits for after it is closed.
+    await tester.pump(const Duration(seconds: 6));
     settings.dispose();
     await tester.runAsync(store.close);
   }, skip: Platform.environment['MUSIC_TIME_LIBMPV'] == null);
