@@ -95,6 +95,12 @@ void main() {
       'List B 2',
       'List A 3',
     ]);
+
+    // The rest of a queue after the current one, without what is there.
+    expect(await past.merge(past.items.last), 3);
+    expect(player.queue, [...c, ...a.skip(3)]);
+    expect(player.queueIndex, 0);
+    expect(past.items.map((q) => q.name), ['List B']);
     past.dispose();
     player.dispose();
     await store.close();

@@ -65,6 +65,12 @@ class PastQueues extends ChangeNotifier {
   /// Opens the panel of the queue on these.
   VoidCallback? onShowAll;
 
+  /// Keeps the queue of the player after a change made from here.
+  Future<void> Function()? onSave;
+
+  /// Asks for a name and makes a playlist.
+  Future<void> Function(List<Track> tracks)? onSavePlaylist;
+
   /// A queue was just left for another.
   void Function(PastQueue queue)? onKept;
 
@@ -224,11 +230,10 @@ class PastQueues extends ChangeNotifier {
     _live.remove(id);
   }
 
-  /// Plays it from where it stopped, and what was playing takes its place.
-  /// False when none of its songs is in the library anymore.
-  Future<bool> resume(PastQueue item) async {
+  /// Its songs that still exist and where it stopped among them.
+  Future<({List<Track> tracks, int index, Duration position, List<int>? order})>
+  read(PastQueue item) async {
     final (ids, order) = await _after(() => _unpack(item.id));
-    if (ids.isEmpty) return false;
     final wanted = ids.toSet();
     final found = {
       for (final track in _live[item.id] ?? const <Track>[]) track.id: track,
@@ -237,27 +242,61 @@ class PastQueues extends ChangeNotifier {
       if (wanted.contains(track.id)) found[track.id] = track;
     }
     final tracks = [for (final id in ids) ?found[id]];
-    final whole = tracks.length == ids.length;
-    final there = found.containsKey(ids[item.index.clamp(0, ids.length - 1)]);
+    final there =
+        ids.isNotEmpty &&
+        found.containsKey(ids[item.index.clamp(0, ids.length - 1)]);
     final index = ids.take(item.index).where(found.containsKey).length;
-    await _after(() async {
-      await _delete(item.id);
-      await _read();
-    });
-    if (tracks.isEmpty) return false;
+    return (
+      tracks: tracks,
+      index: tracks.isEmpty ? 0 : index.clamp(0, tracks.length - 1),
+      position: there ? item.position : Duration.zero,
+      order: tracks.length == ids.length ? order : null,
+    );
+  }
+
+  Future<void> _drop(PastQueue item) => _after(() async {
+    await _delete(item.id);
+    await _read();
+  });
+
+  /// Plays it from where it stopped or [again] from its first song, and what
+  /// was playing takes its place. False when none of its songs exists anymore.
+  Future<bool> resume(PastQueue item, {bool again = false}) async {
+    final kept = await read(item);
+    await _drop(item);
+    if (kept.tracks.isEmpty) return false;
     _quiet = true;
     try {
       await player.resumeQueue(
-        tracks,
-        index.clamp(0, tracks.length - 1),
-        there ? item.position : Duration.zero,
+        kept.tracks,
+        again ? 0 : kept.index,
+        again ? Duration.zero : kept.position,
         title: item.name.isEmpty ? null : item.name,
-        order: whole ? order : null,
+        order: kept.order,
       );
     } finally {
       _quiet = false;
     }
+    await onSave?.call();
     return true;
+  }
+
+  /// Puts what was left of it after the current queue, without the songs that
+  /// are already there. Says how many came in, or null when it was not possible.
+  Future<int?> merge(PastQueue item) async {
+    final kept = await read(item);
+    if (!await player.opened()) return null;
+    final there = {for (final track in player.queue) track.id};
+    final rest = [
+      for (final track in kept.tracks.skip(kept.index))
+        if (there.add(track.id)) track,
+    ];
+    if (rest.isNotEmpty) {
+      await player.insertTracks(rest, player.queue.length);
+    }
+    await _drop(item);
+    await onSave?.call();
+    return rest.length;
   }
 
   /// Takes queues out of the list. The answer puts them back.

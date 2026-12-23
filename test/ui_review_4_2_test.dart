@@ -14,6 +14,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +23,6 @@ import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/application/player_controller.dart' show LeftQueue;
 import 'package:music_time/main.dart';
-import 'package:music_time/presentation/home_page.dart' show homeSections;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/persistence/scrobble_archive.dart';
 import 'package:music_time/presentation/playlists_dialog.dart';
@@ -701,10 +701,17 @@ void main() {
       await tester.tapAt(const Offset(400, 300));
       await settle();
       await visual('show_queue', false);
-      final sections = homeSections.keys.toList();
-      await visual('home_sections', ['unfinished', ...sections]);
       await shot('home-unfinished');
-      await visual('home_sections', sections);
+      final card = find.byKey(
+        ValueKey('home.unfinished.${state.pastQueues.items[1].id}'),
+      );
+      if (card.evaluate().isNotEmpty) {
+        await tester.tap(card, buttons: kSecondaryButton);
+        await settle();
+        await shot('home-unfinished-menu');
+        await tester.tapAt(const Offset(4, 400));
+        await settle();
+      }
       await visual('show_queue', true);
       for (final style in barStyles.keys) {
         await visual('bar_style', style);

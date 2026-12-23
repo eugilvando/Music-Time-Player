@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 
@@ -17,22 +18,102 @@ import 'vivid_dialog.dart';
 Future<void> resumePastQueue(
   BuildContext context,
   PastQueues queues,
-  PastQueue queue,
-  Future<void> Function() onSave,
-) async {
+  PastQueue queue, {
+  bool again = false,
+}) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   Undo.forget();
   messenger?.removeCurrentSnackBar();
-  if (await queues.resume(queue)) {
-    await onSave();
-  } else if (messenger != null && messenger.mounted) {
-    messenger.showSnackBar(
-      Notice.error(
-        content: const UiText(
-          'As músicas desta fila não estão mais na biblioteca.',
-        ),
+  if (!await queues.resume(queue, again: again)) _gone(messenger);
+}
+
+void _gone(ScaffoldMessengerState? messenger) {
+  if (messenger == null || !messenger.mounted) return;
+  messenger.showSnackBar(
+    Notice.error(
+      content: const UiText(
+        'As músicas desta fila não estão mais na biblioteca.',
       ),
-    );
+    ),
+  );
+}
+
+Future<void> removePastQueues(
+  BuildContext context,
+  PastQueues queues,
+  List<PastQueue> gone,
+  String text,
+) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  Undo.offer(messenger, text, await queues.remove(gone));
+}
+
+/// What can be done with a queue, where it was clicked.
+Future<void> pastQueueMenu(
+  BuildContext context,
+  PastQueues queues,
+  PastQueue queue,
+  Offset at,
+) async {
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final point = overlay.globalToLocal(at);
+  final action = await showMenu<String>(
+    context: context,
+    position: RelativeRect.fromRect(
+      point & Size.zero,
+      Offset.zero & overlay.size,
+    ),
+    items: [
+      const PopupMenuItem(value: 'resume', child: UiText('Retomar')),
+      const PopupMenuItem(value: 'again', child: UiText('Tocar do início')),
+      PopupMenuItem(
+        value: 'merge',
+        enabled: queues.player.queue.isNotEmpty,
+        child: const UiText('Mesclar com a fila atual'),
+      ),
+      if (queues.onSavePlaylist != null)
+        const PopupMenuItem(
+          value: 'save',
+          child: UiText('Salvar fila como playlist'),
+        ),
+      const PopupMenuDivider(),
+      const PopupMenuItem(value: 'remove', child: UiText('Remover')),
+    ],
+  );
+  if (action == null || !context.mounted) return;
+  switch (action) {
+    case 'resume' || 'again':
+      await resumePastQueue(context, queues, queue, again: action == 'again');
+    case 'merge':
+      final count = await queues.merge(queue);
+      if (count == null || messenger == null || !messenger.mounted) return;
+      messenger.showSnackBar(
+        Notice(
+          icon: Icons.queue_music,
+          content: Builder(
+            builder: (context) => Text(
+              count == 1
+                  ? uiFormat(
+                      context,
+                      '1 faixa entrou na fila.',
+                      '1 track added to the queue.',
+                    )
+                  : uiFormat(
+                      context,
+                      '$count faixas entraram na fila.',
+                      '$count tracks added to the queue.',
+                    ),
+            ),
+          ),
+        ),
+      );
+    case 'save':
+      final kept = await queues.read(queue);
+      if (kept.tracks.isEmpty) return _gone(messenger);
+      await queues.onSavePlaylist!(kept.tracks);
+    case 'remove':
+      await removePastQueues(context, queues, [queue], 'Fila removida.');
   }
 }
 
@@ -221,19 +302,8 @@ class _Progress extends StatelessWidget {
 
 /// The queues that did not get to the end, in the panel of the queue.
 class PastQueuesList extends StatelessWidget {
-  const PastQueuesList({super.key, required this.queues, required this.onSave});
+  const PastQueuesList({super.key, required this.queues});
   final PastQueues queues;
-  final Future<void> Function() onSave;
-
-  Future<void> remove(
-    BuildContext context,
-    List<PastQueue> gone,
-    String text,
-  ) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final back = await queues.remove(gone);
-    Undo.offer(messenger, text, back);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +374,12 @@ class PastQueuesList extends StatelessWidget {
                 TextButton(
                   key: const ValueKey('queue.past.clear'),
                   onPressed: () => unawaited(
-                    remove(context, items, 'Filas anteriores removidas.'),
+                    removePastQueues(
+                      context,
+                      queues,
+                      items,
+                      'Filas anteriores removidas.',
+                    ),
                   ),
                   child: const UiText('Remover todas'),
                 ),
@@ -313,8 +388,12 @@ class PastQueuesList extends StatelessWidget {
           );
         }
         final queue = items[i - 1];
-        return Material(
+        return GestureDetector(
           key: ValueKey('queue.past.${queue.id}'),
+          onSecondaryTapDown: (details) => unawaited(
+            pastQueueMenu(context, queues, queue, details.globalPosition),
+          ),
+          child: Material(
           color: colors.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(24),
           child: Padding(
@@ -364,7 +443,12 @@ class PastQueuesList extends StatelessWidget {
                       tooltip: ui(context, 'Remover'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => unawaited(
-                        remove(context, [queue], 'Fila removida.'),
+                        removePastQueues(
+                          context,
+                          queues,
+                          [queue],
+                          'Fila removida.',
+                        ),
                       ),
                       icon: const MtIcon(Icons.close, size: 19),
                     ),
@@ -395,7 +479,7 @@ class PastQueuesList extends StatelessWidget {
                             : BorderSide(color: colors.outline),
                       ),
                       onPressed: () => unawaited(
-                        resumePastQueue(context, queues, queue, onSave),
+                        resumePastQueue(context, queues, queue),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -424,59 +508,99 @@ class PastQueuesList extends StatelessWidget {
               ],
             ),
           ),
+          ),
         );
       },
     );
   }
 }
 
-/// The same queues on Home, for who turns the section on.
-class HomePastQueues extends StatelessWidget {
-  const HomePastQueues({super.key, required this.title});
+/// The same queues on Home, side by side.
+class HomePastQueues extends StatefulWidget {
+  const HomePastQueues({super.key, required this.title, this.top = 0});
   final String title;
+  final double top;
+  @override
+  State<HomePastQueues> createState() => _HomePastQueuesState();
+}
+
+class _HomePastQueuesState extends State<HomePastQueues> {
+  static const gap = 16.0;
+  final scroll = ScrollController();
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void move(int direction) {
+    if (!scroll.hasClients) return;
+    scroll.animateTo(
+      (scroll.offset + direction * (scroll.position.viewportDimension + gap))
+          .clamp(0, scroll.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final queues = PastQueues.of(context);
     if (queues == null || queues.items.isEmpty) return const SizedBox.shrink();
-    return Column(
-      key: const ValueKey('home.section.unfinished'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HomeTitle(
-          title,
-          actions: [
-            TextButton(
-              key: const ValueKey('home.unfinished.all'),
-              onPressed: queues.onShowAll,
-              child: const UiText('Ver todas'),
-            ),
-          ],
-        ),
-        LayoutBuilder(
-          builder: (context, box) {
-            const gap = 16.0;
-            final columns = (box.maxWidth / 320).floor().clamp(1, 4);
-            final width = (box.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final (i, queue)
-                    in queues.items.take(math.max(columns, 2)).indexed)
-                  SizedBox(
-                    width: width,
-                    child: _HomeCard(
-                      queues: queues,
-                      queue: queue,
-                      tone: toneAt(context, i),
+    final items = queues.items;
+    return Padding(
+      padding: EdgeInsets.only(top: widget.top),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Whole cards: the next ones come with the arrows.
+          final columns = math.max(1, ((box.maxWidth + gap) / 326).floor());
+          final width = (box.maxWidth - gap * (columns - 1)) / columns;
+          return Column(
+            key: const ValueKey('home.section.unfinished'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HomeTitle(
+                widget.title,
+                actions: [
+                  TextButton(
+                    key: const ValueKey('home.unfinished.all'),
+                    onPressed: queues.onShowAll,
+                    child: const UiText('Ver todas'),
+                  ),
+                  if (items.length > columns) ...[
+                    RowArrow(forward: false, onPressed: () => move(-1)),
+                    RowArrow(forward: true, onPressed: () => move(1)),
+                  ],
+                ],
+              ),
+              SizedBox(
+                height: 206 * letterGrowth(context),
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context).copyWith(
+                    dragDevices: PointerDeviceKind.values.toSet(),
+                    scrollbars: false,
+                  ),
+                  child: ListView.separated(
+                    controller: scroll,
+                    scrollDirection: Axis.horizontal,
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: gap),
+                    itemBuilder: (context, i) => SizedBox(
+                      width: width,
+                      child: _HomeCard(
+                        queues: queues,
+                        queue: items[i],
+                        tone: toneAt(context, i),
+                      ),
                     ),
                   ),
-              ],
-            );
-          },
-        ),
-      ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -492,18 +616,20 @@ class _HomeCard extends StatelessWidget {
   final Tone tone;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => GestureDetector(
     key: ValueKey('home.unfinished.${queue.id}'),
-    constraints: const BoxConstraints(minHeight: 200),
-    padding: const EdgeInsets.all(24),
+    behavior: HitTestBehavior.opaque,
+    onSecondaryTapDown: (details) => unawaited(
+      pastQueueMenu(context, queues, queue, details.globalPosition),
+    ),
+    child: Container(
+    padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
     decoration: BoxDecoration(
       color: tone.paper,
       borderRadius: BorderRadius.circular(36),
     ),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 24,
       children: [
         Row(
           children: [
@@ -529,6 +655,24 @@ class _HomeCard extends StatelessWidget {
                 ],
               ),
             ),
+            Builder(
+              builder: (button) => IconButton(
+                tooltip: ui(context, 'Mais opções'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  final box = button.findRenderObject()! as RenderBox;
+                  unawaited(
+                    pastQueueMenu(
+                      context,
+                      queues,
+                      queue,
+                      box.localToGlobal(box.size.bottomLeft(Offset.zero)),
+                    ),
+                  );
+                },
+                icon: MtIcon(Icons.more_vert, size: 20, color: tone.ink),
+              ),
+            ),
           ],
         ),
         Row(
@@ -551,13 +695,14 @@ class _HomeCard extends StatelessWidget {
                 foregroundColor: mtPaper,
               ),
               onPressed: () => unawaited(
-                resumePastQueue(context, queues, queue, () async {}),
+                resumePastQueue(context, queues, queue),
               ),
               icon: const MtIcon(Icons.play_arrow, size: 24, color: mtPaper),
             ),
           ],
         ),
       ],
+    ),
     ),
   );
 }

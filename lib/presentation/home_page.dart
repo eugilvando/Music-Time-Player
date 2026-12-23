@@ -72,12 +72,12 @@ const homeSections = {
   'history': 'Últimas reproduções',
   'numbers': 'Esta semana em números',
 };
-/// Sections that start hidden: who wants them turns them on in "Customize".
-const optionalHomeSections = {'unfinished': 'Continuar ouvindo'};
+/// Sections of 5.0.1, which the lists saved before do not name.
+const newHomeSections = {'unfinished': 'Continuar ouvindo'};
 final allHomeSections = {
   ...legacyHomeSections,
   ...homeSections,
-  ...optionalHomeSections,
+  ...newHomeSections,
 };
 
 /// Default order before 3.1. The first run saved it for everyone, so a list
@@ -109,12 +109,22 @@ List<String> _savedHomeSections(AppSettings settings) {
 /// 4.3 do not name "Quick picks", which always followed "Now listening".
 List<String> homeSectionsShown(AppSettings settings) {
   final values = selectedHomeSections(settings);
+  if (!settings.visualBool('home_unfinished', fallback: true)) {
+    values.remove('unfinished');
+  } else if (!values.contains('unfinished')) {
+    // The queues left before their end come right after the current one.
+    final after = values.indexOf('continue');
+    if (after >= 0) values.insert(after + 1, 'unfinished');
+  }
   final quick = settings.visualBool('home_quick_picks', fallback: true);
   if (!quick) {
     values.remove('quick_picks');
   } else if (!values.contains('quick_picks')) {
     final after = values.indexOf('continue');
-    if (after >= 0) values.insert(after + 1, 'quick_picks');
+    if (after >= 0) {
+      final next = values.indexOf('unfinished') == after + 1;
+      values.insert(after + (next ? 2 : 1), 'quick_picks');
+    }
   }
   return values.contains('numbers') ||
           !settings.visualBool('home_numbers', fallback: true)
@@ -2052,9 +2062,9 @@ class _HomePageState extends State<HomePage> {
                 : key == 'continue'
                 ? keepListening(values)
                 : key == 'unfinished'
-                ? Padding(
-                    padding: EdgeInsets.only(top: sectionSpacing),
-                    child: HomePastQueues(title: allHomeSections[key]!),
+                ? HomePastQueues(
+                    title: allHomeSections[key]!,
+                    top: sectionSpacing,
                   )
                 : (key == 'mixes')
                 ? Padding(

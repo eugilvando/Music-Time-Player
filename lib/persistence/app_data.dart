@@ -361,6 +361,7 @@ class AppData {
       'home_numbers',
       'home_offline_only',
       'home_quick_picks',
+      'home_unfinished',
       // 4.1
       'dock_blur',
       'top_blur',

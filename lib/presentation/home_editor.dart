@@ -162,7 +162,7 @@ class _HomeEditorState extends State<HomeEditor> {
   void show(String key, bool value, List<String> order, List<String> selected) {
     final next = List<String>.of(selected);
     value ? next.add(key) : next.remove(key);
-    if (key == 'numbers' || key == 'quick_picks') {
+    if (const {'numbers', 'quick_picks', 'unfinished'}.contains(key)) {
       settings.updateVisual('home_$key', value);
     }
     settings.updateVisual('home_sections', order.where(next.contains).toList());
@@ -210,7 +210,7 @@ class _HomeEditorState extends State<HomeEditor> {
         ...selected,
         ...{
           ...homeSections.keys,
-          ...optionalHomeSections.keys,
+          ...newHomeSections.keys,
         }.where((k) => !selected.contains(k)),
       ];
       final space = settings.visualNumber('home_section_spacing', 24);

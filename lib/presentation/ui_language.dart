@@ -736,6 +736,8 @@ const englishLabels = <String, String>{
   'Fila removida.': 'Queue removed.',
   'Remover todas': 'Remove all',
   'Retomar': 'Resume',
+  'Mesclar com a fila atual': 'Merge with the current queue',
+  'Tocar do início': 'Play from the start',
   'Ver todas': 'See all',
   'Voltar para a fila': 'Back to the queue',
   'Continuar ouvindo': 'Continue listening',

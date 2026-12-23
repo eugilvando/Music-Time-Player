@@ -88,7 +88,8 @@ What other players registered in ListenBrainz or Last.fm (Symfonium, for example
 
 - Opening another list in the middle of a queue shows *Resume* for eight seconds. Ctrl+Z does the same. The queue comes back at the same song and the same point.
 - *Previous queues*, in the options of the queue, keeps the last twenty that did not get to the end, also after closing the app. Each one can be resumed or removed.
-- *Continue listening* is a new section of Home with these queues. It starts hidden, in *Customize*.
+- *Continue listening* is a new section of Home with these queues, side by side. It can be moved or hidden in *Customize*.
+- The right click on a queue resumes it, plays it from the start, merges what was left with the current queue, saves it as a playlist or removes it.
 
 ## Undo
 

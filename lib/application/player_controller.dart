@@ -1434,6 +1434,14 @@ class PlayerController extends ChangeNotifier {
     );
   }
 
+  /// Waits for the song that is opening. False when it takes too long.
+  Future<bool> opened() async {
+    for (var i = 0; opening && i < 200 && !_disposed; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return !opening && !_disposed;
+  }
+
   /// Goes back to a queue left before, from the point where it stopped.
   Future<void> resumeQueue(
     List<Track> tracks,
@@ -1443,10 +1451,7 @@ class PlayerController extends ChangeNotifier {
     List<int>? order,
   }) async {
     // The song opened by mistake may still be loading.
-    for (var i = 0; opening && i < 200 && !_disposed; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
-    if (opening || _disposed || tracks.isEmpty) return;
+    if (tracks.isEmpty || !await opened()) return;
     _leave(tracks);
     await restore(tracks, index, at, title: title, order: order, play: true);
   }

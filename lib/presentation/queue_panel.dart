@@ -186,7 +186,7 @@ class _QueuePanelState extends State<QueuePanel> {
                     : null,
               ),
               if (earlier)
-                Expanded(child: PastQueuesList(queues: past!, onSave: widget.onSave))
+                Expanded(child: PastQueuesList(queues: past!))
               else ...[
               Padding(
                 // The first icon lines up with the title above it.

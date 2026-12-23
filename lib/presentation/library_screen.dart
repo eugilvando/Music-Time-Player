@@ -530,6 +530,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     controller.addListener(cachePlayback);
     pastQueues = PastQueues(widget.store.database, controller, () => tracks)
       ..onKept = offerPastQueue
+      ..onSave = save
+      ..onSavePlaylist = (values) async {
+        if (await saveSelection(values) && mounted) await reloadCatalog();
+      }
       ..onShowAll = () {
         pastQueues.shown = true;
         final box =
@@ -1792,7 +1796,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     Undo.offer(
       ScaffoldMessenger.maybeOf(context),
       name,
-      () => resumePastQueue(context, pastQueues, queue, save),
+      () => resumePastQueue(context, pastQueues, queue),
       action: 'Retomar',
       icon: Icons.undo,
       picture: withCovers(PastQueueCover(queues: pastQueues, queue: queue, size: 48)),
