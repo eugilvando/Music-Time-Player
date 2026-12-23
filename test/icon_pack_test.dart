@@ -263,4 +263,29 @@ void main() {
       expect(tester.getSize(find.byType(SvgPicture).first), const Size(28, 28));
     },
   );
+
+  testWidgets('an icon keeps its size in a bigger place', (tester) async {
+    for (final pack in ['solar', 'phosphor']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: MtIconTheme(
+              pack: pack,
+              child: const SizedBox(
+                width: 32,
+                height: 40,
+                child: MtIcon(Icons.expand_more, size: 20),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(SvgPicture)).width,
+        lessThanOrEqualTo(20),
+        reason: pack,
+      );
+    }
+  });
 }

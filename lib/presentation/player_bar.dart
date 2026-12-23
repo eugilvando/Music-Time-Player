@@ -381,7 +381,7 @@ class _PlayerBarState extends State<PlayerBar> {
     final start = side(row.take(at)), end = side(row.skip(at + 1));
     final last = end + (end > 0 ? 10 : 0) + _more;
     var middle = widths[BarBlock.controls]!;
-    if (look.progress == BarProgress.under) middle = max(middle, 220);
+    if (look.progress == BarProgress.under) middle = max(middle, 240);
     // The names of Lyrics and Queue may not push the controls out of the
     // middle; without them the controls only have to fit.
     final sides = labels ? max(start, last) * 2 : start + last;
@@ -604,6 +604,8 @@ class _PlayerBarState extends State<PlayerBar> {
       ),
       (track?.album ?? (picture ? ui(context, 'Álbum') : ''), widget.onAlbum),
     ].where((v) => v.$1.trim().isNotEmpty).toList();
+    // A whole name says more than two halves.
+    if (width < 140 && values.length > 1) values.removeLast();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1340,7 +1342,7 @@ class _PlayerBarState extends State<PlayerBar> {
                     children: [
                       part(BarBlock.controls),
                       SizedBox(
-                        width: (room - sides * 2).clamp(220.0, 560.0),
+                        width: (room - sides * 2).clamp(240.0, 560.0),
                         height: 20 * _letters(context),
                         child: Center(child: progressRow(context, line)),
                       ),

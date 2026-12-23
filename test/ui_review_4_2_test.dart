@@ -258,6 +258,11 @@ void main() {
         await shot('bar-$style');
       }
       await visual('bar_style', 'floating');
+      for (final pack in ['solar', 'phosphor']) {
+        await visual('icon_pack', pack);
+        await shot('bar-icons-$pack');
+      }
+      await visual('icon_pack', 'current');
       await tapKey('player.more');
       await shot('bar-more');
       await tapKey('player.menu.organize');

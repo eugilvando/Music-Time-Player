@@ -88,6 +88,10 @@ Clearing the queue, deleting a playlist, removing songs from one and hiding song
 - The sizes of the texts are folded until you open them.
 - What the library shows, and the offline mode, are in **Sources and library**, and the cleanup of covers is with the others.
 
+## Icons
+
+- With Solar and Phosphor, the arrow beside *Library* and any other icon in a bigger place keep their size.
+
 ## Faster
 
 - Artists, Albums and Statistics keep what they worked out between visits.

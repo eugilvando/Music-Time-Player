@@ -505,14 +505,22 @@ class MtIcon extends Icon {
           alpha: effectiveColor.a * opacity,
         );
       }
-      return SvgPicture.asset(
-        asset,
-        width: effectiveSize,
-        height: effectiveSize,
-        colorFilter: ColorFilter.mode(effectiveColor, BlendMode.srcIn),
-        semanticsLabel: semanticLabel,
-        excludeFromSemantics: semanticLabel == null,
-        matchTextDirection: icon?.matchTextDirection ?? false,
+      // The arrows of these packs take more of their box than the others.
+      final drawn = _arrows.contains(icon) ? effectiveSize * .84 : effectiveSize;
+      // In a bigger place the drawing keeps its size, as a font icon does.
+      return SizedBox.square(
+        dimension: effectiveSize,
+        child: Center(
+          child: SvgPicture.asset(
+            asset,
+            width: drawn,
+            height: drawn,
+            colorFilter: ColorFilter.mode(effectiveColor, BlendMode.srcIn),
+            semanticsLabel: semanticLabel,
+            excludeFromSemantics: semanticLabel == null,
+            matchTextDirection: icon?.matchTextDirection ?? false,
+          ),
+        ),
       );
     }
     final scale = theme?.scale ?? 1;
@@ -534,6 +542,13 @@ class MtIcon extends Icon {
       fontWeight: fontWeight,
     );
   }
+
+  static final _arrows = {
+    Icons.expand_more,
+    Icons.expand_less,
+    Icons.chevron_left,
+    Icons.chevron_right,
+  };
 
   static String? assetFor(
     IconData? icon,

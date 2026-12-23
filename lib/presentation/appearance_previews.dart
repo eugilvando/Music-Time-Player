@@ -123,7 +123,7 @@ class BarStylePreview extends StatelessWidget {
     fit: BoxFit.fitWidth,
     alignment: Alignment.bottomCenter,
     child: SizedBox(
-      width: 1440,
+      width: 1200,
       child: MediaQuery(
         data: MediaQuery.of(
           context,
