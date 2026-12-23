@@ -5,7 +5,7 @@ Music Time runs locally, without a Music Time backend. The installed app creates
 ## Storage
 
 - The Windows application profile is normally under `%APPDATA%\com.example\Music Time`.
-- SQLite stores the catalog, references, artwork, playlists, favorites, history, queue, managed download/cache state and supported application data.
+- SQLite stores the catalog, references, artwork, playlists, favorites, history, queue, the last twenty queues left before their end (not in the backups), managed download/cache state and supported application data.
 - Preferences store interface and source configuration. OAuth sessions/server secrets use the system secure-storage integration, not a shared repository config.
 - Explicit downloads and automatic audio cache occupy local disk separately from original music. Artwork is shared by content hash, but large collections and cover images still consume space.
 - Since 3.1.0 a local `playback_diagnostics.log` (512 KB, one rotated copy) records playback event names, times and durations, without file names, paths or titles. It is not uploaded; you may delete it.
