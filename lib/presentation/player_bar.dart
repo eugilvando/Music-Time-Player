@@ -334,7 +334,7 @@ class _PlayerBarState extends State<PlayerBar> {
               _textWidth(context, ui(context, barItems[id]!.$2), 13) + 56
             else
               plain ? 36 : 42,
-        ], plain ? 4 : 1);
+        ], plain ? 4 : 0);
     }
   }
 
@@ -1024,8 +1024,6 @@ class _PlayerBarState extends State<PlayerBar> {
     final ink = Theme.of(context).colorScheme.onSurface;
     final plain = look.style == 'minimal';
     final parts = [for (final id in items) panel(context, look, plan, id)];
-    bool on(String id) =>
-        id == 'lyrics' && widget.lyricsActive || id == 'queue' && queueShown;
     if (plain) {
       return Row(
         key: named('player.panelSelector'),
@@ -1042,15 +1040,7 @@ class _PlayerBarState extends State<PlayerBar> {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, part) in parts.indexed) ...[
-            // What is on is a shape by itself: a line beside it would only
-            // leave a gap between the two.
-            if (i > 0 && !on(items[i - 1]) && !on(items[i]))
-              Container(width: 1, height: 18, color: ink.withValues(alpha: .2)),
-            part,
-          ],
-        ],
+        children: parts,
       ),
     );
   }
