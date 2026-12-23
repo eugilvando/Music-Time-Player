@@ -1572,10 +1572,10 @@ footer {
 }
 /* Tema escuro: muda o fundo e os textos soltos; os cards coloridos ficam iguais */
 [data-tema-pagina="escuro"] {
-  --fundo-pagina: #14110F;
-  --superficie: #26211C;
+  --fundo-pagina: #2B2620;
+  --superficie: #3A332B;
   --claro: #F4F0E8;
-  --linha: #4A443B;
+  --linha: #5E564A;
   color-scheme: dark;
 }
 [data-tema-pagina="escuro"] :is(body, .topo-caixa-2, .fontes-main, .fontes-caixa) {
@@ -1594,7 +1594,7 @@ footer {
   background: var(--superficie);
 }
 [data-tema-pagina="escuro"] .processo-secao {
-  background: #211D19;
+  background: #14110F;
 }
 [data-tema-pagina="escuro"] :is(.fontes-caixa-2, .testar-caixa-7, .testar-details, .processo-caixa-5, .processo-caixa-6, .processo-caixa-8) {
   border-color: var(--linha);
@@ -1604,7 +1604,7 @@ footer {
   color: var(--claro);
 }
 [data-tema-pagina="escuro"] .filtro {
-  border-color: #6B6356;
+  border-color: #857B6B;
   color: var(--claro);
 }
 [data-tema-pagina="escuro"] :is(.tema, .aba, .filtro)[aria-pressed="true"],
@@ -1618,7 +1618,15 @@ footer {
   scrollbar-color: var(--claro) transparent;
 }
 [data-tema-pagina="escuro"] .idiomas {
-  background: #3A332C;
+  background: #14110F;
+  box-shadow: 0 0 0 1px var(--linha), 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+/* As telas do app também são escuras: o contorno separa cada uma do fundo */
+[data-tema-pagina="escuro"] :is(div:has(> #tela-inicio), main figure img, [data-comparar]) {
+  outline: 2px solid #766C5E;
+}
+[data-tema-pagina="escuro"] .bloco:not(.cheio) {
+  background: #5E564A;
 }
 [data-tema-pagina="escuro"] .idiomas a {
   color: var(--claro);
