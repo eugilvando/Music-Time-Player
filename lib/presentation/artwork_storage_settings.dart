@@ -4,7 +4,6 @@ import 'design_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../persistence/library_store.dart';
-import 'settings_card.dart';
 import 'ui_language.dart';
 
 class ArtworkStorageSettings extends StatefulWidget {
@@ -78,13 +77,13 @@ class _ArtworkStorageSettingsState extends State<ArtworkStorageSettings> {
     animation: widget.store.artwork,
     builder: (context, _) {
       final artwork = widget.store.artwork;
-      return SettingsCard(
-        child: Column(
+      // Part of the cleanup, inside its card.
+      return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             UiText(
               'Armazenamento das capas',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
             const UiText(
@@ -122,7 +121,6 @@ class _ArtworkStorageSettingsState extends State<ArtworkStorageSettings> {
               ),
             if (result != null) UiText(result!),
           ],
-        ),
       );
     },
   );

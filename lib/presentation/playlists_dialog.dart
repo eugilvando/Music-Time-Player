@@ -62,7 +62,15 @@ class PlaylistsPage extends StatefulWidget {
     this.onChanged,
     this.onAction,
     this.folder,
+    this.closed = 0,
+    this.onOpened,
   });
+
+  /// Changes when the page has to show every playlist again.
+  final int closed;
+
+  /// Tells which playlist is open.
+  final ValueChanged<int?>? onOpened;
 
   /// Play, queue and favorites for several songs at once.
   final Future<void> Function(String action, List<Track> tracks)? onAction;

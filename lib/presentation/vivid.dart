@@ -1102,7 +1102,11 @@ class RankRow extends StatelessWidget {
     this.onTap,
     this.trailing,
     this.bar,
+    this.compare = true,
   });
+
+  /// Without it there is no bar: when everything ties it says nothing.
+  final bool compare;
 
   /// The color of the bar when it is not the one of the texts.
   final Color? bar;
@@ -1158,7 +1162,8 @@ class RankRow extends StatelessWidget {
                     color: ink,
                   ),
                 ),
-                const SizedBox(height: 7),
+                if (compare) const SizedBox(height: 7),
+                if (compare)
                 ExcludeSemantics(
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,

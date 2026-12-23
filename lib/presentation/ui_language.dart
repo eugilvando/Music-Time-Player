@@ -2079,6 +2079,7 @@ const englishLabels = <String, String>{
   'Vale só no app; o arquivo não muda. Separe artistas com ; , : & feat. ou ft. e gêneros com ;. A barra / faz parte do nome.':
       'It only changes the app, not the file. Separate artists with ; , : & feat. or ft. and genres with ;. A slash / is part of the name.',
   'Organizar barra de reprodução': 'Organize playback bar',
+  'Organizar menu lateral': 'Organize the sidebar',
   'Arraste para ordenar. Ative ou desative cada item; a barra muda imediatamente.':
       'Drag to reorder. Show or hide each item; the bar updates immediately.',
   'Título e informações da faixa': 'Track title and information',
@@ -2789,6 +2790,10 @@ const englishLabels = <String, String>{
   'Setas, menus e outros ícones de linha são iguais nos dois.':
       'Arrows, menus and other line icons are the same in both.',
   'Flutuante': 'Floating',
+  'Flutuante com linha': 'Floating with line',
+  'Ilhas': 'Islands',
+  'Capa ao fundo': 'Cover behind',
+  'Duas linhas': 'Two lines',
   'Largura total': 'Full width',
   'Compacta': 'Compact',
   'Cartão': 'Card',

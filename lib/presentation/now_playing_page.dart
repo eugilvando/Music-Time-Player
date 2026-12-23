@@ -292,6 +292,7 @@ class NowPlayingPage extends StatelessWidget {
                   coverShape: settings.visualChoice('cover_shape', 'rounded'),
                   playing: false,
                   reduceMotion: true,
+                  tilt: false,
                 ),
               ),
               const SizedBox(height: 28),

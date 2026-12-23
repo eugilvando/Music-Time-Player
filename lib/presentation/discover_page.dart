@@ -23,6 +23,7 @@ import 'playlists_dialog.dart';
 import 'remembered_builder.dart';
 import 'ui_language.dart';
 import 'made_for_you.dart';
+import 'vivid_dialog.dart' show Notice;
 import 'vivid.dart';
 
 const _yellow = Tone(Color(0xfff2c14e), Color(0xff3a2503), Color(0xffd99b1e));

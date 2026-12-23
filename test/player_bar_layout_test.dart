@@ -164,7 +164,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final settings = AppSettings(await SharedPreferences.getInstance());
     for (final theme in [ThemeData.light(), ThemeData.dark()]) {
-      for (final style in barStyles.keys.where((s) => s != 'accent')) {
+      for (final style in barStyles.keys.where(
+        // Of one color, and with the cover behind.
+        (s) => s != 'accent' && s != 'backdrop',
+      )) {
         await settings.updateVisual('dock_blur', true);
         expect(
           BarLook.resolve(settings, style, theme).color.a,

@@ -24,7 +24,7 @@ void main() {
     ]);
     expect(pages[SettingsCategory.interface]!.take(4), [
       'Navegação e início',
-      'Menu lateral',
+      'Organizar menu lateral',
       'Estilo da barra de reprodução',
       'Organizar barra de reprodução',
     ]);

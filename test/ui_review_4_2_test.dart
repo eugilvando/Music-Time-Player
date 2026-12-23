@@ -25,6 +25,7 @@ import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/playlists_dialog.dart';
 import 'package:music_time/presentation/design_preview.dart';
 import 'package:music_time/presentation/library_screen.dart';
+import 'package:music_time/presentation/player_bar.dart' show barStyles;
 import 'package:music_time/presentation/mini_player.dart';
 import 'package:music_time/presentation/undo.dart';
 import 'package:music_time/platform/incoming_files.dart';
@@ -231,7 +232,7 @@ void main() {
       await shot('home-blur');
       await visual('background', 'cover');
       await visual('background_intensity', .20);
-      for (final style in ['full', 'compact', 'card', 'accent', 'minimal']) {
+      for (final style in barStyles.keys) {
         await visual('bar_style', style);
         await shot('bar-$style');
       }
@@ -523,7 +524,7 @@ void main() {
       await visual('now_playing_content', 'cover');
       await visual('show_queue', true);
       await shot('home-queue');
-      for (final style in ['full', 'minimal', 'compact', 'card', 'accent']) {
+      for (final style in barStyles.keys) {
         await visual('bar_style', style);
         await shot('queue-bar-$style');
       }
@@ -582,7 +583,7 @@ void main() {
       await tester.runAsync(() => settings.update(theme: ThemeMode.light));
       await tapKey('navigation.home');
       await shot('light-home');
-      for (final style in ['floating', 'full', 'card', 'accent', 'minimal']) {
+      for (final style in barStyles.keys) {
         await visual('bar_style', style);
         await shot('light-bar-$style');
       }

@@ -238,6 +238,9 @@ double barCoverSize(AppSettings settings) =>
       _ => 56.0,
     };
 
+/// The controls and the progress under them.
+const _stackedHeight = 66.0;
+
 double playerBarHeight(BuildContext context, AppSettings settings) {
   final layout = barMetrics(
     context,
@@ -245,7 +248,13 @@ double playerBarHeight(BuildContext context, AppSettings settings) {
     max(1, MediaQuery.sizeOf(context).width - 32),
   );
   return min(
-    layout.rowHeight * layout.rows + (layout.rows - 1) * 8 + 24,
+    max(
+          layout.rowHeight,
+          barStyle(settings) == 'stacked' ? _stackedHeight - 8 : 0.0,
+        ) *
+            layout.rows +
+        (layout.rows - 1) * 8 +
+        24,
     max(72, min(240, MediaQuery.sizeOf(context).height * .30)),
   );
 }
@@ -818,6 +827,9 @@ class PlayerBar extends StatelessWidget {
           : (_) => onDetails(),
       child: BarSurface(
         look: look,
+        behind: look.backdrop && controller.current != null
+            ? _Backdrop(controller.current!)
+            : null,
         child: Theme(
           data: look.theme ?? Theme.of(context),
           child: DefaultTextStyle.merge(
@@ -892,8 +904,17 @@ class PlayerBar extends StatelessWidget {
     BuildContext context,
     List<String> order,
     double info,
-    bool labels,
-  ) {
+    bool labels, {
+    double? under,
+  }) {
+    // In two lines the times go with the progress, under the controls.
+    final second = under == null
+        ? const <String>[]
+        : order.where(_progress.contains).toList();
+    order = [
+      for (final id in order)
+        if (!second.contains(id)) id,
+    ];
     const controls = _middle;
     List<String> group(bool Function(String id) test) {
       final ids = order.where(test).toList();
@@ -928,8 +949,137 @@ class PlayerBar extends StatelessWidget {
       delegate: _CenteredBar(),
       children: [
         part('start', group(song)),
-        part('middle', group(controls.contains)),
+        if (second.isEmpty)
+          part('middle', group(controls.contains))
+        else
+          LayoutId(
+            id: 'middle',
+            child: Column(
+              key: const ValueKey('player.part.middle'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: barItems(
+                    context,
+                    group(controls.contains),
+                    info,
+                    labels: labels,
+                  ),
+                ),
+                SizedBox(
+                  width: secondLine(context, order, under!, labels),
+                  height: 20,
+                  child: Row(children: barItems(context, second, info)),
+                ),
+              ],
+            ),
+          ),
         part('end', group((id) => !song(id) && !controls.contains(id))),
+      ],
+    );
+  }
+
+  static const _progress = {'elapsed', 'progress', 'duration'};
+
+  /// Room of the progress in its own line: what the two sides leave in the
+  /// middle, and never less than the controls over it.
+  double secondLine(
+    BuildContext context,
+    List<String> order,
+    double width,
+    bool labels,
+  ) {
+    double part(bool Function(String id) test) => _barRowWidth(
+      context,
+      settings,
+      width,
+      order.where(test).toList(),
+      labels: labels,
+    );
+    bool song(String id) => id == 'cover' || id == 'info';
+    final start = part(song), middle = part(_middle.contains);
+    final end = part((id) => !song(id) && !_middle.contains(id));
+    return min(
+      max(width - 2 * max(start, end), middle),
+      width - start - end,
+    ).clamp(140.0, 620.0);
+  }
+
+  /// Gaps between the islands and the margins inside them.
+  static const _islandMargins = 110.0;
+
+  Widget island(
+    BuildContext context,
+    BarLook? look,
+    EdgeInsets padding,
+    Widget child,
+  ) => look == null
+      ? child
+      : BarSurface(
+          look: BarLook(
+            style: look.style,
+            color: look.color,
+            padding: EdgeInsets.zero,
+            radius: look.radius,
+            blur: look.blur,
+            shadow: look.shadow,
+          ),
+          child: Padding(padding: padding, child: child),
+        );
+
+  /// Three bars side by side: the song, the playback with its progress, and
+  /// the rest. The one in the middle takes what is left.
+  Widget islands(
+    BuildContext context,
+    BarLook look,
+    double height,
+    List<String> order,
+    double info,
+    bool labels,
+  ) {
+    bool song(String id) => id == 'cover' || id == 'info';
+    bool playing(String id) => _middle.contains(id) || _progress.contains(id);
+    List<String> group(bool Function(String id) test) => [
+      for (final id in order)
+        if (test(id) && !id.startsWith('separator')) id,
+    ];
+    final start = group(song), middle = group(playing);
+    final end = group((id) => !song(id) && !playing(id));
+    Widget part(List<String> ids, EdgeInsets padding, {bool fill = false}) =>
+        island(
+          context,
+          look,
+          padding,
+          SizedBox(
+            height: height,
+            child: Row(
+              mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: fill
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              children: barItems(context, ids, info, labels: labels),
+            ),
+          ),
+        );
+    return Row(
+      key: const ValueKey('player.single-line'),
+      children: [
+        if (start.isNotEmpty) ...[
+          part(start, const EdgeInsets.fromLTRB(10, 8, 12, 8)),
+          const SizedBox(width: 10),
+        ],
+        Expanded(
+          child: part(
+            middle,
+            const EdgeInsets.fromLTRB(18, 8, 20, 8),
+            fill: true,
+          ),
+        ),
+        if (end.isNotEmpty) ...[
+          const SizedBox(width: 10),
+          part(end, const EdgeInsets.fromLTRB(14, 8, 14, 8)),
+        ],
       ],
     );
   }
@@ -945,11 +1095,17 @@ class PlayerBar extends StatelessWidget {
           mini: onMiniPlayer != null,
         );
         final edge = look.edgeProgress && order.contains('progress');
-        // The three groups of this look keep a gap between them.
+        // The three groups of these looks keep a gap between them, and the
+        // islands their own margins too.
+        final parts = look.edgeProgress || look.stacked;
         final room =
             constraints.maxWidth -
-            (look.edgeProgress ? _CenteredBar.gap * 2 : 0);
-        final labels = look.edgeProgress
+            (parts
+                ? _CenteredBar.gap * 2
+                : look.islands
+                ? _islandMargins
+                : 0);
+        final labels = parts
             ? centeredLabelsFit(context, room, order)
             : barLabelsFit(context, settings, room, order);
         final info = barInfoWidth(room, labels: labels);
@@ -958,7 +1114,11 @@ class PlayerBar extends StatelessWidget {
         if (!labels) order = fittedBarItems(context, settings, room, order);
         if (edge) order.remove('progress');
         if (layout.rows > 1) {
-          return SizedBox(
+          return island(
+            context,
+            look.islands ? look : null,
+            const EdgeInsets.all(12),
+            SizedBox(
             height: playerBarHeight(context, settings) - 24,
             child: SingleChildScrollView(
               key: const ValueKey('player.controls.scroll'),
@@ -991,6 +1151,16 @@ class PlayerBar extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+          );
+        }
+        if (look.islands) {
+          return islands(context, look, layout.rowHeight, order, info, labels);
+        }
+        if (look.stacked) {
+          return SizedBox(
+            height: max(layout.rowHeight, _stackedHeight),
+            child: centered(context, order, info, labels, under: room),
           );
         }
         final row = SizedBox(
@@ -1015,6 +1185,8 @@ class PlayerBar extends StatelessWidget {
             SizedBox(
               key: const ValueKey('player.seekbar'),
               height: 16,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: look.edgeInset),
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   trackHeight: 3,
@@ -1025,6 +1197,7 @@ class PlayerBar extends StatelessWidget {
                   overlayShape: SliderComponentShape.noOverlay,
                 ),
                 child: progress(),
+              ),
               ),
             ),
             row,
@@ -1038,7 +1211,11 @@ class PlayerBar extends StatelessWidget {
 /// Ready-made looks of the player bar (Settings → Interface).
 const barStyles = {
   'floating': 'Flutuante',
+  'line': 'Flutuante com linha',
+  'islands': 'Ilhas',
+  'backdrop': 'Capa ao fundo',
   'full': 'Largura total',
+  'stacked': 'Duas linhas',
   'compact': 'Compacta',
   'card': 'Cartão',
   'accent': 'Em destaque',
@@ -1050,7 +1227,7 @@ const barStyles = {
 /// width, and the queue and the lyrics end above them. The others float and
 /// share the width with those panels, which go down to the bottom.
 bool barAttached(AppSettings settings) =>
-    const {'full', 'minimal'}.contains(barStyle(settings));
+    const {'full', 'stacked', 'minimal'}.contains(barStyle(settings));
 
 String barStyle(AppSettings settings) {
   final value = settings.visualChoice('bar_style', 'floating');
@@ -1070,6 +1247,10 @@ class BarLook {
     this.blur = false,
     this.shadow = false,
     this.edgeProgress = false,
+    this.edgeInset = 0,
+    this.islands = false,
+    this.stacked = false,
+    this.backdrop = false,
     this.border,
     this.theme,
     this.ink,
@@ -1080,6 +1261,18 @@ class BarLook {
   final EdgeInsets padding, margin;
   final double radius, coverRadius, maxWidth;
   final bool blur, shadow, edgeProgress;
+
+  /// Keeps the line on the edge out of the round corners.
+  final double edgeInset;
+
+  /// The song, the playback and the rest each in a bar of its own.
+  final bool islands;
+
+  /// The progress in a second line, under the controls.
+  final bool stacked;
+
+  /// The cover of the song, out of focus, behind everything.
+  final bool backdrop;
   final BoxBorder? border;
 
   /// Theme and text color when the bar does not follow the page.
@@ -1117,6 +1310,56 @@ class BarLook {
           blur: blur,
           coverRadius: 10,
           padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
+          theme: night(),
+          ink: _paperInk,
+        );
+      case 'line':
+        return BarLook(
+          style: style,
+          color: paper,
+          blur: blur,
+          shadow: true,
+          radius: 32,
+          edgeProgress: true,
+          edgeInset: 18,
+          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
+          padding: const EdgeInsets.fromLTRB(12, 4, 18, 8),
+          theme: night(),
+          ink: _paperInk,
+        );
+      case 'islands':
+        return BarLook(
+          style: style,
+          color: paper,
+          blur: blur,
+          shadow: true,
+          radius: 40,
+          islands: true,
+          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
+          padding: EdgeInsets.zero,
+          theme: night(),
+          ink: _paperInk,
+        );
+      case 'backdrop':
+        return BarLook(
+          style: style,
+          color: const Color(0xff16140f),
+          shadow: true,
+          radius: 40,
+          backdrop: true,
+          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
+          padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
+          theme: night(),
+          ink: _paperInk,
+        );
+      case 'stacked':
+        return BarLook(
+          style: style,
+          color: paper,
+          blur: blur,
+          coverRadius: 10,
+          stacked: true,
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
           theme: night(),
           ink: _paperInk,
         );
@@ -1244,12 +1487,37 @@ class BarRoom extends InheritedWidget {
 }
 
 class BarSurface extends StatelessWidget {
-  const BarSurface({super.key, required this.look, required this.child});
+  const BarSurface({
+    super.key,
+    required this.look,
+    required this.child,
+    this.behind,
+  });
+
+  /// Between the color of the bar and what is in it.
+  final Widget? behind;
   final BarLook look;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final margin = BarRoom.of(context) && look.margin.right > 0
+        ? look.margin.copyWith(right: MtDesign.pageInset)
+        : look.margin;
+    if (look.islands) {
+      // Each island draws its own.
+      return Padding(
+        padding: margin,
+        child: KeyedSubtree(
+          key: const ValueKey('player.surface'),
+          child: child,
+        ),
+      );
+    }
+    return Padding(padding: margin, child: surface(context));
+  }
+
+  Widget surface(BuildContext context) {
     final radius = BorderRadius.circular(look.radius);
     Widget body = DecoratedBox(
       key: const ValueKey('player.surface'),
@@ -1258,7 +1526,14 @@ class BarSurface extends StatelessWidget {
         border: look.border,
         borderRadius: look.radius == 0 ? null : radius,
       ),
-      child: child,
+      child: behind == null
+          ? child
+          : Stack(
+              children: [
+                Positioned.fill(child: behind!),
+                child,
+              ],
+            ),
     );
     if (look.blur) {
       body = BackdropFilter.grouped(
@@ -1294,11 +1569,46 @@ class BarSurface extends StatelessWidget {
         ),
       );
     }
-    final margin = BarRoom.of(context) && look.margin.right > 0
-        ? look.margin.copyWith(right: MtDesign.pageInset)
-        : look.margin;
-    return margin == EdgeInsets.zero
-        ? body
-        : Padding(padding: margin, child: body);
+    return body;
   }
+}
+
+/// The cover of the song out of focus and darkened: what is written over it
+/// stays readable with any cover.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop(this.track);
+  final Track track;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: IgnorePointer(
+      // It only changes with the song.
+      child: RepaintBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(
+                sigmaX: 26,
+                sigmaY: 26,
+                tileMode: TileMode.clamp,
+              ),
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox.square(
+                  dimension: 160,
+                  child: TrackCover(
+                    track: track,
+                    indicators: false,
+                    rounded: false,
+                  ),
+                ),
+              ),
+            ),
+            const ColoredBox(color: Color(0xa816140f)),
+          ],
+        ),
+      ),
+    ),
+  );
 }

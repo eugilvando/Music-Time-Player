@@ -9,6 +9,7 @@ import 'now_playing_artwork.dart';
 import 'now_playing_page.dart' show coverFraction;
 import 'page_background.dart';
 import 'player_bar.dart';
+import 'vivid.dart' show tealTone, violetTone;
 
 /// Small page used by the pictures of Settings.
 class _Page extends StatelessWidget {
@@ -168,18 +169,103 @@ class BarStylePreview extends StatelessWidget {
         _Line(10, height: 3, color: ink, strength: .5),
       ],
     );
-    final bar = Container(
+    Widget line(double height) => LinearProgressIndicator(
+      value: .45,
+      minHeight: height,
+      color: accent,
+      backgroundColor: ink.withValues(alpha: .2),
+    );
+    Widget piece(Widget child, {double? width}) => Container(
       height: style == 'compact' ? 22 : 28,
-      padding: const EdgeInsets.symmetric(horizontal: 7),
+      width: width,
+      clipBehavior: Clip.antiAlias,
+      padding: EdgeInsets.symmetric(horizontal: width == null ? 7 : 5),
       decoration: BoxDecoration(
         color: look.color,
+        // A cover out of focus.
+        gradient: look.backdrop
+            ? LinearGradient(
+                colors: [
+                  Color.lerp(accent, look.color, .35)!,
+                  Color.lerp(violetTone.paper, look.color, .35)!,
+                  Color.lerp(tealTone.paper, look.color, .35)!,
+                ],
+              )
+            : null,
         border: look.border,
         borderRadius: edge
             ? null
             : BorderRadius.circular(look.radius > 30 ? 14 : look.radius / 2.6),
       ),
-      child: row,
+      child: child,
     );
+    final dot = Container(
+      width: 12,
+      height: 12,
+      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+    );
+    final bar = look.islands
+        ? Row(
+            spacing: 4,
+            children: [
+              piece(Row(children: [cover]), width: 34),
+              Expanded(
+                child: piece(
+                  Row(
+                    spacing: 6,
+                    children: [
+                      dot,
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: line(3),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              piece(
+                Center(child: _Line(12, height: 3, color: ink, strength: .5)),
+                width: 26,
+              ),
+            ],
+          )
+        : look.stacked
+        ? piece(
+            Row(
+              children: [
+                cover,
+                const SizedBox(width: 6),
+                _Line(18, height: 3, color: ink, strength: .85),
+                const Spacer(),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 3,
+                  children: [
+                    SizedBox.square(dimension: 10, child: dot),
+                    SizedBox(width: 44, child: line(2)),
+                  ],
+                ),
+                const Spacer(),
+                _Line(16, height: 3, color: ink, strength: .5),
+              ],
+            ),
+          )
+        : look.edgeProgress && !edge
+        ? piece(
+            Column(
+              children: [
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: line(2),
+                ),
+                Expanded(child: row),
+              ],
+            ),
+          )
+        : piece(row);
     return _Page(
       child: Stack(
         fit: StackFit.expand,
@@ -209,7 +295,7 @@ class BarStylePreview extends StatelessWidget {
                 ? 14
                 : 8,
             bottom: edge ? 0 : 7,
-            child: look.edgeProgress
+            child: look.edgeProgress && edge
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,

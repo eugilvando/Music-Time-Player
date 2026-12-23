@@ -1080,22 +1080,11 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
   Widget ranking(String kind, List<ListeningRank> values) {
     final rows = values.skip(offset).take(50).toList();
     final ink = Theme.of(context).colorScheme.onSurface;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (rows.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              t(
-                'No listening data in this period.',
-                'Nenhuma escuta neste período.',
-              ),
-            ),
-          ),
-        for (final (i, row) in rows.indexed)
-          if (localTracks(kind, row) case final found)
-            Material(
+    final tied =
+        values.isNotEmpty && values.first.count == values.last.count;
+    Widget line(int i) {
+      final row = rows[i], found = localTracks(kind, row);
+      return Material(
               type: MaterialType.transparency,
               child: RankRow(
                 position: offset + i + 1,
@@ -1109,6 +1098,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                 detail: kind == 'artists' ? null : row.artist,
                 value: row.count,
                 most: values.first.count,
+                compare: !tied,
                 ink: ink,
                 bar: Theme.of(context).colorScheme.primary,
                 onTap: found.isEmpty
@@ -1116,7 +1106,48 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                     : () => openRank(kind, row, found),
                 trailing: rankMenu(row, found),
               ),
+            );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              t(
+                'No listening data in this period.',
+                'Nenhuma escuta neste período.',
+              ),
             ),
+          ),
+        LayoutBuilder(
+          builder: (context, box) {
+            // Two columns where they fit, from top to bottom.
+            final columns = box.maxWidth >= 900 && rows.length > 5 ? 2 : 1;
+            final each = (rows.length / columns).ceil();
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 40,
+              children: [
+                for (var column = 0; column < columns; column++)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        for (
+                          var i = column * each;
+                          i < math.min(rows.length, (column + 1) * each);
+                          i++
+                        )
+                          line(i),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
         if (values.length > 50)
           Row(
             mainAxisAlignment: MainAxisAlignment.end,

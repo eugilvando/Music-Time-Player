@@ -1,3 +1,4 @@
+import 'page_scrollbar.dart';
 import 'vivid_dialog.dart';
 import '../library/playlist_folder.dart';
 import '../persistence/auto_backup.dart';
@@ -125,7 +126,7 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.interface: [
       'Navegação e início',
-      'Menu lateral',
+      'Organizar menu lateral',
       'Estilo da barra de reprodução',
       'Organizar barra de reprodução',
       'Informações da barra',
@@ -194,7 +195,7 @@ class SettingsPage extends StatefulWidget {
     'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic offline',
     'Exibição da biblioteca':
         'group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
-    'Menu lateral': 'menu lateral sidebar navigation navegação',
+    'Organizar menu lateral': 'organizar menu lateral sidebar navigation navegação',
     'Tocando agora':
         'now playing model style classic vinyl minimal cover lyrics modelo capa letras tamanho size formato posição shape position',
     'Capas e fundo':
@@ -401,13 +402,35 @@ class _SettingsPageState extends State<SettingsPage> {
     return LayoutBuilder(
       builder: (context, box) {
         final narrow = box.maxWidth < 560;
+        final title = ui(context, category.label), detail = about(category);
+        // The drawing only shows beside the texts, never behind them.
+        final free = box.maxWidth - (narrow ? 24 + 150 : 34 + 24 + 250) - 12;
+        final beside = [
+          (title, displayStyle(narrow ? 30 : 46, color: tone.ink)),
+          (detail, TextStyle(fontSize: narrow ? 14 : 16)),
+        ].every((line) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: line.$1,
+              style: DefaultTextStyle.of(context).style.merge(line.$2),
+            ),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          final fits = painter.width <= free;
+          painter.dispose();
+          return fits;
+        });
         return SizedBox(
           height: (narrow ? 132 : 170) * letterGrowth(context),
           child: VividCard(
             tone: tone,
             radius: narrow ? 28 : 38,
             art: [
+              if (beside)
               Positioned(
+                key: const ValueKey('settings.banner.art'),
                 right: narrow ? -30 : 24,
                 top: narrow ? -20 : -36,
                 child: MtIcon(
@@ -426,12 +449,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: CardHeading(
-                    ui(context, category.label),
+                    title,
                     tone: tone,
                     size: narrow ? 30 : 46,
                     detailSize: narrow ? 14 : 16,
                     maxLines: 1,
-                    detail: about(category),
+                    detail: detail,
                   ),
                 ),
               ),
@@ -1280,7 +1303,7 @@ class _SettingsPageState extends State<SettingsPage> {
       case SettingsCategory.interface:
         return pageList([
           appearance()[1],
-          subsection('Menu lateral', [
+          subsection('Organizar menu lateral', [
             SidebarSettings(settings: widget.settings),
           ], collapsible: true),
           barStyleSettings(),
@@ -1475,8 +1498,9 @@ class _SettingsPageState extends State<SettingsPage> {
               onApply: widget.onRelink,
               onChanged: widget.onImported,
             ),
+            const Divider(height: 32),
+            artworkStorage(),
           ]),
-          artworkStorage(),
         ]);
       case SettingsCategory.integrations:
         return pageList([
@@ -1595,7 +1619,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) => Theme(
     data: settingsTheme(Theme.of(context)),
-    child: buildSettings(context),
+    child: PageScrollbar(child: buildSettings(context)),
   );
 
   Widget buildSettings(BuildContext context) => AnimatedBuilder(

@@ -94,7 +94,11 @@ class NowPlayingArtwork extends StatefulWidget {
     this.open,
     this.toward = Alignment.centerRight,
     this.start = false,
+    this.tilt = true,
   });
+
+  /// Classic: the cover is slightly turned. Beside the lyrics it is not.
+  final bool tilt;
 
   /// Vinyl: the record is out of the sleeve. Null follows [playing]; a page
   /// passes the intent to play, so buffering does not close it.
@@ -361,10 +365,10 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
         ),
       ),
     ),
-    // Classic: the cover alone, over its shadow.
+    // Classic: the cover alone, over its shadow and slightly turned.
     _ => AspectRatio(
       aspectRatio: 1,
-      child: DecoratedBox(
+      child: _turned(DecoratedBox(
         decoration: BoxDecoration(
           shape: widget.coverShape == 'circle'
               ? BoxShape.circle
@@ -386,9 +390,28 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
           circular: widget.coverShape == 'circle',
           rounded: widget.coverShape != 'square',
         ),
-      ),
+      )),
     ),
   };
+
+  /// Turned, the corners reach further: the cover shrinks to keep its place.
+  Widget _turned(Widget cover) {
+    if (!widget.tilt ||
+        widget.style != 'classic' ||
+        widget.coverShape == 'circle') {
+      return cover;
+    }
+    const angle = 3 * math.pi / 180;
+    return Transform.scale(
+      scale: 1 / (math.cos(angle) + math.sin(angle)),
+      child: Transform.rotate(
+        key: const ValueKey('classic.cover'),
+        angle: -angle,
+        filterQuality: FilterQuality.medium,
+        child: cover,
+      ),
+    );
+  }
 }
 
 /// Sleeve and record of the Vinyl style.

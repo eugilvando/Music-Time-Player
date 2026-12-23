@@ -29,7 +29,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final sidebar = find.byKey(const ValueKey('settings.organizer.Menu lateral'));
+      final sidebar = find.byKey(const ValueKey('settings.organizer.Organizar menu lateral'));
       final bar = find.byKey(
         const ValueKey('settings.organizer.Organizar barra de reprodução'),
       );

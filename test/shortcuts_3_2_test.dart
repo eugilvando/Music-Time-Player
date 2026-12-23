@@ -39,9 +39,14 @@ void main() {
 
   testWidgets('the shortcut list names every action', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: KeyboardShortcutList())),
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: KeyboardShortcutList()),
+        ),
+      ),
     );
     expect(find.text('Esc'), findsOneWidget);
     expect(find.text('F1'), findsOneWidget);
+    expect(find.text('Backspace'), findsOneWidget);
   });
 }
