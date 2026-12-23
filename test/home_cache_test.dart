@@ -120,12 +120,13 @@ void main() {
       () => memory.values.any((value) => value.lists['values']?.length == 2),
     );
     await tester.pumpAndSettle();
+    // Home has no filter of its own: the one of the whole app comes before.
     await tester.runAsync(
       () => settings.updateVisual('home_offline_only', true),
     );
     await tester.pumpWidget(page([a, b], '3', offline: {'b'}));
     await tester.pump();
-    expect(find.text('Cached track'), findsNothing);
+    expect(find.text('Cached track'), findsWidgets);
     expect(find.text('New track'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 200));

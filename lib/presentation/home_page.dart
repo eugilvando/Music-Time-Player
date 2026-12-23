@@ -572,10 +572,9 @@ class _HomePageState extends State<HomePage> {
   GlobalKey<HomeCarouselState> carouselKey(String section) =>
       carouselKeys.putIfAbsent(section, () => GlobalKey<HomeCarouselState>());
   bool exploring = false;
-  String get quickFilter =>
-      widget.settings.visualBool('home_offline_only', fallback: false)
-      ? 'offline'
-      : 'all';
+  /// Only what plays without the internet is a choice for the whole app
+  /// (Settings, Storage), and the tracks already come filtered by it.
+  static const quickFilter = 'all';
   String signature = '';
   double get sectionSpacing => widget.settings
       .visualNumber('home_section_spacing', 24)

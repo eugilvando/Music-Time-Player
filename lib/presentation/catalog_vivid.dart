@@ -1445,7 +1445,8 @@ extension VividCatalog on CatalogBrowserState {
     } else {
       selectedGroup = null;
     }
-    arrived = false;
+    // Back in what was asked for in another page, it still goes there.
+    if (selectedGroup == null) arrived = false;
     showSelection = false;
     clearSelection();
   });

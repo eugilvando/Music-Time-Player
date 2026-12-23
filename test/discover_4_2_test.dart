@@ -445,6 +445,7 @@ void main() {
         await tester.ensureVisible(target);
         await tester.pump();
         await tester.tap(target, buttons: kSecondaryButton);
+        await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         final before = done.length;
         await tester.tap(find.byType(PopupMenuItem<String>).first);

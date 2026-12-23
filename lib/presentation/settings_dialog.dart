@@ -126,14 +126,9 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.interface: [
       'Navegação e início',
-      'Organizar menu lateral',
-      'Estilo da barra de reprodução',
-      'Organizar barra de reprodução',
-      'Informações da barra',
+      'Barra de reprodução',
       'Tocando agora',
       'Letras',
-      'Informações e painéis',
-      'Exibição da biblioteca',
       'Movimento e transparência',
     ],
     SettingsCategory.playback: [
@@ -147,6 +142,7 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.library: [
       'Fontes conectadas',
+      'Exibição da biblioteca',
       'Sincronização automática',
       'Pasta de playlists',
       'Manutenção da biblioteca',
@@ -186,25 +182,19 @@ class SettingsPage extends StatefulWidget {
     'Tipografia': 'font text texto fontes tamanho size primária secundária títulos titles',
     'Movimento e transparência':
         'animation accessibility acessibilidade reduce motion animações transparency transparente desfoque blur vidro glass',
-    'Estilo da barra de reprodução':
-        'barra do player bar style estilo aparência flutuante compacta cartão destaque minimalista floating compact card minimal predefinido preset',
+    'Barra de reprodução':
+        'barra do player bar style estilo aparência flutuante compacta cartão destaque minimalista floating compact card minimal predefinido preset organize order controls separator volume ordem controles separador fila queue tamanho size artist album year format source artista ano formato fonte transparente transparency',
     'Com o sistema':
         'windows ubuntu linux macos start startup iniciar abrir ligar boot autostart default player padrão associar arquivos files bandeja tray',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
     'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
-    'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic offline',
+    'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic sidebar navigation navegação organizar organize groups grupos ordem order',
     'Exibição da biblioteca':
         'group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
-    'Organizar menu lateral': 'organizar menu lateral sidebar navigation navegação',
     'Tocando agora':
         'now playing model style classic vinyl minimal cover lyrics modelo capa letras tamanho size formato posição shape position',
     'Capas e fundo':
         'artwork cover background blur gradient capa fundo desfoque degradê cores colors intensidade',
-    'Informações e painéis': 'queue panel fila painel álbum information',
-    'Organizar barra de reprodução':
-        'barra do player organize order controls separator volume ordem controles separador fila queue fluxo flow tamanho size',
-    'Informações da barra':
-        'artist album year format source artista ano formato fonte',
     'Letras': 'lyrics font scroll spacing letras rolagem espaçamento apresentação',
     'Mixes e rádios': 'mix radio rádio artist artista seleção selection',
     'Estabilidade do áudio':
@@ -617,7 +607,14 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     ),
-    const SizedBox(height: 12),
+    const SizedBox(height: 4),
+    ExpansionTile(
+      key: const ValueKey('settings.fonts.sizes'),
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: UiText('Tamanhos', style: settingLabel),
+      children: ruled([
     percentSlider(
       'font_title',
       'Tamanho dos títulos',
@@ -637,6 +634,8 @@ class _SettingsPageState extends State<SettingsPage> {
       'font_navigation',
       'Tamanho do menu',
       'Abas do topo e menu lateral.',
+    ),
+      ]),
     ),
   ];
 
@@ -693,6 +692,7 @@ class _SettingsPageState extends State<SettingsPage> {
     bool plain(Widget child) =>
         child is SettingRow ||
         child is SettingSlider ||
+        child is ExpansionTile ||
         child is SwitchListTile;
     return [
       for (final (i, child) in children.indexed) ...[
@@ -820,19 +820,34 @@ class _SettingsPageState extends State<SettingsPage> {
             'As páginas ficam em um menu à esquerda, no lugar da barra de cima.',
         fallback: false,
       ),
-      visualSwitch(
-        'home_offline_only',
-        'Mostrar só músicas offline na Início',
-        subtitle:
-            'A Início passa a listar apenas faixas já disponíveis offline.',
-        fallback: false,
+      ExpansionTile(
+        key: const ValueKey('settings.organizer.Organizar menu lateral'),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: const UiText('Organizar menu', style: settingLabel),
+        children: [SidebarSettings(settings: widget.settings)],
       ),
-      if (widget.onCustomizeHome != null)
-        TextButton.icon(
-          onPressed: widget.onCustomizeHome,
-          icon: const MtIcon(Icons.home),
-          label: const UiText('Página inicial · personalizar seções'),
+      if (widget.onCustomizeHome != null) ...[
+        const Divider(height: 1),
+        SettingRow(
+          label: 'Página inicial',
+          description: 'As seções, a ordem e o jeito de mostrar cada uma.',
+          control: OutlinedButton(
+            key: const ValueKey('settings.home.customize'),
+            onPressed: widget.onCustomizeHome,
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                UiText('Personalizar'),
+                MtIcon(Icons.arrow_forward, size: 18),
+              ],
+            ),
+          ),
         ),
+      ],
     ]),
     subsection('Tocando agora', [nowPlayingSettings()]),
     subsection('Capas e fundo', [
@@ -989,6 +1004,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (mounted) setState(() => coverDrag = null);
                   },
           ),
+        if (style != 'lyrics_only' && style != 'cover_only')
+          ExpansionTile(
+            key: const ValueKey('settings.nowPlaying.sizes'),
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: const UiText('Tamanho dos textos', style: settingLabel),
+            children: [
+              TitleSizeSlider(settings),
+              TitleSizeSlider(settings, detail: true),
+            ],
+          ),
         if (style == 'lyrics_only')
           UiText(
             'Este estilo mostra só as letras. O tamanho delas está em Letras, logo abaixo.',
@@ -1057,48 +1084,11 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ]);
   List<Widget> controls() => [
-    subsection('Organizar barra de reprodução', [
-      PlayerBarOrganizer(settings: widget.settings),
-    ], collapsible: true),
     subsection('Passagem entre faixas', [
       CrossfadeSettings(settings: widget.settings),
     ]),
     subsection('Play contínuo', [
       ContinuousPlaybackSettings(settings: widget.settings),
-    ]),
-    subsection('Informações da barra', [
-      const UiText(
-        'Primeira linha: título. Escolha os campos da segunda linha:',
-      ),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final e in {
-            'artist': 'Artista',
-            'album': 'Álbum',
-            'year': 'Ano',
-            'format': 'Formato',
-            'source': 'Fonte',
-          }.entries)
-            FilterChip(
-              label: UiText(e.value),
-              selected: widget.settings
-                  .visualList('bar_fields', ['artist', 'album'])
-                  .contains(e.key),
-              onSelected: (v) {
-                final next = List<String>.of(
-                  widget.settings.visualList('bar_fields', ['artist', 'album']),
-                );
-                if (v) {
-                  next.add(e.key);
-                } else {
-                  next.remove(e.key);
-                }
-                widget.settings.updateVisual('bar_fields', next);
-              },
-            ),
-        ],
-      ),
     ]),
     if (widget.controller != null)
       subsection('Equalizador', [
@@ -1154,11 +1144,6 @@ class _SettingsPageState extends State<SettingsPage> {
       subtitle: 'A página passa desfocada por baixo dela.',
     ),
     visualSwitch(
-      'dock_blur',
-      'Barra de reprodução transparente',
-      subtitle: 'Se a rolagem engasgar, desligue as duas.',
-    ),
-    visualSwitch(
       'animations',
       'Disco girando em Tocando agora',
       subtitle: 'No estilo Vinil, enquanto a música toca.',
@@ -1171,7 +1156,8 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
   ]);
 
-  Widget barStyleSettings() => subsection('Estilo da barra de reprodução', [
+  /// Everything about the bar in one card.
+  Widget barSettings() => subsection('Barra de reprodução', [
     PreviewChoices(
       keyPrefix: 'bar_style',
       value: widget.settings.visualChoice('bar_style', 'floating'),
@@ -1184,6 +1170,53 @@ class _SettingsPageState extends State<SettingsPage> {
           widget.settings.saving
           ? null
           : (value) => widget.settings.updateVisual('bar_style', value),
+    ),
+    const SizedBox(height: 16),
+    groupTitle('Segunda linha'),
+    Wrap(
+        spacing: 8,
+        children: [
+          for (final e in {
+            'artist': 'Artista',
+            'album': 'Álbum',
+            'year': 'Ano',
+            'format': 'Formato',
+            'source': 'Fonte',
+          }.entries)
+            FilterChip(
+              label: UiText(e.value),
+              selected: widget.settings
+                  .visualList('bar_fields', ['artist', 'album'])
+                  .contains(e.key),
+              onSelected: (v) {
+                final next = List<String>.of(
+                  widget.settings.visualList('bar_fields', ['artist', 'album']),
+                );
+                if (v) {
+                  next.add(e.key);
+                } else {
+                  next.remove(e.key);
+                }
+                widget.settings.updateVisual('bar_fields', next);
+              },
+            ),
+        ],
+      ),
+    const SizedBox(height: 14),
+    const Divider(height: 1),
+    visualSwitch(
+      'dock_blur',
+      'Barra de reprodução transparente',
+      subtitle: 'A página passa desfocada por baixo dela.',
+    ),
+    ExpansionTile(
+      key: const ValueKey('settings.organizer.Organizar barra de reprodução'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 8),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: const UiText('Organizar os botões', style: settingLabel),
+      children: [PlayerBarOrganizer(settings: widget.settings)],
     ),
   ]);
   Widget offlineCard() => subsection('Modo offline e disponibilidade', [
@@ -1303,22 +1336,12 @@ class _SettingsPageState extends State<SettingsPage> {
       case SettingsCategory.interface:
         return pageList([
           appearance()[1],
-          subsection('Organizar menu lateral', [
-            SidebarSettings(settings: widget.settings),
-          ], collapsible: true),
-          barStyleSettings(),
-          controls().first,
-          controls()[3],
+          barSettings(),
           appearance()[2],
           subsection('Letras', [
             visualSwitch('lyrics_auto_scroll', 'Rolagem automática das letras'),
             ...lyricsText(),
           ]),
-          subsection('Informações e painéis', [
-            visualSwitch('show_queue', 'Mostrar fila lateral'),
-            visualSwitch('additional_info', 'Mostrar álbum nas informações'),
-          ]),
-          libraryDisplay(),
           motionSettings(),
           resetButton(
             'Restaurar interface e player',
@@ -1335,8 +1358,8 @@ class _SettingsPageState extends State<SettingsPage> {
               store: widget.downloads?.store,
             ),
           ]),
+          controls()[0],
           controls()[1],
-          controls()[2],
           KeyedSubtree(
             key: sectionKeys.putIfAbsent('Mixes e rádios', () => GlobalKey()),
             child: ArtistSelectionSettings(settings: widget.settings),
@@ -1432,6 +1455,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 shrinkWrap: true,
               ),
             ),
+          libraryDisplay(),
           if (widget.providers != null)
             subsection('Sincronização automática', [
               choice('auto_sync_hours', 'Intervalo', {

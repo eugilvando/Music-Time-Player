@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:music_time/application/player_controller.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/presentation/now_playing_artwork.dart';
+import 'package:music_time/presentation/now_playing_page.dart';
 import 'package:music_time/presentation/player_bar.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,6 +80,33 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
+    settings.dispose();
+  });
+
+  testWidgets('the size of the texts has its own controls', (tester) async {
+    SharedPreferences.setMockInitialValues({'visual.language': 'pt'});
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    expect(titleScale(settings), 1);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnimatedBuilder(
+            animation: settings,
+            builder: (_, _) => Column(
+              children: [
+                TitleSizeSlider(settings),
+                TitleSizeSlider(settings, detail: true),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final slider = find.byKey(const ValueKey('nowPlaying.titleSize'));
+    await tester.drag(slider, const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(titleScale(settings), closeTo(1.6, .001));
+    expect(detailScale(settings), 1);
     settings.dispose();
   });
 

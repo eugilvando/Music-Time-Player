@@ -3,6 +3,7 @@ import 'design_icon.dart';
 
 import 'dart:math' as math;
 
+import 'settings_controls.dart';
 import 'ui_language.dart';
 
 import 'package:flutter/material.dart';
@@ -24,6 +25,15 @@ double coverFraction(double value) =>
 
 /// Size of the cover before anyone chooses one: most of the free room.
 const defaultCoverScale = 2.3;
+
+/// Size of the name of the song, over the one of the page.
+const titleScaleKey = 'now_title_scale', detailScaleKey = 'now_detail_scale';
+double titleScale(AppSettings settings) =>
+    settings.visualNumber(titleScaleKey, 1).clamp(.5, 1.6);
+
+/// The line of the artist and the album.
+double detailScale(AppSettings settings) =>
+    settings.visualNumber(detailScaleKey, 1).clamp(.5, 1.6);
 
 const nowPlayingStyles = {
   'classic': 'Clássico',
@@ -181,7 +191,8 @@ class NowPlayingPage extends StatelessWidget {
           fontFamily: MtDesign.headingFont,
           fontWeight: FontWeight.w800,
           fontSize:
-              size ?? (MediaQuery.sizeOf(context).width >= 1000 ? 80 : 40),
+              (size ?? (MediaQuery.sizeOf(context).width >= 1000 ? 80 : 40)) *
+              titleScale(settings),
           height: 1.02,
           letterSpacing: -1.6,
         ),
@@ -189,7 +200,7 @@ class NowPlayingPage extends StatelessWidget {
       SizedBox(height: plain ? 12 : 18),
       DefaultTextStyle.merge(
         style: TextStyle(
-          fontSize: line,
+          fontSize: line * detailScale(settings),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         child: Wrap(
@@ -211,8 +222,7 @@ class NowPlayingPage extends StatelessWidget {
                 ),
               ),
             ),
-            if (settings.visualBool('additional_info') &&
-                controller.current?.album.isNotEmpty == true) ...[
+            if (controller.current?.album.isNotEmpty == true) ...[
               const Text(' · '),
               InkWell(
                 onTap: onAlbum,
@@ -848,6 +858,11 @@ class NowPlayingCustomize extends StatelessWidget {
                   onChanged: (value) =>
                       settings.updateVisual('cover_position', value),
                 ),
+                if (settings.nowPlayingStyle != 'cover_only' &&
+                    settings.nowPlayingStyle != 'lyrics_only') ...[
+                  const SizedBox(height: 8),
+                  TitleSizeSlider(settings),
+                ],
                 const SizedBox(height: 18),
                 label('CAPA'),
                 MtSegments<String>(
@@ -886,4 +901,35 @@ class NowPlayingCustomize extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Settings → Interface and Customize, in the page itself.
+class TitleSizeSlider extends StatelessWidget {
+  const TitleSizeSlider(this.settings, {super.key, this.detail = false});
+  final AppSettings settings;
+
+  /// The size of the artist and the album instead.
+  final bool detail;
+
+  @override
+  Widget build(BuildContext context) => SettingSlider(
+    sliderKey: ValueKey(
+      detail ? 'nowPlaying.detailSize' : 'nowPlaying.titleSize',
+    ),
+    label: detail
+        ? 'Tamanho do artista e do álbum'
+        : 'Tamanho do nome da música',
+    value: detail ? detailScale(settings) : titleScale(settings),
+    min: .5,
+    max: 1.6,
+    divisions: 11,
+    initial: 1,
+    format: (value) => '${(value * 100).round()}%',
+    onChanged: settings.saving
+        ? null
+        : (value) => settings.updateVisual(
+            detail ? detailScaleKey : titleScaleKey,
+            value,
+          ),
+  );
 }

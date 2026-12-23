@@ -180,10 +180,31 @@ void main() {
         }
       });
       final only = Platform.environment['MUSIC_TIME_REVIEW_ONLY'] ?? '';
+      String? lastShot;
       Future<void> shot(String name) async {
         if (only.isEmpty || RegExp(only).hasMatch(name)) await capture(name);
+        lastShot = name;
       }
 
+
+      final previous = FlutterError.onError;
+      FlutterError.onError = (details) {
+        final about = details.exceptionAsString().split('\n').first;
+        if (about.contains('overflowed')) {
+          final where = [
+            for (final part
+                in details.informationCollector?.call() ??
+                    const <DiagnosticsNode>[])
+              '$part',
+          ].join(' ');
+          debugPrint(
+            'REVIEW after ${lastShot ?? '-'}: $about ${where.length > 1200 ? where.substring(0, 1200) : where}'
+                .replaceAll('\n', ' '),
+          );
+        }
+        previous?.call(details);
+      };
+      addTearDown(() => FlutterError.onError = previous);
       Future<void> visual(String key, Object value) async {
         await tester.runAsync(() => settings.updateVisual(key, value));
         await settle();
@@ -296,6 +317,8 @@ void main() {
           await shot('downloads-albums');
           await tapKey('downloads.tab.selections');
           await shot('downloads-selections');
+          await tapKey('downloads.selection.open.playlist:1');
+          await shot('downloads-selections-open');
           await tapKey('downloads.tab.cache');
           await shot('downloads-cache');
         }

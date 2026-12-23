@@ -51,7 +51,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(IconSettings), findsNothing);
       expect(find.byKey(const ValueKey('style.vinyl')), findsOneWidget);
-      expect(find.text('Página inicial · personalizar seções'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('settings.home.customize')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       settings.dispose();
     },

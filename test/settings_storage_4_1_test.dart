@@ -22,11 +22,9 @@ void main() {
       'Ícones',
       'Tipografia',
     ]);
-    expect(pages[SettingsCategory.interface]!.take(4), [
+    expect(pages[SettingsCategory.interface]!.take(2), [
       'Navegação e início',
-      'Organizar menu lateral',
-      'Estilo da barra de reprodução',
-      'Organizar barra de reprodução',
+      'Barra de reprodução',
     ]);
     expect(pages[SettingsCategory.playback]!.first, 'Equalizador');
     expect(pages[SettingsCategory.storage], contains('Espaço usado'));

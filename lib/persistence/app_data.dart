@@ -233,6 +233,8 @@ class AppData {
       'icon_scale': (.8, 1.3),
       'lyrics_spacing': (.8, 2.0),
       'cover_scale': (.7, 2.6),
+      'now_title_scale': (.5, 1.6),
+      'now_detail_scale': (.5, 1.6),
       'background_intensity': (.05, .45),
       'home_count': (4.0, 24.0),
       'home_mix_size': (1.0, 100.0),

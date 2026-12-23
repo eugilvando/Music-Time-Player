@@ -2079,7 +2079,9 @@ const englishLabels = <String, String>{
   'Vale só no app; o arquivo não muda. Separe artistas com ; , : & feat. ou ft. e gêneros com ;. A barra / faz parte do nome.':
       'It only changes the app, not the file. Separate artists with ; , : & feat. or ft. and genres with ;. A slash / is part of the name.',
   'Organizar barra de reprodução': 'Organize playback bar',
-  'Organizar menu lateral': 'Organize the sidebar',
+  'Organizar menu': 'Organize menu',
+  'As seções, a ordem e o jeito de mostrar cada uma.':
+      'The sections, their order and how each one is shown.',
   'Arraste para ordenar. Ative ou desative cada item; a barra muda imediatamente.':
       'Drag to reorder. Show or hide each item; the bar updates immediately.',
   'Título e informações da faixa': 'Track title and information',
@@ -2501,6 +2503,11 @@ const englishLabels = <String, String>{
   'Direita': 'Right',
   'Acima das informações': 'Above information',
   'Tamanho da capa': 'Cover size',
+  'Tamanho do nome da música': 'Song title size',
+  'Tamanhos': 'Sizes',
+  'Segunda linha': 'Second line',
+  'Organizar os botões': 'Organize the buttons',
+  'Tamanho do artista e do álbum': 'Artist and album size',
   'Fundo': 'Background',
   'Sólido': 'Solid',
   'Cores da capa': 'Cover colors',

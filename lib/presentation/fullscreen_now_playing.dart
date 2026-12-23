@@ -333,7 +333,11 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               track?.title ?? ui(context, 'Escolha uma música'),
               textAlign: narrow ? TextAlign.center : TextAlign.start,
               maxLines: 3,
-              style: displayStyle(titleSize, color: ink, height: 1.02),
+              style: displayStyle(
+                titleSize * titleScale(widget.settings),
+                color: ink,
+                height: 1.02,
+              ),
             ),
             const SizedBox(height: 14),
             Text(
@@ -341,7 +345,10 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               textAlign: narrow ? TextAlign.center : TextAlign.start,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: narrow ? 17 : 24, color: muted),
+              style: TextStyle(
+                fontSize: (narrow ? 17 : 24) * detailScale(widget.settings),
+                color: muted,
+              ),
             ),
             if (guests.isNotEmpty)
               Padding(
@@ -394,14 +401,21 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                         FittedTitle(
                           track?.title ?? ui(context, 'Escolha uma música'),
                           maxLines: 2,
-                          style: displayStyle(48, color: ink, height: 1.04),
+                          style: displayStyle(
+                            48 * titleScale(widget.settings),
+                            color: ink,
+                            height: 1.04,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 19, color: muted),
+                          style: TextStyle(
+                            fontSize: 19 * detailScale(widget.settings),
+                            color: muted,
+                          ),
                         ),
                       ],
                     ),
