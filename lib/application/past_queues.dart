@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show gzip;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -143,8 +144,9 @@ class PastQueues extends ChangeNotifier {
     return '${tracks.length}:$sum';
   }
 
-  static List<int> _pack(List<String> ids, List<int>? order) =>
-      gzip.encode(utf8.encode(jsonEncode({'t': ids, 'o': ?order})));
+  static List<int> _pack((List<String>, List<int>?) queue) => gzip.encode(
+    utf8.encode(jsonEncode({'t': queue.$1, 'o': ?queue.$2})),
+  );
 
   Future<(List<String>, List<int>?)> _unpack(int id) async {
     final rows = await database.query(
@@ -200,6 +202,10 @@ class PastQueues extends ChangeNotifier {
         for (final track in covers.values) {
           _coverTracks[track.id] = track;
         }
+        // The whole library in a queue must not hold the interface.
+        final packed = ids.length > 2000
+            ? await compute(_pack, (ids, left.order))
+            : _pack((ids, left.order));
         final id = await database.insert('past_queues', {
           'name': name,
           'song': now.title,
@@ -209,7 +215,7 @@ class PastQueues extends ChangeNotifier {
           'position_ms': left.position.inMilliseconds,
           'at': DateTime.now().millisecondsSinceEpoch,
           'mark': mark,
-          'tracks': _pack(ids, left.order),
+          'tracks': packed,
         });
         _live[id] = left.tracks;
         await _read();

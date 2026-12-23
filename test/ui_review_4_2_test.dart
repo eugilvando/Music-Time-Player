@@ -696,6 +696,7 @@ void main() {
       await settle();
       await shot('queue-past');
       state.pastQueues.shown = false;
+      await settle();
       await tapKey('queue.actions');
       await shot('queue-menu');
       await tester.tapAt(const Offset(400, 300));
