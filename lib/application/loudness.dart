@@ -37,7 +37,9 @@ Loudness? albumLevel(Iterable<({double lufs, double peak, int ms})> tracks) {
 Future<Loudness?> measureLoudness(
   String path, {
   Duration limit = const Duration(minutes: 3),
+  bool Function()? cancelled,
 }) async {
+  var stopped = false;
   final player = Player(
     configuration: const PlayerConfiguration(logLevel: MPVLogLevel.error),
   );
@@ -95,11 +97,19 @@ Future<Loudness?> measureLoudness(
 
     timer = Timer.periodic(
       const Duration(milliseconds: 120),
-      (_) => unawaited(sample()),
+      (_) {
+        if (cancelled?.call() ?? false) {
+          stopped = true;
+          finish();
+          return;
+        }
+        unawaited(sample());
+      },
     );
     await player.open(Media(Uri.file(path).toString()));
     await finished.future.timeout(limit);
     timer.cancel();
+    if (stopped) return null;
     while (reading) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
@@ -125,11 +135,17 @@ Future<Loudness?> measureLoudness(
 class VolumeLeveling extends ChangeNotifier {
   VolumeLeveling(
     this.store, {
-    this.measure = measureLoudness,
+    Future<Loudness?> Function(String path)? measure,
     this.rest = const Duration(seconds: 3),
-  });
+  }) {
+    // Turned off, or with the app closing, it stops in the middle.
+    this.measure =
+        measure ??
+        (path) =>
+            measureLoudness(path, cancelled: () => _disposed || !enabled);
+  }
   final LibraryStore store;
-  final Future<Loudness?> Function(String path) measure;
+  late final Future<Loudness?> Function(String path) measure;
 
   /// The music starts first; the measure comes after.
   final Duration rest;
@@ -188,7 +204,7 @@ class VolumeLeveling extends ChangeNotifier {
         if (await store.loudness(track) != null) continue;
         if (!await File(path).exists()) continue;
         final result = await measure(path);
-        if (_disposed) return;
+        if (_disposed || !enabled) return;
         if (result == null) {
           _failed.add('${track.id}|${track.revision}');
           continue;

@@ -948,6 +948,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> prepareExit() async {
     shutdownRequested = true;
+    leveling.enabled = false;
     outputEqualizer?.suspended = true;
     localSync.cancel();
     downloads.suspended = true;

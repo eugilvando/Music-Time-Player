@@ -22,7 +22,8 @@ void main() {
   });
   tearDownAll(() async {
     if (library == null) return;
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // The native players are only gone five seconds after they are closed.
+    await Future<void>.delayed(const Duration(seconds: 7));
     await folder.delete(recursive: true);
   });
 
