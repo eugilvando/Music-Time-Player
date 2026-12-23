@@ -27,7 +27,7 @@ A welcome page asks how the app looks: language, theme, accent color, page backg
 - **Editing:** a song or a whole album, with the cover beside the fields; in an album, only the fields you mark change. Joining artists, the details of a song and *Add to playlist* have windows of their own too.
 - **Smart playlists:** the rules read as sentences, with the number of songs found while you change them.
 - **Reports**, in Statistics: plays by week, month or year, and what changed since the period before.
-- **Queue and lyrics:** panels that go down to the edge of the window, with the player bar beside them. Drag their edge to change the width.
+- **Queue and lyrics:** with a floating player bar, they go down to the edge of the window and the bar stays beside them. *Full width* and *Minimalist* keep the whole width, and the panels end above them. Drag the edge of a panel to change its width.
 - **Long titles** use the free width and get smaller before they are cut.
 
 ## Playlist folder

@@ -496,6 +496,17 @@ void main() {
       await visual('now_playing_content', 'cover');
       await visual('show_queue', true);
       await shot('home-queue');
+      for (final style in ['full', 'minimal', 'compact', 'card', 'accent']) {
+        await visual('bar_style', style);
+        await shot('queue-bar-$style');
+      }
+      await visual('bar_style', 'full');
+      await visual('show_queue', false);
+      state.setState(() => state.lyricsOpen = true);
+      await shot('lyrics-bar-full');
+      state.setState(() => state.lyricsOpen = false);
+      await visual('show_queue', true);
+      await visual('bar_style', 'floating');
       await tapKey('navigation.albums');
       await shot('albums-queue');
       await tapKey('navigation.home');

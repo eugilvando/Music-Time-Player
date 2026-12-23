@@ -818,6 +818,12 @@ const barStyles = {
 };
 
 /// Look in use.
+/// The styles that hold to the sides of the window always take its whole
+/// width, and the queue and the lyrics end above them. The others float and
+/// share the width with those panels, which go down to the bottom.
+bool barAttached(AppSettings settings) =>
+    const {'full', 'minimal'}.contains(barStyle(settings));
+
 String barStyle(AppSettings settings) {
   final value = settings.visualChoice('bar_style', 'floating');
   return barStyles.containsKey(value) ? value : 'floating';

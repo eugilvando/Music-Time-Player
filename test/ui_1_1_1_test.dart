@@ -255,6 +255,35 @@ void main() {
         tester,
         () => (state.tracks as List<Track>).isNotEmpty,
       );
+      // Each style meets the queue in its own way.
+      for (final (style, attached) in const [
+        ('full', true),
+        ('minimal', true),
+        ('card', false),
+        ('accent', false),
+        ('compact', false),
+        ('floating', false),
+      ]) {
+        await tester.runAsync(() => settings.updateVisual('bar_style', style));
+        await drainCatalog(tester);
+        final panel = tester.getRect(
+          find.byKey(const ValueKey('queue.surface')),
+        );
+        final bar = tester.getRect(find.byType(PlayerBar));
+        final body = tester.getRect(
+          find.byKey(const ValueKey('player.surface')),
+        );
+        if (attached) {
+          expect(bar.right, 1600, reason: style);
+          expect(body.right, 1600, reason: style);
+          expect(panel.bottom, lessThanOrEqualTo(body.top), reason: style);
+          expect(panel.bottom, greaterThan(body.top - 40), reason: style);
+        } else {
+          expect(body.right, lessThan(panel.left), reason: style);
+          expect(panel.bottom, greaterThan(body.top), reason: style);
+        }
+        expect(tester.takeException(), isNull, reason: style);
+      }
       for (final section in [
         'playlists',
         'library',

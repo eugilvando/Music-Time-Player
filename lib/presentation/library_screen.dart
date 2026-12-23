@@ -1608,7 +1608,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
             6,
             8,
             12,
-            drawer ? 8 + dockClearance : 12,
+            drawer
+                ? 8 + dockClearance
+                : barAttached(widget.settings)
+                ? 8 + playerBarHeight(context, widget.settings)
+                : 12,
           ),
           child: Material(
           key: const ValueKey('lyrics.side-panel'),
@@ -3268,10 +3272,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                       ),
                                                 ),
                                                 // Down to the bottom of the
-                                                // window: the player stays
-                                                // beside it.
+                                                // window, with the player
+                                                // beside it, or above a bar
+                                                // that takes the whole width.
                                                 child: DockInset(
-                                                  value: 4,
+                                                  value:
+                                                      barAttached(
+                                                        widget.settings,
+                                                      )
+                                                      ? playerBarHeight(
+                                                          context,
+                                                          widget.settings,
+                                                        )
+                                                      : 4,
                                                   child: sidePanel(),
                                                 ),
                                               ),
@@ -3397,16 +3410,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: content,
           ),
         ),
-        // The queue and the lyrics go down to the bottom of the window; the
-        // player takes the width they leave.
+        // A floating player takes the width that the queue and the lyrics
+        // leave; one held to the sides keeps the whole width under them.
         ValueListenableBuilder(
           valueListenable: sideWidth,
-          builder: (context, side, _) => Positioned(
-            left: 0,
-            right: side,
-            bottom: 0,
-            child: BarRoom(beside: side > 0, child: bar),
-          ),
+          builder: (context, side, _) {
+            final beside = barAttached(widget.settings) ? 0.0 : side;
+            return Positioned(
+              left: 0,
+              right: beside,
+              bottom: 0,
+              child: BarRoom(beside: beside > 0, child: bar),
+            );
+          },
         ),
       ],
     );
