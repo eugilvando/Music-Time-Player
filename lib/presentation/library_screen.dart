@@ -78,6 +78,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../application/auto_sync.dart';
+import '../application/past_queues.dart';
 import '../application/player_controller.dart';
 import '../application/playback_save_coordinator.dart';
 import '../domain/track.dart';
@@ -118,6 +119,7 @@ import 'mini_player.dart';
 import 'page_history.dart';
 import '../application/scrobblers.dart';
 import 'scrobbler_dialog.dart';
+import 'past_queues_view.dart';
 import 'undo.dart';
 import 'drop_overlay.dart';
 import '../library/discover.dart';
@@ -167,6 +169,7 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   late final PlayerController controller;
+  late final PastQueues pastQueues;
   late final LocalSourceSync localSync;
   late final CatalogCoverCache coverCache;
   late final CoverAccent coverAccent;
@@ -525,6 +528,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
       coverLoader: coverCache.load,
     );
     controller.addListener(cachePlayback);
+    pastQueues = PastQueues(widget.store.database, controller, () => tracks)
+      ..onKept = offerPastQueue
+      ..onShowAll = () {
+        pastQueues.shown = true;
+        final box =
+            queueScaffoldKey.currentContext?.findRenderObject() as RenderBox?;
+        if (lyricsOpen ||
+            box == null ||
+            box.size.width < 900 ||
+            !widget.settings.visualBool('show_queue')) {
+          showQueue();
+        }
+      };
     controller
       ..loudness = leveling.gain
       ..onSource = leveling.playing
@@ -930,6 +946,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ..clear()
           ..addAll(values);
       });
+      unawaited(pastQueues.load().catchError((Object _) {}));
       controller.shuffle = playback.shuffle;
       controller.repeat = PlaybackRepeat.values.firstWhere(
         (mode) => mode.name == playback.repeat,
@@ -1767,6 +1784,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  /// A list was opened over a queue that had not ended: the way back to it.
+  void offerPastQueue(PastQueue queue) {
+    // The mini player has no room for it; the queue stays in its list.
+    if (!mounted || leaveMiniPlayer != null) return;
+    final name = queue.name.isEmpty ? queue.song : queue.name;
+    Undo.offer(
+      ScaffoldMessenger.maybeOf(context),
+      name,
+      () => resumePastQueue(context, pastQueues, queue, save),
+      action: 'Retomar',
+      icon: Icons.undo,
+      picture: withCovers(PastQueueCover(queues: pastQueues, queue: queue, size: 48)),
+      content: PastQueueLeft(queue: queue),
+    );
+  }
+
   Future<void> playNamed(List<Track> values, int index, String title) =>
       play(values, index, title: title);
 
@@ -2295,6 +2328,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     taskbar?.dispose();
     windows?.dispose();
     outputEqualizer?.dispose();
+    pastQueues.dispose();
     controller.dispose();
     downloads.dispose();
     providers.dispose();
@@ -3057,7 +3091,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       currentId: controller.current?.id,
       currentTrack: controller.current,
       playing: controller.playing,
-      child: CatalogCoverScope(
+      child: PastQueuesScope(queues: pastQueues, child: CatalogCoverScope(
         cache: coverCache,
         revision: libraryRevision,
         child: DropOverlay(
@@ -3865,7 +3899,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             reviewPlayerBar(),
           )),
         ))),
-      ),
+      )),
     ),
   );
 

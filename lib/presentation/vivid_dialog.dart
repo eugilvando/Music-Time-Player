@@ -126,7 +126,11 @@ class DialogHeading extends StatelessWidget {
     this.closable = true,
     this.size = 28,
     this.closeTip = 'Fechar',
+    this.leading,
   });
+
+  /// Before the title, such as an arrow to go back.
+  final Widget? leading;
   final String closeTip;
   final Widget title;
   final Widget? detail;
@@ -144,11 +148,12 @@ class DialogHeading extends StatelessWidget {
     color: tone.paper,
     child: Padding(
       padding: small
-          ? const EdgeInsets.fromLTRB(20, 14, 12, 14)
-          : const EdgeInsets.fromLTRB(30, 24, 22, 22),
+          ? EdgeInsets.fromLTRB(leading == null ? 20 : 8, 14, 12, 14)
+          : EdgeInsets.fromLTRB(leading == null ? 30 : 14, 24, 22, 22),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 6)],
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -312,6 +317,8 @@ class Notice extends SnackBar {
     Tone tone = tealTone,
     IconData icon = Icons.check,
     String? action,
+    IconData? actionIcon,
+    Widget? picture,
     VoidCallback? onAction,
   }) : super(
          behavior: SnackBarBehavior.floating,
@@ -322,18 +329,19 @@ class Notice extends SnackBar {
          padding: EdgeInsets.fromLTRB(12, 11, action == null ? 24 : 11, 11),
          content: Row(
            children: [
-             DecoratedBox(
-               decoration: BoxDecoration(
-                 color: tone.ink,
-                 shape: BoxShape.circle,
-               ),
-               child: SizedBox.square(
-                 dimension: 40,
-                 child: Center(
-                   child: MtIcon(icon, size: 20, color: tone.paper),
+             picture ??
+                 DecoratedBox(
+                   decoration: BoxDecoration(
+                     color: tone.ink,
+                     shape: BoxShape.circle,
+                   ),
+                   child: SizedBox.square(
+                     dimension: 40,
+                     child: Center(
+                       child: MtIcon(icon, size: 20, color: tone.paper),
+                     ),
+                   ),
                  ),
-               ),
-             ),
              const SizedBox(width: 14),
              Expanded(
                child: DefaultTextStyle.merge(
@@ -357,7 +365,16 @@ class Notice extends SnackBar {
                    shape: const StadiumBorder(),
                  ),
                  onPressed: onAction,
-                 child: UiText(action),
+                 child: actionIcon == null
+                     ? UiText(action)
+                     : Row(
+                         mainAxisSize: MainAxisSize.min,
+                         spacing: 8,
+                         children: [
+                           MtIcon(actionIcon, size: 20, color: tone.paper),
+                           UiText(action),
+                         ],
+                       ),
                ),
              ],
            ],

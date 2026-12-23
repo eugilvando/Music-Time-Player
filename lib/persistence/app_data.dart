@@ -43,6 +43,7 @@ class AppData {
     'scrobble_outbox',
     'outside_plays',
     'outside_state',
+    'past_queues',
   ];
   static const maxBytes = 128 * 1024 * 1024;
 

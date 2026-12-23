@@ -243,6 +243,10 @@ class LibraryStore {
   /// against the plays at each start and rebuilt if they ever differ.
   static Future<void> _statsSchema(Database db) async {
     await _outsideSchema(db);
+    // The last queues changed for another before their end (5.0.1).
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS past_queues(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, song TEXT NOT NULL, covers TEXT NOT NULL, current_index INTEGER NOT NULL, length INTEGER NOT NULL, position_ms INTEGER NOT NULL, at INTEGER NOT NULL, mark TEXT NOT NULL, tracks BLOB NOT NULL)',
+    );
     await db.execute(
       'CREATE INDEX IF NOT EXISTS history_started_idx ON history(started_at)',
     );

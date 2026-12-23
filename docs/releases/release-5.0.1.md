@@ -84,6 +84,12 @@ What other players registered in ListenBrainz or Last.fm (Symfonium, for example
 - In Discover, the words of the drawn album come first and the buttons stay in one place. *A decade* plays sixty minutes.
 - Covers seen a moment ago no longer blink when the page comes back to them.
 
+## Previous queues
+
+- Opening another list in the middle of a queue shows *Resume* for eight seconds. Ctrl+Z does the same. The queue comes back at the same song and the same point.
+- *Previous queues*, in the options of the queue, keeps the last twenty that did not get to the end, also after closing the app. Each one can be resumed or removed.
+- *Continue listening* is a new section of Home with these queues. It starts hidden, in *Customize*.
+
 ## Undo
 
 Clearing the queue, deleting a playlist, removing songs from one and hiding songs from the library show *Undo* for eight seconds. Ctrl+Z does the same.

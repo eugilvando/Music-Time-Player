@@ -19,8 +19,12 @@ class Undo {
   static void offer(
     ScaffoldMessengerState? messenger,
     String text,
-    Future<void> Function() undo,
-  ) {
+    Future<void> Function() undo, {
+    String action = 'Desfazer',
+    IconData? icon,
+    Widget? content,
+    Widget? picture,
+  }) {
     if (messenger == null || !messenger.mounted) return;
     _last = undo;
     messenger.removeCurrentSnackBar();
@@ -28,8 +32,12 @@ class Undo {
       Notice(
         key: const ValueKey('undo.notice'),
         duration: time,
-        content: UiText(text, maxLines: 2, overflow: TextOverflow.ellipsis),
-        action: 'Desfazer',
+        content:
+            content ??
+            UiText(text, maxLines: 2, overflow: TextOverflow.ellipsis),
+        picture: picture,
+        action: action,
+        actionIcon: icon,
         onAction: () => unawaited(run()),
       ),
     );

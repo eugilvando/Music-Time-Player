@@ -33,6 +33,7 @@ import '../settings/app_settings.dart';
 import 'catalog_browser.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
+import 'past_queues_view.dart';
 import 'first_run_guide.dart';
 import 'home_editor.dart';
 import 'home_tiles.dart';
@@ -71,7 +72,13 @@ const homeSections = {
   'history': 'Últimas reproduções',
   'numbers': 'Esta semana em números',
 };
-final allHomeSections = {...legacyHomeSections, ...homeSections};
+/// Sections that start hidden: who wants them turns them on in "Customize".
+const optionalHomeSections = {'unfinished': 'Continuar ouvindo'};
+final allHomeSections = {
+  ...legacyHomeSections,
+  ...homeSections,
+  ...optionalHomeSections,
+};
 
 /// Default order before 3.1. The first run saved it for everyone, so a list
 /// that still matches it was never customized and follows the current default.
@@ -2044,6 +2051,11 @@ class _HomePageState extends State<HomePage> {
                         )
                 : key == 'continue'
                 ? keepListening(values)
+                : key == 'unfinished'
+                ? Padding(
+                    padding: EdgeInsets.only(top: sectionSpacing),
+                    child: HomePastQueues(title: allHomeSections[key]!),
+                  )
                 : (key == 'mixes')
                 ? Padding(
                     key: ValueKey('home.section.$key'),

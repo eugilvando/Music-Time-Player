@@ -142,8 +142,8 @@ class _HomeEditorState extends State<HomeEditor> {
   };
 
   bool hasLook(String key) =>
-      !const {'continue', 'mixes', 'numbers'}.contains(key);
-  bool hasCount(String key) => !const {'continue', 'numbers'}.contains(key);
+      !const {'continue', 'mixes', 'numbers', 'unfinished'}.contains(key);
+  bool hasCount(String key) => !const {'continue', 'numbers', 'unfinished'}.contains(key);
 
   void setLook(String key, String mode) {
     Map<String, dynamic> modes;
@@ -208,7 +208,10 @@ class _HomeEditorState extends State<HomeEditor> {
       final selected = homeSectionsShown(settings);
       final order = [
         ...selected,
-        ...homeSections.keys.where((k) => !selected.contains(k)),
+        ...{
+          ...homeSections.keys,
+          ...optionalHomeSections.keys,
+        }.where((k) => !selected.contains(k)),
       ];
       final space = settings.visualNumber('home_section_spacing', 24);
       return ReorderableListView.builder(

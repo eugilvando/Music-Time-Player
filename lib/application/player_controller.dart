@@ -15,6 +15,28 @@ import '../domain/queue_navigation.dart';
 import '../domain/ports.dart';
 import 'playback_diagnostics.dart';
 
+/// The queue as it was when another one took its place.
+class LeftQueue {
+  const LeftQueue({
+    required this.tracks,
+    required this.index,
+    required this.position,
+    required this.finished,
+    this.title,
+    this.order,
+  });
+  final List<Track> tracks;
+  final int index;
+  final Duration position;
+
+  /// It got to the end of its last song.
+  final bool finished;
+  final String? title;
+
+  /// Where each song was before the shuffle, when it was on.
+  final List<int>? order;
+}
+
 class PlayerController extends ChangeNotifier {
   PlayerController({this.onListening, this.resolver, this.coverLoader}) {
     _bindPlayer();
@@ -1380,8 +1402,58 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  /// A queue is about to be changed for another list of songs.
+  void Function(LeftQueue left)? onLeft;
+
+  void _leave(List<Track> next) {
+    final told = onLeft;
+    if (told == null || queue.length < 2) return;
+    if (queueIndex < 0 || queueIndex >= queue.length) return;
+    // Another song of the same list is not another queue.
+    final ids = {for (final track in queue) track.id};
+    if (next.length == queue.length &&
+        next.every((track) => ids.contains(track.id))) {
+      return;
+    }
+    // Nothing of it was heard.
+    if (queueIndex == 0 && position < const Duration(seconds: 1)) return;
+    final rest = duration - position;
+    told(
+      LeftQueue(
+        tracks: List.of(queue),
+        index: queueIndex,
+        position: position,
+        finished:
+            repeat == PlaybackRepeat.off &&
+            queueIndex == queue.length - 1 &&
+            (completed ||
+                duration > Duration.zero && rest < const Duration(seconds: 5)),
+        title: queueTitle,
+        order: shuffle ? originalQueueOrder : null,
+      ),
+    );
+  }
+
+  /// Goes back to a queue left before, from the point where it stopped.
+  Future<void> resumeQueue(
+    List<Track> tracks,
+    int index,
+    Duration at, {
+    String? title,
+    List<int>? order,
+  }) async {
+    // The song opened by mistake may still be loading.
+    for (var i = 0; opening && i < 200 && !_disposed; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (opening || _disposed || tracks.isEmpty) return;
+    _leave(tracks);
+    await restore(tracks, index, at, title: title, order: order, play: true);
+  }
+
   Future<void> playQueue(List<Track> tracks, int index, {String? title}) async {
     if (opening || index < 0 || index >= tracks.length) return;
+    _leave(tracks);
     queueTitle = title?.trim().isNotEmpty == true ? title!.trim() : null;
     final sameOrder = listEquals(tracks, queue);
     final copy = List<Track>.of(tracks);
@@ -1407,6 +1479,8 @@ class PlayerController extends ChangeNotifier {
     int index,
     Duration position, {
     String? title,
+    List<int>? order,
+    bool play = false,
   }) async {
     if (tracks.isEmpty) return;
     automaticEntries.clear();
@@ -1423,7 +1497,13 @@ class PlayerController extends ChangeNotifier {
     _originalQueueKeys
       ..clear()
       ..addAll(queueKeys);
-    await open(queue[queueIndex], play: false, start: position);
+    if (order != null) {
+      restoreShuffleSnapshot({
+        'queue': [for (final track in tracks) track.id],
+        'order': order,
+      });
+    }
+    await open(queue[queueIndex], play: play, start: position);
   }
 
   int get nextIndex => nextQueueIndex(

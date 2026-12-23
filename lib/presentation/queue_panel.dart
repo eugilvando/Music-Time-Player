@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../application/past_queues.dart';
 import '../application/player_controller.dart';
 import '../domain/track.dart';
 import '../domain/queue_navigation.dart';
 import 'design_icon.dart';
 import 'now_playing_artwork.dart';
+import 'past_queues_view.dart';
 import 'queue_drag_row.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
@@ -114,9 +116,12 @@ class _QueuePanelState extends State<QueuePanel> {
         ),
       );
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) {
+    final past = PastQueues.of(context);
+    return AnimatedBuilder(
     animation: player,
     builder: (context, _) {
+      final earlier = past?.shown ?? false;
       rowHeight =
           80 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
       final colors = Theme.of(context).colorScheme;
@@ -145,20 +150,44 @@ class _QueuePanelState extends State<QueuePanel> {
               DialogHeading(
                 tone: accentTone(context),
                 size: 26,
-                title: const UiText('Fila'),
+                leading: earlier
+                    ? IconButton(
+                        key: const ValueKey('queue.past.back'),
+                        tooltip: ui(context, 'Voltar para a fila'),
+                        onPressed: () => past!.shown = false,
+                        color: accentTone(context).ink,
+                        icon: MtIcon(
+                          Icons.arrow_back,
+                          color: accentTone(context).ink,
+                        ),
+                      )
+                    : null,
+                title: UiText(earlier ? 'Filas anteriores' : 'Fila'),
                 closeTip: 'Fechar fila',
-                onClose: widget.onClose,
+                onClose: () {
+                  widget.onClose();
+                  past?.shown = false;
+                },
                 // Only when it adds something: the album, artist or playlist
                 // the queue came from.
                 detail: player.queueTitle?.trim().isNotEmpty ?? false
                     ? Text(
-                        player.queueTitle!,
+                        earlier
+                            ? uiFormat(
+                                context,
+                                'Tocando ${player.queueTitle}',
+                                'Playing ${player.queueTitle}',
+                              )
+                            : player.queueTitle!,
                         key: const ValueKey('queue.context'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       )
                     : null,
               ),
+              if (earlier)
+                Expanded(child: PastQueuesList(queues: past!, onSave: widget.onSave))
+              else ...[
               Padding(
                 // The first icon lines up with the title above it.
                 padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
@@ -216,6 +245,7 @@ class _QueuePanelState extends State<QueuePanel> {
                       icon: const MtIcon(Icons.more_horiz),
                       onSelected: (action) async {
                         final messenger = ScaffoldMessenger.maybeOf(context);
+                        if (action == 'past') past?.shown = true;
                         if (action == 'save') {
                           await widget.onSavePlaylist();
                         }
@@ -236,6 +266,28 @@ class _QueuePanelState extends State<QueuePanel> {
                           enabled: player.queue.isNotEmpty,
                           child: const UiText('Save queue as playlist'),
                         ),
+                        if (past != null)
+                          PopupMenuItem(
+                            key: const ValueKey('queue.past'),
+                            value: 'past',
+                            child: Row(
+                              children: [
+                                const Expanded(
+                                  child: UiText('Filas anteriores'),
+                                ),
+                                if (past.items.isNotEmpty) ...[
+                                  const SizedBox(width: 20),
+                                  Text(
+                                    '${past.items.length}',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         PopupMenuItem(
                           key: const ValueKey('queue.clear'),
                           value: 'clear',
@@ -479,6 +531,7 @@ class _QueuePanelState extends State<QueuePanel> {
                       ),
                 ),
               ),
+              ],
             ],
           ),
         ),
@@ -487,5 +540,6 @@ class _QueuePanelState extends State<QueuePanel> {
         },
       );
     },
-  );
+    );
+  }
 }

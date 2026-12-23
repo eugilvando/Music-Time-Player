@@ -20,7 +20,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:music_time/application/player_controller.dart' show LeftQueue;
 import 'package:music_time/main.dart';
+import 'package:music_time/presentation/home_page.dart' show homeSections;
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/persistence/scrobble_archive.dart';
 import 'package:music_time/presentation/playlists_dialog.dart';
@@ -671,6 +673,39 @@ void main() {
       await visual('now_playing_content', 'cover');
       await visual('show_queue', true);
       await shot('home-queue');
+      for (final (from, count, at, name) in [
+        (40, 64, 21, 'Mix de folk'),
+        (90, 50, 13, 'Rádio de Lina Vale'),
+        (20, 24, 8, 'Dias de chuva'),
+        (0, 11, 2, 'After the Rain'),
+        (60, 17, 4, 'Morning selection'),
+      ]) {
+        state.controller.onLeft(
+          LeftQueue(
+            tracks: (state.tracks as List<Track>).sublist(from, from + count),
+            index: at,
+            position: const Duration(seconds: 40),
+            finished: false,
+            title: name,
+          ),
+        );
+        await settle();
+      }
+      await shot('queue-left');
+      state.pastQueues.shown = true;
+      await settle();
+      await shot('queue-past');
+      state.pastQueues.shown = false;
+      await tapKey('queue.actions');
+      await shot('queue-menu');
+      await tester.tapAt(const Offset(400, 300));
+      await settle();
+      await visual('show_queue', false);
+      final sections = homeSections.keys.toList();
+      await visual('home_sections', ['unfinished', ...sections]);
+      await shot('home-unfinished');
+      await visual('home_sections', sections);
+      await visual('show_queue', true);
       for (final style in barStyles.keys) {
         await visual('bar_style', style);
         await shot('queue-bar-$style');

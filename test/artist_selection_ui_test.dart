@@ -42,6 +42,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues({
         'visual.home_sections': ['mixes'],
+        'visual.home_mix_types': ['artist', 'artist_radio'],
       });
       final settings = AppSettings(await SharedPreferences.getInstance());
       final tracks = [
