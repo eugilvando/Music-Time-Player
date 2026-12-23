@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
+import 'design_tokens.dart';
 import 'settings_controls.dart';
 import 'ui_language.dart';
+import 'vivid.dart';
 
 /// "Equal volume": off, by track or by album.
 class LevelingSettings extends StatefulWidget {

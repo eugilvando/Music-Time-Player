@@ -204,20 +204,21 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       widget.catalogRevision,
       widget.catalog.length,
     ].join('|');
-    var index = available == null ? _known.remove(known) : null;
-    if (index == null) {
-      final catalog = widget.catalog
-          .where((t) => available == null || available.contains(t.id))
-          .toList();
-      index = await compute(resolveListeningCatalog, (report, catalog));
-    }
+    final kept = available == null ? _known.remove(known) : null;
+    final ListeningCatalogMatches crossed =
+        kept ??
+        await compute(resolveListeningCatalog, (
+          report,
+          widget.catalog
+              .where((t) => available == null || available.contains(t.id))
+              .toList(),
+        ));
     if (available == null) {
-      _known[known] = index;
+      _known[known] = crossed;
       while (_known.length > 3) {
         _known.remove(_known.keys.first);
       }
     }
-    final crossed = index;
     if (mounted && identical(data, report) && ticket == matchGeneration) {
       setState(() {
         libraryIndex = crossed;

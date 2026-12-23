@@ -215,12 +215,12 @@ class _QueuePanelState extends State<QueuePanel> {
                       tooltip: ui(context, 'Opções da playlist'),
                       icon: const MtIcon(Icons.more_horiz),
                       onSelected: (action) async {
+                        final messenger = ScaffoldMessenger.maybeOf(context);
                         if (action == 'save') {
                           await widget.onSavePlaylist();
                         }
                         if (action == 'clear') {
                           final back = player.keepQueue();
-                          final messenger = ScaffoldMessenger.maybeOf(context);
                           await player.clearQueue();
                           await widget.onSave();
                           Undo.offer(messenger, 'Fila limpa.', () async {
