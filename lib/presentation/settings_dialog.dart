@@ -162,12 +162,10 @@ class SettingsPage extends StatefulWidget {
       'Limpeza',
     ],
     SettingsCategory.integrations: [
-      'Last.fm',
+      'Dados da internet',
+      'Recomendações e histórico',
       'ListenBrainz',
-      'MusicBrainz',
-      'Provedores de letras',
-      'Dados de artistas',
-      'Dados e recomendações',
+      'Last.fm',
     ],
     SettingsCategory.system: [
       'Com o sistema',
@@ -210,7 +208,6 @@ class SettingsPage extends StatefulWidget {
         'continuous smart flow queue fluxo inteligente fila contínua autoplay',
     'Timer para dormir': 'sleep timer dormir pausar pause desligar',
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain pré-amplificação preamp volume caixas speakers fone headphones graves bass',
-    'Dados de artistas': 'biography photos theaudiodb artist biografias fotos artistas',
     'Manutenção da biblioteca':
         'maintenance repair health converted moved duplicates reparar saúde convertidos movidos duplicadas',
     'Sincronização automática':
@@ -235,12 +232,12 @@ class SettingsPage extends StatefulWidget {
         'storage space size used tamanho espaço ocupado armazenamento cache',
     'Downloads e cache':
         'offline disk storage space occupied downloads baixados permanentes arquivos espaço ocupação armazenamento overview visão geral',
-    'Provedores de letras': 'lyrics lrclib online fallback letras',
+    'Dados da internet':
+        'online local only lyrics lrclib letras biography biografias photos fotos artist artistas theaudiodb musicbrainz genres gêneros metadata metadados tags',
     'Last.fm': 'scrobble keys account import queue pro export índices chaves conta fila importar exportar',
-    'Dados e recomendações':
-        'listenbrainz last.fm priority prioridade priorizar recommendations recomendações local offline',
+    'Recomendações e histórico':
+        'symfonium players history plays reproduções contagem juntar listenbrainz last.fm priority prioridade priorizar recommendations recomendações local offline',
     'ListenBrainz': 'token scrobble favorites favoritos import importar',
-    'MusicBrainz': 'metadata metadados musicbrainz tags',
     'Pasta dos dados':
         'data folder database appdata roaming pasta banco dados abrir localizar',
     'Backup e restauração': 'export restore reset restart exportar restaurar redefinir começar novamente',
@@ -383,8 +380,8 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
     SettingsCategory.integrations => uiFormat(
       context,
-      'Last.fm, ListenBrainz, MusicBrainz e letras',
-      'Last.fm, ListenBrainz, MusicBrainz and lyrics',
+      'Letras, fotos, recomendações, ListenBrainz e Last.fm',
+      'Lyrics, photos, recommendations, ListenBrainz and Last.fm',
     ),
     SettingsCategory.system => uiFormat(
       context,
@@ -1196,25 +1193,61 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ),
   ]);
-  Widget artistDataCard() => subsection('Dados de artistas', [
-    visualSwitch(
-      'artist_biographies',
-      'Biografias de artistas',
-      subtitle: 'Buscar uma breve biografia do artista no TheAudioDB. Descrições em cache ficam disponíveis offline.',
-    ),
-    visualSwitch(
-      'artist_photos',
-      'Baixar fotos de artistas automaticamente',
-      subtitle: 'Consulta o nome do artista no TheAudioDB e salva a foto neste dispositivo. Fotos já baixadas funcionam offline.',
-    ),
-  ]);
-  Widget lyricsProviderCard() => subsection('Provedores de letras', [
-    visualSwitch(
-      'online_lyrics',
-      'Busca online de letras · LRCLIB / lyrics.ovh',
-      subtitle: 'Quando a música não tem letra, busca no LRCLIB e no lyrics.ovh. Envia só artista, título, álbum e duração. Não funciona no modo offline.',
-    ),
-  ]);
+  /// What the app looks up by itself, without any account.
+  Widget internetCard() {
+    final p = widget.providers;
+    Widget ask(String key, String label, String description) =>
+        ListenableBuilder(
+          listenable: p!,
+          builder: (context, _) => SettingSwitch(
+            key: ValueKey(key),
+            label: label,
+            description: description,
+            value: p.preferences.getBool(key) ?? false,
+            onChanged: p.busy
+                ? null
+                : (value) => p.run(() async {
+                    await p.preferences.setBool(key, value);
+                  }),
+          ),
+        );
+    final rows = [
+      visualSwitch(
+        'online_lyrics',
+        'Letras',
+        subtitle: 'Quando a música não tem letra, busca no LRCLIB e no lyrics.ovh. Envia só artista, título, álbum e duração. Não funciona no modo offline.',
+      ),
+      visualSwitch(
+        'artist_photos',
+        'Fotos de artistas',
+        subtitle: 'Consulta o nome do artista no TheAudioDB e salva a foto neste dispositivo. Fotos já baixadas funcionam offline.',
+      ),
+      visualSwitch(
+        'artist_biographies',
+        'Biografias de artistas',
+        subtitle: 'Buscar uma breve biografia do artista no TheAudioDB. Descrições em cache ficam disponíveis offline.',
+      ),
+      if (p != null) ...[
+        ask(
+          'musicbrainz.enabled',
+          'Gêneros de artistas',
+          'Quando faltam artistas parecidos na biblioteca, busca os gêneros do artista no MusicBrainz para achar outros. Seus arquivos não mudam.',
+        ),
+        ask(
+          'integrations.local_only',
+          'Usar apenas dados locais',
+          'Impede novas consultas de metadados, rankings e similaridades. Dados já salvos continuam disponíveis. Os envios de reproduções e favoritos são controlados separadamente abaixo.',
+        ),
+      ],
+    ];
+    return subsection('Dados da internet', [
+      for (final (i, row) in rows.indexed) ...[
+        if (i > 0) const Divider(height: 1),
+        row,
+      ],
+    ]);
+  }
+
   List<Widget> windows() => [
     subsection('Janela e bandeja', [
       SettingRow(
@@ -1496,6 +1529,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.integrations:
         return pageList([
+          internetCard(),
           if (widget.providers != null)
             ProviderSettingsPage(
               providers: widget.providers!,
@@ -1504,8 +1538,6 @@ class _SettingsPageState extends State<SettingsPage> {
               onImported: widget.onImported ?? () {},
               shrinkWrap: true,
             ),
-          lyricsProviderCard(),
-          artistDataCard(),
         ]);
       case SettingsCategory.system:
         return pageList([

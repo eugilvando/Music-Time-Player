@@ -295,11 +295,11 @@ void main() {
         known,
       ]);
       expect(list.name, 'Dias de sol');
-      expect(list.missing, 1);
       expect(list.songs.map((t) => p.basename(t.localPath!)), [
         'loose.wav',
         'known.mp3',
       ]);
+      expect(list.missing, 1);
       expect((await store.loadTracks()).map((t) => t.id), ['known']);
       expect(await store.playlistNames(), isEmpty);
     });

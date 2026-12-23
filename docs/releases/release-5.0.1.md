@@ -75,7 +75,7 @@ What other players registered in ListenBrainz or Last.fm (Symfonium, for example
 - The whole history of ListenBrainz is read in the background, the newest first, and goes on from where it stopped. After that only new plays are asked for. A free Last.fm account cannot be read; Pro can.
 - Statistics start in **All**; each source is still there on its own. Songs outside the library count there.
 - History shows which plays came from another player.
-- To turn it off: **Settings → Integrations → Data and recommendations**.
+- To turn it off: **Settings → Integrations → Recommendations and history**.
 
 ## Undo
 

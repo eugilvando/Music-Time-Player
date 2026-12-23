@@ -354,7 +354,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('ListenBrainz'), findsOneWidget);
-      expect(find.text('MusicBrainz'), findsOneWidget);
+      expect(find.text('Recomendações e histórico'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(calls, 0);
       await tester.pumpWidget(const SizedBox());

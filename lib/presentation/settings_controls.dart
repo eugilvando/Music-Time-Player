@@ -504,3 +504,37 @@ class PreviewChoices extends StatelessWidget {
     },
   );
 }
+
+/// A choice that is on or off, with the same type as the other settings.
+class SettingSwitch extends StatelessWidget {
+  const SettingSwitch({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.description,
+  });
+  final String label;
+  final String? description;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+    minVerticalPadding: 10,
+    title: UiText(label, style: settingLabel),
+    subtitle: description == null
+        ? null
+        : UiText(
+            description!,
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.4,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+    value: value,
+    onChanged: onChanged,
+  );
+}

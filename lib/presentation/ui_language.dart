@@ -232,7 +232,6 @@ const englishLabels = <String, String>{
       'Removes all the permanent copies listed. Tracks stay in the catalog and playlists; originals and automatic cache are preserved. Tracks in use are kept.',
   'Exibição da biblioteca': 'Library display',
   'Modo offline e disponibilidade': 'Offline mode and availability',
-  'Dados de artistas': 'Artist data',
   'Manutenção da biblioteca': 'Library maintenance',
   'Voltar para Fontes': 'Back to Sources',
   'Abrir manutenção': 'Open maintenance',
@@ -736,7 +735,6 @@ const englishLabels = <String, String>{
       'Windows media controls could not be enabled.',
   'Não foi possível atualizar os controles de mídia do Windows.':
       'Could not update the Windows media controls.',
-  'Dados e recomendações': 'Data and recommendations',
   'As integrações são opcionais: tudo no app funciona sem contas externas.':
       'Integrations are optional: everything in the app works without external accounts.',
   'As sugestões da biblioteca usam gêneros, playlists, época e favoritos. O áudio não é analisado.':
@@ -1332,7 +1330,6 @@ const englishLabels = <String, String>{
   'Visão geral': 'Overview',
 
   'Limpeza': 'Cleanup',
-  'Provedores de letras': 'Lyrics providers',
   'Buscar nas configurações': 'Search settings',
   'Restaurar apenas aparência e acessibilidade':
       'Reset appearance and accessibility only',
@@ -2444,6 +2441,13 @@ const englishLabels = <String, String>{
   'Últimos 30 dias': 'Last 30 days',
   'Últimos 3 meses': 'Last 3 months',
   'Último ano': 'Last year',
+  'Dados da internet': 'Data from the internet',
+  'Recomendações e histórico': 'Recommendations and history',
+  'Esquecer': 'Forget',
+  'Envios, favoritos e reproduções lidas':
+      'Submissions, favorites and plays already read',
+  'Perfil, importação e dados salvos': 'Profile, import and saved data',
+  'Gêneros de artistas': 'Artist genres',
   'Guardar em Playlists': 'Save in Playlists',
   'Buscar no histórico': 'Search the history',
   'Fechar busca': 'Close search',

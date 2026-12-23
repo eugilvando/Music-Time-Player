@@ -45,10 +45,10 @@ class _BrainzSettingsState extends State<BrainzSettings> {
     bool fallback = false,
   }) {
     final p = widget.providers;
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: UiText(title),
-      subtitle: UiText(subtitle),
+    return SettingSwitch(
+      key: ValueKey(key),
+      label: title,
+      description: subtitle,
       value: p.preferences.getBool(key) ?? fallback,
       onChanged: p.busy
           ? null
@@ -171,43 +171,31 @@ class _BrainzSettingsState extends State<BrainzSettings> {
     builder: (context, _) {
       final p = widget.providers, lb = p.listenBrainz;
       if (widget.policyOnly) {
-        return card('Dados e recomendações', [
-          const UiText(
-            'As integrações são opcionais: tudo no app funciona sem contas externas.',
+        return card('Recomendações e histórico', [
+          SettingSwitch(
+            key: const ValueKey('integrations.unified_history'),
+            label: 'Juntar o que tocou em outros players',
+            description:
+                'O que outros players registraram no ListenBrainz ou no Last.fm entra no histórico, nas contagens e no Descobrir. O que tocou aqui e também foi enviado conta uma vez.',
+            value: p.unifiedHistory,
+            onChanged: p.busy ? null : p.setUnifiedHistory,
           ),
-          const SizedBox(height: 16),
-          ...priority(),
+          if (p.unifiedHistory && p.playHistory != null)
+            _TogetherStatus(p.playHistory!),
+          const Divider(height: 1),
           toggle(
-            'integrations.local_only',
-            'Usar apenas dados locais',
-            'Impede novas consultas de metadados, rankings e similaridades. Dados já salvos continuam disponíveis. Os envios de reproduções e favoritos são controlados separadamente abaixo.',
+            'listenbrainz.recommendations',
+            'Consultar recomendações do ListenBrainz',
+            'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.',
           ),
+          const Divider(height: 1),
           toggle(
             'lastfm.recommendations',
             'Consultar dados do Last.fm',
             'Permite buscar artistas parecidos, rankings e dados do seu perfil. Não muda a chave nem os envios.',
             fallback: true,
           ),
-          toggle(
-            'listenbrainz.recommendations',
-            'Consultar recomendações do ListenBrainz',
-            'Rankings, artistas semelhantes, álbuns, tags e seus mais ouvidos. Envia nomes de artistas ao MusicBrainz e ao ListenBrainz. Requer a conta conectada.',
-          ),
-          SwitchListTile(
-            key: const ValueKey('integrations.unified_history'),
-            contentPadding: EdgeInsets.zero,
-            title: const UiText('Juntar o que tocou em outros players'),
-            subtitle: const UiText(
-              'O que outros players registraram no ListenBrainz ou no Last.fm entra no histórico, nas contagens e no Descobrir. O que tocou aqui e também foi enviado conta uma vez.',
-            ),
-            value: p.unifiedHistory,
-            onChanged: p.busy ? null : p.setUnifiedHistory,
-          ),
-          if (p.unifiedHistory && p.playHistory != null)
-            _TogetherStatus(p.playHistory!),
-          const UiText(
-            'As sugestões da biblioteca usam gêneros, playlists, época e favoritos. O áudio não é analisado.',
-          ),
+          ...priority(),
         ]);
       }
       return Column(
@@ -217,60 +205,66 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             const UiText(
               'Registra o que você ouve em uma conta separada do Last.fm. Depois de conectar, ative os envios. O histórico antigo não é enviado.',
             ),
-            const SizedBox(height: 12),
-            UiText(
-              lb.status,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SettingRow(
-              label: 'Token ListenBrainz',
-              description: 'Salvo somente no cofre seguro do sistema',
-              controlWidth: 280,
-              control: TextField(
-                controller: token,
-                obscureText: true,
-                enableSuggestions: false,
-                autocorrect: false,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: ui(context, 'Token ListenBrainz'),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                FilledButton(
-                  onPressed: p.busy
-                      ? null
-                      : () => p.run(() async {
-                          await lb.connect(token.text);
-                          token.clear();
-                          await p.listenBrainzFavorites.reconnected();
-                        }),
-                  child: const UiText('Validar e conectar'),
-                ),
-                TextButton(
-                  onPressed: p.busy || lb.user.isEmpty
-                      ? null
-                      : () => p.run(lb.disconnect),
+            const SizedBox(height: 6),
+            if (lb.user.isNotEmpty)
+              SettingRow(
+                label: 'Conta',
+                description: lb.status,
+                control: OutlinedButton(
+                  onPressed: p.busy ? null : () => p.run(lb.disconnect),
                   child: const UiText('Desconectar'),
                 ),
-                TextButton(
-                  onPressed: () => openSystemBrowser(
-                    Uri.parse('https://listenbrainz.org/settings/'),
+              )
+            else ...[
+              SettingRow(
+                label: 'Token ListenBrainz',
+                description: 'Salvo somente no cofre seguro do sistema',
+                controlWidth: 280,
+                control: TextField(
+                  controller: token,
+                  obscureText: true,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: ui(context, 'Token ListenBrainz'),
                   ),
-                  child: const UiText('Obter meu token'),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
+              ),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton(
+                    onPressed: p.busy
+                        ? null
+                        : () => p.run(() async {
+                            await lb.connect(token.text);
+                            token.clear();
+                            await p.listenBrainzFavorites.reconnected();
+                            unawaited(p.playHistory?.update());
+                          }),
+                    child: const UiText('Validar e conectar'),
+                  ),
+                  TextButton(
+                    onPressed: () => openSystemBrowser(
+                      Uri.parse('https://listenbrainz.org/settings/'),
+                    ),
+                    child: const UiText('Obter meu token'),
+                  ),
+                  UiText(
+                    lb.status,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+            const Divider(height: 1),
             toggle(
               'listenbrainz.now_playing',
               'Mostrar o que está tocando',
@@ -286,39 +280,19 @@ class _BrainzSettingsState extends State<BrainzSettings> {
               'Enviar novos favoritos ao ListenBrainz',
               'Ao favoritar uma faixa no app, marcar também no ListenBrainz. Desfavoritar no app não remove o favorito no serviço.',
             ),
-            if (p.listenBrainzFavorites.status.isNotEmpty) ...[
+            if (p.listenBrainzFavorites.status.isNotEmpty)
               UiText(p.listenBrainzFavorites.status),
-              const SizedBox(height: 12),
-            ],
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                key: const ValueKey('listenbrainz.import_favorites'),
-                onPressed: p.busy || lb.user.isEmpty ? null : importFavorites,
-                child: const UiText('Importar favoritos do ListenBrainz'),
+            const Divider(height: 1),
+            ExpansionTile(
+              key: const ValueKey('listenbrainz.more'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(top: 4, bottom: 8),
+              title: const UiText(
+                'Envios, favoritos e reproduções lidas',
+                style: settingLabel,
               ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const ValueKey('listenbrainz.read_again'),
-                onPressed: p.busy
-                    ? null
-                    : () => p.run(
-                        () async {
-                          await ScrobbleArchive(
-                            p.store.database,
-                          ).clear('listenbrainz');
-                          unawaited(p.playHistory?.restart());
-                        },
-                      ),
-                child: const UiText('Esquecer reproduções lidas'),
-              ),
-            ),
-            const UiText(
-              'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.',
-            ),
-            const SizedBox(height: 16),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -364,20 +338,32 @@ class _BrainzSettingsState extends State<BrainzSettings> {
                   },
                   child: const UiText('Ver fila'),
                 ),
+                OutlinedButton(
+                  key: const ValueKey('listenbrainz.import_favorites'),
+                  onPressed: p.busy || lb.user.isEmpty ? null : importFavorites,
+                  child: const UiText('Importar favoritos do ListenBrainz'),
+                ),
               ],
             ),
-          ]),
-          card('MusicBrainz', [
-            const UiText(
-              'Completa os gêneros dos artistas. Não precisa de conta e não envia o que você ouve.',
+            const SizedBox(height: 8),
+            SettingRow(
+              label: 'Esquecer reproduções lidas',
+              description:
+                  'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.',
+              control: TextButton(
+                key: const ValueKey('listenbrainz.read_again'),
+                onPressed: p.busy
+                    ? null
+                    : () => p.run(() async {
+                        await ScrobbleArchive(
+                          p.store.database,
+                        ).clear('listenbrainz');
+                        unawaited(p.playHistory?.restart());
+                      }),
+                child: const UiText('Esquecer'),
+              ),
             ),
-            toggle(
-              'musicbrainz.enabled',
-              'Complementar gêneros de artistas',
-              'Quando faltam artistas parecidos na biblioteca, busca os gêneros do artista no MusicBrainz para achar outros. Seus arquivos não mudam.',
-            ),
-            const UiText(
-              'Artistas com nomes ambíguos não são associados automaticamente. A opção “Usar apenas dados locais” bloqueia novas consultas.',
+              ],
             ),
           ]),
         ],

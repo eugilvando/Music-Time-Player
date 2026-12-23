@@ -455,12 +455,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
           'Pasta musical',
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const UiText('Mostrar esta fonte na biblioteca'),
-          subtitle: const UiText(
-            'Ocultar não remove músicas, playlists ou downloads.',
-          ),
+        SettingSwitch(
+          label: 'Mostrar esta fonte na biblioteca',
+          description:
+              'Ocultar não remove músicas, playlists ou downloads.',
           value: p.microsoftVisible,
           onChanged: p.busy
               ? null
@@ -802,22 +800,32 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
         UiText('Last.fm', style: Theme.of(context).textTheme.titleLarge),
         if (notice) lastfmNotice(p),
         ...lastfmConnection(p),
-        if (!pro) ...[
-          ...lastfmSending(p),
-          const Divider(height: 40),
-          UiText(
-            'Requer Last.fm Pro',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+        ...lastfmSending(p),
+        const SizedBox(height: 16),
+        const Divider(height: 1),
+        // Without Pro there is almost nothing to do here.
+        ExpansionTile(
+          key: ValueKey('lastfm.profile.$pro'),
+          initiallyExpanded: pro,
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: const UiText(
+            'Perfil, importação e dados salvos',
+            style: settingLabel,
           ),
-          const UiText(
-            'Disponível quando a opção de conta Pro estiver ativada em Avançado.',
-          ),
-        ],
-        ...lastfmFavorites(p),
-        ...lastfmProfileData(p),
-        if (pro) ...lastfmSending(p),
-        ...lastfmSaved(p),
+          subtitle: pro
+              ? null
+              : const UiText(
+                  'Disponível quando a opção de conta Pro estiver ativada em Avançado.',
+                ),
+          children: [
+            ...lastfmFavorites(p),
+            ...lastfmProfileData(p),
+            ...lastfmSaved(p),
+          ],
+        ),
+        const Divider(height: 1),
         ...lastfmAdvanced(p),
       ],
     );
@@ -955,12 +963,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
   ];
 
   List<Widget> lastfmFavorites(ProviderConnections p) => [
-    SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const UiText('Enviar novos favoritos ao Last.fm'),
-      subtitle: const UiText(
-        'Ao favoritar uma faixa no app, marcar também no Last.fm conectado. Desfavoritar no app não remove o favorito no Last.fm.',
-      ),
+    SettingSwitch(
+      label: 'Enviar novos favoritos ao Last.fm',
+      description:
+          'Ao favoritar uma faixa no app, marcar também no Last.fm conectado. Desfavoritar no app não remove o favorito no Last.fm.',
       value:
           p.lastfmPro &&
           (p.preferences.getBool('lastfm.sync_favorites') ?? true),
@@ -1006,12 +1012,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
       style: Theme.of(context).textTheme.titleMedium
           ?.copyWith(fontWeight: FontWeight.bold),
     ),
-    SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const UiText('Atualizar ao abrir o app'),
-      subtitle: const UiText(
-        'Favoritos, recentes e rankings ficam disponíveis para consulta. A importação para favoritos e playlists continua separada.',
-      ),
+    SettingSwitch(
+      label: 'Atualizar ao abrir o app',
+      description:
+          'Favoritos, recentes e rankings ficam disponíveis para consulta. A importação para favoritos e playlists continua separada.',
       value: p.lastfmPro && p.profileIndex.automatic,
       onChanged: !p.lastfmPro
           ? null
@@ -1120,9 +1124,8 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
       style: Theme.of(context).textTheme.titleMedium
           ?.copyWith(fontWeight: FontWeight.bold),
     ),
-    SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const UiText('Mostrar o que está tocando'),
+    SettingSwitch(
+      label: 'Mostrar o que está tocando',
       value: p.preferences.getBool('lastfm.now_playing') ?? false,
       onChanged: p.busy
           ? null
@@ -1130,12 +1133,10 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
               await p.preferences.setBool('lastfm.now_playing', value);
             }),
     ),
-    SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const UiText('Ativar scrobbling'),
-      subtitle: const UiText(
-        'Envia o que você ouve, inclusive o que ficou na fila sem internet.',
-      ),
+    SettingSwitch(
+      label: 'Ativar scrobbling',
+      description:
+          'Envia o que você ouve, inclusive o que ficou na fila sem internet.',
       value: p.preferences.getBool('lastfm.scrobbling') ?? false,
       onChanged: p.busy
           ? null
@@ -1165,17 +1166,15 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
   ];
 
   List<Widget> lastfmAdvanced(ProviderConnections p) => [
-    const Divider(height: 40),
     ExpansionTile(
-      title: const UiText('Avançado'),
-      childrenPadding: const EdgeInsets.all(16),
+      tilePadding: EdgeInsets.zero,
+      title: const UiText('Avançado', style: settingLabel),
+      childrenPadding: const EdgeInsets.symmetric(vertical: 16),
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const UiText('Minha conta Last.fm é Pro'),
-          subtitle: const UiText(
-            'Ative somente se sua conta tiver a assinatura Pro. O app não consegue verificar o tipo da conta.',
-          ),
+        SettingSwitch(
+          label: 'Minha conta Last.fm é Pro',
+          description:
+              'Ative somente se sua conta tiver a assinatura Pro. O app não consegue verificar o tipo da conta.',
           value: p.lastfmPro,
           onChanged: p.busy
               ? null
@@ -1480,11 +1479,11 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
                   SettingsCard(child: microsoftContent()),
               ] else ...[
                 BrainzSettings(providers: widget.providers, policyOnly: true),
-                ...lastfmCards(),
                 BrainzSettings(
                   providers: widget.providers,
                   onImported: widget.onImported,
                 ),
+                ...lastfmCards(),
               ],
             ],
           ),
