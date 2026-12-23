@@ -113,6 +113,9 @@ class CatalogMemory {
   final homeMixes = <String, HomeData>{};
   final derivedJobs = <String, Future<CatalogResult>>{};
   final favorites = <String, FavoriteCatalog>{};
+
+  /// Groups of the cards over the lists of albums and artists.
+  final tops = <String, (String, List<(CatalogGroup, int)>)>{};
   CatalogIndex? index;
   int indexRevision = -1;
   bool ready = false;
@@ -279,10 +282,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   final groupTones = <String, int>{};
 
   /// What the pages count over the library, kept until something changes.
-  String factsKey = '', topKey = '';
+  String factsKey = '';
   ({List<Track> unheard, List<Track> recent, Duration time})? facts;
-  List<(CatalogGroup, int)> topGroups = const [];
   CollectionOverview? overview;
+  (String, List<CatalogGroup>)? appearances;
 
   /// Choices of an opened page: the view and the order are shown, the albums
   /// of a genre or a year by plays, date or never played, and only the albums
@@ -1964,9 +1967,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     chooseCategory(
       album
           ? 'albums'
-          : preferAlbumArtist
-          ? 'albumArtists'
-          : 'artists',
+          : 'albumArtists',
     );
     final artist = preferAlbumArtist
         ? navigationArtistName(track)
@@ -1979,7 +1980,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               : artistNameKey(g.name) == artistNameKey(artist),
         )
         .firstOrNull;
-    if (group != null) setState(() => selectedGroup = group);
+    if (group != null) {
+      setState(() => selectedGroup = group);
+    } else if (!album) {
+      // Not in the list: a guest, or who performs a song of a compilation.
+      openArtist(artist);
+    }
   }
 
   Widget empty() => EmptyState(

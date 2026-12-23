@@ -7,7 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import '../library/artist_selection.dart';
 import '../library/catalog.dart';
+import '../library/local_metadata.dart';
 import '../persistence/library_store.dart';
 import 'now_playing_artwork.dart';
 import 'artist_portrait.dart';
@@ -86,7 +88,13 @@ class GlobalLibrarySearch extends StatefulWidget {
     this.onPlay,
     this.trackActions,
     this.photos = false,
+    this.playing,
+    this.onAddToPlaylist,
   });
+
+  /// The song in the player.
+  final String? playing;
+  final void Function(List<Track> tracks)? onAddToPlaylist;
 
   /// The portraits chosen in Settings.
   final bool photos;
@@ -334,6 +342,70 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth - 48;
+        final columns = SongColumns(width);
+        final songActions = tab != 'songs' || play == null
+            ? null
+            : Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    key: const ValueKey('search.songs.play'),
+                    onPressed: () => play(data.tracks, 0),
+                    icon: const MtIcon(Icons.play_arrow),
+                    label: UiText(
+                      uiFormat(
+                        context,
+                        'Tocar as ${data.tracks.length}',
+                        'Play all ${data.tracks.length}',
+                      ),
+                    ),
+                  ),
+                  if (widget.onAddToPlaylist case final save?)
+                    OutlinedButton.icon(
+                      key: const ValueKey('search.songs.save'),
+                      onPressed: () => save(data.tracks),
+                      icon: const MtIcon(Icons.playlist_add),
+                      label: const UiText('Adicionar à playlist'),
+                    ),
+                ],
+              );
+        Widget foundLine(int index) {
+          final track = data.tracks[index];
+          return SongLine(
+            key: ValueKey('search.song.${track.id}'),
+            track: track,
+            columns: columns,
+            playing: track.id == widget.playing,
+            last: index == data.tracks.length - 1,
+            onArtist: () => widget.onOpen(
+              'albumArtists',
+              CatalogGroup(track.mainArtists.first, track.mainArtists.first, [
+                for (final t in widget.tracks)
+                  if (trackByArtist(t, track.mainArtists.first)) t,
+              ]),
+            ),
+            onAlbum: track.album.isEmpty
+                ? null
+                : () => widget.onOpen(
+                    'albums',
+                    CatalogGroup(albumKey(track), track.album, [
+                      for (final t in widget.tracks)
+                        if (t.album == track.album &&
+                            albumKey(t) == albumKey(track))
+                          t,
+                    ]..sort(compareAlbumTracks)),
+                  ),
+            actions: widget.trackActions?.call(track),
+            onTap: play == null
+                ? () => widget.onOpen(
+                    'songs',
+                    CatalogGroup('track:${track.id}', track.title, [track]),
+                  )
+                : () => play(data.tracks, index),
+          );
+        }
+
         Widget add(Widget child) => SliverToBoxAdapter(child: child);
         List<Widget> everything() {
           final top = best(data);
@@ -454,10 +526,13 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
                   add(
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
+                      child: Row(
                         children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
                           for (final entry in labels.entries)
                             if (entry.key == 'all' || counts[entry.key]! > 0)
                               ChoiceChip(
@@ -489,6 +564,10 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
                                 onSelected: (_) =>
                                     setState(() => this.tab = entry.key),
                               ),
+                              ],
+                            ),
+                          ),
+                          if (songActions != null && columns.year) songActions,
                         ],
                       ),
                     ),
@@ -509,9 +588,25 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
                       add(tiles(data.albums.map(albumEntry).toList(), width)),
                     ],
                     'songs' => [
-                      SliverList.builder(
-                        itemCount: data.tracks.length,
-                        itemBuilder: (_, index) => song(index),
+                      if (songActions != null && !columns.year)
+                        add(
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: songActions,
+                          ),
+                        ),
+                      // The table of the Songs page: two songs with the same
+                      // name are told apart by the album.
+                      PanelSliver(
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            if (columns.wide) add(SongHeader(columns)),
+                            SliverList.builder(
+                              itemCount: data.tracks.length,
+                              itemBuilder: (_, index) => foundLine(index),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                     'playlists' => [

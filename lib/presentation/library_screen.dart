@@ -8,6 +8,7 @@ import 'fullscreen_now_playing.dart';
 import 'playback_shortcuts.dart';
 import '../library/artist_ranking.dart';
 import '../library/insight_artist_templates.dart';
+import '../platform/reveal_file.dart';
 import '../platform/output_equalizer.dart';
 import 'insights_sources_page.dart';
 import '../library/listening_insights.dart';
@@ -1320,6 +1321,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
           const PopupMenuDivider(),
           if (track.album.isNotEmpty) item('album', Icons.album, 'Ir para álbum'),
           item('artist', Icons.person, 'Ir para artista'),
+          if (track.localPath != null)
+            item('reveal', Icons.folder_open, 'Mostrar na pasta'),
           item(
             'favorite',
             loved ? Icons.favorite : Icons.favorite_border,
@@ -1391,6 +1394,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
           await favorite(track);
         case 'offline':
           await downloads.select('track:${track.id}', [track]);
+        case 'reveal':
+          if (track.localPath case final file?
+              when !await revealFile(file) && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              Notice.error(
+                content: const UiText('O arquivo não está mais nesse lugar.'),
+              ),
+            );
+          }
         case 'details':
           showTrackDetails(track);
         case 'remove':
@@ -1432,6 +1444,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     : 'Favoritar',
                 'playlist': 'Adicionar à playlist',
                 'offline': 'Disponibilizar offline',
+                if (track.localPath != null) 'reveal': 'Mostrar na pasta',
                 'details': 'Detalhes da faixa',
                 (track.libraryHidden ? 'unhide' : 'hide'): track.libraryHidden
                     ? 'Reexibir na biblioteca'
@@ -1507,7 +1520,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             itemCount: ordered.length,
             itemBuilder: (context, index) => ListTile(
               title: Text(ordered[index].title),
-              subtitle: Text(ordered[index].artist),
+              subtitle: Text(ordered[index].mainArtist),
               trailing: trackActions(ordered[index]),
               onTap: () {
                 Navigator.pop(context);
@@ -1970,6 +1983,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     revision: catalogRevision,
                     trackActions: trackActions,
                     photos: widget.settings.visualBool('artist_photos'),
+                    playing: controller.playing ? controller.current?.id : null,
+                    onAddToPlaylist: addToPlaylist,
                     onPlay: (values, index) {
                       rememberSearch(text);
                       play(values, index);

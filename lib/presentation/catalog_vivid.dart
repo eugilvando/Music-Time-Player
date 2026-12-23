@@ -936,32 +936,75 @@ extension VividCatalog on CatalogBrowserState {
     );
   }
 
+  /// Groups for the cards over a list. Kept between visits: finding them reads
+  /// the whole library, and each list has its own.
+  List<(CatalogGroup, int)> topOf(
+    String list,
+    String key,
+    List<(CatalogGroup, int)> Function() find,
+  ) {
+    final saved = memory.tops[list];
+    if (saved != null && saved.$1 == key) return saved.$2;
+    final found = find();
+    memory.tops[list] = (key, found);
+    return found;
+  }
+
+  /// A short card with the picture at its edge, as the quick picks in Home:
+  /// the list below starts higher.
+  Widget lowCard({
+    required Key key,
+    required Tone tone,
+    required Widget picture,
+    required String title,
+    required String detail,
+    required VoidCallback onTap,
+    required VoidCallback onPlay,
+  }) => MediaCardSizeScope(
+    value: 'Large',
+    onChanged: (_) {},
+    child: CompactMediaCard(
+      key: key,
+      artwork: picture,
+      title: title,
+      subtitle: detail,
+      actions: const SizedBox.shrink(),
+      titleLines: 2,
+      tone: tone,
+      onTap: onTap,
+      onPlay: onPlay,
+    ),
+  );
+
+  double get lowCardHeight => 104 * letterGrowth(context);
+
   /// What the person has been listening to, over the list of artists.
   List<Widget> artistTop(List<CatalogGroup> values, String type, double width) {
     if (!wholeList || values.length < 8) return const [];
-    final key =
-        '$type|${memory.statsVersion}|${widget.revision}|${identityHashCode(values)}|${stats.length}';
-    if (topKey != key) {
-      topKey = key;
-      final since = DateTime.now().subtract(const Duration(days: 30));
-      final count = <String, int>{};
-      for (final t in widget.tracks) {
-        if (stats[t.id] == null) continue;
-        final last = index.lastPlayed(t);
-        if (last == null || last.isBefore(since)) continue;
-        for (final name
-            in type == 'albumArtists' ? t.albumArtistNames : t.artistNames) {
-          final id = index.artistIdentity(name);
-          count[id] = (count[id] ?? 0) + plays(t);
+    final top = topOf(
+      type,
+      '${memory.statsVersion}|${widget.revision}|${identityHashCode(values)}|${stats.length}',
+      () {
+        final since = DateTime.now().subtract(const Duration(days: 30));
+        final count = <String, int>{};
+        for (final id in stats.keys) {
+          final t = index.byId[id];
+          if (t == null) continue;
+          final last = index.lastPlayed(t);
+          if (last == null || last.isBefore(since)) continue;
+          for (final name
+              in type == 'albumArtists' ? t.albumArtistNames : t.artistNames) {
+            final id = index.artistIdentity(name);
+            count[id] = (count[id] ?? 0) + plays(t);
+          }
         }
-      }
-      topGroups = [
-        for (final g in values)
-          if ((count[g.id] ?? 0) > 0) (g, count[g.id]!),
-      ]..sort((a, b) => b.$2.compareTo(a.$2));
-      if (topGroups.length > 4) topGroups = topGroups.sublist(0, 4);
-    }
-    if (topGroups.length < 2) return const [];
+        return ([
+          for (final g in values)
+            if ((count[g.id] ?? 0) > 0) (g, count[g.id]!),
+        ]..sort((a, b) => b.$2.compareTo(a.$2))).take(4).toList();
+      },
+    );
+    if (top.length < 2) return const [];
     return [
       SectionTitle(
         uiFormat(context, 'Você tem ouvido', 'You have been listening to'),
@@ -975,95 +1018,82 @@ extension VividCatalog on CatalogBrowserState {
                 ),
               ),
       ),
-      topRow(width, height: 260, [
-        for (final (i, (g, count)) in topGroups.indexed)
-          listenedCard(g, type, placeTone(g, type, i), count),
+      topRow(width, height: lowCardHeight, [
+        for (final (i, (g, count)) in top.indexed)
+          lowCard(
+            key: ValueKey('listened.${g.id}'),
+            tone: placeTone(g, type, i),
+            picture: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: ClipOval(child: groupImage(g, type)),
+                ),
+              ),
+            ),
+            title: g.name,
+            detail: uiCount(
+              context,
+              thousands(context, count),
+              'reprodução',
+              'reproduções',
+            ),
+            onTap: () => tapGroup(g, type),
+            onPlay: () => batch('play', g.tracks),
+          ),
       ]),
       SectionTitle(ui(context, 'Todos')),
     ];
   }
 
-  Widget listenedCard(CatalogGroup g, String type, Tone tone, int count) =>
-      VividCard(
-        key: ValueKey('listened.${g.id}'),
-        tone: tone,
-        onTap: () => tapGroup(g, type),
-        art: [
-          Positioned(
-            right: -52,
-            bottom: -64,
-            child: RingPicture(
-              size: 280,
-              tone: tone,
-              share: .52,
-              child: groupImage(g, type),
-            ),
-          ),
-        ],
-        action: Positioned(
-          left: 26,
-          bottom: 24,
-          child: PlayDot(
-            tooltip: 'Reproduzir',
-            onPressed: () => batch('play', g.tracks),
-          ),
-        ),
-        children: [
-          Positioned(
-            left: 26,
-            right: 20,
-            top: 24,
-            child: CardHeading(
-              g.name,
-              tone: tone,
-              size: 28,
-              maxLines: 2,
-              detail: uiCount(
-                context,
-                thousands(context, count),
-                'reprodução',
-                'reproduções',
-              ),
-            ),
-          ),
-        ],
-      );
-
   /// The last albums to arrive, over the list of albums.
   List<Widget> albumTop(List<CatalogGroup> values, double width) {
     if (!wholeList || values.length < 8) return const [];
-    final key = 'albums|${widget.revision}|${identityHashCode(values)}';
-    if (topKey != key) {
-      topKey = key;
-      final added = <(CatalogGroup, int)>[];
-      for (final g in values) {
-        var latest = 0;
-        for (final t in g.tracks) {
-          latest = math.max(latest, t.addedAt?.millisecondsSinceEpoch ?? 0);
+    final top = topOf(
+      'albums',
+      '${widget.revision}|${identityHashCode(values)}',
+      () {
+        final added = <(CatalogGroup, int)>[];
+        for (final g in values) {
+          var latest = 0;
+          for (final t in g.tracks) {
+            latest = math.max(latest, t.addedAt?.millisecondsSinceEpoch ?? 0);
+          }
+          if (latest > 0) added.add((g, latest));
         }
-        if (latest > 0) added.add((g, latest));
-      }
-      added.sort((a, b) => b.$2.compareTo(a.$2));
-      topGroups = added.take(4).toList();
-    }
-    if (topGroups.length < 2) return const [];
+        added.sort((a, b) => b.$2.compareTo(a.$2));
+        return added.take(4).toList();
+      },
+    );
+    if (top.length < 2) return const [];
     return [
       SectionTitle(
         uiFormat(context, 'Chegaram agora', 'Just arrived'),
         top: 0,
         trailing: TextButton(
           onPressed: () => batch('play', [
-            for (final (g, _) in topGroups) ...ordered(g.tracks),
+            for (final (g, _) in top) ...ordered(g.tracks),
           ]),
           child: UiText(uiFormat(context, 'Tocar tudo', 'Play all')),
         ),
       ),
-      topRow(width, [
-        for (final (i, (g, at)) in topGroups.indexed)
-          arrivedCard(
-            g,
-            placeTone(g, 'albums', const [0, 3, 2, 7][i]),
-            sinceDay(DateTime.fromMillisecondsSinceEpoch(at)),
+      topRow(width, height: lowCardHeight, [
+        for (final (i, (g, at)) in top.indexed)
+          lowCard(
+            key: ValueKey('arrived.${g.id}'),
+            tone: placeTone(g, 'albums', const [0, 3, 2, 7][i]),
+            picture: TrackCover(
+              track:
+                  g.tracks.where((t) => t.hasArtwork).firstOrNull ??
+                  g.tracks.first,
+              indicators: false,
+              rounded: false,
+            ),
+            title: g.name,
+            detail: sinceDay(DateTime.fromMillisecondsSinceEpoch(at)),
+            onTap: () => tapGroup(g, 'albums'),
+            onPlay: () => batch('play', ordered(g.tracks)),
           ),
       ]),
       SectionTitle(ui(context, 'Todos')),
@@ -1085,52 +1115,6 @@ extension VividCatalog on CatalogBrowserState {
     );
   }
 
-  Widget arrivedCard(CatalogGroup g, Tone tone, String when) => LayoutBuilder(
-    builder: (context, box) {
-      final side = math.min(160.0, box.maxWidth * .5);
-      final cover =
-          g.tracks.where((t) => t.hasArtwork).firstOrNull ?? g.tracks.first;
-      return VividCard(
-        key: ValueKey('arrived.${g.id}'),
-        tone: tone,
-        onTap: () => tapGroup(g, 'albums'),
-        art: [
-          Positioned(
-            right: 16,
-            top: 38,
-            child: Transform.rotate(
-              angle: 7 * math.pi / 180,
-              child: ToneCover(cover, side),
-            ),
-          ),
-        ],
-        action: Positioned(
-          left: 24,
-          bottom: 22,
-          child: PlayDot(
-            tooltip: 'Reproduzir',
-            onPressed: () => batch('play', ordered(g.tracks)),
-          ),
-        ),
-        children: [
-          Positioned(
-            left: 24,
-            top: 26,
-            width: box.maxWidth - side - 54,
-            child: CardHeading(
-              g.name,
-              tone: tone,
-              size: 25,
-              maxLines: 3,
-              detailSize: 13,
-              detail: when,
-            ),
-          ),
-        ],
-      );
-    },
-  );
-
   /// Four ways to start listening, over the list of songs.
   List<Widget> songsTop(double width) {
     if (!wholeList || category != 'songs' || widget.tracks.length < 12) {
@@ -1147,17 +1131,17 @@ extension VividCatalog on CatalogBrowserState {
     ) => VividCard(
       key: ValueKey('songs.$id'),
       tone: tone,
-      radius: 32,
+      radius: 24,
       onTap: onTap,
       action: Positioned(
-        right: 20,
+        right: 14,
         top: 0,
         bottom: 0,
         child: Center(
           child: PlayDot(
             tooltip: title,
             icon: icon,
-            size: 56,
+            size: 46,
             onPressed: onTap,
           ),
         ),
@@ -1165,17 +1149,33 @@ extension VividCatalog on CatalogBrowserState {
       children: [
         Positioned(
           left: 24,
-          right: 88,
+          right: 72,
           top: 0,
           bottom: 0,
           child: Align(
             alignment: Alignment.centerLeft,
-            child: CardHeading(
-              title,
-              tone: tone,
-              size: 26,
-              maxLines: 1,
-              detail: detail,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: displayStyle(21, color: tone.ink),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, color: tone.ink),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1184,7 +1184,7 @@ extension VividCatalog on CatalogBrowserState {
     String songs(int n) =>
         '${thousands(context, n)} ${ui(context, n == 1 ? 'música' : 'músicas')}';
     return [
-      topRow(width, height: 118, [
+      topRow(width, height: 72 * letterGrowth(context), [
         card(
           accentTone(context),
           uiFormat(context, 'Tocar tudo', 'Play all'),
@@ -1396,8 +1396,14 @@ extension VividCatalog on CatalogBrowserState {
     ]..sort((a, b) => plays(b).compareTo(plays(a)));
     if (result.top.length > 6) result.top = result.top.sublist(0, 6);
     if (category != 'albums') result.albums = index.groups('albums', values);
+    if (CatalogBrowserState.roundCovers(category)) {
+      result.albums = [
+        for (final g in result.albums)
+          if (creditedTo(g, group.name)) g,
+      ];
+    }
     if ({'genres', 'years', 'decades'}.contains(category)) {
-      result.artists = index.groups('artists', values)
+      result.artists = index.groups('albumArtists', values)
         ..sort((a, b) => b.tracks.length.compareTo(a.tracks.length));
       if (category == 'genres') {
         result.eras = index.sortGroups(
@@ -2160,7 +2166,9 @@ extension VividCatalog on CatalogBrowserState {
       return [
         tabRow,
         box(listHeading(ui(context, albums ? 'Álbuns' : 'Artistas'), top: 28)),
-        collectionSliver(albums ? data.albums : data.artists, artistTab),
+        albums
+            ? collectionSliver(data.albums, 'albums')
+            : collectionSliver(data.artists, 'albumArtists'),
       ];
     }
     String all(int n, {bool feminine = false}) => uiFormat(
@@ -2192,7 +2200,7 @@ extension VividCatalog on CatalogBrowserState {
           ),
         ),
       if (data.artists.isNotEmpty)
-        box(tileRows(data.artists, 'artists', width, least: 156)),
+        box(tileRows(data.artists, 'albumArtists', width, least: 156)),
     ];
     final records = <Widget>[
       if (data.albums.isNotEmpty) ...[
@@ -2278,6 +2286,32 @@ extension VividCatalog on CatalogBrowserState {
     );
   }
 
+  /// Whether an album is of [artist], and not only with a song of theirs.
+  bool creditedTo(CatalogGroup album, String artist) {
+    final own = searchKey(artist);
+    return album.tracks.any(
+      (t) => t.albumArtistNames.any((n) => searchKey(n) == own),
+    );
+  }
+
+  /// Albums of other artists with a song of this one, whatever page this one
+  /// was opened from. Kept, since it reads the whole library.
+  List<CatalogGroup> appearancesOf(CatalogGroup artist) {
+    final own = searchKey(artist.name);
+    final key = '$own|${widget.revision}|${filters.visibility}';
+    if (appearances case final saved? when saved.$1 == key) return saved.$2;
+    final found = [
+      for (final g in index.groups('albums', [
+        for (final t in catalogItems)
+          if (searchKey(t.artist).contains(own) || t.artists.length > 1)
+            if (t.artistNames.any((n) => searchKey(n) == own)) t,
+      ]))
+        if (!creditedTo(g, artist.name)) g,
+    ];
+    appearances = (key, found);
+    return found;
+  }
+
   List<Widget> artistContent(
     CatalogGroup original,
     List<Track> values,
@@ -2309,8 +2343,12 @@ extension VividCatalog on CatalogBrowserState {
       'offline_only',
       fallback: false,
     );
+    final appearances = filters.favorites || unheardAlbums
+        ? const <CatalogGroup>[]
+        : appearancesOf(original);
     final albums = [
       for (final g in index.groups('albums', values))
+        if (creditedTo(g, original.name))
         if ((!filters.favorites ||
                 favoriteCollection('album:${g.id}', g.tracks)) &&
             (!unheardAlbums || g.tracks.any((t) => plays(t) == 0)))
@@ -2408,6 +2446,23 @@ extension VividCatalog on CatalogBrowserState {
         discography(albums, width)
       else
         collectionSliver(albums, 'albums'),
+      if (appearances.isNotEmpty) ...[
+        box(
+          KeyedSubtree(
+            key: const ValueKey('artist.appearances'),
+            child: SectionTitle(
+              uiFormat(context, 'Participa em', 'Appears on'),
+            ),
+          ),
+        ),
+        box(
+          tileRows(
+            index.sortGroups(appearances, 'year', true),
+            'albums',
+            width,
+          ),
+        ),
+      ],
     ];
   }
 
