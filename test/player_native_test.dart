@@ -153,16 +153,12 @@ void main() {
       const Size(1280, 720),
     ]) {
       tester.view.physicalSize = size;
-      final old = FlutterError.onError;
-      FlutterError.onError = (d) => print('DIAG2 $size ${d.toString(minLevel: DiagnosticLevel.debug)}');
       await tester.pump();
-      FlutterError.onError = old;
       expect(
         identical(tester.state(find.byType(LibraryScreen)), original),
         isTrue,
       );
-      final DIAG = tester.takeException();
-      if (DIAG is FlutterError) print('DIAG $size ${DIAG.toStringDeep()}');
+      expect(tester.takeException(), isNull);
     }
     await tester.tap(find.byKey(const ValueKey('navigation.settings')));
     await tester.pump(const Duration(milliseconds: 350));

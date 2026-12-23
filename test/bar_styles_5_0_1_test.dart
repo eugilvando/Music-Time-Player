@@ -34,7 +34,8 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     for (final style in barStyles.keys) {
       await settings.updateVisual('bar_style', style);
-      for (final width in [600.0, 900.0, 1280.0, 1600.0, 1920.0]) {
+      // A panel that is closing can leave almost nothing to the bar.
+      for (final width in [100.0, 130.0, 170.0, 220.0, 300.0, 420.0, 600.0, 900.0, 1280.0, 1600.0, 1920.0]) {
         await tester.binding.setSurfaceSize(Size(width, 500));
         await tester.pumpWidget(
           MaterialApp(
@@ -59,6 +60,7 @@ void main() {
         );
         await tester.pump();
         expect(tester.takeException(), isNull, reason: '$style at $width');
+        if (width < 600) continue;
         final surface = find.byKey(const ValueKey('player.surface')).first;
         final area = tester.getRect(surface);
         final reason = '$style at $width: $area';

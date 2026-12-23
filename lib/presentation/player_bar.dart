@@ -1259,6 +1259,11 @@ class _PlayerBarState extends State<PlayerBar> {
   Widget joined(List<Widget> parts, {double gap = _gap}) =>
       Row(mainAxisSize: MainAxisSize.min, spacing: gap, children: parts);
 
+  Widget onlyPlay(BuildContext context, BarLook look) => Center(
+    key: named('player.single-line'),
+    child: FittedBox(fit: BoxFit.scaleDown, child: play(context, look)),
+  );
+
   Widget row(BuildContext context, BarLook look, BarPlan plan) {
     final blocks = [
       for (final b in barBlocks(settings))
@@ -1266,6 +1271,8 @@ class _PlayerBarState extends State<PlayerBar> {
             0)
           b,
     ];
+    // For a moment a panel may leave the bar almost no room.
+    if (plan.width < look.playSize + 10 + _more) return onlyPlay(context, look);
     Widget part(BarBlock b) => block(context, look, plan, b);
     final last = blocks.length - 1;
     if (look.inline) {
@@ -1385,6 +1392,9 @@ class _PlayerBarState extends State<PlayerBar> {
     BarPlan plan,
     double height,
   ) {
+    if (plan.width < look.playSize + _islandPad + 4 + _more) {
+      return SizedBox(height: height, child: onlyPlay(context, look));
+    }
     final parts = _islandsOf(barBlocks(settings), plan.shown);
     final fills = plan.shown.contains('line');
     Widget island(int i) {

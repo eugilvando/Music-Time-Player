@@ -627,7 +627,10 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(flex: 3, child: filters),
+          Expanded(
+            flex: widget.repository.onThisComputer ? 8 : 3,
+            child: filters,
+          ),
           const SizedBox(width: 24),
           Expanded(flex: 2, child: status),
         ],
