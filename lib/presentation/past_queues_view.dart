@@ -688,7 +688,10 @@ class _HomeCard extends StatelessWidget {
                     ),
                   );
                 },
-                icon: MtIcon(Icons.more_vert, size: 20, color: tone.ink),
+                icon: RotatedBox(
+                  quarterTurns: 1,
+                  child: MtIcon(Icons.more_horiz, size: 20, color: tone.ink),
+                ),
               ),
             ),
           ],
