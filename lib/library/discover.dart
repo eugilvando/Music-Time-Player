@@ -406,9 +406,12 @@ Future<(List<PlayedTrack>, List<PlayedName>)> readPlays(
     "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scrobble_archive'",
   );
   if (known.isEmpty) return (local, <PlayedName>[]);
+  // Who sends to both services has each play twice: one of them is enough.
+  const alone =
+      "a.source<>'lastfm' OR NOT EXISTS (SELECT 1 FROM scrobble_archive AS b WHERE b.source='listenbrainz' AND b.user IN (SELECT DISTINCT user FROM scrobble_archive WHERE source='listenbrainz') AND b.at BETWEEN a.at-60 AND a.at+60)";
   final online = [
     for (final row in await store.database.rawQuery(
-      "SELECT artist,title,album,MAX(duration_ms) AS duration_ms,mapped_title,mapped_artist,CAST(strftime('%Y',at,'unixepoch') AS INTEGER) AS year,COUNT(*) AS plays,MAX(at) AS last FROM scrobble_archive${within('at')} GROUP BY artist,title,album,mapped_title,mapped_artist,year",
+      "SELECT artist,title,album,MAX(duration_ms) AS duration_ms,mapped_title,mapped_artist,CAST(strftime('%Y',at,'unixepoch') AS INTEGER) AS year,COUNT(*) AS plays,MAX(at) AS last FROM (SELECT * FROM scrobble_archive AS a WHERE $alone)${within('at')} GROUP BY artist,title,album,mapped_title,mapped_artist,year",
       [
         for (final (from, to) in weeks) ...[
           from.millisecondsSinceEpoch ~/ 1000,

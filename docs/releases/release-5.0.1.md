@@ -33,7 +33,7 @@ The artist of the album is now the one that stands for a song in the whole app. 
 
 - **Lyrics** and **Queue** are buttons with their names. When there is no room, the names leave before any control does.
 - New icons for *Continuous play*, *Sleep timer* and *Now playing*; larger previous and next; an empty heart when the song is not a favorite.
-- Where the file is appears beside the name of the song. Last.fm appears only with an account connected.
+- Where the file is appears beside the name of the song. The status of Last.fm became the status of the scrobblers: it opens Last.fm and ListenBrainz, with the last play sent and what is waiting. It appears only with an account connected.
 - If you organized the bar, your order stays.
 - Four new looks, ten in all: **Floating with line**, **Islands**, **Cover behind** and **Two lines**.
 - The floating bars are as wide as what the page shows.
@@ -48,6 +48,14 @@ The artist of the album is now the one that stands for a song in the whole app. 
 ## Back
 
 The side button of the mouse, Backspace and Alt+← return to the page before, with the album, the artist or the playlist that was open in it. Over a dialog, the side button closes it.
+
+## Your year in music
+
+At the top of Statistics: the hours of the year with a ray for each month, the artist, the songs and the album of the year, what you heard for the first time, the song of each month, the best day, the longest streak and the genre.
+
+- **Save image:** upright or square, five colors, with what you choose to show. It is a file on your computer; nothing is posted.
+- **Create playlist:** the most played, the best song of each new artist or one for each month.
+- Any year with history opens. It follows the source of Statistics: this computer, Last.fm or ListenBrainz.
 
 ## Undo
 
@@ -70,8 +78,9 @@ Clearing the queue, deleting a playlist, removing songs from one and hiding song
 ## Settings
 
 - The player bar is one card, and so are the menu and the home page.
+- *Customize*, in Now playing, has a shortcut to all its settings.
 - The sizes of the texts are folded until you open them.
-- What the library shows is in **Sources and library**, and the cleanup of covers is with the others.
+- What the library shows, and the offline mode, are in **Sources and library**, and the cleanup of covers is with the others.
 
 ## Faster
 

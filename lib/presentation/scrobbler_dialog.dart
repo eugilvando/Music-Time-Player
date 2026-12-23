@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../application/scrobblers.dart';
 import '../sources/provider_connections.dart';
 import 'design_icon.dart';
-import 'design_tokens.dart';
 import 'settings_controls.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
 import 'vivid_dialog.dart';
+import 'vivid_rows.dart';
 
 /// The services that keep the history, with how each one is doing.
 Future<void> showScrobblers(

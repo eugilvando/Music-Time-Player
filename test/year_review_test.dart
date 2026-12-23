@@ -6,10 +6,12 @@ import 'package:http/testing.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/infrastructure/lastfm.dart';
 import 'package:music_time/library/alternative_insights.dart';
+import 'package:music_time/library/discover.dart';
 import 'package:music_time/library/listening_insights.dart';
 import 'package:music_time/library/year_review.dart';
 import 'package:music_time/library/year_reviews.dart';
 import 'package:music_time/persistence/library_store.dart';
+import 'package:music_time/persistence/scrobble_archive.dart';
 
 const library = [
   Track(
@@ -178,6 +180,34 @@ void main() {
       expect(found.hours, 100);
       expect(found.discoveries.map((row) => row.id), ['a']);
       expect(await years.read('', 2023, library), isNull);
+    });
+
+    test('a play sent to both services counts once', () async {
+      final archive = ScrobbleArchive(store.database);
+      final at = DateTime.utc(2026, 5, 1);
+      final seconds = at.millisecondsSinceEpoch ~/ 1000;
+      for (final (source, late) in [('listenbrainz', 0), ('lastfm', 20)]) {
+        await archive.save(source, 'gil', (
+          from: seconds - 100,
+          until: seconds + 9000,
+        ), [
+          Scrobble(
+            'City Lights',
+            'Northbound',
+            '',
+            at.add(Duration(seconds: late)),
+          ),
+          if (source == 'lastfm')
+            Scrobble(
+              'City Lights',
+              'Northbound',
+              '',
+              at.add(const Duration(hours: 1)),
+            ),
+        ]);
+      }
+      final (_, online) = await readPlays(store);
+      expect(online.fold(0, (sum, row) => sum + row.count), 2);
     });
 
     test('Last.fm plays are read once and kept', () async {
