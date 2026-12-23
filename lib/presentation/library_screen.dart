@@ -538,7 +538,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         pastQueues.shown = true;
         final box =
             queueScaffoldKey.currentContext?.findRenderObject() as RenderBox?;
-        if (lyricsOpen ||
+        if (lyricsOpen == true ||
             box == null ||
             box.size.width < 900 ||
             !widget.settings.visualBool('show_queue')) {

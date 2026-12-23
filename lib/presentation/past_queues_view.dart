@@ -58,6 +58,23 @@ Future<void> pastQueueMenu(
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final point = overlay.globalToLocal(at);
+  PopupMenuItem<String> item(
+    String value,
+    IconData icon,
+    String label, {
+    bool enabled = true,
+  }) => PopupMenuItem(
+    key: ValueKey('past.$value'),
+    value: value,
+    enabled: enabled,
+    child: Row(
+      spacing: 12,
+      children: [
+        MtIcon(icon, size: 20),
+        Flexible(child: UiText(label)),
+      ],
+    ),
+  );
   final action = await showMenu<String>(
     context: context,
     position: RelativeRect.fromRect(
@@ -65,20 +82,18 @@ Future<void> pastQueueMenu(
       Offset.zero & overlay.size,
     ),
     items: [
-      const PopupMenuItem(value: 'resume', child: UiText('Retomar')),
-      const PopupMenuItem(value: 'again', child: UiText('Tocar do início')),
-      PopupMenuItem(
-        value: 'merge',
+      item('resume', Icons.play_arrow, 'Retomar'),
+      item('again', Icons.skip_previous, 'Tocar do início'),
+      item(
+        'merge',
+        Icons.queue_music,
+        'Mesclar com a fila atual',
         enabled: queues.player.queue.isNotEmpty,
-        child: const UiText('Mesclar com a fila atual'),
       ),
       if (queues.onSavePlaylist != null)
-        const PopupMenuItem(
-          value: 'save',
-          child: UiText('Salvar fila como playlist'),
-        ),
+        item('save', Icons.playlist_add, 'Salvar fila como playlist'),
       const PopupMenuDivider(),
-      const PopupMenuItem(value: 'remove', child: UiText('Remover')),
+      item('remove', Icons.close, 'Remover'),
     ],
   );
   if (action == null || !context.mounted) return;
