@@ -10,12 +10,19 @@ final audioFile = RegExp(
   caseSensitive: false,
 );
 
-/// What is being dragged over the window. A folder can enter the library; a
-/// loose file only plays.
+/// Lists of music that the app opens.
+final playlistFile = RegExp(r'\.m3u8?$', caseSensitive: false);
+
+/// What is being dragged over the window. A folder can enter the library, a
+/// playlist can be saved in the app, and a loose file only plays.
 class DraggedFiles {
-  const DraggedFiles(this.paths, {required this.folder});
+  const DraggedFiles(
+    this.paths, {
+    required this.folder,
+    this.playlist = false,
+  });
   final List<String> paths;
-  final bool folder;
+  final bool folder, playlist;
 
   /// Null when there is no music in what came.
   static DraggedFiles? of(List<String> paths) {
@@ -24,6 +31,10 @@ class DraggedFiles {
         if (FileSystemEntity.isDirectorySync(path)) path,
     ];
     if (folders.isNotEmpty) return DraggedFiles(folders, folder: true);
+    final lists = paths.where(playlistFile.hasMatch).toList();
+    if (lists.isNotEmpty) {
+      return DraggedFiles(lists, folder: false, playlist: true);
+    }
     final songs = paths.where(audioFile.hasMatch).toList();
     return songs.isEmpty ? null : DraggedFiles(songs, folder: false);
   }

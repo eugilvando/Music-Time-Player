@@ -352,6 +352,12 @@ END''';
     return id;
   }).then(_playlistsChanged);
 
+  /// In lower case, to know whether a playlist is already here.
+  Future<Set<String>> playlistNames() async => {
+    for (final row in await database.query('playlists', columns: ['name']))
+      '${row['name']}'.trim().toLowerCase(),
+  };
+
   static Future<void> _insertReviewed(
     Transaction txn,
     int id,

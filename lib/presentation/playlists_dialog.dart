@@ -339,7 +339,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   Future<void> _importPlaylist() async {
     final files = await openFiles(
       acceptedTypeGroups: [
-        const XTypeGroup(label: 'M3U8', extensions: ['m3u8']),
+        const XTypeGroup(label: 'M3U8, M3U', extensions: ['m3u8', 'm3u']),
       ],
     );
     if (files.isEmpty || !mounted) return;

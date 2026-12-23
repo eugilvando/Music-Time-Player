@@ -37,6 +37,13 @@ Filename: "{app}\music_time.exe"; Description: "{cm:OpenMusicTime}"; Flags: nowa
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Music Time"; Flags: dontcreatekey uninsdeletevalue
 Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueName: "Music Time"; Flags: dontcreatekey uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\MusicTime.Audio"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MusicTime.MP3"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MusicTime.FLAC"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MusicTime.M4A"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MusicTime.OGG"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MusicTime.OPUS"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MusicTime.WAV"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MusicTime.Playlist"; Flags: dontcreatekey uninsdeletekey
 Root: HKCU; Subkey: "Software\Music Time"; Flags: dontcreatekey uninsdeletekey
 
 [CustomMessages]

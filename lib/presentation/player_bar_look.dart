@@ -41,8 +41,8 @@ String barStyle(AppSettings settings) {
 enum BarProgress {
   inline,
 
-  /// A line over the blocks, from side to side.
-  top,
+  /// One edge of the bar, from side to side: see [BarLook.edge].
+  edge,
 
   /// Under the controls.
   under,
@@ -170,7 +170,7 @@ class BarLook {
           height: 76,
           cover: 54,
           coverRadius: 16,
-          progress: BarProgress.top,
+          progress: BarProgress.edge,
           gutter: const EdgeInsets.symmetric(horizontal: 18),
           margin: margin,
           radius: 30,
@@ -308,7 +308,7 @@ class BarLook {
           coverRadius: 14,
           titleSize: 20,
           playFilled: false,
-          progress: BarProgress.top,
+          progress: BarProgress.edge,
           gutter: EdgeInsets.symmetric(horizontal: side),
           blur: blur,
           theme: own(),

@@ -9,7 +9,7 @@ import 'ui_language.dart';
 import 'vivid.dart';
 
 /// What each half of the window does with what is dropped on it.
-enum DropChoice { play, queue, library }
+enum DropChoice { play, queue, library, save }
 
 /// Shows, over the page and out of focus, the two things that can be done
 /// with the music being dragged. The side under the pointer is the chosen one.
@@ -50,6 +50,8 @@ class _DropOverlayState extends State<DropOverlay> {
 
   static List<DropChoice> choices(DraggedFiles files) => files.folder
       ? const [DropChoice.library, DropChoice.play]
+      : files.playlist
+      ? const [DropChoice.play, DropChoice.save]
       : const [DropChoice.play, DropChoice.queue];
 
   DropChoice chosen(DraggedFiles files, Offset at) {
@@ -158,6 +160,8 @@ class _DropOverlayState extends State<DropOverlay> {
     final n = files.paths.length;
     return files.folder
         ? uiFormat(context, '$n pastas', '$n folders')
+        : files.playlist
+        ? uiFormat(context, '$n playlists', '$n playlists')
         : uiFormat(context, '$n músicas', '$n songs');
   }
 }
@@ -178,7 +182,7 @@ class _Side extends StatelessWidget {
     final tone = switch (choice) {
       DropChoice.play => accentTone(context),
       DropChoice.queue => violetTone,
-      DropChoice.library => tealTone,
+      DropChoice.library || DropChoice.save => tealTone,
     };
     final (icon, title, detail) = switch (choice) {
       DropChoice.play when folder => (
@@ -206,6 +210,15 @@ class _Side extends StatelessWidget {
           context,
           'Toca depois do que já está nela.',
           'Plays after what is already there.',
+        ),
+      ),
+      DropChoice.save => (
+        Icons.playlist_add,
+        uiFormat(context, 'Guardar em Playlists', 'Save in Playlists'),
+        uiFormat(
+          context,
+          'Entra na sua lista, com o nome que tem no arquivo.',
+          'Joins your playlists, with the name it has in the file.',
         ),
       ),
       DropChoice.library => (

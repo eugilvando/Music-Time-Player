@@ -12,6 +12,14 @@
 #define IDI_TASKBAR_PLAY_BLACK 115
 #define IDI_TASKBAR_PAUSE_BLACK 116
 #define IDI_TASKBAR_NEXT_BLACK 117
+// The files that open with the app: SystemIntegration names them by number.
+#define IDI_FILE_MP3 201
+#define IDI_FILE_FLAC 202
+#define IDI_FILE_M4A 203
+#define IDI_FILE_OGG 204
+#define IDI_FILE_OPUS 205
+#define IDI_FILE_WAV 206
+#define IDI_FILE_PLAYLIST 207
 
 // Next default values for new objects
 //

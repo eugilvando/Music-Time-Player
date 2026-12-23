@@ -27,7 +27,19 @@ class SystemIntegration {
   static const _name = 'Music Time';
   static const _desktopId = 'app.musictime.preview.desktop';
   static const _macId = 'app.musictime.start';
-  static const extensions = ['mp3', 'flac', 'm4a', 'ogg', 'opus', 'wav'];
+
+  /// The kinds of file the app opens, in the order of their icons inside the
+  /// Windows program, and the extensions of each one.
+  static const files = {
+    'mp3': ['mp3'],
+    'flac': ['flac'],
+    'm4a': ['m4a'],
+    'ogg': ['ogg'],
+    'opus': ['opus'],
+    'wav': ['wav'],
+    'playlist': ['m3u8', 'm3u'],
+  };
+  static const _firstIcon = 201;
   static const _types = [
     'audio/mpeg',
     'audio/flac',
@@ -39,6 +51,9 @@ class SystemIntegration {
     'audio/x-opus+ogg',
     'audio/wav',
     'audio/x-wav',
+    'audio/x-mpegurl',
+    'audio/mpegurl',
+    'application/vnd.apple.mpegurl',
   ];
 
   /// macOS has no tray icon of the app.
@@ -154,9 +169,11 @@ X-GNOME-Autostart-enabled=true
 
   /// Windows: offers the app and opens the screen where the person chooses;
   /// no program may choose for them. Linux: becomes the default player.
-  Future<void> openMusicFiles() async {
+  ///
+  /// [names] is what the system calls each kind of [files].
+  Future<void> openMusicFiles([Map<String, String> names = const {}]) async {
     if (system == 'windows') {
-      const id = r'HKCU\Software\Classes\MusicTime.Audio';
+      const classes = r'HKCU\Software\Classes';
       const capabilities = r'HKCU\Software\Music Time\Capabilities';
       Future<void> set(String key, String? name, String value) async {
         final result = await run('reg', [
@@ -174,16 +191,37 @@ X-GNOME-Autostart-enabled=true
         }
       }
 
-      await set(id, null, 'Music');
-      await set('$id\\DefaultIcon', null, '"$executable",0');
-      await set('$id\\shell\\open\\command', null, '"$executable" "%1"');
       await set(capabilities, 'ApplicationName', _name);
       await set(capabilities, 'ApplicationDescription', 'Music player');
-      for (final extension in extensions) {
+      for (final (i, MapEntry(key: kind, value: extensions))
+          in files.entries.indexed) {
+        final id =
+            'MusicTime.${kind == 'playlist' ? 'Playlist' : kind.toUpperCase()}';
+        await set('$classes\\$id', null, names[kind] ?? kind.toUpperCase());
         await set(
-          '$capabilities\\FileAssociations',
-          '.$extension',
-          'MusicTime.Audio',
+          '$classes\\$id\\DefaultIcon',
+          null,
+          '"$executable",-${_firstIcon + i}',
+        );
+        await set(
+          '$classes\\$id\\shell\\open\\command',
+          null,
+          '"$executable" "%1"',
+        );
+        for (final extension in extensions) {
+          await set('$capabilities\\FileAssociations', '.$extension', id);
+        }
+      }
+      // Whoever chose the app before 5.0.1 gave each kind its icon keeps it.
+      final before = await run('reg', [
+        'query',
+        '$classes\\MusicTime.Audio\\shell\\open\\command',
+      ]);
+      if (before.exitCode == 0) {
+        await set(
+          '$classes\\MusicTime.Audio\\shell\\open\\command',
+          null,
+          '"$executable" "%1"',
         );
       }
       await set(
@@ -191,6 +229,12 @@ X-GNOME-Autostart-enabled=true
         _name,
         r'Software\Music Time\Capabilities',
       );
+      try {
+        // The Explorer keeps the icons it has already drawn.
+        await run('ie4uinit.exe', ['-show']);
+      } catch (_) {
+        // They change when the person signs in again.
+      }
       await run('explorer.exe', [
         'ms-settings:defaultapps?registeredAppUser=Music%20Time',
       ]);

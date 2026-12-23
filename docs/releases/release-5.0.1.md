@@ -36,7 +36,7 @@ The bar was redrawn. In the place of twenty-one loose buttons it has five blocks
 - Drag a block to move it. Inside a block you only choose what stays; the order is fixed.
 - What you take out, and what does not fit in a small window, is in the button **More**, at the end of the bar. The right button of the mouse opens the same menu from anywhere in it.
 - **Organize the bar** is in that menu and in **Settings → Interface and player**, where each look shows the bar as it is with your blocks.
-- Ten looks: **Floating**, **Floating with line**, **Islands**, **Cover behind**, **Full width**, **Two lines**, **Compact**, **Card**, **Highlighted** and **Minimalist**. In *Compact* the progress is the ring of the play button; in *Highlighted* the bar itself fills up, and a click on it goes to that part of the song.
+- Ten looks: **Floating**, **Floating with line**, **Islands**, **Cover behind**, **Full width**, **Two lines**, **Compact**, **Card**, **Highlighted** and **Minimalist**. In *Floating with line* the progress is the lower edge of the bar, and in *Minimalist* the upper one. In *Compact* it is the ring of the play button; in *Highlighted* the bar itself fills up, and a click on it goes to that part of the song.
 - In the light theme the bars are light too.
 - The bar starts with the essential. The track menu, *Continuous play*, the sleep timer, the mini player and the status of the scrobblers start in **More**.
 - If you had organized the bar, the order of the blocks and what you had hidden come from there.
@@ -48,6 +48,9 @@ The bar was redrawn. In the place of twenty-one loose buttons it has five blocks
 
 - **Drag music over the window:** songs play now or go to the queue. A folder becomes a source of the library, or only plays.
 - **With Windows**, a new card in **Settings → System**: start with the computer, start in the tray and open music files with Music Time. All off until you turn them on. Ubuntu and macOS have what each one allows.
+- **Playlists too:** an M3U8 or M3U file opened with Music Time plays at once, with the songs of the library and the ones that are only on the computer. A notice says how many were not found and saves it in *Playlists* if you want. Dragged over the window, it plays or is saved.
+- **An icon for each format** in Windows, when Music Time is the default app: MP3, FLAC, M4A, OGG, OPUS, WAV and playlists. Whoever had already chosen it chooses once more, in **Settings → System**, to have them.
+- Several files opened together make one queue.
 - **Show in folder**, in the menu of a song of this computer.
 - **Previous, play and next** in the preview of the Windows taskbar.
 

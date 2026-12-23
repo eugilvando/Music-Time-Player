@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -8,11 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/application/loudness.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/catalog.dart';
+import 'package:music_time/library/playlist_open.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/platform/incoming_files.dart';
 import 'package:music_time/platform/system_start.dart';
 import 'package:music_time/presentation/drop_overlay.dart';
 import 'package:music_time/presentation/undo.dart';
+import 'package:path/path.dart' as p;
 
 Track song(
   String id, {
@@ -258,13 +261,47 @@ void main() {
       for (final name in ['b.mp3', 'a.flac', 'capa.jpg']) {
         File('${folder.path}/$name').writeAsBytesSync([1]);
       }
-      expect(songsInside([folder.path]).map((p) => p.split(RegExp(r'[\\/]')).last), [
+      expect(songsInside([folder.path]).map((path) => path.split(RegExp(r'[\\/]')).last), [
         'a.flac',
         'b.mp3',
       ]);
       expect(DraggedFiles.of([folder.path])!.folder, isTrue);
       expect(DraggedFiles.of(['${folder.path}/capa.jpg']), isNull);
       expect(DraggedFiles.of(['${folder.path}/a.flac'])!.folder, isFalse);
+    });
+
+    test('a playlist plays what the library and the computer have', () async {
+      final folder = await Directory.systemTemp.createTemp('music-time-list-');
+      addTearDown(() => folder.delete(recursive: true));
+      final store = await LibraryStore.open(':memory:');
+      addTearDown(store.close);
+      String at(String name) => p.join(folder.path, name);
+      final known = Track(
+        id: 'known',
+        title: 'Known',
+        artist: 'Band',
+        localPath: at('known.mp3'),
+      );
+      await store.addTracks([known]);
+      await File(at('loose.wav')).writeAsBytes(wave(seconds: 1));
+      // An old list, in Latin-1.
+      await File(at('Dias de sol.m3u')).writeAsBytes(
+        latin1.encode(
+          '#EXTM3U\n#EXTINF:1,Band - Canção\nloose.wav\nknown.mp3\ngone.mp3\n',
+        ),
+      );
+      expect(DraggedFiles.of([at('Dias de sol.m3u')])!.playlist, isTrue);
+      final list = await readPlaylistFile(store, at('Dias de sol.m3u'), [
+        known,
+      ]);
+      expect(list.name, 'Dias de sol');
+      expect(list.missing, 1);
+      expect(list.songs.map((t) => p.basename(t.localPath!)), [
+        'loose.wav',
+        'known.mp3',
+      ]);
+      expect((await store.loadTracks()).map((t) => t.id), ['known']);
+      expect(await store.playlistNames(), isEmpty);
     });
 
     test('songs opened before the library is ready wait for it', () {
@@ -351,6 +388,54 @@ void main() {
         calls.every((call) => call.any((part) => part.startsWith('HKCU'))),
         isTrue,
       );
+    });
+
+    test('Windows: each kind of file has its name and its icon', () async {
+      final values = <String, String>{};
+      final programs = <String>[];
+      final system = SystemIntegration(
+        system: 'windows',
+        executable: r'C:\Music Time\music_time.exe',
+        run: (program, arguments) async {
+          programs.add(program);
+          if (arguments.first == 'query') return ProcessResult(1, 1, '', '');
+          if (arguments.first == 'add') {
+            final name = arguments.contains('/v')
+                ? arguments[arguments.indexOf('/v') + 1]
+                : '';
+            values['${arguments[1]}|$name'] =
+                arguments[arguments.indexOf('/d') + 1];
+          }
+          return ProcessResult(1, 0, '', '');
+        },
+      );
+      await system.openMusicFiles({'flac': 'Áudio FLAC'});
+      const classes = r'HKCU\Software\Classes';
+      const kinds = r'HKCU\Software\Music Time\Capabilities\FileAssociations';
+      expect(values['$classes\\MusicTime.FLAC|'], 'Áudio FLAC');
+      expect(
+        values['$classes\\MusicTime.FLAC\\DefaultIcon|'],
+        r'"C:\Music Time\music_time.exe",-202',
+      );
+      expect(
+        values['$classes\\MusicTime.Playlist\\DefaultIcon|'],
+        r'"C:\Music Time\music_time.exe",-207',
+      );
+      for (final extension in ['m3u8', 'm3u']) {
+        expect(values['$kinds|.$extension'], 'MusicTime.Playlist');
+      }
+      expect(values.keys.where((key) => key.startsWith(kinds)), hasLength(8));
+      expect(programs.last, 'explorer.exe');
+      // The numbers are the ones of the icons inside the program.
+      final numbers = File('windows/runner/resource.h').readAsStringSync();
+      for (final (i, kind) in SystemIntegration.files.keys.indexed) {
+        expect(numbers, contains('IDI_FILE_${kind.toUpperCase()} ${201 + i}'));
+        expect(
+          File('windows/runner/resources/files/$kind.ico').existsSync(),
+          isTrue,
+        );
+        expect(File('assets/branding/files/$kind.svg').existsSync(), isTrue);
+      }
     });
 
     test('Linux and macOS: a file of the user', () async {

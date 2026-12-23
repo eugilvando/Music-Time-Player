@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../platform/system_start.dart';
 import 'design_icon.dart';
@@ -79,15 +80,24 @@ class _SystemCardState extends State<SystemCard> {
 
   Future<void> openMusic() async {
     try {
-      await system.openMusicFiles();
+      await system.openMusicFiles({
+        for (final kind in SystemIntegration.files.keys)
+          kind: kind == 'playlist'
+              ? 'Playlist'
+              : uiFormat(
+                  context,
+                  'Áudio ${kind.toUpperCase()}',
+                  '${kind.toUpperCase()} audio',
+                ),
+      });
       if (!mounted || system.system == 'windows') return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         Notice(
           content: UiText(
             uiFormat(
               context,
-              'As músicas agora abrem com o Music Time.',
-              'Music files now open with Music Time.',
+              'As músicas e playlists agora abrem com o Music Time.',
+              'Music and playlists now open with Music Time.',
             ),
           ),
         ),
@@ -145,8 +155,8 @@ class _SystemCardState extends State<SystemCard> {
           SettingRow(
             label: uiFormat(
               context,
-              'Abrir músicas com o Music Time',
-              'Open music with Music Time',
+              'Abrir músicas e playlists com o Music Time',
+              'Open music and playlists with Music Time',
             ),
             description: windows
                 ? uiFormat(
@@ -156,8 +166,8 @@ class _SystemCardState extends State<SystemCard> {
                   )
                 : uiFormat(
                     context,
-                    'O Music Time vira o player padrão de MP3, FLAC, M4A, OGG, OPUS e WAV.',
-                    'Music Time becomes the default player for MP3, FLAC, M4A, OGG, OPUS and WAV.',
+                    'O Music Time vira o player padrão destes formatos.',
+                    'Music Time becomes the default player for these formats.',
                   ),
             controlWidth: 220,
             control: OutlinedButton.icon(
@@ -171,7 +181,45 @@ class _SystemCardState extends State<SystemCard> {
               ),
             ),
           ),
+        if (system.choosesDefault) const FileKinds(),
       ],
     );
   }
+}
+
+/// The files that open with the app, as the system shows them.
+class FileKinds extends StatelessWidget {
+  const FileKinds({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: Wrap(
+      key: const ValueKey('system.kinds'),
+      spacing: 22,
+      runSpacing: 14,
+      children: [
+        for (final MapEntry(:key, :value) in SystemIntegration.files.entries)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(
+                'assets/branding/files/$key.svg',
+                width: 48,
+                height: 48,
+                excludeFromSemantics: true,
+              ),
+              const SizedBox(height: 7),
+              Text(
+                value.join(', ').toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+      ],
+    ),
+  );
 }

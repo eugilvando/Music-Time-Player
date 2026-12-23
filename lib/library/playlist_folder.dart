@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../persistence/library_store.dart';
 import 'm3u8.dart';
+import 'playlist_batch_import.dart' show decodePlaylist;
 
 /// What one synchronization did.
 class PlaylistFolderReport {
@@ -455,7 +456,7 @@ class PlaylistFolder extends ChangeNotifier {
           final bytes = await File(file.path).readAsBytes();
           if (bytes.length > 16 * 1024 * 1024) continue;
           final text = p.extension(file.path).toLowerCase() == '.m3u'
-              ? _decode(bytes)
+              ? decodePlaylist(bytes)
               : utf8.decode(bytes, allowMalformed: true);
           if (_noEntries(text)) {
             ready[file.key] = PlaylistImportReport([], name: _label(text));
@@ -895,15 +896,6 @@ class PlaylistFolder extends ChangeNotifier {
             [id],
           )).single['mark']
           as String;
-
-  /// Old .m3u files are often in Latin-1.
-  static String _decode(List<int> bytes) {
-    try {
-      return utf8.decode(bytes);
-    } on FormatException {
-      return latin1.decode(bytes);
-    }
-  }
 
   static bool _noEntries(String text) => !const LineSplitter()
       .convert(text.replaceFirst('\uFEFF', ''))

@@ -61,6 +61,13 @@ IDI_TASKBAR_PREVIOUS_BLACK ICON "resources\\taskbar_previous_black.ico"
 IDI_TASKBAR_PLAY_BLACK ICON "resources\\taskbar_play_black.ico"
 IDI_TASKBAR_PAUSE_BLACK ICON "resources\\taskbar_pause_black.ico"
 IDI_TASKBAR_NEXT_BLACK ICON "resources\\taskbar_next_black.ico"
+IDI_FILE_MP3 ICON "resources\\files\\mp3.ico"
+IDI_FILE_FLAC ICON "resources\\files\\flac.ico"
+IDI_FILE_M4A ICON "resources\\files\\m4a.ico"
+IDI_FILE_OGG ICON "resources\\files\\ogg.ico"
+IDI_FILE_OPUS ICON "resources\\files\\opus.ico"
+IDI_FILE_WAV ICON "resources\\files\\wav.ico"
+IDI_FILE_PLAYLIST ICON "resources\\files\\playlist.ico"
 
 
 /////////////////////////////////////////////////////////////////////////////

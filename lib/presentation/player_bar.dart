@@ -343,7 +343,7 @@ class _PlayerBarState extends State<PlayerBar> {
 
   /// The times are in the row by themselves.
   bool _timesApart(BarLook look) =>
-      look.progress == BarProgress.fill || look.progress == BarProgress.top;
+      look.progress == BarProgress.fill || look.progress == BarProgress.edge;
 
   /// The times go with the controls, which stay in the middle.
   bool _timesBeside(BarLook look) => look.style == 'line';
@@ -936,7 +936,7 @@ class _PlayerBarState extends State<PlayerBar> {
             onHorizontalDragUpdate: picture
                 ? null
                 : (at) => go(at.localPosition.dx),
-            child: look.progress == BarProgress.top
+            child: look.progress == BarProgress.edge
                 ? Align(
                     alignment: look.edge,
                     child: SizedBox(
@@ -1551,6 +1551,15 @@ class _PlayerBarState extends State<PlayerBar> {
               padding: const EdgeInsets.all(5),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ).copyWith(
+              // Over a color, the gray of the buttons would be hard to see.
+              foregroundColor:
+                  look.progress == BarProgress.fill || look.backdrop
+                  ? WidgetStateProperty.resolveWith(
+                      (states) => look.ink!.withValues(
+                        alpha: states.contains(WidgetState.disabled) ? .5 : 1,
+                      ),
+                    )
+                  : null,
               // Where the ink is the accent, "on" cannot be told by it.
               backgroundColor:
                   look.progress == BarProgress.fill || look.backdrop
@@ -1597,7 +1606,7 @@ class _PlayerBarState extends State<PlayerBar> {
                 ? BarBackdrop(track!)
                 : look.progress == BarProgress.fill
                 ? filled(context, look, plan.shown.contains('line'))
-                : look.progress == BarProgress.top &&
+                : look.progress == BarProgress.edge &&
                       plan.shown.contains('line')
                 // Taller than what is drawn, so it is easy to reach.
                 ? Align(

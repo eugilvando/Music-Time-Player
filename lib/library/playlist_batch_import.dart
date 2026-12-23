@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -20,7 +21,16 @@ Future<String> readPlaylistText(String path) async {
   if (await file.length() > 16 * 1024 * 1024) {
     throw const FormatException('Invalid or unsupported playlist');
   }
-  return file.readAsString();
+  return decodePlaylist(await file.readAsBytes());
+}
+
+/// Old .m3u files are often in Latin-1.
+String decodePlaylist(List<int> bytes) {
+  try {
+    return utf8.decode(bytes);
+  } on FormatException {
+    return latin1.decode(bytes);
+  }
 }
 
 class PlaylistImportResult {

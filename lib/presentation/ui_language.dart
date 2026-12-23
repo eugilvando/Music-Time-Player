@@ -2444,6 +2444,7 @@ const englishLabels = <String, String>{
   'Últimos 30 dias': 'Last 30 days',
   'Últimos 3 meses': 'Last 3 months',
   'Último ano': 'Last year',
+  'Guardar em Playlists': 'Save in Playlists',
   'Buscar no histórico': 'Search the history',
   'Fechar busca': 'Close search',
   'Nada tocou neste período.': 'Nothing was played in this period.',

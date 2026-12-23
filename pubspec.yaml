@@ -235,3 +235,4 @@ flutter:
     - assets/fonts/Syne-OFL.txt
     - assets/tray_icon.ico
     - assets/branding/
+    - assets/branding/files/

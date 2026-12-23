@@ -6,6 +6,8 @@ import 'library_hub.dart';
 import 'queue_panel.dart';
 import 'fullscreen_now_playing.dart';
 import 'playback_shortcuts.dart';
+import '../library/playlist_open.dart';
+import '../library/playlist_batch_import.dart';
 import '../library/community_data.dart';
 import '../library/year_reviews.dart';
 import '../library/play_history.dart';
@@ -991,7 +993,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         IncomingFiles.instance.onOpen = (paths) {
           unawaited(windows?.show());
           unawaited(windows?.log('files_opened_${paths.length}'));
-          unawaited(playFiles(paths));
+          openedFiles(paths);
         };
         prepareDiscoverAhead();
         followHistory();
@@ -1822,8 +1824,134 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  final _opened = <String>[];
+  Timer? _openedTimer;
+
+  /// The system opens several files one by one: the ones that come together
+  /// make a single queue.
+  void openedFiles(List<String> paths) {
+    _opened.addAll(paths);
+    _openedTimer?.cancel();
+    _openedTimer = Timer(const Duration(milliseconds: 300), () {
+      final all = List.of(_opened);
+      _opened.clear();
+      if (!mounted) return;
+      final lists = all.where(playlistFile.hasMatch).toList();
+      unawaited(lists.isEmpty ? playFiles(all) : playPlaylists(lists));
+    });
+  }
+
+  /// Playlists from outside of the app play in the place of the queue. They
+  /// are saved only when the person asks.
+  Future<void> playPlaylists(List<String> files) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final found = <Track>[];
+    final names = <String>[];
+    var missing = 0;
+    try {
+      for (final file in files) {
+        final list = await readPlaylistFile(widget.store, file, List.of(tracks));
+        names.add(list.name);
+        found.addAll(list.songs);
+        missing += list.missing;
+      }
+      if (!mounted) return;
+      if (found.isEmpty) {
+        messenger?.showSnackBar(
+          Notice.error(
+            content: UiText(
+              uiFormat(
+                context,
+                'Nenhuma música de ${names.join(', ')} foi encontrada.',
+                'No song of ${names.join(', ')} was found.',
+              ),
+            ),
+          ),
+        );
+        return;
+      }
+      final title = names.join(', ');
+      await play(found, 0, title: title);
+      final known = await widget.store.playlistNames();
+      if (!mounted) return;
+      final songs = found.length == 1
+          ? uiFormat(context, '1 música', '1 song')
+          : uiFormat(
+              context,
+              '${found.length} músicas',
+              '${found.length} songs',
+            );
+      final lost = missing == 0
+          ? ''
+          : missing == 1
+          ? uiFormat(context, ', 1 não encontrada', ', 1 not found')
+          : uiFormat(
+              context,
+              ', $missing não encontradas',
+              ', $missing not found',
+            );
+      final inApp = names.every(
+        (name) => known.contains(name.trim().toLowerCase()),
+      );
+      messenger?.showSnackBar(
+        Notice(
+          icon: Icons.queue_music,
+          duration: const Duration(seconds: 8),
+          content: UiText('$title: $songs$lost'),
+          action: inApp ? null : 'Guardar em Playlists',
+          onAction: inApp
+              ? null
+              : () {
+                  messenger.hideCurrentSnackBar();
+                  unawaited(savePlaylists(files));
+                },
+        ),
+      );
+    } catch (_) {
+      if (mounted) unreadablePlaylist();
+    }
+  }
+
+  void unreadablePlaylist() => ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    Notice.error(
+      content: UiText(
+        uiFormat(
+          context,
+          'Não foi possível ler a playlist.',
+          'The playlist could not be read.',
+        ),
+      ),
+    ),
+  );
+
+  Future<void> savePlaylists(List<String> files) async {
+    final results = await importPlaylistBatch(widget.store, [
+      for (final file in files)
+        PlaylistImportFile(file, () => compute(readPlaylistText, file)),
+    ], List.of(tracks));
+    if (!mounted) return;
+    final saved = results.where((result) => result.id != null).toList();
+    if (saved.isEmpty) return unreadablePlaylist();
+    final names = saved.map((result) => result.name).join(', ');
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      Notice(
+        content: UiText(
+          uiFormat(
+            context,
+            '$names: em Playlists.',
+            '$names: in Playlists.',
+          ),
+        ),
+      ),
+    );
+  }
+
   void dropFiles(DraggedFiles files, DropChoice choice) {
     switch (choice) {
+      case DropChoice.save:
+        unawaited(savePlaylists(files.paths));
+      case DropChoice.play when files.playlist:
+        unawaited(playPlaylists(files.paths));
       case DropChoice.play:
         unawaited(playFiles(files.paths));
       case DropChoice.queue:
@@ -2145,6 +2273,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     backupTimer?.cancel();
     discoverTimer?.cancel();
     historyTimer?.cancel();
+    _openedTimer?.cancel();
     if (historyFollowed) playHistory.dispose();
     autoBackup.dispose();
     IncomingFiles.instance.onOpen = null;

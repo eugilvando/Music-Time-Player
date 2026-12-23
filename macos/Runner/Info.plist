@@ -35,6 +35,7 @@
 				<string>org.xiph.flac</string>
 				<string>org.xiph.ogg-audio</string>
 				<string>org.xiph.opus</string>
+				<string>public.m3u-playlist</string>
 			</array>
 		</dict>
 	</array>
