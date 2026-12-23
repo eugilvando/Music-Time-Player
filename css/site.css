@@ -152,6 +152,33 @@ a:hover {
   background: var(--tinta-base);
   color: #FFFFFF;
 }
+@media (max-width: 700px) {
+  .idiomas {
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 2px;
+    border-radius: 17px;
+    font-size: 12px;
+  }
+  .idiomas a {
+    position: relative;
+    width: 32px;
+    height: 30px;
+    border-radius: 15px;
+  }
+  /* A área de toque é maior que o desenho */
+  .idiomas a::after {
+    content: '';
+    position: absolute;
+    inset: -9px 0;
+  }
+  .idiomas a:first-child::after {
+    left: -10px;
+  }
+  .idiomas a:last-child::after {
+    right: -10px;
+  }
+}
 footer {
   padding-bottom: 72px;
 }
