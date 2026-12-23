@@ -114,38 +114,28 @@ class _SystemCardState extends State<SystemCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
+        SettingSwitch(
           key: const ValueKey('system.start'),
-          contentPadding: EdgeInsets.zero,
-          title: UiText(
-            uiFormat(context, 'Iniciar com o $name', 'Start with $name'),
-          ),
-          subtitle: UiText(
-            uiFormat(
+          label: uiFormat(context, 'Iniciar com o $name', 'Start with $name'),
+          description: uiFormat(
               context,
               'O app abre quando você liga o computador.',
               'The app opens when you turn the computer on.',
             ),
-          ),
           value: state.enabled,
           onChanged: busy
               ? null
               : (value) => change((enabled: value, tray: value && state.tray)),
         ),
         if (system.hasTray)
-          SwitchListTile(
+          SettingSwitch(
             key: const ValueKey('system.tray'),
-            contentPadding: EdgeInsets.zero,
-            title: UiText(
-              uiFormat(context, 'Começar na bandeja', 'Start in the tray'),
-            ),
-            subtitle: UiText(
-              uiFormat(
+            label: uiFormat(context, 'Começar na bandeja', 'Start in the tray'),
+            description: uiFormat(
                 context,
                 'Sem abrir a janela. O ícone fica ao lado do relógio.',
                 'Without opening the window. The icon stays beside the clock.',
               ),
-            ),
             value: state.enabled && state.tray,
             onChanged: busy || !state.enabled
                 ? null

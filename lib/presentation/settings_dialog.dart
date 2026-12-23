@@ -1620,8 +1620,11 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          // As high as the other buttons that may be beside it.
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           shape: StadiumBorder(side: BorderSide(color: colors.outline)),
           foregroundColor: colors.onSurface,
         ),
