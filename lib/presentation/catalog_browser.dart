@@ -2073,6 +2073,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     dragTracks: type == 'albums' ? group.tracks : null,
     key: ValueKey('collection.${group.id}'),
     artwork: groupImage(group, type),
+    round: CatalogBrowserState.roundCovers(type),
     title: group.name,
     subtitle: uiCount(context, group.tracks.length, 'faixa', 'faixas'),
     actions: groupActions(group, type),

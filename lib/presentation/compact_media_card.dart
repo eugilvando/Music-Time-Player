@@ -22,7 +22,11 @@ class CompactMediaCard extends StatelessWidget {
     this.onPlay,
     this.lead,
     this.titleLines = 1,
+    this.round = false,
   });
+
+  /// Artists: the ends follow the circle of the portrait.
+  final bool round;
   final List<Track>? dragTracks;
   Widget withDrag(Widget child) =>
       AlbumQueueDrag(tracks: dragTracks, title: title, child: child);
@@ -51,7 +55,11 @@ class CompactMediaCard extends StatelessWidget {
       ItemActionRegion(
         child: Material(
           color: tone.paper,
-          borderRadius: BorderRadius.circular(small ? 20 : 24),
+          shape: round
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(small ? 20 : 24),
+                ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -64,7 +72,9 @@ class CompactMediaCard extends StatelessWidget {
                     dimension: box.maxHeight.isFinite
                         ? box.maxHeight
                         : side + 16,
-                    child: ClipRect(child: artwork),
+                    child: round
+                        ? ClipOval(child: artwork)
+                        : ClipRect(child: artwork),
                   ),
                 ),
                 SizedBox(width: small ? 12 : 16),
@@ -108,7 +118,10 @@ class CompactMediaCard extends StatelessWidget {
                 ),
                 if (onPlay != null)
                   Padding(
-                    padding: const EdgeInsets.only(left: 8, right: 12),
+                    padding: EdgeInsets.only(
+                      left: 8,
+                      right: round ? 20 : 12,
+                    ),
                     child: PlayDot(
                       tooltip: 'Reproduzir',
                       size: small ? 34 : 42,
@@ -116,7 +129,7 @@ class CompactMediaCard extends StatelessWidget {
                     ),
                   )
                 else
-                  const SizedBox(width: 4),
+                  SizedBox(width: round ? 16 : 4),
               ],
             ),
           ),

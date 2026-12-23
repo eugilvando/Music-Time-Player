@@ -960,12 +960,14 @@ extension VividCatalog on CatalogBrowserState {
     required String detail,
     required VoidCallback onTap,
     required VoidCallback onPlay,
+    bool round = false,
   }) => MediaCardSizeScope(
     value: 'Large',
     onChanged: (_) {},
     child: CompactMediaCard(
       key: key,
       artwork: picture,
+      round: round,
       title: title,
       subtitle: detail,
       actions: const SizedBox.shrink(),
@@ -1024,6 +1026,7 @@ extension VividCatalog on CatalogBrowserState {
         for (final (i, (g, count)) in top.indexed)
           lowCard(
             key: ValueKey('listened.${g.id}'),
+            round: true,
             tone: placeTone(g, type, i),
             picture: Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),

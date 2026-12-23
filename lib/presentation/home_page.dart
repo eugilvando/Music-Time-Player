@@ -363,6 +363,7 @@ class HomeEntries extends StatelessWidget {
               ? entry.dragged(
                   CompactMediaCard(
                     artwork: entry.picture,
+                    round: entry.round,
                     title: entry.title,
                     subtitle: entry.subtitle,
                     actions: entry.menu ?? const SizedBox.shrink(),
@@ -1388,6 +1389,7 @@ class _HomePageState extends State<HomePage> {
                 child: entry.dragged(
                   CompactMediaCard(
                     artwork: entry.picture,
+                    round: entry.round,
                     title: entry.title,
                     subtitle: entry.subtitle,
                     actions: const SizedBox.shrink(),
