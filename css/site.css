@@ -125,62 +125,54 @@ a:hover {
   cursor: default;
 }
 
-/* Idioma: fixo no canto inferior direito */
+/* Idioma: no topo, na linha do logo no celular e no fim do menu no computador */
 .idiomas {
-  position: fixed;
-  right: calc(16px + env(safe-area-inset-right));
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 1;
   display: flex;
-  padding: 4px;
-  border-radius: 26px;
-  background: #FFFFFF;
-  box-shadow: 0 2px 12px rgba(20, 17, 15, 0.28);
-  font-size: 15px;
+  gap: 2px;
+  margin-left: auto;
+  font-size: 14px;
   font-weight: 600;
 }
 .idiomas a {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
+  width: 42px;
+  height: 36px;
+  border-radius: 18px;
   color: var(--tinta-base);
   text-decoration: none;
+}
+/* A área de toque é maior que o desenho */
+.idiomas a::after {
+  content: '';
+  position: absolute;
+  inset: -4px -1px;
+}
+.idiomas a:hover {
+  text-decoration: underline;
 }
 .idiomas a[aria-current] {
   background: var(--tinta-base);
   color: #FFFFFF;
 }
-@media (max-width: 700px) {
-  .idiomas {
-    right: calc(12px + env(safe-area-inset-right));
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    padding: 2px;
-    border-radius: 17px;
-    font-size: 12px;
+@media (max-width: 400px) {
+  nav .topo-caixa-5 {
+    column-gap: 0;
+    margin-left: -4px;
   }
-  .idiomas a {
-    position: relative;
-    width: 32px;
-    height: 30px;
-    border-radius: 15px;
-  }
-  /* A área de toque é maior que o desenho */
-  .idiomas a::after {
-    content: '';
-    position: absolute;
-    inset: -9px 0;
-  }
-  .idiomas a:first-child::after {
-    left: -10px;
-  }
-  .idiomas a:last-child::after {
-    right: -10px;
+  nav .topo-caixa-5 a {
+    padding-inline: 4px;
   }
 }
-footer {
-  padding-bottom: 72px;
+@media (min-width: 730px) {
+  .idiomas {
+    order: 1;
+    margin-left: 0;
+  }
+  nav .topo-caixa-5 {
+    margin-left: auto;
+  }
 }
 .convite {
   display: flex;
@@ -1608,7 +1600,6 @@ footer {
   color: var(--claro);
 }
 [data-tema-pagina="escuro"] :is(.tema, .aba, .filtro)[aria-pressed="true"],
-[data-tema-pagina="escuro"] .idiomas a[aria-current],
 [data-tema-pagina="escuro"] .gosto-botao {
   border-color: var(--claro);
   background: var(--claro);
@@ -1617,19 +1608,12 @@ footer {
 [data-tema-pagina="escuro"] #mixes {
   scrollbar-color: var(--claro) transparent;
 }
-[data-tema-pagina="escuro"] .idiomas {
-  background: #14110F;
-  box-shadow: 0 0 0 1px var(--linha), 0 2px 12px rgba(0, 0, 0, 0.4);
-}
 /* As telas do app também são escuras: o contorno separa cada uma do fundo */
 [data-tema-pagina="escuro"] :is(div:has(> #tela-inicio), main figure img, [data-comparar]) {
   outline: 2px solid #766C5E;
 }
 [data-tema-pagina="escuro"] .bloco:not(.cheio) {
   background: #5E564A;
-}
-[data-tema-pagina="escuro"] .idiomas a {
-  color: var(--claro);
 }
 
 
