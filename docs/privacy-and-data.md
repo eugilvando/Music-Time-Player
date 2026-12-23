@@ -45,6 +45,10 @@ Statistics stores bounded derived reports by Last.fm profile and period in the l
 
 *Your year in music* reads the plays of the year and of the one before from the source chosen in Statistics. What Last.fm or ListenBrainz answers stays in the local database, so each period is asked once; it is in the backup when History is included and is discarded on reset. The image and the playlist are made on this computer and are not posted anywhere.
 
+## One history (5.0.1)
+
+With a ListenBrainz account connected, or a Last.fm Pro one, Music Time reads the plays of that account, from the first to the newest, every fifteen minutes while it is open, and keeps them in the local database. They are matched with the library on this computer and join the history, the counts and Discover. Nothing about the library is sent for this, and nothing is changed in the services. It stops with *Include what other players played* off, with *Use local data only* or offline; turning it off takes those plays out of the counts.
+
 ## Artist playlist templates — 2.4.0
 
 Artist names are sent to Last.fm only to request global top tracks or similar artists. Personal-period selections use the already loaded report. Rankings have a seven-day cache and at most 50 global artist payloads. Generated playlists save local catalog references only; suggestions require explicit confirmation. Sidebar preferences are included when exporting preferences; older executables can reject the new preference ranges/lists.

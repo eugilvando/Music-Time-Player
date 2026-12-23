@@ -61,7 +61,18 @@ At the top of Statistics: the hours of the year with a ray for each month, the a
 
 - **Save image:** upright or square, five colors, with what you choose to show. It is a file on your computer; nothing is posted.
 - **Create playlist:** the most played, the best song of each new artist or one for each month.
-- Any year with history opens. It follows the source of Statistics: this computer, Last.fm or ListenBrainz.
+- Any year with history opens. It follows the source of Statistics: everything together, this computer, Last.fm or ListenBrainz.
+
+## One history
+
+What other players registered in ListenBrainz or Last.fm (Symfonium, for example) joins what played in Music Time.
+
+- Play counts, heard and still to hear, automatic playlists, the ranking of artists, *Recently played*, History, Home, Discover and Statistics use the same numbers.
+- What played here and was also sent counts once.
+- The whole history of ListenBrainz is read in the background, the newest first, and goes on from where it stopped. After that only new plays are asked for. A free Last.fm account cannot be read; Pro can.
+- Statistics start in **All**; each source is still there on its own. Songs outside the library count there.
+- History shows which plays came from another player.
+- To turn it off: **Settings → Integrations → Data and recommendations**.
 
 ## Undo
 
