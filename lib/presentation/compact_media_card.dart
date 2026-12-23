@@ -108,7 +108,7 @@ class CompactMediaCard extends StatelessWidget {
                 ),
                 if (onPlay != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsets.only(left: 8, right: 12),
                     child: PlayDot(
                       tooltip: 'Reproduzir',
                       size: small ? 34 : 42,
