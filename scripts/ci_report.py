@@ -92,13 +92,23 @@ def broken_after_passing(report):
                 if kind == "suite":
                     suites[event["suite"]["id"]] = event["suite"].get("path")
                 elif kind == "testStart":
-                    tests[event["test"]["id"]] = event["test"].get("suiteID")
+                    test = event["test"]
+                    tests[test["id"]] = (test.get("suiteID"), test.get("name"))
                 elif kind == "testDone" and event.get("result") == "success":
                     passed.add(event["testID"])
+                    continue
                 elif kind == "error" and event.get("testID") in passed:
-                    path = suites.get(tests.get(event["testID"]))
-                    if path:
-                        broken.setdefault(path, str(event.get("error")))
+                    reason = str(event.get("error"))
+                elif kind == "testDone" and event.get("result") != "success":
+                    # Also seen: a test that ends as an error without saying
+                    # which one it was, and that no reporter shows.
+                    reason = "ended as an error without a message"
+                else:
+                    continue
+                suite, name = tests.get(event.get("testID"), (None, None))
+                path = suites.get(suite)
+                if path:
+                    broken.setdefault(path, f"{name}: {reason}")
     except OSError:
         pass
     return broken
