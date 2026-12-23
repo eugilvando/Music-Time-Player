@@ -76,7 +76,12 @@ class MixOrder {
   static int _seed = Random().nextInt(1 << 30);
   static void renew() => _seed = Random().nextInt(1 << 30);
 
+  /// Tests look for a card where it was made.
+  @visibleForTesting
+  static bool fixed = false;
+
   static List<String> draw(Iterable<String> names, [String page = 'home']) {
+    if (fixed) return names.toList();
     final places = {
       for (final name in names)
         name: Random(Object.hash(_seed, page, name)).nextDouble(),
@@ -140,8 +145,8 @@ Future<void> customizeHomeMixes(
         content: SizedBox(
           width: 440,
           height: (MediaQuery.sizeOf(context).height * .5).clamp(160.0, 440.0),
-          child: ListView(
-            children: [
+          child: SingleChildScrollView(
+            child: Column(children: [
               for (final MapEntry(key: id, value: name) in homeMixTypes.entries)
                 CheckboxListTile(
                   key: ValueKey('mix-type.$id'),
@@ -152,7 +157,7 @@ Future<void> customizeHomeMixes(
                     () => value == true ? selected.add(id) : selected.remove(id),
                   ),
                 ),
-            ],
+            ]),
           ),
         ),
         actions: [

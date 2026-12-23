@@ -86,13 +86,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'modelos de mixes selecionam, ordenam e persistem de forma independente',
+    'modelos de mixes ligam, desligam e persistem de forma independente',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'visual.home_mix_types': <String>['personal', 'favorites'],
       });
       final settings = AppSettings(await SharedPreferences.getInstance());
       addTearDown(settings.dispose);
+      MixOrder.fixed = false;
+      addTearDown(() => MixOrder.fixed = true);
       final mixes = <String, List<Track>>{
         'Mix de favoritos': [],
         'Mix pessoal': [],
@@ -123,6 +125,10 @@ void main() {
         ),
       );
       await tester.tap(find.text('Modelos'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('mix-type.personal')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('mix-type.personal')));
       await tester.tap(find.text('Salvar'));
