@@ -125,17 +125,24 @@ a:hover {
   cursor: default;
 }
 
-/* Idioma */
+/* Idioma: fixo no canto inferior direito */
 .idiomas {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 1;
   display: flex;
-  margin-left: auto;
+  padding: 4px;
+  border-radius: 26px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 12px rgba(20, 17, 15, 0.28);
   font-size: 15px;
   font-weight: 600;
 }
 .idiomas a {
   display: grid;
   place-items: center;
-  min-width: 44px;
+  width: 44px;
   height: 44px;
   border-radius: 22px;
   color: var(--tinta-base);
@@ -145,14 +152,8 @@ a:hover {
   background: var(--tinta-base);
   color: #FFFFFF;
 }
-@media (min-width: 900px) {
-  .idiomas {
-    order: 1;
-    margin-left: 0;
-  }
-  .topo-caixa-5 {
-    margin-left: auto !important;
-  }
+footer {
+  padding-bottom: 72px;
 }
 .convite {
   display: flex;
