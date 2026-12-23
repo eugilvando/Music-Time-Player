@@ -81,11 +81,20 @@ Future<Loudness?> measureLoudness(
     }
 
     double? lufs;
-    var peak = 0.0, reading = false;
+    var peak = 0.0, reading = false, sounded = false;
+    // Until some sound went through the filter there is nothing to read, and
+    // asking for it closes the app with the libmpv of Ubuntu 24.04 (0.37).
+    Future<bool> started() async {
+      if (sounded) return true;
+      final at = double.tryParse(await native.getProperty('audio-pts'));
+      return sounded = at != null && at >= .4;
+    }
+
     Future<void> sample() async {
       if (reading) return;
       reading = true;
       try {
+        if (!await started()) return;
         lufs = await read('I') ?? lufs;
         for (final key in ['sample_peaks_ch0', 'sample_peaks_ch1']) {
           peak = math.max(peak, await read(key) ?? 0);

@@ -113,6 +113,32 @@ void main() {
     }
   }, skip: library == null);
 
+  test('short, silent and broken files are not measured', () async {
+    for (var round = 0; round < 6; round++) {
+      final level = await measureLoudness(
+        track('again$round', amplitude: .1, seconds: 2 + round).localPath!,
+      );
+      expect(level?.lufs, closeTo(-20, .8), reason: 'round $round');
+    }
+    expect(
+      await measureLoudness(track('mute', amplitude: 0).localPath!),
+      isNull,
+    );
+    final broken = File('${folder.path}/broken.mp3')
+      ..writeAsBytesSync(List.filled(4096, 7));
+    expect(
+      await measureLoudness(broken.path, limit: const Duration(seconds: 3)),
+      isNull,
+    );
+    expect(
+      await measureLoudness(
+        '${folder.path}/none.flac',
+        limit: const Duration(seconds: 3),
+      ),
+      isNull,
+    );
+  }, skip: library == null, timeout: const Timeout(Duration(minutes: 1)));
+
   test('measures a file and applies it to the volume', () async {
     final quiet = track('quiet', amplitude: .1, seconds: 6);
     final level = await measureLoudness(quiet.localPath!);
