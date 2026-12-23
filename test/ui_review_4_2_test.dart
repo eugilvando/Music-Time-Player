@@ -703,6 +703,26 @@ void main() {
       await settle();
       await visual('show_queue', false);
       await shot('home-unfinished');
+      await state.widget.settings.update(theme: ThemeMode.light);
+      await settle();
+      await shot('light-unfinished');
+      await visual('show_queue', true);
+      state.pastQueues.shown = true;
+      await settle();
+      await shot('light-queue-past');
+      state.pastQueues.shown = false;
+      await visual('show_queue', false);
+      await state.widget.settings.update(theme: ThemeMode.dark);
+      tester.view.physicalSize = const Size(620, 900);
+      await settle();
+      await shot('narrow-unfinished');
+      state.pastQueues.onShowAll!();
+      await settle();
+      await shot('narrow-queue-past');
+      state.queueScaffoldKey.currentState?.closeEndDrawer();
+      state.pastQueues.shown = false;
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
       final card = find.byKey(
         ValueKey('home.unfinished.${state.pastQueues.items[1].id}'),
       );
