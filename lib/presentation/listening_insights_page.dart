@@ -584,21 +584,21 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           // The menu beside it already says that everything is from here.
           if (!widget.repository.onThisComputer || widget.sources.length < 2)
             OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              shape: const StadiumBorder(),
-              side: BorderSide(color: colors.outlineVariant),
-              foregroundColor: colors.onSurface,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                shape: const StadiumBorder(),
+                side: BorderSide(color: colors.outlineVariant),
+                foregroundColor: colors.onSurface,
+              ),
+              onPressed: widget.onConfigure,
+              child: Text(
+                profile.isEmpty
+                    ? t('Configure Last.fm', 'Configurar Last.fm')
+                    : widget.repository.onThisComputer
+                    ? widget.sourceLabel
+                    : '${widget.sourceLabel} · $profile',
+              ),
             ),
-            onPressed: widget.onConfigure,
-            child: Text(
-              profile.isEmpty
-                  ? t('Configure Last.fm', 'Configurar Last.fm')
-                  : widget.repository.onThisComputer
-                  ? widget.sourceLabel
-                  : '${widget.sourceLabel} · $profile',
-            ),
-          ),
           if (data != null)
             Text(
               '${t('Updated', 'Atualizado')}: ${updatedText(data!.updatedAt.toLocal())}',

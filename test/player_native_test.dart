@@ -153,7 +153,10 @@ void main() {
       const Size(1280, 720),
     ]) {
       tester.view.physicalSize = size;
+      final old = FlutterError.onError;
+      FlutterError.onError = (d) => print('DIAG2 $size ${d.toString(minLevel: DiagnosticLevel.debug)}');
       await tester.pump();
+      FlutterError.onError = old;
       expect(
         identical(tester.state(find.byType(LibraryScreen)), original),
         isTrue,

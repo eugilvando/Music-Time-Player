@@ -694,7 +694,10 @@ void main() {
           const Size(1280, 720),
         ]) {
           tester.view.physicalSize = size;
+          final old = FlutterError.onError;
+          FlutterError.onError = (d) => print('DIAG2 $size ${d.toString(minLevel: DiagnosticLevel.debug)}');
           await settle();
+          FlutterError.onError = old;
           for (final section in [
             'nowPlaying',
             'home',
@@ -706,7 +709,10 @@ void main() {
             'albums',
             'settings',
           ]) {
+            final old = FlutterError.onError;
+            FlutterError.onError = (d) => print('DIAG2 $section $size ${d.toString(minLevel: DiagnosticLevel.debug)}');
             await navigate(section);
+            FlutterError.onError = old;
             final DIAG = tester.takeException();
             if (DIAG is FlutterError) print('DIAG $section $size ${DIAG.toStringDeep()}');
             expect(
