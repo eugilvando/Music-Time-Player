@@ -134,6 +134,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                                   child: LyricsView(
                                                     large: true,
                                                     centered: true,
+                                                    menu: false,
                                                     dim: stage.dim,
                                                     controller: player,
                                                     settings: widget.settings,
@@ -188,6 +189,14 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                 ),
               ),
             ),
+            if (lyrics || sideLyrics && !narrow) ...[
+              LyricsMenu(
+                controller: widget.controller,
+                settings: widget.settings,
+                color: ink,
+              ),
+              const SizedBox(width: 12),
+            ],
             SegmentedButton<String>(
               key: const ValueKey('fullscreen.mode'),
               showSelectedIcon: false,
@@ -460,7 +469,11 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
             backgroundColor: on ? soft : null,
           ),
           onPressed: onPressed,
-          icon: MtIcon(icon, size: 24, color: on ? ink : muted),
+          icon: MtIcon(
+            icon,
+            size: 24,
+            color: on || icon == Icons.favorite ? ink : muted,
+          ),
         );
     final buttons = [
       if (!narrow) ...[

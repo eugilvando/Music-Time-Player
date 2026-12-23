@@ -568,7 +568,9 @@ class LyricsMenu extends StatelessWidget {
     required this.controller,
     required this.settings,
     this.outlined = false,
+    this.color,
   });
+  final Color? color;
   final PlayerController controller;
   final AppSettings settings;
 
@@ -582,7 +584,7 @@ class LyricsMenu extends StatelessWidget {
       key: const ValueKey('lyrics.menu'),
       tooltip: ui(context, 'Opções das letras'),
       enabled: controller.current != null,
-      icon: MtIcon(Icons.more_horiz, color: outlined ? ink : null),
+      icon: MtIcon(Icons.more_horiz, color: color ?? (outlined ? ink : null)),
       style: outlined
           ? IconButton.styleFrom(
               minimumSize: const Size(38, 38),

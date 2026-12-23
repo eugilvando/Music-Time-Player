@@ -26,6 +26,8 @@ import 'package:music_time/presentation/playlists_dialog.dart';
 import 'package:music_time/presentation/design_preview.dart';
 import 'package:music_time/presentation/library_screen.dart';
 import 'package:music_time/presentation/mini_player.dart';
+import 'package:music_time/presentation/undo.dart';
+import 'package:music_time/platform/incoming_files.dart';
 import 'package:music_time/settings/app_settings.dart';
 
 /// Pages, settings and options drawn in both themes to be looked at before a
@@ -613,6 +615,32 @@ void main() {
       );
       await settle();
       await shot('window-buttons');
+      // Music dragged over the window, and the notice with a way back.
+      final folder = Directory('build/Discos ao vivo')
+        ..createSync(recursive: true);
+      for (final (name, paths, x) in [
+        ('drop-files', ['/tmp/a.mp3', '/tmp/b.flac', '/tmp/c.opus'], 200.0),
+        ('drop-folder', [folder.path], 1200.0),
+      ]) {
+        await IncomingFiles.instance.handle(
+          MethodCall('dragEnter', {
+            'paths': paths,
+            'x': x,
+            'y': 400,
+            'logical': true,
+          }),
+        );
+        await settle();
+        await shot(name);
+        await IncomingFiles.instance.handle(const MethodCall('dragLeave'));
+      }
+      Undo.offer(
+        ScaffoldMessenger.of(tester.element(find.byType(LibraryScreen))),
+        'Fila limpa.',
+        () async {},
+      );
+      await settle();
+      await shot('undo-notice');
       await visual('classic_navigation', true);
       await shot('side-home');
       await tapKey('navigation.albums');
