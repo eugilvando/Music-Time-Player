@@ -238,6 +238,28 @@ void main() {
       await visual('bar_style', 'floating');
       await tapKey('navigation.library');
       await shot('library');
+      if (only.isEmpty || RegExp(only).hasMatch('library-whole')) {
+        tester.view.physicalSize = const Size(1440, 2200);
+        await settle();
+        await shot('library-whole');
+        await visual('library_hub_order', [
+          'artists',
+          'songs',
+          'downloads',
+          'albums',
+        ]);
+        await shot('library-order');
+        tester.view.physicalSize = const Size(1440, 900);
+        await settle();
+        await tapKey('library.organize');
+        await shot('library-organize');
+        await tapKey('library.organize.close');
+        await visual('library_hub_order', <String>[]);
+        await openLibrary('artists');
+        await visual('albumArtists_view', 'compact_card');
+        await shot('artists-compact');
+        await visual('albumArtists_view', 'grid');
+      }
       for (final section in [
         'songs',
         'albums',
@@ -528,6 +550,13 @@ void main() {
         await tapKey('settings.$category');
         if (category == 'playback') await visual('eq_enabled', true);
         await shot('settings-$category');
+        if (only.isEmpty || RegExp(only).hasMatch('settings-narrow')) {
+          tester.view.physicalSize = const Size(820, 900);
+          await settle();
+          await shot('settings-narrow-$category');
+          tester.view.physicalSize = const Size(1440, 900);
+          await settle();
+        }
         tester.view.physicalSize = const Size(1440, 2800);
         await settle();
         await shot('settings-$category-whole');

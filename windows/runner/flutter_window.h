@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "file_drop.h"
+#include "taskbar_buttons.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -47,6 +48,10 @@ class FlutterWindow : public Win32Window {
   std::vector<int> hotkeys_;
   flutter::EncodableValue SetHotkeys(const flutter::EncodableValue* arguments);
   void ClearHotkeys() noexcept;
+  // Playback in the preview of the taskbar.
+  std::unique_ptr<TaskbarButtons> taskbar_buttons_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> taskbar_channel_;
+  void UpdateTaskbar(const flutter::EncodableValue* arguments);
   // Files that come from outside: dropped here or opened with the app.
   bool hidden_ = false;
   bool ole_ready_ = false;

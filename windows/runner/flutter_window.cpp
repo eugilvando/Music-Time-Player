@@ -72,6 +72,18 @@ bool FlutterWindow::OnCreate() {
   files_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(), "music_time/files",
       &flutter::StandardMethodCodec::GetInstance());
+  taskbar_buttons_ = std::make_unique<TaskbarButtons>(GetHandle());
+  taskbar_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "music_time/taskbar",
+      &flutter::StandardMethodCodec::GetInstance());
+  taskbar_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "update") {
+      UpdateTaskbar(call.arguments());
+      result->Success();
+    } else {
+      result->NotImplemented();
+    }
+  });
   ole_ready_ = SUCCEEDED(::OleInitialize(nullptr));
   if (ole_ready_) {
     file_drop_ = new FileDrop(
@@ -99,6 +111,8 @@ void FlutterWindow::OnDestroy() {
     try { ui_settings_.ColorValuesChanged(accent_changed_); } catch (...) {}
     ui_settings_ = nullptr;
   }
+  taskbar_channel_.reset();
+  taskbar_buttons_.reset();
   if (file_drop_) {
     file_drop_->Revoke();
     file_drop_->Release();
@@ -132,6 +146,20 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
           std::make_unique<flutter::EncodableValue>(SystemAccent()));
     }
     return 0;
+  }
+  if (taskbar_buttons_) {
+    if (message == TaskbarButtons::CreatedMessage()) {
+      taskbar_buttons_->Created();
+    } else if (message == WM_SETTINGCHANGE) {
+      taskbar_buttons_->ThemeChanged();
+    } else if (message == WM_COMMAND && taskbar_channel_) {
+      const int button = TaskbarButtons::Pressed(wparam);
+      if (button >= 0) {
+        taskbar_channel_->InvokeMethod(
+            "pressed", std::make_unique<flutter::EncodableValue>(button));
+        return 0;
+      }
+    }
   }
   if (message == WM_COPYDATA) {
     // A second launch, with files: it hands them over and leaves.
@@ -178,6 +206,30 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+}
+
+void FlutterWindow::UpdateTaskbar(const flutter::EncodableValue* arguments) {
+  const auto* map = arguments ? std::get_if<flutter::EncodableMap>(arguments) : nullptr;
+  if (!map || !taskbar_buttons_) return;
+  const auto flag = [map](const char* name) {
+    const auto found = map->find(flutter::EncodableValue(name));
+    const auto* value = found == map->end() ? nullptr : std::get_if<bool>(&found->second);
+    return value && *value;
+  };
+  const auto text = [map](const char* name) -> std::wstring {
+    const auto found = map->find(flutter::EncodableValue(name));
+    const auto* value = found == map->end() ? nullptr : std::get_if<std::string>(&found->second);
+    return value ? std::wstring(winrt::to_hstring(*value)) : std::wstring();
+  };
+  TaskbarButtons::State state;
+  state.playing = flag("playing");
+  state.can_play = flag("canPlay");
+  state.can_previous = flag("canPrevious");
+  state.can_next = flag("canNext");
+  state.previous = text("previous");
+  state.play = text("play");
+  state.next = text("next");
+  taskbar_buttons_->Update(state);
 }
 
 void FlutterWindow::SendFiles(const char* event,

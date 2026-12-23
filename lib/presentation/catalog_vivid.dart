@@ -1029,7 +1029,7 @@ extension VividCatalog on CatalogBrowserState {
             round: true,
             tone: placeTone(g, type, i),
             picture: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+              padding: const EdgeInsets.all(12),
               child: Center(
                 child: AspectRatio(
                   aspectRatio: 1,

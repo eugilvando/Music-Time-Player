@@ -112,3 +112,5 @@ test/side_nav_5_0_test.dart
 test/windows_5_0_test.dart
 test/update_5_0_1_test.dart
 test/gapless_5_0_1_test.dart
+test/library_5_0_1_test.dart
+test/taskbar_5_0_1_test.dart

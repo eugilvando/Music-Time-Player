@@ -2162,7 +2162,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               ),
               itemCount: values.length,
               itemBuilder: (_, i) =>
-                  pickable(values[i], compactGroup(values[i], type)),
+                  pickable(
+                    values[i],
+                    compactGroup(values[i], type),
+                    radius: CatalogBrowserState.roundCovers(type) ? 60 : 24,
+                  ),
             )
           else if (grid)
             SliverGrid.builder(

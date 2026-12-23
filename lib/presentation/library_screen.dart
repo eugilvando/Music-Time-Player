@@ -104,6 +104,7 @@ import 'now_playing_artwork.dart';
 import 'search_launcher.dart';
 import 'history_page.dart';
 import '../platform/global_hotkeys.dart';
+import '../platform/taskbar_buttons.dart';
 import '../platform/windows_integration.dart';
 import '../offline/prefetch_scheduler.dart';
 import '../application/playback_diagnostics.dart';
@@ -159,6 +160,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final DownloadManager downloads;
   WindowsIntegration? windows;
   GlobalHotkeys? hotkeys;
+  TaskbarButtons? taskbar;
   final historyClaims = <String>{};
   final tracks = <Track>[];
   String query = '';
@@ -441,6 +443,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           widget.settings,
           onShow: () async => windows?.show(),
         )..start();
+        taskbar = TaskbarButtons(controller, widget.settings)..start();
       }
       windows = WindowsIntegration(
         controller,
@@ -1989,6 +1992,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     prefetch.dispose();
     mediaCache.dispose();
     hotkeys?.dispose();
+    taskbar?.dispose();
     windows?.dispose();
     outputEqualizer?.dispose();
     controller.dispose();
@@ -3066,6 +3070,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                     ),
                                                             ],
                                                             onPlay: play,
+                                                            trackActions: trackActions,
                                                             store: widget.store,
                                                             onPlaylist: (id) {
                                                               setState(

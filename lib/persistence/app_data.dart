@@ -201,6 +201,7 @@ class AppData {
     if (key == 'collections.favorites' ||
         key == 'visual.home_sections' ||
         key == 'visual.library_hub_items' ||
+        key == 'visual.library_hub_order' ||
         key == 'visual.home_sections_before_0_7_3' ||
         key == 'visual.home_mix_types' ||
         key == 'visual.recent_searches' ||

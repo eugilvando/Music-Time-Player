@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../settings/app_settings.dart';
-import 'rounded_select.dart';
 import 'ui_language.dart';
 
 const mediaCardSizes = <String, double>{
@@ -98,44 +97,95 @@ class MediaCardSizeScope extends InheritedWidget {
   bool updateShouldNotify(MediaCardSizeScope old) => value != old.value;
 }
 
-class MediaCardSizePicker extends StatelessWidget {
+/// The five sizes side by side, named like clothes.
+class MediaCardSizePicker extends StatefulWidget {
   const MediaCardSizePicker({super.key, required this.scope});
   final MediaCardSizeScope scope;
+
+  static const letters = {
+    'Extra Small': ('PP', 'XS'),
+    'Small': ('P', 'S'),
+    'Medium': ('M', 'M'),
+    'Large': ('G', 'L'),
+    'Extra Large': ('GG', 'XL'),
+  };
+
+  @override
+  State<MediaCardSizePicker> createState() => _MediaCardSizePickerState();
+}
+
+class _MediaCardSizePickerState extends State<MediaCardSizePicker> {
+  // A dialog does not hear the scope of the page under it.
+  late String value = widget.scope.value;
+
+  @override
+  void didUpdateWidget(MediaCardSizePicker old) {
+    super.didUpdateWidget(old);
+    if (widget.scope.value != old.scope.value) value = widget.scope.value;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final value = scope.value == 'Larger'
+    final colors = Theme.of(context).colorScheme;
+    final chosen = value == 'Larger'
         ? 'Extra Large'
-        : mediaCardSizes.containsKey(scope.value)
-        ? scope.value
+        : mediaCardSizes.containsKey(value)
+        ? value
         : 'Medium';
-    return Tooltip(
-      message: ui(context, 'Tamanho dos cards'),
-      child: RoundedSelect(
-        child: DropdownButton<String>(
-          borderRadius: BorderRadius.circular(16),
-          key: ValueKey('media.card.size.${scope.value}'),
-          value: value,
-          isExpanded: true,
-          selectedItemBuilder: (context) => [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        UiText(
+          'Tamanho dos cards',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
             for (final size in mediaCardSizes.keys)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '${uiFormat(context, 'Tamanho', 'Size')}: ${ui(context, size)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              Tooltip(
+                message: ui(context, size),
+                child: Semantics(
+                  selected: size == chosen,
+                  child: TextButton(
+                    key: ValueKey('media.card.size.$size'),
+                    onPressed: () {
+                      setState(() => value = size);
+                      widget.scope.onChanged(size);
+                    },
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(72, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: const StadiumBorder(),
+                      backgroundColor: size == chosen
+                          ? colors.onSurface
+                          : Colors.transparent,
+                      foregroundColor: size == chosen
+                          ? colors.surface
+                          : colors.onSurface,
+                      side: BorderSide(
+                        color: size == chosen
+                            ? colors.onSurface
+                            : colors.onSurface.withValues(alpha: .22),
+                      ),
+                    ),
+                    child: Text(
+                      uiFormat(
+                        context,
+                        MediaCardSizePicker.letters[size]!.$1,
+                        MediaCardSizePicker.letters[size]!.$2,
+                      ),
+                    ),
+                  ),
                 ),
               ),
           ],
-          items: [
-            for (final size in mediaCardSizes.keys)
-              DropdownMenuItem(value: size, child: UiText(size)),
-          ],
-          onChanged: (size) {
-            if (size != null) scope.onChanged(size);
-          },
         ),
-      ),
+      ],
     );
   }
 }

@@ -1,12 +1,14 @@
 import 'vivid_dialog.dart';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../settings/app_settings.dart';
 import 'design_tokens.dart';
 import 'navigation.dart';
+import 'item_action_region.dart';
 import 'remembered_builder.dart';
 import '../persistence/remembered_reads.dart';
 import '../persistence/library_store.dart';
@@ -27,9 +29,13 @@ class LibraryHub extends StatelessWidget {
     this.onPlay,
     this.store,
     this.onPlaylist,
+    this.trackActions,
   });
   final LibraryStore? store;
   final void Function(int)? onPlaylist;
+
+  /// The menu of a song, also opened by the right button.
+  final Widget Function(Track)? trackActions;
   final Future<List<Track>> Function()? recent;
   final void Function(List<Track>, int)? onPlay;
   final List<Track> tracks;
@@ -125,10 +131,63 @@ class LibraryHub extends StatelessWidget {
     return (places, order);
   }
 
+  /// Like [spansFor] for an order the person chose: the cards that are wide
+  /// are the ones that close the rows without moving anything.
+  static List<int> spansInOrder(List<AppSection> shown, int columns) {
+    final n = shown.length;
+    if (columns < 2) return List.filled(n, 1);
+    final liked = spansFor(shown, columns);
+    var best = List.filled(n, 1);
+    var least = double.infinity;
+    for (var mask = 0; mask < 1 << n; mask++) {
+      final spans = [for (var i = 0; i < n; i++) mask >> i & 1 == 1 ? 2 : 1];
+      var x = 0, holes = 0, changed = 0;
+      for (var i = 0; i < n; i++) {
+        if (x + spans[i] > columns) {
+          holes += columns - x;
+          x = 0;
+        }
+        x += spans[i];
+        if (x == columns) x = 0;
+        if (spans[i] != liked[i]) changed++;
+      }
+      final cost =
+          holes * 1000.0 + (x == 0 ? 0 : columns - x) * 100 + changed;
+      if (cost < least) {
+        least = cost;
+        best = spans;
+      }
+    }
+    return best;
+  }
+
   List<String> get visibleItems => settings.visualList(
     'library_hub_items',
     sections.map((section) => section.name).toList(),
   );
+
+  /// Every section in the order the person chose; one that is new to the
+  /// app keeps its usual neighbor.
+  static List<AppSection> orderOf(List<String> saved) {
+    final result = <AppSection>[];
+    for (final name in saved) {
+      for (final section in sections) {
+        if (section.name == name && !result.contains(section)) {
+          result.add(section);
+        }
+      }
+    }
+    for (final (i, section) in sections.indexed) {
+      if (result.contains(section)) continue;
+      final before = i == 0 ? -1 : result.indexOf(sections[i - 1]);
+      result.insert(before + 1, section);
+    }
+    return result;
+  }
+
+  List<AppSection> get order =>
+      orderOf(settings.visualList('library_hub_order', const []));
+  bool get usualOrder => listEquals(order, sections);
 
   Future<void> organize(BuildContext context) => showDialog<void>(
     context: context,
@@ -174,17 +233,51 @@ class LibraryHub extends StatelessWidget {
                 Text(
                   uiFormat(
                     context,
-                    'Estas escolhas não alteram a sidebar.',
-                    'These choices do not change the sidebar.',
+                    'Arraste para mudar a ordem. Estas escolhas não alteram o menu lateral.',
+                    'Drag to change the order. These choices do not change the sidebar.',
                   ),
                 ),
                 const SizedBox(height: 8),
-                for (final section in sections)
-                  CheckboxListTile(
+                ReorderableListView.builder(
+                  key: const ValueKey('library.organizer'),
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  itemCount: order.length,
+                  onReorderItem: (from, to) {
+                    final next = order.map((s) => s.name).toList();
+                    next.insert(to, next.removeAt(from));
+                    settings.updateVisual('library_hub_order', next);
+                  },
+                  itemBuilder: (context, i) {
+                    final section = order[i];
+                    return CheckboxListTile(
                     key: ValueKey('library.visibility.${section.name}'),
                     contentPadding: EdgeInsets.zero,
                     title: UiText(section.label),
-                    secondary: MtIcon(section.icon),
+                    secondary: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ReorderableDragStartListener(
+                          key: ValueKey('library.drag.${section.name}'),
+                          index: i,
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.grab,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(0, 8, 14, 8),
+                              child: MtIcon(
+                                Icons.drag_handle,
+                                size: 20,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                        MtIcon(section.icon),
+                      ],
+                    ),
                     value: visibleItems.contains(section.name),
                     onChanged: (enabled) {
                       final selected = visibleItems.toSet();
@@ -201,6 +294,24 @@ class LibraryHub extends StatelessWidget {
                             .toList(),
                       );
                     },
+                    );
+                  },
+                ),
+                if (!usualOrder)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const ValueKey('library.organize.usual'),
+                      onPressed: () =>
+                          settings.resetVisualKeys({'library_hub_order'}),
+                      child: Text(
+                        uiFormat(
+                          context,
+                          'Voltar à ordem original',
+                          'Back to the original order',
+                        ),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -360,7 +471,7 @@ class LibraryHub extends StatelessWidget {
           LayoutBuilder(
             builder: (context, size) {
               final shown = [
-                for (final section in sections)
+                for (final section in this.order)
                   if (visibleItems.contains(section.name)) section,
               ];
               if (shown.isEmpty) return const SizedBox.shrink();
@@ -368,7 +479,13 @@ class LibraryHub extends StatelessWidget {
               final fits =
                   ((size.maxWidth + gap) / (width * .66 + gap)).floor();
               final columns = fits < 2 ? 1 : (fits - fits % 2).clamp(2, 12);
-              final (places, order) = pack(spansFor(shown, columns), columns);
+              // With the order of the person nothing changes places.
+              final (places, order) = usualOrder
+                  ? pack(spansFor(shown, columns), columns)
+                  : (
+                      flowPlaces(columns, spansInOrder(shown, columns)),
+                      List.generate(shown.length, (i) => i),
+                    );
               return VividGrid(
                 columns: columns,
                 row: columns == 1 ? 170 : 224 * scale,
@@ -398,7 +515,9 @@ class LibraryHub extends StatelessWidget {
                 child: const UiText('Ver histórico'),
               ),
             ),
-            RememberedBuilder<List<Track>>(
+            PaperPanel(
+              padding: const EdgeInsets.all(18),
+              child: RememberedBuilder<List<Track>>(
               reads: store?.remembered ?? RememberedReads(),
               name: 'library.recent',
               version: store?.historyVersion,
@@ -413,7 +532,7 @@ class LibraryHub extends StatelessWidget {
                 return LayoutBuilder(
                   key: const ValueKey('library.recent'),
                   builder: (context, box) {
-                    const rows = 3, gap = 32.0;
+                    const rows = 3, gap = 20.0;
                     final columns = ((box.maxWidth + gap) / (300 + gap))
                         .floor()
                         .clamp(1, 4);
@@ -425,7 +544,7 @@ class LibraryHub extends StatelessWidget {
                         for (var column = 0; column < columns; column++)
                           Expanded(
                             child: Column(
-                              spacing: 10,
+                              spacing: 6,
                               children: [
                                 for (
                                   var i = column * rows;
@@ -435,6 +554,7 @@ class LibraryHub extends StatelessWidget {
                                   _RecentRow(
                                     track: shown[i],
                                     onTap: () => onPlay?.call(shown, i),
+                                    actions: trackActions?.call(shown[i]),
                                   ),
                               ],
                             ),
@@ -444,6 +564,7 @@ class LibraryHub extends StatelessWidget {
                   },
                 );
               },
+              ),
             ),
           ],
           if (store != null)
@@ -462,14 +583,37 @@ class LibraryHub extends StatelessWidget {
 
 
 /// A song of the history: its cover, its name and who sings it.
-class _RecentRow extends StatelessWidget {
-  const _RecentRow({required this.track, required this.onTap});
+/// The right button opens its menu, whose button shows under the pointer.
+class _RecentRow extends StatefulWidget {
+  const _RecentRow({required this.track, required this.onTap, this.actions});
   final Track track;
   final VoidCallback onTap;
+  final Widget? actions;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
+  State<_RecentRow> createState() => _RecentRowState();
+}
+
+class _RecentRowState extends State<_RecentRow> {
+  bool hovered = false, focused = false;
+  Track get track => widget.track;
+
+  @override
+  Widget build(BuildContext context) => ItemActionRegion(
+    child: MouseRegion(
+      onEnter: (_) => setState(() => hovered = true),
+      onExit: (_) => setState(() => hovered = false),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) => setState(() => focused = value),
+        child: row(context),
+      ),
+    ),
+  );
+
+  Widget row(BuildContext context) => InkWell(
+    onTap: widget.onTap,
     borderRadius: BorderRadius.circular(20),
     child: Padding(
       padding: const EdgeInsets.all(6),
@@ -510,6 +654,12 @@ class _RecentRow extends StatelessWidget {
               ],
             ),
           ),
+          if (widget.actions != null)
+            Opacity(
+              opacity: hovered || focused ? 1 : 0,
+              alwaysIncludeSemantics: true,
+              child: widget.actions,
+            ),
         ],
       ),
     ),

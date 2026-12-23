@@ -33,9 +33,10 @@ void main() {
       final normal = tester.getSize(card).width;
       await tester.tap(find.byKey(const ValueKey('library.organize')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(MediaCardSizePicker));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Extra Small').last);
+      expect(find.byType(MediaCardSizePicker), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('media.card.size.Extra Small')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library.organize.close')));
       await tester.pumpAndSettle();
