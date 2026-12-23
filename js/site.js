@@ -51,7 +51,8 @@
     const card = one('[data-tipo]:not([hidden])', row);
     const step = card.offsetWidth + 20;
     const end = row.scrollWidth - row.clientWidth;
-    let left = row.scrollLeft + direction * step * Math.max(1, Math.floor((row.clientWidth + 20) / step));
+    const visible = row.clientWidth - 2 * parseFloat(getComputedStyle(row).paddingLeft);
+    let left = row.scrollLeft + direction * step * Math.max(1, Math.floor((visible + 20) / step));
     if (direction > 0 && row.scrollLeft >= end - 4) left = 0;
     if (direction < 0 && row.scrollLeft <= 4) left = end;
     row.scrollTo({ left: Math.max(0, Math.min(end, left)), behavior: calm.matches ? 'auto' : 'smooth' });

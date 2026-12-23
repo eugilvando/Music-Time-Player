@@ -182,6 +182,17 @@ footer {
   cursor: pointer;
 }
 
+/* Mixes: a fileira vai até a borda da tela, com o primeiro card alinhado ao texto */
+#mixes {
+  --margem: max(clamp(20px, 5vw, 64px), calc(50vw - 640px));
+  margin-inline: calc(var(--margem) * -1);
+  padding-inline: var(--margem);
+  scroll-padding-inline: var(--margem);
+}
+#mixes > article {
+  width: min(318px, 80vw);
+}
+
 /* Partes da página, na ordem em que aparecem */
 .topo-secao {
   position: relative;
