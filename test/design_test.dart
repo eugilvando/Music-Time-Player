@@ -366,14 +366,14 @@ void main() {
       }
 
       await navigate('library');
-      expect(find.text('Fila'), findsOneWidget);
+      expect(find.byTooltip('Fechar fila'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
       await tester.tap(find.byTooltip('Fechar fila'));
       await settle();
-      expect(find.text('Fila'), findsNothing);
+      expect(find.byTooltip('Fechar fila'), findsNothing);
       await tester.tap(find.byTooltip('Fila'));
       await settle();
-      expect(find.text('Fila'), findsOneWidget);
+      expect(find.byTooltip('Fechar fila'), findsOneWidget);
       expect(controller.queue.length, 6);
       await tester.tap(find.byTooltip('Recolher barra lateral'));
       await settle();

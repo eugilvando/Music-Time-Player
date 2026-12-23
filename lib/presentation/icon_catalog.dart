@@ -104,6 +104,12 @@ final iconCatalog = <IconData, (String, String)>{
   Icons.view_agenda_outlined: ('rows-2', 'rows'),
   Icons.view_carousel_outlined: ('slider-horizontal', 'cards'),
   Icons.view_column: ('columns-2', 'columns'),
+  Icons.vertical_split: ('columns-2', 'columns'),
+  Icons.all_inclusive: ('infinity', 'infinity'),
+  Icons.bedtime: ('moon', 'moon'),
+  Icons.bedtime_outlined: ('moon', 'moon'),
+  Icons.library_add: ('add-folder', 'folder-plus'),
+  Icons.undo: ('undo-left', 'arrow-u-up-left'),
   Icons.view_list: ('list-unordered', 'list-bullets'),
   Icons.view_list_outlined: ('list-unordered', 'list-bullets'),
   Icons.view_module_outlined: ('widget', 'squares-four'),
@@ -118,6 +124,8 @@ final iconCatalog = <IconData, (String, String)>{
 /// into boxes and triangles (a menu, an ✕ or a + inside a square), so both
 /// styles use the line version.
 final lineOnly = <IconData>{
+  Icons.all_inclusive,
+  Icons.undo,
   Icons.add,
   Icons.arrow_back,
   Icons.arrow_downward,

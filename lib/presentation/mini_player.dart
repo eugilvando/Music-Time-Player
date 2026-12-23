@@ -68,7 +68,11 @@ class MiniPlayer extends StatelessWidget {
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: Column(
+                      // In the smallest window only what matters most stays.
+                      child: LayoutBuilder(builder: (context, room) {
+                        final roomy =
+                            room.maxWidth >= 200 && room.maxHeight >= 130;
+                        return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -186,8 +190,10 @@ class MiniPlayer extends StatelessWidget {
                               );
                               return Row(
                                 children: [
-                                  time(position),
-                                  const SizedBox(width: 8),
+                                  if (roomy) ...[
+                                    time(position),
+                                    const SizedBox(width: 8),
+                                  ],
                                   Expanded(
                                     child: LinearProgressIndicator(
                                       minHeight: 6,
@@ -200,8 +206,10 @@ class MiniPlayer extends StatelessWidget {
                                           : 0,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  time(controller.duration),
+                                  if (roomy) ...[
+                                    const SizedBox(width: 8),
+                                    time(controller.duration),
+                                  ],
                                 ],
                               );
                             },
@@ -218,6 +226,7 @@ class MiniPlayer extends StatelessWidget {
                             child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
+                              if (roomy)
                               IconButton(
                                 key: const ValueKey('mini.shuffle'),
                                 tooltip: ui(context, 'Aleatório'),
@@ -234,7 +243,7 @@ class MiniPlayer extends StatelessWidget {
                                 },
                                 icon: const MtIcon(Icons.shuffle, size: 18),
                               ),
-                              const Spacer(),
+                              if (roomy) const Spacer(),
                               IconButton(
                                 tooltip: ui(context, 'Anterior'),
                                 onPressed: track == null
@@ -269,7 +278,8 @@ class MiniPlayer extends StatelessWidget {
                                     : controller.next,
                                 icon: const MtIcon(Icons.skip_next),
                               ),
-                              const Spacer(),
+                              if (roomy) const Spacer(),
+                              if (roomy)
                               MenuAnchor(
                                 // Over the window, which has no room under
                                 // the buttons.
@@ -316,7 +326,8 @@ class MiniPlayer extends StatelessWidget {
                           ),
                           ),
                         ],
-                      ),
+                      );
+                      }),
                     ),
                   ],
                 ),

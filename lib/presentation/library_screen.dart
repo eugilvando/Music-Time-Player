@@ -1721,23 +1721,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   bool discoverPrepared = false;
+  Timer? discoverTimer;
 
   /// Discover takes a moment to find what to show: it is ready before the
   /// first visit of the day.
   void prepareDiscoverAhead() {
     if (discoverPrepared || widget.validation || widget.designPreview) return;
     discoverPrepared = true;
-    unawaited(
-      Future<void>.delayed(const Duration(seconds: 12), () async {
-        if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
+    discoverTimer = Timer(const Duration(seconds: 12), () async {
+      if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
+      try {
         await warmDiscover(
           widget.store,
           List.of(tracks),
           favoriteArtists: favoriteArtistKeys,
           similar: similarForDiscover,
         );
-      }).catchError((Object _) {}),
-    );
+      } catch (_) {
+        // The page works it out when it opens.
+      }
+    });
   }
 
   void openLyrics() {
@@ -1967,6 +1970,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BackgroundMode.instance.removeTrim(trimMemory);
     playlistFolder.dispose();
     backupTimer?.cancel();
+    discoverTimer?.cancel();
     autoBackup.dispose();
     IncomingFiles.instance.onOpen = null;
     leveling.dispose();

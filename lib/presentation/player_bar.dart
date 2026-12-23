@@ -874,7 +874,9 @@ class PlayerBar extends StatelessWidget {
     bool song(String id) => id == 'cover' || id == 'info';
     final side = max(
       part(song),
-      part((id) => !song(id) && !_middle.contains(id)),
+      part(
+        (id) => !song(id) && !_middle.contains(id) && id != 'progress',
+      ),
     );
     return side * 2 + part(_middle.contains) <= width;
   }
@@ -938,7 +940,6 @@ class PlayerBar extends StatelessWidget {
           mini: onMiniPlayer != null,
         );
         final edge = look.edgeProgress && order.contains('progress');
-        if (edge) order.remove('progress');
         // The three groups of this look keep a gap between them.
         final room =
             constraints.maxWidth -
@@ -947,7 +948,10 @@ class PlayerBar extends StatelessWidget {
             ? centeredLabelsFit(context, room, order)
             : barLabelsFit(context, settings, room, order);
         final info = barInfoWidth(room, labels: labels);
+        // The line on the edge still counts here: the room it leaves is what
+        // keeps the controls in the middle.
         if (!labels) order = fittedBarItems(context, settings, room, order);
+        if (edge) order.remove('progress');
         if (layout.rows > 1) {
           return SizedBox(
             height: playerBarHeight(context, settings) - 24,

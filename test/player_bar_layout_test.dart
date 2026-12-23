@@ -76,7 +76,7 @@ void main() {
       await tester.pump();
       expect(
         tester.getSize(seekbar).width,
-        inInclusiveRange(wideWidth + 350, wideWidth + 400),
+        inInclusiveRange(wideWidth + 320, wideWidth + 400),
       );
       expect(
         tester.getSize(find.byKey(const ValueKey('player.item.info'))).width,

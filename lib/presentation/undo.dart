@@ -12,7 +12,6 @@ class Undo {
   static const time = Duration(seconds: 8);
   static Future<void> Function()? _last;
   static VoidCallback? _close;
-  static Timer? _timer;
 
   static bool get waiting => _last != null;
 
@@ -23,7 +22,6 @@ class Undo {
     Future<void> Function() undo,
   ) {
     if (messenger == null || !messenger.mounted) return;
-    _timer?.cancel();
     _last = undo;
     messenger.removeCurrentSnackBar();
     final shown = messenger.showSnackBar(
@@ -36,7 +34,6 @@ class Undo {
       ),
     );
     _close = shown.close;
-    _timer = Timer(time, forget);
     unawaited(
       shown.closed.then((_) {
         if (identical(_last, undo)) forget();
@@ -45,8 +42,6 @@ class Undo {
   }
 
   static void forget() {
-    _timer?.cancel();
-    _timer = null;
     _last = null;
     _close = null;
   }
