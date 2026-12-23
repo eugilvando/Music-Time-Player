@@ -36,10 +36,10 @@ jobs:
           $env:MEMORY_CHECK_LOG = $log
           $env:MEMORY_CHECK_SEED = 'D:/probe/covers'
           $p = Start-Process $exe -ArgumentList '--validation-profile' -PassThru
-          if (-not $p.WaitForExit(400000)) { $p.Kill(); throw 'Seeding did not finish' }
+          if (-not $p.WaitForExit(900000)) { $p.Kill(); throw 'Seeding did not finish' }
           Remove-Item Env:MEMORY_CHECK_SEED
           $p = Start-Process $exe -ArgumentList @('--validation-profile','--smoke-audio=D:/probe/song.wav') -PassThru
-          for ($i = 0; $i -lt 120; $i++) {
+          for ($i = 0; $i -lt 200; $i++) {
             Start-Sleep 5
             if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
             if ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED') { break }

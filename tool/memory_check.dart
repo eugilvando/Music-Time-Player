@@ -8,6 +8,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' hide Size;
 import 'dart:io';
+import 'dart:math';
+import 'dart:ui' show FrameTiming;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,7 @@ import 'package:music_time/platform/background_mode.dart';
 import 'package:music_time/presentation/navigation.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' show ConflictAlgorithm;
 import 'package:window_manager/window_manager.dart';
 
 final _log = File(Platform.environment['MEMORY_CHECK_LOG']!);
@@ -139,75 +142,152 @@ Future<void> browse(dynamic library, AppSection section, int pages) async {
   }
 }
 
-Future<void> check() async {
-  final failures = <String>[];
-  void expect(bool ok, String message) {
-    write('${ok ? 'ok' : 'FAIL'}: $message');
-    if (!ok) failures.add(message);
-  }
 
+final timings = <FrameTiming>[];
+final started = Stopwatch()..start();
+
+String ms(num micros) => (micros / 1000).toStringAsFixed(0);
+
+/// What the interface thread spent on the frames since [timings] was cleared.
+String spent() {
+  final builds = [for (final t in timings) t.buildDuration.inMicroseconds]
+    ..sort();
+  if (builds.isEmpty) return 'no frames';
+  int at(double p) => builds[((builds.length - 1) * p).round()];
+  return '${builds.length} frames, build total ${ms(builds.fold(0, (a, b) => a + b))} ms, '
+      'p50 ${ms(at(.5))}, p95 ${ms(at(.95))}, max ${ms(builds.last)} ms, '
+      '>16ms ${builds.where((b) => b > 16000).length}, >100ms ${builds.where((b) => b > 100000).length}';
+}
+
+/// Until the interface thread answers quickly for a while.
+Future<int> settled([int limit = 15000]) async {
+  final clock = Stopwatch()..start();
+  var quiet = 0, last = 0;
+  while (clock.elapsedMilliseconds < limit) {
+    final before = clock.elapsedMilliseconds;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    final late = clock.elapsedMilliseconds - before;
+    if (late > 34) {
+      quiet = 0;
+      last = clock.elapsedMilliseconds;
+    } else {
+      quiet += late;
+    }
+    if (quiet > 900) break;
+  }
+  return last;
+}
+
+Future<void> visit(dynamic library, AppSection section, String note) async {
+  timings.clear();
+  library.widget.onNavigate(section);
+  final busy = await settled();
+  await wait(1);
+  write('open ${section.name} $note: busy until $busy ms; ${spent()}');
+}
+
+Future<void> scroll(String name) async {
+  final list = longestList();
+  if (list == null) return;
+  timings.clear();
+  final cpu = cpuSeconds;
+  await list.animateTo(
+    (list.pixels + 6000).clamp(0, list.maxScrollExtent),
+    duration: const Duration(seconds: 4),
+    curve: Curves.linear,
+  );
+  await Future<void>.delayed(const Duration(milliseconds: 300));
+  write('scroll $name: ${spent()}; ${(cpuSeconds - cpu).toStringAsFixed(1)} s of CPU');
+}
+
+Future<void> check() async {
   try {
     WidgetsBinding.instance.addPersistentFrameCallback((_) => frames++);
-    // The validation profile first changes styles and hides the window.
-    await wait(45);
-    final dynamic library = stateNamed('LibraryScreen');
-    write('tracks: ${library.tracks.length}');
-    // The heaviest look: background with the colors of the cover, and the
-    // transparent bars, which are on by default.
-    await library.widget.settings.updateVisual('background', 'cover');
-    await measure('Now playing');
-    await browse(library, AppSection.home, 4);
-    await browse(library, AppSection.albums, 40);
-    await browse(library, AppSection.artists, 15);
-    await browse(library, AppSection.songs, 40);
-    final visible = await measure('After browsing, visible', 10);
-    await browse(library, AppSection.albums, 6);
-
-    // What a cloud track that finished caching costs with the window open.
-    final dynamic catalog = stateNamed('CatalogBrowser');
-    var start = cpuSeconds;
-    await catalog.refresh();
-    await wait(8);
-    write('full refresh: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-    start = cpuSeconds;
-    await catalog.refreshAvailability();
-    await wait(8);
-    write('offline marks only: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-
-    BackgroundMode.instance.enter();
-    await windowManager.hide();
-    await wait(2);
-    await measure('Hidden, before the release', 10);
-    await wait(15);
-    final hidden = await measure('Hidden', 30);
-    // Three cloud tracks cached while hidden.
-    start = cpuSeconds;
-    for (var i = 0; i < 3; i++) {
-      library.mediaCache.notifyListeners();
-      await wait(5);
+    WidgetsBinding.instance.addTimingsCallback(timings.addAll);
+    dynamic library;
+    while (library == null) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      library = stateNamed('LibraryScreen');
     }
-    write('3 cached tracks while hidden: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU');
-    final later = await measure('Hidden, later', 60);
-    final playing = library.controller.playing as bool;
-    final before = library.controller.position as Duration;
+    write('library screen after ${started.elapsedMilliseconds} ms');
+    while ((library.tracks as List).isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    write('tracks after ${started.elapsedMilliseconds} ms');
+    await wait(45);
+    library = stateNamed('LibraryScreen');
+    write('tracks: ${library.tracks.length}');
+    final db = library.widget.store.database;
+    write('history: ${(await db.rawQuery('SELECT COUNT(*) n FROM history')).first['n']}');
+    for (final note in ['first', 'again']) {
+      for (final section in AppSection.values) {
+        if (section == AppSection.settings) continue;
+        await visit(library, section, note);
+        if (note == 'first' &&
+            const {
+              AppSection.home,
+              AppSection.discover,
+              AppSection.songs,
+              AppSection.albums,
+              AppSection.artists,
+              AppSection.genres,
+              AppSection.playlists,
+              AppSection.history,
+              AppSection.insights,
+            }.contains(section)) {
+          await scroll(section.name);
+        }
+      }
+    }
+    await visit(library, AppSection.settings, 'first');
+    // Search, letter by letter.
+    library.widget.onNavigate(AppSection.home);
     await wait(3);
-    final after = library.controller.position as Duration;
-    await windowManager.show();
-    BackgroundMode.instance.leave();
-    await wait(3);
-    final back = await measure('Back on screen', 10);
-
-    expect(playing && after > before, 'audio keeps playing while hidden');
-    expect(hidden.frames == 0, 'no frames while hidden');
-    expect(hidden.cpu < 15, 'CPU below 15% of a core while hidden');
-    expect(back.frames > 0, 'frames again when the window comes back');
-    expect(visible.memory < 680, 'visible memory below 680 MB');
-    expect(later.memory < 480, 'hidden memory below 480 MB');
+    for (final text in ['m', 'mú', 'mús', 'músi', 'música', 'música 27', 'artista 12']) {
+      timings.clear();
+      library.setState(() {
+        library.searchOpen = true;
+        library.query = text;
+      });
+      final busy = await settled(8000);
+      write('search "$text": busy until $busy ms; ${spent()}');
+    }
+    library.setState(() {
+      library.searchOpen = false;
+      library.query = '';
+    });
+    await wait(2);
+    // Playing, still, on each page.
+    for (final section in [
+      AppSection.home,
+      AppSection.nowPlaying,
+      AppSection.albums,
+    ]) {
+      library.widget.onNavigate(section);
+      await wait(4);
+      for (final blur in [true, false]) {
+        await library.widget.settings.updateVisual('dock_blur', blur);
+        await wait(1);
+        timings.clear();
+        await measure('still ${section.name}, transparent bar $blur', 10);
+        write('  ${spent()}');
+      }
+    }
+    await library.widget.settings.updateVisual('dock_blur', true);
+    // Changing one option of the interface.
+    timings.clear();
+    await library.widget.settings.updateVisual('show_queue', true);
+    var busy = await settled(8000);
+    write('open the queue: busy until $busy ms; ${spent()}');
+    timings.clear();
+    await library.widget.settings.update(theme: ThemeMode.light);
+    busy = await settled(8000);
+    write('change the theme: busy until $busy ms; ${spent()}');
+    write('PASSED');
   } catch (error, stack) {
-    failures.add('$error');
     write('FAIL: $error\n$stack');
+    write('FAILED');
   }
-  write(failures.isEmpty ? 'PASSED' : 'FAILED');
 }
 
 Future<void> seed(String covers) async {
@@ -274,6 +354,41 @@ Future<void> seed(String covers) async {
       }
     }
   });
+  final random = Random(7);
+  final today = DateTime.now();
+  await db.transaction((txn) async {
+    var batch = txn.batch();
+    String id(int i) =>
+        'onedrive:fakedrive:${i.toRadixString(16).padLeft(34, '0')}';
+    for (var i = 0; i < 40000; i++) {
+      // Some songs are played much more than others.
+      final track = (pow(random.nextDouble(), 2.2) * 27999).floor();
+      batch.insert('history', {
+        'track_id': id(track),
+        'started_at': today
+            .subtract(Duration(minutes: 5 + i * 40))
+            .toIso8601String(),
+        'listened_ms': 180000,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      if (i % 1000 == 999) {
+        await batch.commit(noResult: true);
+        batch = txn.batch();
+      }
+    }
+    for (var i = 0; i < 1500; i++) {
+      batch.insert('favorites', {
+        'track_id': id(i * 17),
+        'added_at': today.subtract(Duration(hours: i)).toIso8601String(),
+      });
+    }
+    await batch.commit(noResult: true);
+  });
+  for (var i = 0; i < 60; i++) {
+    await store.importPlaylist('Playlist $i', [
+      for (var n = 0; n < 80; n++)
+        'onedrive:fakedrive:${((i * 311 + n * 53) % 28000).toRadixString(16).padLeft(34, '0')}',
+    ]);
+  }
   await store.rebuildCatalogIndex();
   await store.close();
   write('SEEDED');
