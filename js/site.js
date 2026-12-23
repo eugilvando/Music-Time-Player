@@ -1,0 +1,115 @@
+(() => {
+  const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const one = (selector, root = document) => root.querySelector(selector);
+  const press = (buttons, chosen) =>
+    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button === chosen)));
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const showScreen = (image, name) => {
+    image.srcset = `img/telas/${name}-900.webp 900w, img/telas/${name}-1600.webp 1600w`;
+    image.src = `img/telas/${name}-1600.webp`;
+  };
+
+  // Cor de destaque e tema da tela inicial
+  const home = one('#tela-inicio');
+  const colors = all('.cor');
+  const themes = all('.tema');
+  let color = 'coral';
+  let theme = 'claro';
+  const updateHome = () => {
+    showScreen(home, `inicio-${theme}-${color}`);
+    home.alt = `Tela inicial do Music Time no tema ${theme}, com a música tocando, a fila e as escolhas rápidas`;
+  };
+  colors.forEach((button) => button.addEventListener('click', () => {
+    color = button.dataset.cor;
+    document.documentElement.style.setProperty('--destaque', button.style.getPropertyValue('--cor').trim());
+    press(colors, button);
+    updateHome();
+  }));
+  themes.forEach((button) => button.addEventListener('click', () => {
+    theme = button.dataset.tema;
+    press(themes, button);
+    updateHome();
+  }));
+
+  // Mixes: filtro e setas
+  const row = one('#mixes');
+  const filters = all('.filtro');
+  filters.forEach((button) => button.addEventListener('click', () => {
+    const type = button.dataset.filtro;
+    all('[data-tipo]', row).forEach((card) => { card.hidden = type !== 'Todos' && card.dataset.tipo !== type; });
+    row.scrollLeft = 0;
+    press(filters, button);
+  }));
+  all('[data-passar]').forEach((button) => button.addEventListener('click', () => {
+    const direction = Number(button.dataset.passar);
+    const card = one('[data-tipo]:not([hidden])', row);
+    const step = card.offsetWidth + 20;
+    const end = row.scrollWidth - row.clientWidth;
+    let left = row.scrollLeft + direction * step * Math.max(1, Math.floor((row.clientWidth + 20) / step));
+    if (direction > 0 && row.scrollLeft >= end - 4) left = 0;
+    if (direction < 0 && row.scrollLeft <= 4) left = end;
+    row.scrollTo({ left: Math.max(0, Math.min(end, left)), behavior: calm.matches ? 'auto' : 'smooth' });
+  }));
+
+  // Disco do dia
+  const albums = [
+    { type: 'Álbum do dia', title: 'Golden Hour', artist: 'Northbound · 2018', why: 'Na sua biblioteca há 2 anos, nunca tocado', background: '#F2A53A', ink: '#14110F', cover: 'golden-hour' },
+    { type: 'Sorteio', title: 'Bedroom Beats', artist: 'Paper Satellites · 2024', why: 'Chegou em outubro, ainda inédito', background: '#B7A2FF', ink: '#1D1240', cover: 'bedroom-beats' },
+    { type: 'Sorteio', title: 'Sol de Verão', artist: 'Sol & Mar · 2025', why: 'Adicionado em novembro, ainda inédito', background: '#FF5B4A', ink: '#14110F', cover: 'sol-de-verao' }
+  ];
+  const card = one('[data-album]');
+  let album = 0;
+  one('#sortear').addEventListener('click', () => {
+    album = (album + 1) % albums.length;
+    const next = albums[album];
+    card.style.setProperty('--fundo', next.background);
+    card.style.setProperty('--tinta', next.ink);
+    all('[data-capa]', card).forEach((image) => { image.src = `img/capas/${next.cover}.webp`; });
+    one('[data-album-tipo]', card).textContent = next.type;
+    one('[data-album-titulo]', card).textContent = next.title;
+    one('[data-album-artista]', card).textContent = next.artist;
+    one('[data-album-motivo]', card).textContent = next.why;
+  });
+
+  // Telas do app
+  const screens = [
+    ['biblioteca', 'Tudo o que você tem, numa página só.', 'Página Biblioteca, com cards de músicas, álbuns, anos, gêneros e artistas'],
+    ['albuns', 'Os que chegaram agora vêm primeiro.', 'Página Álbuns, com os recém-chegados em cards coloridos'],
+    ['artista', 'A discografia inteira e quanto dela você já ouviu.', 'Página da artista fictícia Lina Vale'],
+    ['generos', 'O gênero com mais músicas ganha o card maior.', 'Página Gêneros, com cards de tamanhos diferentes'],
+    ['playlists', 'As suas e as que o app monta sozinho.', 'Página Playlists, com as automáticas e as favoritas'],
+    ['estatisticas', 'O que você ouviu, quando ouviu e o que está subindo.', 'Página Estatísticas, com reproduções e artista mais ouvido']
+  ];
+  const tabs = all('.aba');
+  tabs.forEach((button) => button.addEventListener('click', () => {
+    const [name, text, alt] = screens[Number(button.dataset.tela)];
+    const image = one('[data-tela-imagem]');
+    showScreen(image, name);
+    image.alt = alt;
+    one('[data-tela-texto]').textContent = text;
+    press(tabs, button);
+  }));
+
+  // Comparação entre as versões
+  one('#comparar').addEventListener('input', (event) => {
+    one('[data-comparar]').style.setProperty('--corte', `${event.target.value}%`);
+  });
+
+  // Apoio pelo PayPal: sem link válido, a seção fica escondida no site publicado
+  const support = one('#apoiar');
+  const button = one('[data-paypal]');
+  const link = (window.MUSIC_TIME_SITE?.paypal ?? '').trim();
+  const valid = /^https:\/\/(www\.)?(paypal\.com|paypal\.me)\/\S+$/.test(link);
+  const published = window.location.hostname.endsWith('.github.io');
+  const visible = valid || !published;
+  support.hidden = !visible;
+  all('[data-apoiar]').forEach((item) => { item.hidden = !visible; });
+  if (valid) {
+    button.href = link;
+  } else {
+    button.removeAttribute('href');
+    button.setAttribute('aria-disabled', 'true');
+    one('[data-paypal-nota]').textContent = 'Prévia: o link do PayPal ainda não foi colocado.';
+  }
+})();

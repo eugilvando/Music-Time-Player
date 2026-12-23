@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Time: um player para a música que é sua</title>
+<meta name="description" content="Player de música gratuito e de código aberto para Windows, Ubuntu e macOS. Toca a sua coleção e aprende com o que você ouve.">
+<link rel="canonical" href="https://eugilvando.github.io/Music-Time-Player/">
+<meta name="theme-color" content="#FF5B4A">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Music Time: um player para a música que é sua">
+<meta property="og:description" content="Player de música gratuito e de código aberto para Windows, Ubuntu e macOS. Toca a sua coleção e aprende com o que você ouve.">
+<meta property="og:url" content="https://eugilvando.github.io/Music-Time-Player/">
+<meta property="og:image" content="https://eugilvando.github.io/Music-Time-Player/img/compartilhar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tela inicial do Music Time">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icone.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/config.js" defer></script>
+<script src="js/site.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Music Time",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Windows, Ubuntu 24.04, macOS 12",
+  "description": "Player de música gratuito e de código aberto para Windows, Ubuntu e macOS. Toca a sua coleção e aprende com o que você ouve.",
+  "url": "https://eugilvando.github.io/Music-Time-Player/",
+  "image": "https://eugilvando.github.io/Music-Time-Player/img/compartilhar.png",
+  "license": "https://github.com/eugilvando/Music-Time-Player/blob/main/LICENSE",
+  "author": {
+    "@type": "Person",
+    "name": "Gilvando Souza"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "BRL"
+  }
+}
+</script>
+</head>
+<body>
+<a class="pular" href="#gosto">Pular para o conteúdo</a>
+<header class="topo-secao"><div aria-hidden="true" class="topo-caixa"></div>
+<div aria-hidden="true" class="topo-caixa-2"></div>
+<div class="topo-caixa-3"><nav aria-label="Principal" class="topo-nav"><div class="topo-caixa-4"><img alt="" class="topo-imagem" decoding="async" src="img/icone.svg"/><span>Music Time</span></div>
+<div class="topo-caixa-5"><a class="topo-link" href="#gosto">Seu gosto</a>
+<a class="topo-link" href="#app">O app</a>
+<a class="topo-link" href="#processo">Como fiz</a>
+<a class="topo-link" href="#testar">Testar</a>
+<a class="topo-link" href="https://github.com/eugilvando/Music-Time-Player" rel="noopener">GitHub</a></div>
+</nav>
+<h1 class="topo-titulo">Um player para a música que é sua</h1>
+<div class="topo-caixa-6"><div class="topo-caixa-7"><p class="topo-texto">Fiz o Music Time do zero para cuidar da minha coleção. Ele junta as pastas do computador, a rede e seus servidores, aprende com o que você ouve e está aberto para quem gosta de música.</p>
+<div class="topo-caixa-8"><a class="topo-link-2" href="#testar">Baixar para testar</a><a class="topo-link-3" href="#processo">Ver como foi feito</a></div>
+</div>
+<div class="topo-caixa-9"><p class="topo-texto-2">Escolha a cor, como no app</p>
+<div class="topo-caixa-10"><button aria-label="Coral" aria-pressed="true" class="cor" data-cor="coral" style="--cor: #FF5B4A" type="button"></button><button aria-label="Âmbar" aria-pressed="false" class="cor" data-cor="ambar" style="--cor: #FF8A1F" type="button"></button><button aria-label="Verde" aria-pressed="false" class="cor" data-cor="verde" style="--cor: #1FC46A" type="button"></button><button aria-label="Turquesa" aria-pressed="false" class="cor" data-cor="turquesa" style="--cor: #12C2B0" type="button"></button><button aria-label="Azul" aria-pressed="false" class="cor" data-cor="azul" style="--cor: #2F7BFF" type="button"></button><button aria-label="Violeta" aria-pressed="false" class="cor" data-cor="violeta" style="--cor: #8B5CF6" type="button"></button><button aria-label="Rosa" aria-pressed="false" class="cor" data-cor="rosa" style="--cor: #FF4F8B" type="button"></button></div>
+</div>
+</div>
+<div class="topo-caixa-11"><img alt="Tela inicial do Music Time com a música tocando, a fila e as escolhas rápidas" class="topo-imagem-2" decoding="async" fetchpriority="high" height="1000" id="tela-inicio" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/inicio-claro-coral-1600.webp" srcset="img/telas/inicio-claro-coral-900.webp 900w, img/telas/inicio-claro-coral-1600.webp 1600w" width="1600"/></div>
+<div class="topo-caixa-12"><button aria-pressed="true" class="tema" data-tema="claro" type="button">Tema claro</button><button aria-pressed="false" class="tema" data-tema="escuro" type="button">Tema escuro</button></div>
+</div>
+</header>
+<main class="fontes-main"><div class="fontes-caixa"><svg aria-hidden="true" class="fontes-icone" height="0" width="0"><symbol id="tocar" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"></path></symbol><symbol id="ant" viewBox="0 0 24 24"><path d="M14.5 6L8.5 12l6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></symbol><symbol id="prox" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></symbol><symbol id="sobe" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></symbol></svg><section class="gosto-secao" id="gosto"><div><h2 class="gosto-titulo">Ele aprende com o que você ouve</h2>
+<p class="gosto-texto">O Music Time repara no que você repete, no que favorita e no que deixou de lado. Com isso, monta mixes e traz de volta discos esquecidos, sempre com as músicas que você já tem.</p>
+</div>
+<div class="gosto-caixa"><div class="gosto-caixa-2"><h3 class="gosto-subtitulo">Mixes com a sua cara</h3>
+<p class="gosto-texto-2">Mixes e rádios que mudam a cada dia, conforme o seu gosto.</p>
+</div>
+<div class="gosto-caixa-3"><div aria-label="Filtrar" class="gosto-caixa-4" role="group"><button aria-pressed="true" class="filtro" data-filtro="Todos" type="button">Todos</button><button aria-pressed="false" class="filtro" data-filtro="Mixes" type="button">Mixes</button><button aria-pressed="false" class="filtro" data-filtro="Rádios" type="button">Rádios</button><button aria-pressed="false" class="filtro" data-filtro="Inteligentes" type="button">Inteligentes</button></div>
+<div aria-label="Passar os cards" class="gosto-caixa-5" role="group"><button aria-label="Cards anteriores" class="gosto-botao" data-passar="-1" type="button"><svg aria-hidden="true" class="gosto-icone" viewBox="0 0 24 24"><use href="#ant"></use></svg></button><button aria-label="Próximos cards" class="gosto-botao" data-passar="1" type="button"><svg aria-hidden="true" class="gosto-icone" viewBox="0 0 24 24"><use href="#prox"></use></svg></button></div>
+</div>
+<div aria-label="Mixes e rádios" class="gosto-caixa-6" id="mixes" role="region" tabindex="0"><article class="gosto-card" data-tipo="Mixes"><span aria-hidden="true"><img alt="" class="gosto-imagem" decoding="async" loading="lazy" src="img/capas/plastic-candy.webp"/><img alt="" class="gosto-imagem-2" decoding="async" loading="lazy" src="img/capas/sol-de-verao.webp"/><img alt="" class="gosto-imagem-3" decoding="async" loading="lazy" src="img/capas/electric-heart.webp"/></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Mix de favoritos</h4>
+<div class="gosto-caixa-8">68 faixas que você ama</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+<article class="gosto-card-2" data-tipo="Rádios"><span aria-hidden="true"><svg class="gosto-icone-3" viewBox="0 0 318 318"><g fill="none" stroke="#7A60DC" stroke-width="14"><circle cx="159" cy="159" r="92"></circle><circle cx="159" cy="159" r="122"></circle><circle cx="159" cy="159" r="152"></circle></g></svg><img alt="" class="gosto-imagem-4" decoding="async" loading="lazy" src="img/capas/artista-lina-vale.webp"/></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Rádio Lina Vale</h4>
+<div class="gosto-caixa-8">Ela e quem soa parecido</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+<article class="gosto-card-3" data-tipo="Inteligentes"><span aria-hidden="true" class="gosto-peca-2"><span class="gosto-peca-3"><span class="gosto-peca-4">1</span><img alt="" class="gosto-imagem-5" decoding="async" loading="lazy" src="img/capas/neon-horizon.webp"/><span class="gosto-peca-5">Neon Horizon</span></span><span class="gosto-peca-3"><span class="gosto-peca-4">2</span><img alt="" class="gosto-imagem-5" decoding="async" loading="lazy" src="img/capas/velvet-tide.webp"/><span class="gosto-peca-5">Velvet Tide</span></span><span class="gosto-peca-3"><span class="gosto-peca-4">3</span><img alt="" class="gosto-imagem-5" decoding="async" loading="lazy" src="img/capas/midnight-brass.webp"/><span class="gosto-peca-5">Midnight Brass</span></span></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Suas mais ouvidas</h4>
+<div class="gosto-caixa-8">Último mês</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+<article class="gosto-card-4" data-tipo="Mixes"><span aria-hidden="true"><span class="gosto-peca-6">90</span><img alt="" class="gosto-imagem-6" decoding="async" loading="lazy" src="img/capas/brisa-do-mar.webp"/></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Mix dos anos 90</h4>
+<div class="gosto-caixa-8">54 faixas da biblioteca</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+<article class="gosto-card-5" data-tipo="Inteligentes"><span aria-hidden="true"><img alt="" class="gosto-imagem" decoding="async" loading="lazy" src="img/capas/velvet-tide.webp"/><img alt="" class="gosto-imagem-2" decoding="async" loading="lazy" src="img/capas/pine-and-fog.webp"/><img alt="" class="gosto-imagem-3" decoding="async" loading="lazy" src="img/capas/golden-hour.webp"/></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Redescobertas</h4>
+<div class="gosto-caixa-8">Paradas há mais de um ano</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+<article class="gosto-card-6" data-tipo="Mixes"><span aria-hidden="true" class="gosto-peca-7"><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/still-water.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/dream-station.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/electric-heart.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/plastic-candy.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/sol-de-verao.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/neon-horizon.webp"/></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Mix Alternative</h4>
+<div class="gosto-caixa-8">11 faixas da biblioteca</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+<article class="gosto-card-7" data-tipo="Rádios"><span aria-hidden="true"><svg class="gosto-icone-3" viewBox="0 0 318 318"><g fill="none" stroke="#9ACB55" stroke-width="14"><circle cx="159" cy="159" r="92"></circle><circle cx="159" cy="159" r="122"></circle><circle cx="159" cy="159" r="152"></circle></g></svg><img alt="" class="gosto-imagem-4" decoding="async" loading="lazy" src="img/capas/banda-glass-harbor.webp"/></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Rádio Glass Harbor</h4>
+<div class="gosto-caixa-8">Porque você ouviu Still Water</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+<article class="gosto-card-8" data-tipo="Inteligentes"><span aria-hidden="true" class="gosto-peca-7"><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/midnight-brass.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/bedroom-beats.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/brisa-do-mar.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/pine-and-fog.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/golden-hour.webp"/><img alt="" class="gosto-imagem-7" decoding="async" loading="lazy" src="img/capas/velvet-tide.webp"/></span><div class="gosto-caixa-7"><h4 class="gosto-nome">Descobertas da biblioteca</h4>
+<div class="gosto-caixa-8">Nunca tocaram por aqui</div>
+</div>
+<span aria-hidden="true" class="gosto-peca"><svg aria-hidden="true" class="gosto-icone-2" viewBox="0 0 24 24"><use href="#tocar"></use></svg></span></article>
+</div>
+</div>
+<div class="gosto-caixa"><div class="gosto-caixa-2"><h3 class="gosto-subtitulo">Um disco inédito por dia</h3>
+<p class="gosto-texto-2">Escolhido entre os que você tem e nunca tocou. Não gostou? Sorteie outro.</p>
+</div>
+<section aria-label="Álbum do dia" class="gosto-secao-2" id="album-do-dia"><div class="gosto-caixa-9" data-album=""><div class="gosto-caixa-10"><div class="gosto-caixa-11"><img alt="" class="gosto-imagem-8" data-capa="" decoding="async" loading="lazy" src="img/capas/golden-hour.webp"/></div>
+<img alt="Capa do álbum" class="gosto-imagem-9" data-capa="" decoding="async" loading="lazy" src="img/capas/golden-hour.webp"/></div>
+<div class="gosto-caixa-12"><div class="gosto-caixa-13" data-album-tipo="">Álbum do dia</div>
+<h4 class="gosto-nome-2" data-album-titulo="">Golden Hour</h4>
+<div class="gosto-caixa-14" data-album-artista="">Northbound · 2018</div>
+<div aria-live="polite" class="gosto-caixa-15" data-album-motivo="">Na sua biblioteca há 2 anos, nunca tocado</div>
+<div class="gosto-caixa-16"><button class="gosto-botao-2" id="sortear" type="button">Sortear outro</button></div>
+</div>
+</div>
+<div class="gosto-caixa-17"><div class="gosto-caixa-13">Sua biblioteca explorada</div>
+<div aria-label="38 de 100 blocos preenchidos" class="gosto-caixa-18" role="img"><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco cheio"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span><span class="bloco"></span></div>
+<div><div class="gosto-caixa-19">38%</div>
+<div class="gosto-caixa-20">Quanto da biblioteca de exemplo já tocou pelo menos uma vez</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gosto-caixa"><div class="gosto-caixa-2"><h3 class="gosto-subtitulo">Lembra do que você amava</h3>
+<p class="gosto-texto-2">O que tocava sem parar e sumiu da sua fila volta a aparecer.</p>
+</div>
+<section class="gosto-secao-3"><article class="gosto-card-9"><span aria-hidden="true" class="gosto-peca-8">2023</span><img alt="Capa do álbum" class="gosto-imagem-10" decoding="async" loading="lazy" src="img/capas/neon-horizon.webp"/><div class="gosto-caixa-21"><div class="gosto-caixa-22">Neon Horizon</div>
+<div class="gosto-caixa-8">41 vezes em 2023, nenhuma este ano</div>
+</div>
+</article>
+<article class="gosto-card-10"><span aria-hidden="true" class="gosto-peca-9">2021</span><img alt="Capa do álbum" class="gosto-imagem-10" decoding="async" loading="lazy" src="img/capas/velvet-tide.webp"/><div class="gosto-caixa-21"><div class="gosto-caixa-22">Velvet Tide</div>
+<div class="gosto-caixa-8">28 vezes em 2021, a última há 14 meses</div>
+</div>
+</article>
+</section>
+<div class="gosto-caixa-23"><p class="gosto-subtitulo">O que ele aprende fica no seu computador</p>
+<a class="gosto-link" href="#testar">Baixar para testar</a></div>
+</div>
+</section>
+</div>
+<div class="fontes-caixa"><section class="app-secao" id="app"><h2 class="app-titulo">Um player completo, em volta da sua coleção</h2>
+<p class="app-texto">Tocar é só o começo. Troque de página para ver o que dá para fazer.</p>
+<div><div aria-label="Telas do app" class="app-caixa" role="group"><button aria-pressed="true" class="aba" data-tela="0" type="button">Biblioteca</button><button aria-pressed="false" class="aba" data-tela="1" type="button">Álbuns</button><button aria-pressed="false" class="aba" data-tela="2" type="button">Artistas</button><button aria-pressed="false" class="aba" data-tela="3" type="button">Gêneros</button><button aria-pressed="false" class="aba" data-tela="4" type="button">Playlists</button><button aria-pressed="false" class="aba" data-tela="5" type="button">Estatísticas</button></div>
+<div class="app-caixa-2"><p aria-live="polite" class="app-texto-2" data-tela-texto="">Tudo o que você tem, numa página só.</p>
+<img alt="Página Biblioteca, com cards de músicas, álbuns, anos, gêneros e artistas" class="app-imagem" data-tela-imagem="" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/biblioteca-1600.webp" srcset="img/telas/biblioteca-900.webp 900w, img/telas/biblioteca-1600.webp 1600w" width="1600"/></div>
+</div>
+<figure class="app-figure"><img alt="Tocando agora com a letra sincronizada ao lado da capa" class="app-imagem-2" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/tocando-1600.webp" srcset="img/telas/tocando-900.webp 900w, img/telas/tocando-1600.webp 1600w" width="1600"/><figcaption class="app-figcaption"><strong>Tocando agora.</strong> A janela inteira assume a cor da capa, e a letra acompanha a música na mesma tela.</figcaption>
+</figure>
+<h3 class="app-subtitulo">O que mais vem junto</h3>
+<div class="app-caixa-3"><div><h4 class="app-nome">Para ouvir</h4>
+<ul class="app-lista"><li><strong>Fila inteligente</strong> continua a música por gênero, artista ou época quando a fila acaba.</li>
+<li><strong>Equalizador</strong> de 5 bandas, com um perfil para cada fone ou caixa de som.</li>
+<li><strong>Letras</strong> do arquivo ou da internet, sincronizadas.</li>
+<li><strong>Timer</strong> para dormir ouvindo.</li>
+</ul>
+</div>
+<div><h4 class="app-nome">Para organizar</h4>
+<ul class="app-lista"><li><strong>Playlists automáticas</strong> que seguem as regras que você define.</li>
+<li><strong>Pasta de playlists</strong> sincronizada nos dois sentidos com os seus arquivos M3U8.</li>
+<li><strong>Correção de dados</strong> sem reescrever os arquivos originais.</li>
+<li><strong>Backup</strong> automático, uma vez por semana.</li>
+</ul>
+</div>
+<div><h4 class="app-nome">Para o seu jeito</h4>
+<ul class="app-lista"><li><strong>Tema</strong> claro, escuro ou igual ao do sistema.</li>
+<li><strong>Cor</strong> fixa ou tirada da capa que está tocando.</li>
+<li><strong>Offline</strong> com downloads e um modo sem internet.</li>
+<li><strong>Mini player e atalhos</strong> para controlar sem abrir a janela.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="fontes-secao"><h2 class="fontes-titulo">A música fica onde já está</h2>
+<p class="fontes-texto">O app lê as pastas do computador, da rede e dos seus servidores. Não vende streaming, não traz músicas e não muda as tags dos seus arquivos.</p>
+<ul class="fontes-lista"><li class="fontes-item">Pastas do computador</li>
+<li class="fontes-item-2">Pastas de rede</li>
+<li class="fontes-item-3">WebDAV</li>
+<li class="fontes-item-4">Jellyfin</li>
+<li class="fontes-item-5">Emby</li>
+</ul>
+<div class="fontes-caixa-2"><h3 class="fontes-subtitulo">Suas músicas estão na nuvem?</h3>
+<p class="fontes-texto-2">Dá para conectar o OneDrive e o Google Drive numa opção avançada, que vem desligada. Ela usa um ID de acesso criado por você. <a class="fontes-link" href="https://github.com/eugilvando/Music-Time-Player/blob/main/docs/provider-setup.md" rel="noopener">Ver o passo a passo</a></p>
+</div>
+</section>
+</div>
+<div class="fontes-caixa"><section class="processo-secao" id="processo"><div class="fontes-secao"><h2 class="processo-titulo">Feito do zero, para a minha coleção</h2>
+<div class="processo-caixa"><p class="processo-texto">Tenho uma coleção grande de músicas e queria um player que cuidasse dela do meu jeito. Fiz o Music Time do zero, em volta dessa necessidade: o desenho, as telas e cada função.</p>
+<p class="processo-texto-2">Agora quero dividir com quem também gosta de música.</p>
+</div>
+<h3 class="processo-subtitulo">Da lista escura aos cards de cor</h3>
+<p class="processo-texto-3">A página Biblioteca na versão 3.0 e na 5.0. Arraste o controle para comparar.</p>
+<div class="processo-caixa-2" data-comparar=""><img alt="Biblioteca na versão 3.0, com menu lateral e cards escuros" class="processo-imagem" decoding="async" height="900" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/biblioteca-3-0-1600.webp" srcset="img/telas/biblioteca-3-0-900.webp 900w, img/telas/biblioteca-3-0-1600.webp 1600w" width="1600"/><img alt="Biblioteca na versão 5.0, com cards coloridos de tamanhos diferentes" class="processo-imagem-2" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/biblioteca-1600.webp" srcset="img/telas/biblioteca-900.webp 900w, img/telas/biblioteca-1600.webp 1600w" width="1600"/><div aria-hidden="true" class="processo-caixa-3"></div>
+</div>
+<div class="processo-caixa-4"><span>3.0</span><input aria-label="Comparar a versão 3.0 com a 5.0" class="processo-input" id="comparar" max="100" min="0" type="range" value="50"/><span>5.0</span></div>
+<h3 class="processo-subtitulo-2">Primeiro o desenho, depois o código</h3>
+<ol class="processo-lista"><li class="processo-item"><span aria-hidden="true" class="processo-peca">1</span><div><h4 class="processo-nome">Desenhar tudo</h4>
+<p class="processo-texto-4">Todas as telas e peças foram para o desenho primeiro: páginas, janelas, menus, avisos e estados vazios.</p>
+</div>
+</li>
+<li class="processo-item-2"><span aria-hidden="true" class="processo-peca">2</span><div><h4 class="processo-nome">Rever tela a tela</h4>
+<p class="processo-texto-4">Na versão 5.0, nada virou código antes de ser aprovado.</p>
+</div>
+</li>
+<li class="processo-item-3"><span aria-hidden="true" class="processo-peca">3</span><div><h4 class="processo-nome">Montar com peças comuns</h4>
+<p class="processo-texto-4">Cards, números, linhas e janelas são os mesmos em todas as páginas.</p>
+</div>
+</li>
+<li class="processo-item-4"><span aria-hidden="true" class="processo-peca">4</span><div><h4 class="processo-nome">Conferir e usar</h4>
+<p class="processo-texto-4">Cerca de 100 capturas mostram o app claro, escuro, estreito e em inglês. Depois, uma versão prévia vai para o computador do dia a dia.</p>
+</div>
+</li>
+</ol>
+<h3 class="processo-subtitulo-2">Três decisões que guiaram o app</h3>
+<div><div class="processo-caixa-5"><h4 class="fontes-subtitulo">A cor ajuda a achar</h4>
+<p class="processo-texto-5">Cada parte da biblioteca tem a sua cor, e o tamanho do card acompanha o que existe dentro. Dá para reconhecer o lugar antes de ler o nome.</p>
+</div>
+<div class="processo-caixa-5"><h4 class="fontes-subtitulo">Cada controle mora em um lugar só</h4>
+<p class="processo-texto-5">As configurações tinham dez categorias, com opções repetidas entre elas. Viraram sete grupos, e toda a limpeza de espaço ficou numa única lista.</p>
+</div>
+<div class="processo-caixa-6"><h4 class="fontes-subtitulo">O visual não pode pesar</h4>
+<p class="processo-texto-5">O fundo colorido era redesenhado a cada quadro. Desenhado uma vez só e ampliado, o uso de memória caiu de 1.158 para 607 MB num teste com todos os efeitos ligados.</p>
+</div>
+</div>
+<h3 class="processo-subtitulo-2">Por dentro</h3>
+<div class="processo-caixa-7"><div class="processo-caixa-8"><h4 class="processo-nome-2">Flutter</h4>
+<p class="processo-texto-6">As mesmas telas no Windows, no Ubuntu e no macOS.</p>
+</div>
+<div class="processo-caixa-8"><h4 class="processo-nome-2">SQLite</h4>
+<p class="processo-texto-6">A biblioteca inteira guardada no computador.</p>
+</div>
+<div class="processo-caixa-8"><h4 class="processo-nome-2">libmpv</h4>
+<p class="processo-texto-6">O motor que toca os arquivos.</p>
+</div>
+<div class="processo-caixa-8"><h4 class="processo-nome-2">721 testes</h4>
+<p class="processo-texto-6">Passam sozinhos antes de cada versão prévia.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="fontes-caixa"><section class="fontes-secao" id="testar"><h2 class="processo-titulo">Gosta de música? Teste também</h2>
+<p class="fontes-texto">Fiz para mim, mas é de quem quiser usar: gratuito e de código aberto. Uma pasta de músicas no computador basta para começar.</p>
+<ol class="testar-lista"><li class="testar-item"><span aria-hidden="true" class="testar-peca">1</span><div><h3 class="testar-subtitulo">Instale</h3>
+<p class="processo-texto-2">Baixe a versão do seu sistema aqui embaixo.</p>
+</div>
+</li>
+<li class="testar-item"><span aria-hidden="true" class="testar-peca">2</span><div><h3 class="testar-subtitulo">Escolha uma pasta</h3>
+<p class="processo-texto-2">O app lê as músicas e não mexe nos arquivos.</p>
+</div>
+</li>
+<li class="testar-item"><span aria-hidden="true" class="testar-peca">3</span><div><h3 class="testar-subtitulo">Ouça do seu jeito</h3>
+<p class="processo-texto-2">O app aprende com o uso. Depois, conte o que achou.</p>
+</div>
+</li>
+</ol>
+<div class="testar-caixa"><div class="testar-caixa-2"><h3 class="testar-subtitulo-2">Windows</h3>
+<p class="testar-texto">A versão principal, para computadores de 64 bits.</p>
+<a class="testar-link" href="https://github.com/eugilvando/Music-Time-Player/releases/latest" rel="noopener">Baixar para Windows</a></div>
+<div class="testar-caixa-3"><div class="testar-caixa-4"><h3 class="testar-subtitulo-3">Ubuntu 24.04</h3>
+<p class="testar-texto-2">Prévia em pacote .deb.</p>
+<a class="testar-link-2" href="https://github.com/eugilvando/Music-Time-Player/releases/latest" rel="noopener">Baixar para Ubuntu</a></div>
+<div class="testar-caixa-4"><h3 class="testar-subtitulo-3">macOS 12 ou mais novo</h3>
+<p class="testar-texto-2">Experimental, ainda não testado num Mac real.</p>
+<a class="testar-link-2" href="https://github.com/eugilvando/Music-Time-Player/releases/latest" rel="noopener">Baixar para macOS</a></div>
+</div>
+</div>
+<div class="testar-caixa-5"><div class="testar-caixa-6"><h3 class="testar-subtitulo-4">O sistema pode mostrar um aviso</h3>
+<p class="processo-texto-2">Os instaladores ainda não têm assinatura digital. Baixe só pelo GitHub e confira o código SHA256 publicado junto com a versão.</p>
+</div>
+<div class="testar-caixa-6"><h3 class="testar-subtitulo-4">Conte o que achou</h3>
+<p class="testar-texto-3">Um erro, uma tela confusa ou uma ideia: tudo ajuda na próxima versão.</p>
+<a class="testar-link-2" href="https://github.com/eugilvando/Music-Time-Player/issues" rel="noopener">Escrever no GitHub</a></div>
+</div>
+<h3 class="testar-subtitulo-5">Antes de instalar</h3>
+<div class="testar-caixa-7"><details class="testar-details"><summary class="testar-summary">Preciso criar uma conta?</summary><p class="testar-texto-4">Não para ouvir as músicas do computador. O Music Time não tem servidor próprio. Last.fm e ListenBrainz são opcionais e usam as contas que você já tem.</p>
+</details>
+<details class="testar-details"><summary class="testar-summary">Minhas músicas são enviadas para algum lugar?</summary><p class="testar-texto-4">Não. A biblioteca fica no seu computador. O app só fala com os serviços que você conectar, e as buscas de letra e de foto de artista mandam o nome da música ou do artista. Dá para desligar.</p>
+</details>
+<details class="testar-details"><summary class="testar-summary">O app muda meus arquivos?</summary><p class="testar-texto-4">Não. As correções de nome, gênero e capa ficam no app. Os arquivos originais continuam iguais.</p>
+</details>
+<details class="testar-details"><summary class="testar-summary">Toca músicas do Spotify ou de outro streaming?</summary><p class="testar-texto-4">Não. O Music Time é para quem tem os próprios arquivos, no computador, na rede ou num servidor.</p>
+</details>
+</div>
+</section>
+</div>
+<div class="fontes-caixa"><section class="apoiar-secao" hidden="" id="apoiar"><div class="apoiar-caixa"><svg aria-hidden="true" class="apoiar-icone" viewBox="0 0 24 24"><path d="M12 21S3 15.4 3 8.9C3 5.9 5.3 4 7.7 4c1.8 0 3.4 1 4.3 2.7C12.900 5 14.500 4 16.300 4 18.700 4 21 5.900 21 8.900 21 15.400 12 21 12 21Z" fill="currentColor"></path></svg><div class="apoiar-caixa-2"><h2 class="apoiar-titulo">Gostou? Apoie o Music Time</h2>
+<p class="apoiar-texto">O app é gratuito. Se ele faz parte do seu dia, você pode contribuir com o valor que quiser. O apoio é voluntário e não libera nenhuma função.</p>
+<a class="apoiar-link" data-paypal="" href="#apoiar">Apoiar pelo PayPal</a><p class="apoiar-texto-2" data-paypal-nota="">Você escolhe o valor no site do PayPal.</p>
+<p class="apoiar-texto-3">Também ajuda sem gastar nada: <a class="apoiar-link-2" href="https://github.com/eugilvando/Music-Time-Player" rel="noopener">deixe uma estrela no GitHub</a> ou mostre para um amigo que gosta de música.</p>
+</div>
+</div>
+</section>
+</div>
+</main>
+<footer class="rodape-secao"><div class="rodape-caixa"><p class="rodape-texto">Projeto e design de Gilvando Souza</p>
+<div class="rodape-caixa-2"><a class="rodape-link" href="https://github.com/eugilvando" rel="noopener">Outros projetos</a><a class="rodape-link" data-apoiar="" hidden="" href="#apoiar">Apoiar</a><a class="rodape-link" href="https://github.com/eugilvando/Music-Time-Player" rel="noopener">Código no GitHub</a><a class="rodape-link" href="https://github.com/eugilvando/Music-Time-Player/blob/main/docs/privacy-and-data.md" rel="noopener">Privacidade e dados</a><a class="rodape-link" href="https://github.com/eugilvando/Music-Time-Player/blob/main/LICENSE" rel="noopener">Licença MIT</a></div>
+<p class="rodape-texto-2">As telas vêm do desenho da versão 5.0, com uma biblioteca fictícia. As capas e as fotos de artistas foram criadas com IA.</p>
+</div>
+</footer>
+</body>
+</html>
