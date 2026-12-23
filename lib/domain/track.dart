@@ -127,6 +127,9 @@ class Track {
     return artists.isEmpty ? artist : artistNames.join('; ');
   }
 
+  /// Everyone who is credited: the artist of the album and who performs.
+  Iterable<String> get creditedArtists => {...mainArtists, ...artistNames};
+
   /// Who takes part in the track besides its main artist.
   List<String> get guestNames {
     final own = ownAlbumArtists;

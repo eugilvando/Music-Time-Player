@@ -5,6 +5,7 @@ import '../application/player_controller.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
+import 'player_bar.dart' show playbackTime;
 import 'ui_language.dart';
 import 'vivid.dart';
 
@@ -14,7 +15,17 @@ class MiniPlayer extends StatelessWidget {
     required this.controller,
     required this.onExit,
     this.onDrag,
+    this.favorite,
+    this.onFavorite,
+    this.onChanged,
   });
+
+  /// Read again on every change of track.
+  final bool Function()? favorite;
+  final Future<void> Function()? onFavorite;
+
+  /// After the volume or the order changes.
+  final VoidCallback? onChanged;
   final PlayerController controller;
   final VoidCallback onExit;
 
@@ -102,6 +113,40 @@ class MiniPlayer extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                              if (onFavorite != null)
+                                StatefulBuilder(
+                                  builder: (context, update) {
+                                    final on = favorite?.call() ?? false;
+                                    return IconButton(
+                                      key: const ValueKey('mini.favorite'),
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size(28, 28),
+                                        padding: const EdgeInsets.all(4),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      tooltip: ui(
+                                        context,
+                                        on ? 'Remover favorito' : 'Favoritar',
+                                      ),
+                                      onPressed: track == null
+                                          ? null
+                                          : () async {
+                                              await onFavorite!();
+                                              if (context.mounted) {
+                                                update(() {});
+                                              }
+                                            },
+                                      icon: MtIcon(
+                                        on
+                                            ? Icons.favorite
+                                            : Icons.favorite_border,
+                                        size: 18,
+                                        color: tone.ink,
+                                      ),
+                                    );
+                                  },
+                                ),
                               IconButton(
                                 key: const ValueKey('mini.exit'),
                                 style: IconButton.styleFrom(
@@ -128,15 +173,36 @@ class MiniPlayer extends StatelessWidget {
                             valueListenable: controller.progress,
                             builder: (context, position, _) {
                               final total = controller.duration.inMilliseconds;
-                              return LinearProgressIndicator(
-                                minHeight: 6,
-                                borderRadius: BorderRadius.circular(3),
-                                color: tone.ink,
-                                backgroundColor: tone.ghost,
-                                value: total > 0
-                                    ? (position.inMilliseconds / total)
-                                          .clamp(0.0, 1.0)
-                                    : 0,
+                              Widget time(Duration value) => Text(
+                                playbackTime(value),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: tone.ink,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              );
+                              return Row(
+                                children: [
+                                  time(position),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: LinearProgressIndicator(
+                                      minHeight: 6,
+                                      borderRadius: BorderRadius.circular(3),
+                                      color: tone.ink,
+                                      backgroundColor: tone.ghost,
+                                      value: total > 0
+                                          ? (position.inMilliseconds / total)
+                                                .clamp(0.0, 1.0)
+                                          : 0,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  time(controller.duration),
+                                ],
                               );
                             },
                           ),
@@ -152,6 +218,23 @@ class MiniPlayer extends StatelessWidget {
                             child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
+                              IconButton(
+                                key: const ValueKey('mini.shuffle'),
+                                tooltip: ui(context, 'Aleatório'),
+                                isSelected: controller.shuffle,
+                                style: IconButton.styleFrom(
+                                  foregroundColor: tone.ink,
+                                  backgroundColor: controller.shuffle
+                                      ? tone.ghost
+                                      : null,
+                                ),
+                                onPressed: () {
+                                  controller.toggleShuffle();
+                                  onChanged?.call();
+                                },
+                                icon: const MtIcon(Icons.shuffle, size: 18),
+                              ),
+                              const Spacer(),
                               IconButton(
                                 tooltip: ui(context, 'Anterior'),
                                 onPressed: track == null
@@ -185,6 +268,49 @@ class MiniPlayer extends StatelessWidget {
                                     ? null
                                     : controller.next,
                                 icon: const MtIcon(Icons.skip_next),
+                              ),
+                              const Spacer(),
+                              MenuAnchor(
+                                // Over the window, which has no room under
+                                // the buttons.
+                                alignmentOffset: const Offset(-150, -84),
+                                style: const MenuStyle(
+                                  padding: WidgetStatePropertyAll(
+                                    EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
+                                    ),
+                                  ),
+                                ),
+                                menuChildren: [
+                                  AnimatedBuilder(
+                                    animation: controller,
+                                    builder: (context, _) => SizedBox(
+                                      width: 160,
+                                      height: 36,
+                                      child: Slider(
+                                        key: const ValueKey('mini.slider'),
+                                        value: controller.volume,
+                                        max: 100,
+                                        onChanged: controller.setVolume,
+                                        onChangeEnd: (_) => onChanged?.call(),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                builder: (context, menu, _) => IconButton(
+                                  key: const ValueKey('mini.volume'),
+                                  tooltip: ui(context, 'Volume'),
+                                  onPressed: () => menu.isOpen
+                                      ? menu.close()
+                                      : menu.open(),
+                                  icon: MtIcon(
+                                    controller.volume == 0
+                                        ? Icons.volume_off
+                                        : Icons.volume_up,
+                                    size: 18,
+                                  ),
+                                ),
                               ),
                             ],
                           ),

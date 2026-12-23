@@ -16,7 +16,11 @@ class TrackAvailabilityButton extends StatefulWidget {
     super.key,
     required this.track,
     required this.downloads,
+    this.small = false,
   });
+
+  /// Beside a name, no bigger than its letters.
+  final bool small;
   final Track? track;
   final DownloadManager downloads;
   @override
@@ -120,6 +124,15 @@ class _TrackAvailabilityButtonState extends State<TrackAvailabilityButton> {
   Widget build(BuildContext context) => IconButton(
     key: const ValueKey('player.availability'),
     tooltip: ui(context, status),
+    // It says where the file is, not that something is on: never the accent.
+    style: widget.small
+        ? IconButton.styleFrom(
+            minimumSize: const Size(22, 22),
+            maximumSize: const Size(22, 22),
+            padding: const EdgeInsets.all(3),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          )
+        : null,
     icon: MtIcon(
       statuses.isEmpty
           ? Icons.cloud_outlined
@@ -128,8 +141,9 @@ class _TrackAvailabilityButtonState extends State<TrackAvailabilityButton> {
           : statuses.contains('cache')
           ? Icons.cached
           : Icons.folder_open,
+      size: widget.small ? 16 : null,
+      fill: 0,
     ),
-    color: statuses.isEmpty ? null : Theme.of(context).colorScheme.primary,
     onPressed: widget.track == null
         ? null
         : () async {

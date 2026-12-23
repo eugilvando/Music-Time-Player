@@ -33,6 +33,7 @@ class PlayerController extends ChangeNotifier {
       player.stream.playing.listen((value) {
         if (_disposed || !identical(player, boundPlayer)) return;
         if (playing == value) return;
+        if (!value && _aboutToJoin(boundPlayer)) return;
         _settle();
         if (!value) _generation++;
         playing = value;
@@ -45,6 +46,21 @@ class PlayerController extends ChangeNotifier {
       player.stream.buffering.listen((value) {
         if (_disposed || !identical(player, boundPlayer)) return;
         if (buffering == value) return;
+        if (value && _staged != null) {
+          // The next file opens while the end of this one still sounds.
+          final waiting = _staged;
+          Timer(const Duration(milliseconds: 400), () {
+            if (!_disposed &&
+                identical(player, boundPlayer) &&
+                identical(_staged, waiting) &&
+                boundPlayer.state.buffering) {
+              _settle();
+              buffering = true;
+              _notify();
+            }
+          });
+          return;
+        }
         _settle();
         buffering = value;
         PlaybackDiagnostics.shared.record(
@@ -59,6 +75,7 @@ class PlayerController extends ChangeNotifier {
         if (_disposed || !identical(player, boundPlayer)) return;
         position = value;
         _checkTransition();
+        _checkGapless();
         // The player reports about 12 positions per second and each one redraws
         // the window. Five are enough for the bar and the lyrics.
         if (!playing ||
@@ -79,17 +96,16 @@ class PlayerController extends ChangeNotifier {
     _subscriptions.add(
       player.stream.completed.listen((value) {
         if (_disposed || !identical(player, boundPlayer)) return;
-        if (value && !opening) {
-          _settle();
-          playing = false;
-          completed = true;
-          final sleep = sleepAfterTrack;
-          sleepAfterTrack = false;
-          _notify();
-          if (!sleep) unawaited(next(automatic: true));
-        }
+        if (value && !opening && !_aboutToJoin(boundPlayer)) _finished();
       }),
     );
+    _subscriptions.add(
+      player.stream.playlist.listen((value) {
+        if (_disposed || !identical(player, boundPlayer) || opening) return;
+        if (value.index == 1) _join();
+      }),
+    );
+    _watchLoads(boundPlayer);
     _subscriptions.add(
       player.stream.error.listen((message) {
         if (_disposed || !identical(player, boundPlayer)) return;
@@ -105,6 +121,332 @@ class PlayerController extends ChangeNotifier {
         _recordNativeLog(entry);
       }),
     );
+  }
+
+  void _finished() {
+    _settle();
+    playing = false;
+    completed = true;
+    final sleep = sleepAfterTrack;
+    sleepAfterTrack = false;
+    _notify();
+    if (!sleep) unawaited(next(automatic: true));
+  }
+
+  // Without a crossfade, the next track is handed to the player before this
+  // one ends: the player joins the two with no silence between them.
+  _Staged? _staged;
+  bool _staging = false;
+  int? _stageFailed;
+  static const _stageAhead = Duration(seconds: 15);
+
+  /// Where the queue goes by itself; -1 when it stops.
+  int get _following {
+    if (sleepAfterTrack || queueIndex < 0 || queueIndex >= queue.length) {
+      return -1;
+    }
+    if (repeat == PlaybackRepeat.track) return queueIndex;
+    return nextQueueIndex(
+      current: queueIndex,
+      length: queue.length,
+      repeat: repeat,
+      shuffle: false,
+      automatic: true,
+    );
+  }
+
+  bool _joinsWith(int index) =>
+      fadeSeconds <= 0 ||
+      index == queueIndex + 1 && _sequentialAlbum(queue[index]);
+
+  void _checkGapless() {
+    if (_disposed ||
+        !playing ||
+        opening ||
+        buffering ||
+        seeking ||
+        _staging ||
+        _staged != null ||
+        _tail != null ||
+        _preparing ||
+        duration <= Duration.zero) {
+      return;
+    }
+    final left = duration - position;
+    if (left > _stageAhead || left < const Duration(milliseconds: 300)) return;
+    final index = _following;
+    if (index < 0 ||
+        !_joinsWith(index) ||
+        _stageFailed == queueKeys[queueIndex]) {
+      return;
+    }
+    unawaited(_stage(index));
+  }
+
+  Future<void> _stage(int index) async {
+    _staging = true;
+    final target = player;
+    final from = queueKeys[queueIndex], key = queueKeys[index];
+    var track = queue[index];
+    bool valid() {
+      final next = _following;
+      return !_disposed &&
+          identical(player, target) &&
+          !opening &&
+          queueIndex >= 0 &&
+          queueIndex < queueKeys.length &&
+          queueKeys[queueIndex] == from &&
+          next >= 0 &&
+          queueKeys[next] == key &&
+          _joinsWith(next);
+    }
+
+    try {
+      if (track.cover == null && track.hasArtwork && coverLoader != null) {
+        try {
+          track = track.withCover(await coverLoader!(track.id));
+        } catch (_) {
+          // The picture is optional.
+        }
+      }
+      final source = resolver == null
+          ? Uri.file(track.localPath!)
+          : await resolver!.resolve(track);
+      final headers = resolver == null
+          ? <String, String>{}
+          : await mediaHeaders(resolver!, track, source);
+      if (!valid()) return;
+      final native = target.platform;
+      if (native is NativePlayer) {
+        // Opened ahead without its headers, a private address would fail.
+        await native.setProperty(
+          'prefetch-playlist',
+          headers.isEmpty ? 'yes' : 'no',
+        );
+        if (!valid()) return;
+      }
+      final staged = _Staged(key, track, source);
+      _staged = staged;
+      if (source.scheme == 'file') {
+        onSource?.call(track, source.toFilePath());
+      }
+      await target.add(Media(source.toString(), httpHeaders: headers));
+      if (!identical(_staged, staged)) await _unstage(target);
+    } catch (_) {
+      // The ordinary advance at the end of the track is still there.
+      _staged = null;
+      _stageFailed = from;
+    } finally {
+      _staging = false;
+    }
+  }
+
+  /// The queue changed: what was handed to the player may no longer be next.
+  void _checkStaged() {
+    final staged = _staged;
+    if (staged == null || opening) return;
+    final index = _following;
+    if (index >= 0 && queueKeys[index] == staged.key && _joinsWith(index)) {
+      return;
+    }
+    _staged = null;
+    unawaited(_unstage(player));
+  }
+
+  static Future<void> _unstage(Player target) async {
+    try {
+      if (target.state.playlist.medias.length > 1 &&
+          target.state.playlist.index == 0) {
+        await target.remove(1);
+      }
+    } catch (_) {
+      // Opening another track replaces the list anyway.
+    }
+  }
+
+  /// Between two joined files the player may say for an instant that it
+  /// stopped. If it really did, the queue goes on as usual.
+  bool _aboutToJoin(Player target) {
+    final waiting = _staged;
+    if (waiting == null ||
+        opening ||
+        duration - position > const Duration(milliseconds: 1500)) {
+      return false;
+    }
+    if (_joinCheck?.isActive ?? false) return true;
+    _joinCheck = Timer(const Duration(milliseconds: 600), () {
+      if (_disposed ||
+          !identical(player, target) ||
+          !identical(_staged, waiting)) {
+        return;
+      }
+      if (target.state.completed) {
+        _staged = null;
+        _finished();
+      } else if (!target.state.playing && playing) {
+        _settle();
+        _generation++;
+        playing = false;
+        _updateClock();
+        _notify();
+      }
+    });
+    return true;
+  }
+
+  Timer? _joinCheck;
+
+  /// The player went on to the track that was waiting.
+  void _join() {
+    final staged = _staged;
+    _staged = null;
+    final index = staged == null ? -1 : queueKeys.indexOf(staged.key);
+    if (staged == null || index < 0) {
+      unawaited(next(automatic: true));
+      return;
+    }
+    _joinCheck?.cancel();
+    _settle();
+    _generation++;
+    _errorCheck?.cancel();
+    queueIndex = index;
+    final track = staged.track;
+    current = track;
+    streaming = staged.source.scheme != 'file';
+    error = null;
+    completed = false;
+    playing = true;
+    buffering = false;
+    position = Duration.zero;
+    progress.value = Duration.zero;
+    if (track.duration > Duration.zero) duration = track.duration;
+    session = ListeningSession(track, DateTime.now().toUtc())
+      ..duration = duration;
+    _attemptedKey = null;
+    _stageFailed = null;
+    PlaybackDiagnostics.shared.record('gapless_join');
+    _updateClock();
+    _notify();
+    unawaited(_dropPlayed(player));
+    unawaited(_reportLevel(player, track));
+  }
+
+  static Future<void> _dropPlayed(Player target) async {
+    try {
+      if (target.state.playlist.medias.length > 1) await target.remove(0);
+    } catch (_) {
+      // It only keeps the list short.
+    }
+  }
+
+  // Equal volume (5.0.1). Files with ReplayGain or R128 data are read by the
+  // player itself; the others use what was measured before.
+  String leveling = 'off';
+
+  /// Volume to add to a file without that data, in dB.
+  Future<double?> Function(Track track, String mode)? loudness;
+
+  /// Which file is going to play, so that it can be measured.
+  void Function(Track track, String path)? onSource;
+
+  /// The gain written in the file that started, when it has one.
+  void Function(Track track, double gain, double? peak)? onLevelTag;
+  final _gains = Expando<double>();
+  final _watched = Expando<bool>();
+
+  Future<void> configureLeveling(String mode) async {
+    if (leveling == mode) return;
+    leveling = mode;
+    final active = current;
+    if (active == null || !_nativeConfigured) return;
+    await _readGain(player, active);
+    await _applyLevel(player);
+    await _reportLevel(player, active);
+  }
+
+  Future<void> _readGain(Player target, Track track) async {
+    var gain = 0.0;
+    if (leveling != 'off') {
+      try {
+        gain = await loudness?.call(track, leveling) ?? 0;
+      } catch (_) {
+        // Without the measure, the track plays as it is.
+      }
+    }
+    _gains[target] = gain.isFinite ? gain.clamp(-30.0, 12.0) : 0;
+  }
+
+  /// Changes the volume of the current track little by little, for a measure
+  /// that came with the music already playing.
+  Future<void> levelCurrent(String id) async {
+    final target = player, active = current;
+    if (leveling == 'off' || active?.id != id || !_nativeConfigured) return;
+    final from = _gains[target] ?? 0;
+    await _readGain(target, active!);
+    final to = _gains[target] ?? 0;
+    const steps = 20;
+    for (var i = 1; i <= steps; i++) {
+      if (_disposed ||
+          !identical(player, target) ||
+          current?.id != id ||
+          leveling == 'off') {
+        return;
+      }
+      _gains[target] = from + (to - from) * i / steps;
+      await _applyLevel(target);
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    }
+  }
+
+  /// Joined files change with no call to [open]: the gain of the next one is
+  /// set at the moment the player loads it.
+  void _watchLoads(Player target) {
+    final native = target.platform;
+    if (native is! NativePlayer || _watched[target] == true) return;
+    _watched[target] = true;
+    native.onLoadHooks.add(() async {
+      final staged = _staged;
+      if (_disposed ||
+          staged == null ||
+          opening ||
+          leveling == 'off' ||
+          !identical(player, target) ||
+          target.state.playlist.medias.length < 2) {
+        return;
+      }
+      await _readGain(target, staged.track);
+      await _applyLevel(target);
+    });
+  }
+
+  Future<void> _reportLevel(Player target, Track track) async {
+    final native = target.platform;
+    if (leveling == 'off' || native is! NativePlayer || onLevelTag == null) {
+      return;
+    }
+    Future<double?> number(String name) async {
+      try {
+        final text = await native.getProperty(name);
+        return double.tryParse(
+          text.trim().split(RegExp(r'\s+')).first.replaceAll(',', '.'),
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (_disposed || !identical(player, target) || current?.id != track.id) {
+      return;
+    }
+    var gain = await number('metadata/by-key/REPLAYGAIN_TRACK_GAIN');
+    if (gain == null) {
+      final r128 = await number('metadata/by-key/R128_TRACK_GAIN');
+      if (r128 != null) gain = r128 / 256 + 5;
+    }
+    final peak = await number('metadata/by-key/REPLAYGAIN_TRACK_PEAK');
+    if (gain == null || current?.id != track.id) return;
+    onLevelTag?.call(track, gain, peak);
   }
 
   Timer? _errorCheck;
@@ -123,7 +465,7 @@ class PlayerController extends ChangeNotifier {
     _errorCheck = Timer(const Duration(seconds: 2), () {
       if (_disposed ||
           !identical(player, failed) ||
-          !identical(current, active) ||
+          current?.id != active?.id ||
           opening) {
         return;
       }
@@ -368,6 +710,7 @@ class PlayerController extends ChangeNotifier {
     fadeMode = mode;
     fadeSeconds = seconds;
     unawaited(_finishFade());
+    _checkStaged();
   }
 
   int get _transitionSeconds => fadeMode == 'auto'
@@ -481,18 +824,20 @@ class PlayerController extends ChangeNotifier {
         (next.localPath == null || current?.localPath == null)) {
       return;
     }
-    final sequentialAlbum =
-        !shuffle &&
-        current!.album.trim().isNotEmpty &&
-        current!.album == next.album &&
-        (current!.albumArtist.isEmpty
-                ? current!.artist
-                : current!.albumArtist) ==
-            (next.albumArtist.isEmpty ? next.artist : next.albumArtist);
-    if (sequentialAlbum) return;
+    if (_sequentialAlbum(next)) return;
     _attemptedKey = queueKeys[queueIndex];
     unawaited(_overlap(next, queueKeys[queueIndex + 1], _generation));
   }
+
+  /// The next track of the same album, in order: it keeps the passage of the
+  /// record.
+  bool _sequentialAlbum(Track next) =>
+      !shuffle &&
+      current != null &&
+      current!.album.trim().isNotEmpty &&
+      current!.album == next.album &&
+      (current!.albumArtist.isEmpty ? current!.artist : current!.albumArtist) ==
+          (next.albumArtist.isEmpty ? next.artist : next.albumArtist);
 
   Future<void> _overlap(Track next, int nextKey, int generation) async {
     _preparing = true;
@@ -524,6 +869,7 @@ class PlayerController extends ChangeNotifier {
           ? <String, String>{}
           : await mediaHeaders(resolver!, next, source);
       await _limitBuffers(staged, source);
+      if (source.scheme == 'file') onSource?.call(next, source.toFilePath());
       await staged.open(
         Media(source.toString(), httpHeaders: headers),
         play: false,
@@ -585,12 +931,15 @@ class PlayerController extends ChangeNotifier {
         }
       }
       if (!valid()) return;
+      await _readGain(staged, next);
       if (_eqEnabled) {
         if (_eqProfile != null) {
           await _applyParametric(staged, true, _eqProfile!);
         } else {
           await _applyEqualizer(staged, true, _eqGains);
         }
+      } else if (leveling != 'off') {
+        await _applyLevel(staged);
       }
       final milliseconds = (duration - position).inMilliseconds;
       if (!valid() || milliseconds < 250) return;
@@ -628,6 +977,7 @@ class PlayerController extends ChangeNotifier {
       _bindPlayer();
       _updateClock();
       _notify();
+      unawaited(_reportLevel(staged, next));
       final elapsed = Stopwatch()..start();
       while (identical(_tail, outgoing) && !_disposed) {
         final fraction = (elapsed.elapsedMilliseconds / milliseconds).clamp(
@@ -691,18 +1041,34 @@ class PlayerController extends ChangeNotifier {
   Future<void> setEqualizerPreamp(double value) async {
     equalizerPreamp = value;
     if (!_eqEnabled || player.platform is! NativePlayer) return;
-    await _applyGain(
-      player,
-      _eqProfile?.effectivePreamp ?? filterHeadroom(bandFilters(_eqGains)),
-    );
+    await _applyLevel(player);
   }
 
-  // replaygain-fallback is mpv's native dB gain when replaygain is off.
-  Future<void> _applyGain(Player target, double headroom) =>
-      (target.platform as NativePlayer).setProperty(
-        'replaygain-fallback',
-        (headroom + _eqPreamp).toStringAsFixed(2),
-      );
+  /// What the equalizer adds to the volume, or takes from it.
+  double get _eqRoom => _eqEnabled
+      ? (_eqProfile?.effectivePreamp ??
+                filterHeadroom(bandFilters(_eqGains))) +
+            _eqPreamp
+      : 0;
+
+  /// The equalizer and the equal volume share the gain of the player:
+  /// replaygain-preamp goes on top of what the file says, and
+  /// replaygain-fallback is used by the files that say nothing.
+  Future<void> _applyLevel(Player target, {double? room}) async {
+    final native = target.platform;
+    if (native is! NativePlayer) return;
+    final base = room ?? _eqRoom;
+    String text(double value) => value == 0 ? '0' : value.toStringAsFixed(2);
+    await native.setProperty(
+      'replaygain',
+      const {'track', 'album'}.contains(leveling) ? leveling : 'no',
+    );
+    await native.setProperty('replaygain-preamp', text(base));
+    await native.setProperty(
+      'replaygain-fallback',
+      text(base + (leveling == 'off' ? 0 : _gains[target] ?? 0)),
+    );
+  }
   Future<void> setEqualizer(bool enabled, List<double> gains) async {
     await _finishFade();
     await _applyEqualizer(player, enabled, gains);
@@ -730,11 +1096,10 @@ class PlayerController extends ChangeNotifier {
       throw UnsupportedError('Equalizador indisponível');
     }
     final native = target.platform as NativePlayer;
-    if (enabled) {
-      await _applyGain(target, profile.effectivePreamp);
-    } else {
-      await native.setProperty('replaygain-fallback', '0');
-    }
+    await _applyLevel(
+      target,
+      room: enabled ? profile.effectivePreamp + _eqPreamp : 0,
+    );
     await native.setProperty('af', enabled ? profile.nativeChain : '');
   }
 
@@ -754,14 +1119,12 @@ class PlayerController extends ChangeNotifier {
     final native = player.platform as NativePlayer;
     // The bundled FFmpeg omits volume & aresample. Convert in mpv before
     // entering lavfi; 48 kHz also keeps all five bands below Nyquist.
-    if (enabled) {
-      // Room for the loudest point of the curve, not for the sum of the
-      // bands: adding them up made presets such as Rock 9 dB quieter than
-      // needed.
-      await _applyGain(player, filterHeadroom(filters));
-    } else {
-      await native.setProperty('replaygain-fallback', '0');
-    }
+    // Room for the loudest point of the curve, not for the sum of the bands:
+    // adding them up made presets such as Rock 9 dB quieter than needed.
+    await _applyLevel(
+      player,
+      room: enabled ? filterHeadroom(filters) + _eqPreamp : 0,
+    );
     await native.setProperty(
       'af',
       enabled
@@ -863,6 +1226,7 @@ class PlayerController extends ChangeNotifier {
       automaticEntries[queueKeys[queueIndex]] = 'flow_played';
     }
     if (!_disposed) {
+      _checkStaged();
       notifyListeners();
       // Queue/state events prepare suggestions, never the playback clock.
       if (prepareSuggestions) {
@@ -928,14 +1292,25 @@ class PlayerController extends ChangeNotifier {
   }) async {
     if (opening || _disposed) return;
     opening = true;
+    _staged = null;
+    _stageFailed = null;
+    _joinCheck?.cancel();
     await _finishFade();
     _attemptedKey = null;
     _settle();
     playing = false;
     completed = false;
     if (track.cover == null && track.hasArtwork && coverLoader != null) {
+      // The picture does not hold the sound: when it takes long, it comes
+      // after the music starts.
+      final id = track.id;
+      final picture = coverLoader!(id);
       try {
-        track = track.withCover(await coverLoader!(track.id));
+        track = track.withCover(
+          await picture.timeout(const Duration(milliseconds: 80)),
+        );
+      } on TimeoutException {
+        unawaited(_attachCover(id, picture));
       } catch (_) {
         /* Artwork failure must not prevent audio playback. */
       }
@@ -968,12 +1343,18 @@ class PlayerController extends ChangeNotifier {
         streaming ? 'track_open_network' : 'track_open_file',
       );
       await _limitBuffers(player, source);
+      if (leveling != 'off') {
+        await _readGain(player, track);
+        await _applyLevel(player);
+      }
+      if (!streaming) onSource?.call(track, source.toFilePath());
       await player.open(
         Media(source.toString(), httpHeaders: headers),
         play: false,
       );
       if (start > Duration.zero) await player.seek(start);
       if (play && !_disposed) await player.play();
+      unawaited(_reportLevel(player, track));
     } on MediaSourceFailure catch (failure) {
       error = failure.message;
     } catch (_) {
@@ -982,6 +1363,19 @@ class PlayerController extends ChangeNotifier {
       opening = false;
       _updateClock();
       _notify();
+    }
+  }
+
+  Future<void> _attachCover(String id, Future<Uint8List?> picture) async {
+    try {
+      final bytes = await picture;
+      final active = current;
+      if (_disposed || bytes == null || active?.id != id) return;
+      if (active!.cover != null) return;
+      current = active.withCover(bytes);
+      _notify(prepareSuggestions: false);
+    } catch (_) {
+      // The track plays without its picture.
     }
   }
 
@@ -1363,6 +1757,8 @@ class PlayerController extends ChangeNotifier {
     _timer.cancel();
     _sleepTimer?.cancel();
     _errorCheck?.cancel();
+    _joinCheck?.cancel();
+    _staged = null;
     _clock.stop();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
@@ -1371,4 +1767,12 @@ class PlayerController extends ChangeNotifier {
     progress.dispose();
     super.dispose();
   }
+}
+
+/// The track handed to the player to follow the current one without a pause.
+class _Staged {
+  const _Staged(this.key, this.track, this.source);
+  final int key;
+  final Track track;
+  final Uri source;
 }

@@ -9,6 +9,9 @@ import '../lyrics/lyrics.dart';
 import '../lyrics/lyrics_view.dart';
 import '../domain/track.dart';
 import 'player_bar.dart';
+import 'vivid_rows.dart';
+import 'now_playing_page.dart';
+import '../domain/queue_navigation.dart';
 import 'design_icon.dart';
 import 'ui_language.dart';
 import 'design_tokens.dart';
@@ -55,6 +58,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
   Color get ink => stage.ink;
   Color get muted => Color.lerp(stage.ink, stage.fill, .12)!;
   Color get line => stage.ink.withValues(alpha: .28);
+  Color get soft => stage.ink.withValues(alpha: .14);
 
   String time(Duration value) {
     final s = value.inSeconds;
@@ -117,48 +121,25 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                   ),
                                   child: lyrics
                                       ? Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              track?.title ??
-                                                  ui(
-                                                    context,
-                                                    'Escolha uma música',
-                                                  ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontFamily: MtDesign.headingFont,
-                                                fontSize: narrow ? 26 : 36,
-                                                fontWeight: FontWeight.w800,
-                                                color: ink,
-                                              ),
-                                            ),
-                                            Text(
-                                              [
-                                                if (track?.artist.isNotEmpty ??
-                                                    false)
-                                                  track!.mainArtist,
-                                                if (track?.album.isNotEmpty ??
-                                                    false)
-                                                  track!.album,
-                                              ].join(' · '),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                color: muted,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 16),
+                                            if (track != null)
+                                              LyricsHeader(track: track),
                                             Expanded(
-                                              child: LyricsView(
-                                                large: true,
-                            dim: stage.dim,
-                                                controller: player,
-                                                settings: widget.settings,
-                                                loader: widget.loadLyrics,
+                                              child: Center(
+                                                child: ConstrainedBox(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        maxWidth: 1280,
+                                                      ),
+                                                  child: LyricsView(
+                                                    large: true,
+                                                    centered: true,
+                                                    dim: stage.dim,
+                                                    controller: player,
+                                                    settings: widget.settings,
+                                                    loader: widget.loadLyrics,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -207,17 +188,24 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                 ),
               ),
             ),
-            SegmentedButton<bool>(
+            SegmentedButton<String>(
               key: const ValueKey('fullscreen.mode'),
               showSelectedIcon: false,
               style: ButtonStyle(
                 visualDensity: VisualDensity.compact,
                 minimumSize: const WidgetStatePropertyAll(Size(48, 44)),
-                side: WidgetStatePropertyAll(BorderSide(color: ink)),
+                side: WidgetStatePropertyAll(BorderSide(color: line)),
+                textStyle: WidgetStatePropertyAll(
+                  TextStyle(
+                    fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 backgroundColor: WidgetStateProperty.resolveWith(
                   (states) => states.contains(WidgetState.selected)
                       ? ink
-                      : Colors.transparent,
+                      : soft,
                 ),
                 foregroundColor: WidgetStateProperty.resolveWith(
                   (states) => states.contains(WidgetState.selected)
@@ -226,30 +214,35 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                 ),
               ),
               segments: [
-                ButtonSegment(
-                  value: false,
-                  icon: const MtIcon(Icons.photo_library_outlined, size: 20),
-                  tooltip: ui(context, 'Capa'),
-                ),
-                ButtonSegment(
-                  value: true,
-                  icon: const MtIcon(Icons.lyrics, size: 20),
-                  tooltip: ui(context, 'Apenas letras'),
-                ),
+                for (final (value, icon, name) in [
+                  ('cover', Icons.album, 'Capa'),
+                  if (!narrow) ('side', Icons.vertical_split, 'Capa e letra'),
+                  ('lyrics', Icons.lyrics, 'Letra'),
+                ])
+                  ButtonSegment(
+                    value: value,
+                    icon: MtIcon(icon, size: 20),
+                    label: narrow ? null : UiText(name),
+                    tooltip: ui(context, name),
+                  ),
               ],
-              selected: {lyrics},
-              onSelectionChanged: (value) {
-                widget.settings.updateVisual(
-                  'now_playing_content',
-                  value.single ? 'lyrics' : 'cover',
-                );
+              selected: {
+                lyrics
+                    ? 'lyrics'
+                    : sideLyrics && !narrow
+                    ? 'side'
+                    : 'cover',
               },
+              onSelectionChanged: (value) => widget.settings.updateVisual(
+                'now_playing_content',
+                value.single,
+              ),
             ),
             const SizedBox(width: 12),
             pill(
               key: const ValueKey('fullscreen.exit'),
-              icon: Icons.fullscreen_exit,
-              label: narrow ? null : 'Sair da tela cheia',
+              icon: Icons.close,
+              label: narrow ? null : 'Sair',
               tooltip: 'Sair da tela cheia',
               onPressed: widget.onExit,
             ),
@@ -274,7 +267,8 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
         minimumSize: const Size(44, 44),
         padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 20),
         foregroundColor: ink,
-        side: BorderSide(color: ink, width: 1.4),
+        backgroundColor: soft,
+        side: BorderSide.none,
         shape: const StadiumBorder(),
         textStyle: TextStyle(
           fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
@@ -285,7 +279,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          MtIcon(icon, size: 18),
+          MtIcon(icon, size: 20),
           if (label != null) ...[
             const SizedBox(width: 8),
             UiText(label),
@@ -318,11 +312,13 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
           );
           final titleSize = narrow
               ? 32.0
-              : (space.maxWidth * .06).clamp(40.0, 92.0);
+              : (space.maxWidth * .088).clamp(40.0, 132.0);
           final subtitle = [
             if (track?.artist.isNotEmpty ?? false) track!.mainArtist,
             if (track?.album.isNotEmpty ?? false) track!.album,
+            if ((track?.year ?? 0) > 0) '${track!.year}',
           ].join(' · ');
+          final guests = track == null ? '' : guestLine(context, track);
           final info = <Widget>[
             FittedTitle(
               track?.title ?? ui(context, 'Escolha uma música'),
@@ -336,8 +332,18 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               textAlign: narrow ? TextAlign.center : TextAlign.start,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: narrow ? 17 : 22, color: muted),
+              style: TextStyle(fontSize: narrow ? 17 : 24, color: muted),
             ),
+            if (guests.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  guests,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: narrow ? 14 : 18, color: muted),
+                ),
+              ),
           ];
           if (narrow) {
             return SingleChildScrollView(
@@ -351,29 +357,72 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               ),
             );
           }
+          if (sideLyrics) {
+            // The cover gives up some size for the name under it, and the
+            // first line of the lyrics starts beside the top of the cover.
+            final start = (space.maxHeight * .02).clamp(4.0, 32.0);
+            final side = math.max(
+              120.0,
+              math.min(
+                math.min(560.0, space.maxWidth * .36),
+                space.maxHeight -
+                    start -
+                    150 * MediaQuery.textScalerOf(context).scale(1),
+              ),
+            );
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: start),
+                  child: SizedBox(
+                    width: side,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ToneCover(track, side, radius: side * .06),
+                        const SizedBox(height: 28),
+                        FittedTitle(
+                          track?.title ?? ui(context, 'Escolha uma música'),
+                          maxLines: 2,
+                          style: displayStyle(48, color: ink, height: 1.04),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 19, color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 80),
+                Expanded(
+                  child: LyricsView(
+                    key: const ValueKey('fullscreen.sideLyrics'),
+                    large: true,
+                    menu: false,
+                    start: start,
+                    dim: stage.dim,
+                    controller: widget.controller,
+                    settings: widget.settings,
+                    loader: widget.loadLyrics,
+                  ),
+                ),
+              ],
+            );
+          }
           return Row(
             children: [
               artwork,
-              const SizedBox(width: 64),
+              const SizedBox(width: 72),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (sideLyrics)
-                      Expanded(
-                        child: LyricsView(
-                          key: const ValueKey('fullscreen.sideLyrics'),
-                          large: true,
-                            dim: stage.dim,
-                          controller: widget.controller,
-                          settings: widget.settings,
-                          loader: widget.loadLyrics,
-                        ),
-                      )
-                    else
-                      ...info,
-                  ],
+                  children: info,
                 ),
               ),
             ],
@@ -400,7 +449,29 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
       const SizedBox(width: 16),
       Text(time(player.duration), style: timeStyle),
     ];
+    Widget mode(IconData icon, String name, bool on, VoidCallback onPressed) =>
+        IconButton(
+          tooltip: ui(context, name),
+          isSelected: on,
+          style: IconButton.styleFrom(
+            foregroundColor: ink,
+            minimumSize: const Size(44, 44),
+            // On this color the accent would not tell on from off.
+            backgroundColor: on ? soft : null,
+          ),
+          onPressed: onPressed,
+          icon: MtIcon(icon, size: 24, color: on ? ink : muted),
+        );
     final buttons = [
+      if (!narrow) ...[
+        mode(
+          Icons.shuffle,
+          'Aleatório',
+          player.shuffle,
+          player.toggleShuffle,
+        ),
+        const SizedBox(width: 4),
+      ],
       bar.item(context, 'previous', 0),
       const SizedBox(width: 8),
       SizedBox.square(
@@ -422,11 +493,28 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
       ),
       const SizedBox(width: 8),
       bar.item(context, 'next', 0),
+      if (!narrow) ...[
+        const SizedBox(width: 4),
+        mode(
+          player.repeat == PlaybackRepeat.track
+              ? Icons.repeat_one
+              : Icons.repeat,
+          'Repetir',
+          player.repeat != PlaybackRepeat.off,
+          player.cycleRepeat,
+        ),
+      ],
     ];
+    final loved = mode(
+      bar.favorite ? Icons.favorite : Icons.favorite_border,
+      bar.favorite ? 'Remover favorito' : 'Favoritar',
+      false,
+      player.current == null ? () {} : bar.onFavorite,
+    );
     final queue = pill(
       icon: Icons.queue_music,
-      label: narrow ? null : 'Fila de reprodução',
-      tooltip: 'Fila de reprodução',
+      label: narrow ? null : 'Fila',
+      tooltip: 'Fila',
       onPressed: widget.onQueue,
     );
     if (narrow) {
@@ -439,49 +527,24 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [...buttons, const SizedBox(width: 16), queue],
+              children: [...buttons, const SizedBox(width: 16), loved, queue],
             ),
           ],
         ),
       );
     }
-    final track = player.current;
     return SizedBox(
       height: 120,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: side),
         child: Row(
           children: [
-            // The name goes here when the lyrics take its place.
-            if (sideLyrics && !lyrics && track != null)
-              SizedBox(
-                width: 260,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 20),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        track.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: displayStyle(28, color: ink, height: 1.2),
-                      ),
-                      Text(
-                        track.mainArtist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, color: ink),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ...buttons,
             const SizedBox(width: 24),
             ...progress,
-            const SizedBox(width: 24),
+            const SizedBox(width: 16),
+            loved,
+            const SizedBox(width: 8),
             queue,
           ],
         ),

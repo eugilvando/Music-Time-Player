@@ -22,7 +22,23 @@ class LyricsView extends StatefulWidget {
     this.immersive = false,
     this.large = false,
     this.dim,
+    this.menu = true,
+    this.centered = false,
+    this.start = 0,
   });
+
+  /// Bumped by [LyricsMenu] to read the lyrics again.
+  static final refresh = ValueNotifier<int>(0);
+
+  /// Whether the options go over the lines; a page can keep [LyricsMenu]
+  /// among its own buttons.
+  final bool menu;
+
+  /// Big lines in the middle, for a page that is only lyrics.
+  final bool centered;
+
+  /// Room above the first big line.
+  final double start;
   final bool immersive;
 
   /// The subject of the page: big lines, as tall as each one needs, with the
@@ -47,6 +63,7 @@ class _LyricsViewState extends State<LyricsView> {
   @override
   void initState() {
     super.initState();
+    LyricsView.refresh.addListener(reload);
     updateTrack();
   }
 
@@ -83,6 +100,7 @@ class _LyricsViewState extends State<LyricsView> {
 
   @override
   void dispose() {
+    LyricsView.refresh.removeListener(reload);
     scroll.dispose();
     super.dispose();
   }
@@ -179,7 +197,7 @@ class _LyricsViewState extends State<LyricsView> {
         final active = lyrics.activeIndex(position, adjustment: offset);
         return Column(
           children: [
-            if (widget.immersive || widget.large)
+            if ((widget.immersive || widget.large) && widget.menu)
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -193,46 +211,10 @@ class _LyricsViewState extends State<LyricsView> {
                             Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  PopupMenuButton<String>(
-                  tooltip: ui(context, 'Opções das letras'),
-                  icon: const MtIcon(Icons.more_horiz),
-                  onSelected: (action) {
-                    if (action == 'refresh') {
-                      reload();
-                      return;
-                    }
-                    widget.settings.setLyricsOffset(
-                      widget.controller.current!.id,
-                      action == 'reset'
-                          ? 0
-                          : offset.inMilliseconds +
-                                (action == 'earlier' ? -250 : 250),
-                    );
-                  },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: 'refresh',
-                      child: UiText('Atualizar letras'),
-                    ),
-                    if (lyrics.synchronized) ...[
-                      const PopupMenuItem(
-                        value: 'earlier',
-                        child: UiText('Adiantar letra em 250 ms'),
-                      ),
-                      const PopupMenuItem(
-                        value: 'later',
-                        child: UiText('Atrasar letra em 250 ms'),
-                      ),
-                      const PopupMenuItem(
-                        value: 'reset',
-                        child: UiText('Zerar ajuste'),
-                      ),
-                    ],
-                  ],
-                ),
+                  LyricsMenu(controller: widget.controller, settings: widget.settings),
                 ],
               )
-            else
+            else if (!widget.immersive && !widget.large)
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -467,10 +449,10 @@ class _LyricsViewState extends State<LyricsView> {
     // The size chosen in Settings, in proportion to the room of the page.
     final base =
         widget.settings.visualNumber('lyrics_font', 26) *
-        (box.maxWidth / 620).clamp(.66, 1.35);
+        (box.maxWidth / 490).clamp(.66, widget.centered ? 1.8 : 1.65);
     final spacing = widget.settings.visualNumber('lyrics_spacing', 1.25);
     TextStyle style(bool current) => TextStyle(
-      fontSize: current && lyrics.synchronized ? base * 1.42 : base,
+      fontSize: current && lyrics.synchronized ? base * 1.4 : base,
       height: 1.14,
       fontWeight: current ? FontWeight.w800 : FontWeight.w700,
       fontFamily: MtDesign.headingFont,
@@ -513,7 +495,7 @@ class _LyricsViewState extends State<LyricsView> {
           key: const ValueKey('lyrics.large'),
           controller: scroll,
           padding: EdgeInsets.only(
-            top: lyrics.synchronized ? box.maxHeight * .12 : 0,
+            top: widget.start,
             bottom: box.maxHeight * .5,
           ),
           itemExtentBuilder: (index, _) =>
@@ -538,8 +520,13 @@ class _LyricsViewState extends State<LyricsView> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: widget.centered
+                      ? Alignment.center
+                      : Alignment.centerLeft,
                   child: Text.rich(
+                    textAlign: widget.centered
+                        ? TextAlign.center
+                        : TextAlign.start,
                     line.words.isEmpty || !current
                         ? TextSpan(text: line.text.isEmpty ? '♪' : line.text)
                         : TextSpan(
@@ -570,6 +557,63 @@ class _LyricsViewState extends State<LyricsView> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// The options of the lyrics: read them again and move them in time.
+class LyricsMenu extends StatelessWidget {
+  const LyricsMenu({
+    super.key,
+    required this.controller,
+    required this.settings,
+    this.outlined = false,
+  });
+  final PlayerController controller;
+  final AppSettings settings;
+
+  /// With a ring, beside other buttons of a page.
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = mtAccentText(context);
+    return PopupMenuButton<String>(
+      key: const ValueKey('lyrics.menu'),
+      tooltip: ui(context, 'Opções das letras'),
+      enabled: controller.current != null,
+      icon: MtIcon(Icons.more_horiz, color: outlined ? ink : null),
+      style: outlined
+          ? IconButton.styleFrom(
+              minimumSize: const Size(38, 38),
+              maximumSize: const Size(38, 38),
+              padding: EdgeInsets.zero,
+              side: BorderSide(color: ink),
+            )
+          : null,
+      onSelected: (action) {
+        final id = controller.current?.id;
+        if (id == null) return;
+        if (action == 'refresh') {
+          LyricsView.refresh.value++;
+          return;
+        }
+        settings.setLyricsOffset(
+          id,
+          action == 'reset'
+              ? 0
+              : settings.lyricsOffset(id) + (action == 'earlier' ? -250 : 250),
+        );
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 'refresh', child: UiText('Atualizar letras')),
+        PopupMenuItem(
+          value: 'earlier',
+          child: UiText('Adiantar letra em 250 ms'),
+        ),
+        PopupMenuItem(value: 'later', child: UiText('Atrasar letra em 250 ms')),
+        PopupMenuItem(value: 'reset', child: UiText('Zerar ajuste')),
+      ],
     );
   }
 }

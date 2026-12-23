@@ -423,6 +423,23 @@ class MtIcon extends Icon {
       0xe55c,
       fontFamily: 'Material Symbols Rounded',
     ),
+    Icons.all_inclusive: const IconData(
+      0xeb3d,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.bedtime: const IconData(
+      0xe1f9,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.bedtime_outlined: const IconData(
+      0xe1f9,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.vertical_split: const IconData(
+      0xe949,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.undo: const IconData(0xe166, fontFamily: 'Material Symbols Rounded'),
     Icons.playlist_add: const IconData(
       0xe03b,
       fontFamily: 'Material Symbols Rounded',
@@ -451,7 +468,8 @@ class MtIcon extends Icon {
     final outlined =
         theme?.style == 'outlined' ||
         fill == 0 ||
-        icon == Icons.favorite_border;
+        icon == Icons.favorite_border ||
+        icon == Icons.bedtime_outlined;
     final asset = assetFor(icon, theme?.pack ?? 'current', outlined: outlined);
     if (asset != null) {
       final inherited = IconTheme.of(context);

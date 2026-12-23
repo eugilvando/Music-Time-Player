@@ -203,10 +203,19 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
       alignment: widget.start ? Alignment.centerLeft : Alignment.center,
       child: AspectRatio(
         aspectRatio: 1,
-        child: FractionallySizedBox(
-          alignment: widget.start ? Alignment.centerLeft : Alignment.center,
-          widthFactor: .78,
-          heightFactor: .78,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: widget.coverShape == 'circle'
+                ? BoxShape.circle
+                : BoxShape.rectangle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .4),
+                blurRadius: 80,
+                offset: const Offset(0, 34),
+              ),
+            ],
+          ),
           child: TrackCover(
             indicators: false,
             track: widget.track,
@@ -255,8 +264,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
       ),
     ),
     // The sleeve with the record coming out of it, turning, with the cover as
-    // its label. Paused, the sleeve straightens and slides over the record,
-    // next to the texts.
+    // its label. Paused, the record goes back in and leaves only its edge.
     'vinyl' => VinylSleeve(
       track: widget.track,
       out: widget.open ?? widget.playing,
@@ -353,7 +361,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
         ),
       ),
     ),
-    // Classic: the cover with a soft glow in the accent colour (4.0 design).
+    // Classic: the cover alone, over its shadow.
     _ => AspectRatio(
       aspectRatio: 1,
       child: DecoratedBox(
@@ -366,12 +374,9 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
               : BorderRadius.circular(widget.coverShape == 'square' ? 0 : 28),
           boxShadow: [
             BoxShadow(
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: .28),
+              color: Colors.black.withValues(alpha: .4),
               blurRadius: 80,
-              spreadRadius: 4,
-              offset: const Offset(0, 24),
+              offset: const Offset(0, 34),
             ),
           ],
         ),
@@ -419,8 +424,12 @@ class VinylSleeve extends StatelessWidget {
         final sleeve = left + side * .545;
         final record = sleeve + side * .64;
         final mirrored = toward.x < 0;
-        // Between two texts (above them) the closed sleeve stays centered.
-        final closed = toward.x == 0 ? box.maxWidth / 2 : record;
+        // The sleeve keeps its place when paused; above the texts, the two
+        // stay centered.
+        final closed = toward.x == 0
+            ? box.maxWidth / 2 - side * .11
+            : sleeve;
+        final inside = closed + side * .24;
         double place(double x) => mirrored ? box.maxWidth - x : x;
         Widget at(double center, double size, Widget child) => Positioned(
           left: place(center) - size / 2,
@@ -437,7 +446,7 @@ class VinylSleeve extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               at(
-                closed + (record - closed) * value,
+                inside + (record - inside) * value,
                 disc,
                 _record(context, disc),
               ),

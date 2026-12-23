@@ -127,6 +127,7 @@ Future<Widget> initializeMusicTime(
       await preferences.setBool('genre_split_v1', true);
       // The same rebuild already writes the 4.1 sort keys.
       await preferences.setBool('natural_sort_v1', true);
+      await preferences.setBool('album_artist_v1', true);
     } catch (error) {
       await log('genre_reindex_failed:${error.runtimeType}');
     }
@@ -138,8 +139,20 @@ Future<Widget> initializeMusicTime(
       progress('Atualizando a ordenação…');
       await store.rebuildCatalogIndex();
       await preferences.setBool('natural_sort_v1', true);
+      await preferences.setBool('album_artist_v1', true);
     } catch (error) {
       await log('sort_reindex_failed:${error.runtimeType}');
+    }
+  }
+  // 5.0.1: the artist of the album comes first in the order and in the filter
+  // by artist, and a name is no longer cut at "&" or "/".
+  if (!validation && preferences.getBool('album_artist_v1') != true) {
+    try {
+      progress('Atualizando artistas…');
+      await store.rebuildCatalogIndex();
+      await preferences.setBool('album_artist_v1', true);
+    } catch (error) {
+      await log('artist_reindex_failed:${error.runtimeType}');
     }
   }
   if (arguments.contains('--migrate-library-only')) {

@@ -40,12 +40,19 @@ String playbackTime(Duration value) =>
                 ? scale.scale(16)
                 : 0)),
   );
-  final info = (width * .20).clamp(100.0, 300.0);
+  final info = barInfoWidth(width);
   final spacing = settings.visualNumber('bar_icon_spacing', 4).clamp(0.0, 24.0);
   var used = 0.0, rows = 1;
-  final ids = playerBarOrder(settings).where(visible.contains).toList();
+  final ids = barRowItems(settings);
+  final labels = barLabelsFit(context, settings, width, ids);
   for (final id in fittedBarItems(context, settings, width, ids)) {
-    final itemWidth = barItemWidth(context, settings, id, info);
+    final itemWidth = barItemWidth(
+      context,
+      settings,
+      id,
+      info,
+      labels: labels,
+    );
     if (used > 0 && used + spacing + itemWidth > width) {
       rows++;
       used = 0;
@@ -55,18 +62,115 @@ String playbackTime(Duration value) =>
   return (infoWidth: info, rowHeight: height, rows: rows);
 }
 
+/// Room for the name of the track.
+double barInfoWidth(double width) => (width * .16).clamp(100.0, 280.0);
+
+/// What goes in the row, in order. Where the file is goes beside the name of
+/// the track, and Last.fm only shows with an account.
+List<String> barRowItems(AppSettings settings, {bool lastfm = true}) {
+  final visible = playerBarVisible(settings);
+  return playerBarOrder(settings)
+      .where(visible.contains)
+      .where((id) => id != 'offline' || !visible.contains('info'))
+      .where((id) => lastfm || id != 'lastfm')
+      .toList();
+}
+
+/// Items of the same subject stay together, with some air between subjects.
+const barGroupGap = 10.0;
+int _barGroup(String id) => switch (id) {
+  'cover' || 'info' => 0,
+  'previous' || 'play' || 'next' => 1,
+  'shuffle' || 'repeat' => 2,
+  'favorite' || 'actions' || 'lastfm' || 'offline' => 3,
+  'elapsed' || 'progress' || 'duration' => 4,
+  'volume' => 5,
+  'lyrics' || 'queue' => 6,
+  _ => 7,
+};
+
+/// Whether some air goes before the item at [index]. In an order mixed by
+/// the person there are no groups to tell apart.
+bool barGapBefore(List<String> ids, int index) {
+  if (index == 0 || _barGroup(ids[index]) == _barGroup(ids[index - 1])) {
+    return false;
+  }
+  if (ids[index].startsWith('separator') ||
+      ids[index - 1].startsWith('separator')) {
+    return false;
+  }
+  final seen = <int>{};
+  int? last;
+  for (final id in ids) {
+    final group = _barGroup(id);
+    if (group != last && !seen.add(group)) return false;
+    last = group;
+  }
+  return true;
+}
+
+double _barRowWidth(
+  BuildContext context,
+  AppSettings settings,
+  double width,
+  List<String> ids, {
+  bool labels = false,
+}) {
+  final info = barInfoWidth(width);
+  final spacing = settings
+      .visualNumber('bar_icon_spacing', 4)
+      .clamp(0.0, 24.0)
+      .toDouble();
+  var total = 0.0;
+  for (var i = 0; i < ids.length; i++) {
+    total +=
+        barItemWidth(context, settings, ids[i], info, labels: labels) +
+        spacing +
+        (barGapBefore(ids, i) ? barGroupGap : 0);
+  }
+  return total;
+}
+
+/// Whether Lyrics and Queue have room for their names. The names leave before
+/// any control does.
+bool barLabelsFit(
+  BuildContext context,
+  AppSettings settings,
+  double width,
+  List<String> ids,
+) => _barRowWidth(context, settings, width, ids, labels: true) <= width;
+
+double _panelLabel(BuildContext context, String id) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: ui(context, id == 'lyrics' ? 'Letra' : 'Fila'),
+      style: DefaultTextStyle.of(
+        context,
+      ).style.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
 double barItemWidth(
   BuildContext context,
   AppSettings settings,
   String id,
-  double info,
-) => switch (id) {
+  double info, {
+  bool labels = false,
+}) => switch (id) {
   'info' => info + 10,
   'cover' => barCoverSize(settings) + 10,
   'play' => 48.0,
-  'volume' => 128.0,
+  'previous' || 'next' => 36.0,
+  'volume' => 112.0,
   'progress' => 160.0,
-  'elapsed' || 'duration' => MediaQuery.textScalerOf(context).scale(42.0),
+  'elapsed' || 'duration' => MediaQuery.textScalerOf(context).scale(38.0),
+  'lyrics' || 'queue' when labels => _panelLabel(context, id) + 54,
   'lyrics' || 'queue' => 44.0,
   'separator1' || 'separator2' || 'separator3' => 18.0,
   _ => 32.0,
@@ -78,7 +182,6 @@ const barDropOrder = [
   'separator1',
   'separator2',
   'separator3',
-  'lastfm',
   'offline',
   'mini',
   'sleep',
@@ -86,6 +189,7 @@ const barDropOrder = [
   'actions',
   'repeat',
   'volume',
+  'lastfm',
   'shuffle',
   'elapsed',
   'duration',
@@ -104,18 +208,9 @@ List<String> fittedBarItems(
   double width,
   List<String> ids,
 ) {
-  final info = (width * .20).clamp(100.0, 300.0);
-  final spacing = settings
-      .visualNumber('bar_icon_spacing', 4)
-      .clamp(0.0, 24.0)
-      .toDouble();
   final kept = List<String>.of(ids);
-  double total() => kept.fold<double>(
-    0,
-    (sum, id) => sum + barItemWidth(context, settings, id, info) + spacing,
-  );
   for (final id in barDropOrder) {
-    if (total() <= width) break;
+    if (_barRowWidth(context, settings, width, kept) <= width) break;
     kept.remove(id);
   }
   return kept;
@@ -162,6 +257,7 @@ class PlayerBar extends StatelessWidget {
     this.lyricsActive = false,
     this.queueActive,
     this.lastfmActive = false,
+    this.lastfmConnected = true,
     this.lastfmStatus,
     this.onArtist,
     this.onAlbum,
@@ -183,6 +279,9 @@ class PlayerBar extends StatelessWidget {
   /// Null while the queue and the lyrics share one panel.
   final bool? queueActive;
   final bool lastfmActive;
+
+  /// Without an account there is nothing to show about Last.fm.
+  final bool lastfmConnected;
   final String? lastfmStatus;
   final Widget? availability;
   final VoidCallback? onArtist, onAlbum;
@@ -222,8 +321,9 @@ class PlayerBar extends StatelessWidget {
   Widget item(
     BuildContext context,
     String id,
-    double infoWidth,
-  ) => switch (id) {
+    double infoWidth, {
+    bool labels = false,
+  }) => switch (id) {
     'cover' => InkWell(
       onTap: onExpand,
       child: SizedBox.square(
@@ -248,16 +348,29 @@ class PlayerBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              controller.current?.title ??
-                  ui(context, 'Nenhuma faixa selecionada'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: settings.primaryFont,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-              ),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    controller.current?.title ??
+                        ui(context, 'Nenhuma faixa selecionada'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: settings.primaryFont,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                if (availability != null &&
+                    infoWidth >= 140 &&
+                    controller.current != null &&
+                    playerBarVisible(settings).contains('offline')) ...[
+                  const SizedBox(width: 4),
+                  availability!,
+                ],
+              ],
             ),
             if (controller.current != null) secondaryInfo(context),
           ],
@@ -266,7 +379,8 @@ class PlayerBar extends StatelessWidget {
     ),
     'previous' => IconButton(
       tooltip: ui(context, 'Anterior'),
-      icon: const MtIcon(Icons.skip_previous),
+      style: _skip,
+      icon: const MtIcon(Icons.skip_previous, size: 26),
       onPressed: controller.canGoPrevious && !controller.opening
           ? () async {
               await controller.previous();
@@ -279,7 +393,7 @@ class PlayerBar extends StatelessWidget {
       child: FilledButton(
         style: FilledButton.styleFrom(
           shape: const CircleBorder(),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(8),
           minimumSize: const Size(44, 44),
         ),
         onPressed: controller.current == null || controller.opening
@@ -290,12 +404,16 @@ class PlayerBar extends StatelessWidget {
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : MtIcon(controller.playing ? Icons.pause : Icons.play_arrow),
+            : MtIcon(
+                controller.playing ? Icons.pause : Icons.play_arrow,
+                size: 28,
+              ),
       ),
     ),
     'next' => IconButton(
       tooltip: ui(context, 'Próxima'),
-      icon: const MtIcon(Icons.skip_next),
+      style: _skip,
+      icon: const MtIcon(Icons.skip_next, size: 26),
       onPressed: controller.nextIndex >= 0 && !controller.opening
           ? () async {
               await controller.next();
@@ -332,7 +450,10 @@ class PlayerBar extends StatelessWidget {
       tooltip: ui(context, favorite ? 'Remover favorito' : 'Favoritar'),
       isSelected: favorite,
       onPressed: controller.current == null ? null : onFavorite,
-      icon: const MtIcon(Icons.favorite, size: 20),
+      icon: MtIcon(
+        favorite ? Icons.favorite : Icons.favorite_border,
+        size: 20,
+      ),
     ),
     'actions' => IconButton(
       tooltip: ui(context, 'Ações da faixa'),
@@ -378,7 +499,7 @@ class PlayerBar extends StatelessWidget {
       ),
       tooltip: continuousSummary(context),
       icon: MtIcon(
-        const IconData(0xf6b5, fontFamily: 'Material Symbols Rounded'),
+        Icons.all_inclusive,
         size: 20,
         color: settings.intelligentQueueEnabled || settings.smartFlowEnabled
             ? Theme.of(context).colorScheme.primary
@@ -403,18 +524,21 @@ class PlayerBar extends StatelessWidget {
         ),
       ),
     ),
-    'lyrics' => panelToggle(context, 'lyrics'),
+    'lyrics' => panelToggle(context, 'lyrics', labels),
     'queue' => DragTarget<List<Track>>(
       onWillAcceptWithDetails: (_) => !controller.opening,
       onAcceptWithDetails: (details) async {
         await controller.insertTracks(details.data, controller.queue.length);
         onQueueEdited?.call();
       },
-      builder: (_, over, _) => ColoredBox(
-        color: over.isEmpty
-            ? Colors.transparent
-            : Theme.of(context).colorScheme.primaryContainer,
-        child: panelToggle(context, 'queue'),
+      builder: (_, over, _) => DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: const StadiumBorder(),
+          color: over.isEmpty
+              ? Colors.transparent
+              : Theme.of(context).colorScheme.primaryContainer,
+        ),
+        child: panelToggle(context, 'queue', labels),
       ),
     ),
     'sleep' => SleepTimerButton(controller: controller),
@@ -436,12 +560,19 @@ class PlayerBar extends StatelessWidget {
         : IconButton(
             tooltip: ui(context, 'Tocando agora'),
             onPressed: onExpand,
-            icon: const MtIcon(Icons.open_in_full),
+            icon: const MtIcon(Icons.expand_less, size: 24),
           ),
     _ => const SizedBox.shrink(),
   };
 
-  Widget panelToggle(BuildContext context, String id) {
+  static final _skip = IconButton.styleFrom(
+    minimumSize: const Size(36, 36),
+    maximumSize: const Size(36, 36),
+    padding: const EdgeInsets.all(5),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
+
+  Widget panelToggle(BuildContext context, String id, bool label) {
     final lyrics = id == 'lyrics';
     final selected = lyrics
         ? lyricsActive
@@ -449,22 +580,46 @@ class PlayerBar extends StatelessWidget {
               settings.visualBool('show_queue', fallback: false) &&
                   !lyricsActive;
     final colors = Theme.of(context).colorScheme;
-    return IconButton(
-      style: IconButton.styleFrom(
-        minimumSize: const Size(40, 32),
-        maximumSize: const Size(40, 32),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        backgroundColor: selected ? colors.primary : Colors.transparent,
-        foregroundColor: selected ? colors.onPrimary : colors.onSurface,
-        shape: const StadiumBorder(),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      tooltip: lyrics
+    return Tooltip(
+      message: lyrics
           ? ui(context, lyricsActive ? 'Desativar letras' : 'Ativar letras')
           : ui(context, 'Fila'),
-      isSelected: selected,
-      onPressed: lyrics ? onLyrics : onQueue,
-      icon: MtIcon(lyrics ? Icons.lyrics : Icons.queue_music, size: 16),
+      child: Semantics(
+        toggled: selected,
+        child: TextButton(
+          key: ValueKey('player.$id'),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(44, 36),
+            maximumSize: const Size(double.infinity, 36),
+            padding: EdgeInsets.symmetric(horizontal: label ? 14 : 10),
+            backgroundColor: selected
+                ? colors.primary
+                : colors.onSurface.withValues(alpha: .10),
+            foregroundColor: selected ? colors.onPrimary : colors.onSurface,
+            shape: const StadiumBorder(),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: DefaultTextStyle.of(
+              context,
+            ).style.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+          onPressed: lyrics ? onLyrics : onQueue,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              MtIcon(
+                lyrics ? Icons.lyrics : Icons.queue_music,
+                size: 20,
+                color: selected ? colors.onPrimary : colors.onSurface,
+              ),
+              if (label) ...[
+                const SizedBox(width: 6),
+                UiText(lyrics ? 'Letra' : 'Fila', maxLines: 1),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -474,15 +629,19 @@ class PlayerBar extends StatelessWidget {
     double width, {
     bool wrap = false,
     bool spread = false,
+    bool labels = false,
+    bool shortTime = false,
   }) {
     Widget keyed(String id) => Padding(
       key: ValueKey('player.item.$id'),
       padding: EdgeInsets.only(right: id == 'cover' || id == 'info' ? 10 : 0),
-      child: item(context, id, width),
+      child: item(context, id, width, labels: labels),
     );
     final result = <Widget>[];
+    final gaps = <int>{};
     for (var i = 0; i < order.length; i++) {
       final id = order[i];
+      if (!wrap && barGapBefore(order, i)) gaps.add(result.length);
       if (id == 'progress') {
         result.add(
           wrap
@@ -492,21 +651,32 @@ class PlayerBar extends StatelessWidget {
       } else if (i + 1 < order.length &&
           {'lyrics', 'queue'}.contains(id) &&
           {'lyrics', 'queue'}.contains(order[i + 1])) {
-        final colors = Theme.of(context).colorScheme;
         result.add(
-          DecoratedBox(
+          Row(
             key: const ValueKey('player.panelSelector'),
-            decoration: BoxDecoration(
-              color: colors.onSurface.withValues(alpha: .10),
-              border: Border.all(color: colors.outline.withValues(alpha: .1)),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(1),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [keyed(id), keyed(order[++i])],
-              ),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              keyed(id),
+              const SizedBox(width: 6),
+              keyed(order[++i]),
+            ],
+          ),
+        );
+      } else if (shortTime &&
+          id == 'elapsed' &&
+          i + 1 < order.length &&
+          order[i + 1] == 'duration') {
+        // The line is on the edge of the bar: the two times read as one.
+        i++;
+        result.add(
+          ValueListenableBuilder<Duration>(
+            key: const ValueKey('player.item.time'),
+            valueListenable: controller.progress,
+            builder: (context, _, _) => Text(
+              '${playbackTime(controller.position)} / '
+              '${playbackTime(controller.duration)}',
+              maxLines: 1,
+              style: const TextStyle(fontSize: 12),
             ),
           ),
         );
@@ -523,14 +693,15 @@ class PlayerBar extends StatelessWidget {
     if (wrap) return result;
     return [
       for (var i = 0; i < result.length; i++) ...[
-        if (i > 0) SizedBox(width: spacing),
+        if (i > 0)
+          SizedBox(width: spacing + (gaps.contains(i) ? barGroupGap : 0)),
         result[i],
       ],
     ];
   }
 
   Widget volume(BuildContext context) => SizedBox(
-    width: 128,
+    width: 112,
     child: Row(
       children: [
         IconButton(
@@ -548,7 +719,7 @@ class PlayerBar extends StatelessWidget {
             await onSave();
           },
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         Expanded(
           key: const ValueKey('player.volume-slider'),
           child: Slider(
@@ -671,7 +842,12 @@ class PlayerBar extends StatelessWidget {
 
   /// The song at the start, the playback controls in the middle and the rest
   /// at the end. The order chosen by the person holds inside each group.
-  Widget centered(BuildContext context, List<String> order, double info) {
+  Widget centered(
+    BuildContext context,
+    List<String> order,
+    double info,
+    bool labels,
+  ) {
     const controls = {
       'favorite',
       'previous',
@@ -700,7 +876,13 @@ class PlayerBar extends StatelessWidget {
       child: Row(
         key: ValueKey('player.part.$id'),
         mainAxisSize: MainAxisSize.min,
-        children: barItems(context, ids, info),
+        children: barItems(
+          context,
+          ids,
+          info,
+          labels: labels,
+          shortTime: true,
+        ),
       ),
     );
     return CustomMultiChildLayout(
@@ -719,15 +901,15 @@ class PlayerBar extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, constraints) {
         final layout = barMetrics(context, settings, constraints.maxWidth);
-        final visible = playerBarVisible(settings);
-        var order = playerBarOrder(settings).where(visible.contains).toList();
-        order = fittedBarItems(
-          context,
-          settings,
-          // The three groups of this look keep a gap between them.
-          constraints.maxWidth - (look.edgeProgress ? _CenteredBar.gap * 2 : 0),
-          order,
-        );
+        var order = barRowItems(settings, lastfm: lastfmConnected);
+        final edge = look.edgeProgress && order.contains('progress');
+        if (edge) order.remove('progress');
+        // The three groups of this look keep a gap between them.
+        final room =
+            constraints.maxWidth -
+            (look.edgeProgress ? _CenteredBar.gap * 2 : 0);
+        final labels = barLabelsFit(context, settings, room, order);
+        if (!labels) order = fittedBarItems(context, settings, room, order);
         if (layout.rows > 1) {
           return SizedBox(
             height: playerBarHeight(context, settings) - 24,
@@ -764,12 +946,10 @@ class PlayerBar extends StatelessWidget {
             ),
           );
         }
-        final edge = look.edgeProgress && order.contains('progress');
-        if (edge) order.remove('progress');
         final row = SizedBox(
           height: layout.rowHeight,
           child: look.edgeProgress
-              ? centered(context, order, layout.infoWidth)
+              ? centered(context, order, layout.infoWidth, labels)
               : Row(
                   key: const ValueKey('player.single-line'),
                   children: barItems(
@@ -777,6 +957,7 @@ class PlayerBar extends StatelessWidget {
                     order,
                     layout.infoWidth,
                     spread: !order.contains('progress'),
+                    labels: labels,
                   ),
                 ),
         );

@@ -144,7 +144,10 @@ class SleepTimerButton extends StatelessWidget {
       color: controller.sleeping
           ? Theme.of(context).colorScheme.primary
           : null,
-      icon: const MtIcon(Icons.history),
+      // Filled while it counts.
+      icon: MtIcon(
+        controller.sleeping ? Icons.bedtime : Icons.bedtime_outlined,
+      ),
       onPressed: () => showDialog<void>(
         context: context,
         builder: (context) => MtDialog(

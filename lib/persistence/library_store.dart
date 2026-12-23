@@ -170,6 +170,10 @@ class LibraryStore {
       ),
     );
     await _statsSchema(db);
+    // Measured by listening to the file: it can always be measured again.
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS loudness(track_id TEXT PRIMARY KEY, revision TEXT NOT NULL, lufs REAL NOT NULL, peak REAL NOT NULL, tagged INTEGER NOT NULL DEFAULT 0)',
+    );
     await _catalogVersionSchema(db);
     return LibraryStore._(db);
   }
@@ -1497,6 +1501,64 @@ END''');
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
+  /// How loud a track is, in LUFS, and its highest point, in dB. [tagged] when
+  /// the file says it by itself.
+  Future<void> saveLoudness(
+    Track track,
+    double lufs,
+    double peak, {
+    bool tagged = false,
+  }) async {
+    if (!lufs.isFinite || !peak.isFinite) return;
+    await database.insert('loudness', {
+      'track_id': track.id,
+      'revision': track.revision,
+      'lufs': lufs,
+      'peak': peak,
+      'tagged': tagged ? 1 : 0,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<({double lufs, double peak, bool tagged})?> loudness(
+    Track track,
+  ) async {
+    final rows = await database.query(
+      'loudness',
+      where: 'track_id=? AND revision=?',
+      whereArgs: [track.id, track.revision],
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return (
+      lufs: (row['lufs'] as num).toDouble(),
+      peak: (row['peak'] as num).toDouble(),
+      tagged: row['tagged'] == 1,
+    );
+  }
+
+  /// What is known of the whole album of [track].
+  Future<List<({double lufs, double peak, int ms})>> albumLoudness(
+    Track track,
+  ) async => [
+    for (final row in await database.rawQuery(
+      "SELECT l.lufs, l.peak, c.duration_ms FROM catalog_search a JOIN catalog_search c ON c.album_identity=a.album_identity JOIN loudness l ON l.track_id=c.track_id WHERE a.track_id=? AND a.album_key<>''",
+      [track.id],
+    ))
+      (
+        lufs: (row['lufs'] as num).toDouble(),
+        peak: (row['peak'] as num).toDouble(),
+        ms: (row['duration_ms'] as num?)?.toInt() ?? 0,
+      ),
+  ];
+
+  /// Tracks of the library already measured, and how many there are.
+  Future<({int known, int total})> loudnessProgress() async {
+    final row = (await database.rawQuery(
+      'SELECT (SELECT COUNT(*) FROM tracks) AS total, (SELECT COUNT(*) FROM loudness l JOIN tracks t ON t.id=l.track_id) AS known',
+    )).single;
+    return (known: row['known'] as int, total: row['total'] as int);
+  }
+
   /// Figures for the Home's "This week in numbers": time listened in the
   /// last 7 days and the 7 before, this year's most played artist and the
   /// run of consecutive days with plays. Read only.
@@ -1515,10 +1577,18 @@ END''');
       'SELECT SUM(listened_ms) AS ms FROM history WHERE started_at >= ? AND started_at < ?',
       [at(before), at(week)],
     ));
+    // The index already knows the main artist of each song; the name itself
+    // comes from one of them.
     final top = await database.rawQuery(
-      'SELECT t.artist AS artist, COUNT(*) AS plays FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.started_at >= ? AND t.artist <> \'\' GROUP BY t.artist ORDER BY plays DESC LIMIT 1',
+      'SELECT MIN(h.track_id) AS sample, COUNT(*) AS plays FROM history h JOIN catalog_search c ON c.track_id=h.track_id WHERE h.started_at >= ? AND c.artist_key <> \'\' GROUP BY c.artist_key ORDER BY plays DESC LIMIT 1',
       [at(DateTime.utc(now.year))],
     );
+    final sample = top.isEmpty
+        ? const <Map<String, Object?>>[]
+        : await database.rawQuery(
+            'SELECT ${trackColumns('t')} FROM tracks t WHERE t.id=?',
+            [top.first['sample']],
+          );
     final days = await database.rawQuery(
       'SELECT DISTINCT substr(started_at,1,10) AS day FROM history ORDER BY day DESC LIMIT 400',
     );
@@ -1555,7 +1625,9 @@ END''');
       'days': each,
       'week_ms': thisWeek,
       'previous_ms': lastWeek,
-      'top_artist': top.isEmpty ? null : top.first['artist'],
+      'top_artist': sample.isEmpty
+          ? null
+          : trackFromRow(sample.first).mainArtist,
       'top_plays': top.isEmpty ? 0 : top.first['plays'],
       'streak': streak,
     };

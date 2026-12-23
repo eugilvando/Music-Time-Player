@@ -1735,6 +1735,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           controller: controller,
           onExit: leave,
           onDrag: windowManager.startDragging,
+          favorite: () => favorites.contains(controller.current?.id),
+          onFavorite: () async {
+            final track = controller.current;
+            if (track != null) await favorite(track);
+          },
+          onChanged: () => unawaited(save()),
         ),
       ),
     );
@@ -2451,7 +2457,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     availability: TrackAvailabilityButton(
       track: controller.current,
       downloads: downloads,
+      small: true,
     ),
+    lastfmConnected:
+        providers.lastfmConnected || providers.lastfmStatusError,
     lyricsActive: lyricsInPage ? pageLyrics : lyricsActive,
     queueActive:
         widget.settings.visualBool('show_queue', fallback: false) &&

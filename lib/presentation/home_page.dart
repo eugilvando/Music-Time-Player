@@ -2053,7 +2053,7 @@ class _HomePageState extends State<HomePage> {
                             .where(
                               (t) =>
                                   t.hasArtwork &&
-                                  t.artistNames.contains(
+                                  t.creditedArtists.contains(
                                     homeMixReference(name),
                                   ),
                             )

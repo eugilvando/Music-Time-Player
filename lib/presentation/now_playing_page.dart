@@ -15,6 +15,8 @@ import '../lyrics/lyrics.dart';
 import '../domain/track.dart';
 import 'now_playing_artwork.dart';
 import 'stage.dart';
+import 'vivid.dart';
+import 'vivid_rows.dart';
 
 // Map the full saved slider range to the available layout, without an early plateau.
 double coverFraction(double value) =>
@@ -138,10 +140,20 @@ class NowPlayingPage extends StatelessWidget {
     );
   }
 
-  Widget information(BuildContext context, {double? size}) => Column(
+  /// [plain] leaves only the name and who it is by.
+  Widget information(
+    BuildContext context, {
+    double? size,
+    bool plain = false,
+    bool centered = false,
+    double line = 20,
+  }) => Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: centered
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
     children: [
+      if (!plain) ...[
       Text(
         [
           ui(context, 'Tocando agora'),
@@ -158,11 +170,13 @@ class NowPlayingPage extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 18),
+      ],
       // Follows Settings → Typography → Titles and shrinks long words
       // instead of breaking them ("Daydreami / ng").
       FittedTitle(
         controller.current?.title ?? ui(context, 'Escolha uma música'),
         key: const ValueKey('nowPlaying.title'),
+        textAlign: centered ? TextAlign.center : null,
         style: TextStyle(
           fontFamily: MtDesign.headingFont,
           fontWeight: FontWeight.w800,
@@ -172,13 +186,14 @@ class NowPlayingPage extends StatelessWidget {
           letterSpacing: -1.6,
         ),
       ),
-      const SizedBox(height: 18),
+      SizedBox(height: plain ? 12 : 18),
       DefaultTextStyle.merge(
         style: TextStyle(
-          fontSize: 20,
+          fontSize: line,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         child: Wrap(
+          alignment: centered ? WrapAlignment.center : WrapAlignment.start,
           children: [
             InkWell(
               onTap: onArtist,
@@ -223,25 +238,32 @@ class NowPlayingPage extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: line * .8,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        chips(context, track),
+        if (!plain) ...[
+          const SizedBox(height: 16),
+          chips(context, track),
+        ],
       ],
       ...trackButtons(context),
     ],
   );
 
-  /// The cover, a little turned, and the name of the track beside the lyrics.
+  /// Room above the cover and the first line of the lyrics beside it.
+  static double lyricsStart(double height) => (height * .05).clamp(12.0, 64.0);
+
+  /// The cover and the name of the track beside the lyrics.
   /// The cover gives up its size first, so nothing needs to scroll.
   Widget besideLyrics(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final inset = box.maxWidth >= 340 ? 24.0 : 12.0;
       final room = box.maxWidth - inset * 2;
-      final texts = 250 * MediaQuery.textScalerOf(context).scale(1);
+      final start = lyricsStart(box.maxHeight);
+      final texts =
+          170 * MediaQuery.textScalerOf(context).scale(1) + start;
       final side =
           math.max(
             120.0,
@@ -252,9 +274,10 @@ class NowPlayingPage extends StatelessWidget {
               .28 *
                   ((settings.visualNumber('cover_scale', defaultCoverScale).clamp(.7, 2.6) - .7) /
                       1.9));
-      return Center(
+      return Align(
+        alignment: Alignment.topLeft,
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: inset, vertical: 24),
+          padding: EdgeInsets.fromLTRB(inset * 1.5, start, inset * .5, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,23 +285,17 @@ class NowPlayingPage extends StatelessWidget {
               SizedBox.square(
                 key: const ValueKey('nowPlaying.sizedCover'),
                 dimension: side,
-                child: Transform.rotate(
-                  angle: settings.visualChoice('cover_shape', 'rounded') ==
-                          'circle'
-                      ? 0
-                      : -3.5 * math.pi / 180,
-                  // The cover itself: a record would need the whole page.
-                  child: NowPlayingArtwork(
-                    style: 'classic',
-                    track: controller.current,
-                    coverShape: settings.visualChoice('cover_shape', 'rounded'),
-                    playing: false,
-                    reduceMotion: true,
-                  ),
+                // The cover itself: a record would need the whole page.
+                child: NowPlayingArtwork(
+                  style: 'classic',
+                  track: controller.current,
+                  coverShape: settings.visualChoice('cover_shape', 'rounded'),
+                  playing: false,
+                  reduceMotion: true,
                 ),
               ),
-              const SizedBox(height: 32),
-              information(context, size: 40),
+              const SizedBox(height: 28),
+              information(context, size: 48, plain: true, line: 17),
             ],
           ),
         ),
@@ -292,9 +309,17 @@ class NowPlayingPage extends StatelessWidget {
     double width,
     double height,
   ) {
-    final position = settings.nowPlayingStyle == 'minimal'
+    final minimal = settings.nowPlayingStyle == 'minimal';
+    final position = minimal
         ? 'above'
         : settings.visualChoice('cover_position', 'left');
+    // The title follows the room it has, not the window: a panel takes part
+    // of the page.
+    final title = width >= 1240
+        ? 96.0
+        : width >= 900
+        ? 76.0
+        : null;
     final scale = settings.visualNumber('cover_scale', defaultCoverScale).clamp(.7, 2.6);
     final horizontal = width >= 740 && position != 'above';
     final textScale = MediaQuery.textScalerOf(context).scale(1);
@@ -333,7 +358,27 @@ class NowPlayingPage extends StatelessWidget {
           Flexible(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: information(context),
+              child: information(context, size: title),
+            ),
+          ),
+        ],
+      );
+    }
+    if (minimal) {
+      // Only the cover and the name, in the middle.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          cover,
+          const SizedBox(height: 34),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: math.min(width, 860)),
+            child: information(
+              context,
+              size: width >= 740 ? 64 : 36,
+              plain: true,
+              centered: true,
+              line: 18,
             ),
           ),
         ],
@@ -346,7 +391,7 @@ class NowPlayingPage extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
-            child: information(context),
+            child: information(context, size: title),
           ),
         ),
       );
@@ -441,6 +486,15 @@ class NowPlayingPage extends StatelessWidget {
                         child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (style == 'lyrics_only' || style == 'lyrics' && wide)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: LyricsMenu(
+                              controller: controller,
+                              settings: settings,
+                              outlined: true,
+                            ),
+                          ),
                         NowPlayingCustomize(
                           settings: settings,
                           compact:
@@ -462,68 +516,36 @@ class NowPlayingPage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: style == 'lyrics_only'
-                              // 4.0 design: no cover; the track's name on
-                              // top and the lyrics in a centred column.
-                              ? Center(
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 860,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        if (controller.current != null)
-                                          Padding(
-                                            key: const ValueKey(
-                                              'nowPlaying.lyricsHeader',
-                                            ),
-                                            padding: const EdgeInsets.only(
-                                              bottom: 16,
-                                            ),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  controller.current!.title,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontFamily:
-                                                        MtDesign.headingFont,
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 40,
-                                                    height: 1.1,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Text(
-                                                  controller.current!.mainArtist,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 18,
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .onSurfaceVariant,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                              // No page of cover: a small one with the name
+                              // on top and the lyrics in the middle.
+                              ? Column(
+                                  children: [
+                                    if (controller.current case final track?)
+                                      LyricsHeader(
+                                        key: const ValueKey(
+                                          'nowPlaying.lyricsHeader',
+                                        ),
+                                        track: track,
+                                      ),
+                                    Expanded(
+                                      child: Center(
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 1180,
                                           ),
-                                        Expanded(
                                           child: LyricsView(
                                             loader: loadLyrics,
                                             controller: controller,
                                             settings: settings,
+                                            large: true,
+                                            centered: true,
+                                            menu: false,
+                                            dim: stage?.dim,
                                           ),
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 )
                               : style == 'cover_only'
                               ? LayoutBuilder(
@@ -573,12 +595,19 @@ class NowPlayingPage extends StatelessWidget {
                                                 : 20,
                                           ),
                                           Expanded(
-                                            child: LyricsView(
+                                            child: LayoutBuilder(
+                                              builder: (context, box) =>
+                                                  LyricsView(
                                               loader: loadLyrics,
                                               controller: controller,
                                               settings: settings,
                                               large: true,
+                                              menu: false,
+                                              start: lyricsStart(
+                                                box.maxHeight,
+                                              ),
                                               dim: stage?.dim,
+                                            ),
                                             ),
                                           ),
                                         ],
@@ -601,6 +630,7 @@ class NowPlayingPage extends StatelessWidget {
                                           child: Align(
                                             alignment:
                                                 space.maxWidth >= 740 &&
+                                                    style != 'minimal' &&
                                                     settings.visualChoice(
                                                           'cover_position',
                                                           'left',
@@ -666,6 +696,56 @@ class NowPlayingPage extends StatelessWidget {
   );
 }
 
+/// A small cover and the name, over a page of lyrics.
+class LyricsHeader extends StatelessWidget {
+  const LyricsHeader({super.key, required this.track});
+  final Track track;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox.square(
+            dimension: 72,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: TrackCover(track: track, indicators: false, rounded: false),
+            ),
+          ),
+          const SizedBox(width: 18),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  track.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: displayStyle(34, color: colors.onSurface, height: 1.1),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    if (track.mainArtist.isNotEmpty) track.mainArtist,
+                    if (track.album.isNotEmpty) track.album,
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, color: colors.onSurface),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// "Customize" popover of the 4.0 design: screen style and cover shape.
 class NowPlayingCustomize extends StatelessWidget {
@@ -703,12 +783,12 @@ class NowPlayingCustomize extends StatelessWidget {
         ),
         padding: const WidgetStatePropertyAll(EdgeInsets.all(18)),
       ),
-      alignmentOffset: const Offset(-260, 8),
+      alignmentOffset: const Offset(-340, 8),
       menuChildren: [
         ListenableBuilder(
           listenable: settings,
           builder: (context, _) => SizedBox(
-            width: 440,
+            width: 520,
             child: Column(
               key: const ValueKey('nowPlaying.customize.panel'),
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -721,6 +801,7 @@ class NowPlayingCustomize extends StatelessWidget {
                   items: const {
                     'classic': 'Clássico',
                     'vinyl': 'Vinil',
+                    'minimal': 'Minimalista',
                     'cover_only': 'Só a capa',
                     'lyrics_only': 'Só letras',
                   },

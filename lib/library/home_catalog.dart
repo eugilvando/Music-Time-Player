@@ -353,7 +353,7 @@ Map<String, List<Track>> homeRadios(
     final artist = [
       for (final t in values)
         if (t.id != last.id &&
-            t.artistNames.any(last.artistNames.contains))
+            t.creditedArtists.any(last.mainArtists.contains))
           t,
     ]..shuffle(random);
     radios['${homeRadioPrefixes['track_radio']} · ${last.title}'] = [
@@ -394,11 +394,11 @@ Map<String, List<Track>> homeRadios(
   final top = suggestedMixArtists(index, values).take(5).toSet();
   final known = [
     for (final t in values)
-      if (t.artistNames.any(top.contains)) t,
+      if (t.creditedArtists.any(top.contains)) t,
   ];
   final discovery = around(
     known.take(200),
-    keep: (t) => index.plays(t) == 0 && !t.artistNames.any(top.contains),
+    keep: (t) => index.plays(t) == 0 && !t.creditedArtists.any(top.contains),
   );
   if (discovery.isNotEmpty) {
     radios[homeRadioPrefixes['discovery_radio']!] = discovery;

@@ -828,7 +828,7 @@ class _DiscoverPageState extends State<DiscoverPage>
   Track? radioCover(String artist) => radioCovers.putIfAbsent(
     artist,
     () => byId.values
-        .where((t) => t.hasArtwork && t.artistNames.contains(artist))
+        .where((t) => t.hasArtwork && t.creditedArtists.contains(artist))
         .firstOrNull,
   );
 
