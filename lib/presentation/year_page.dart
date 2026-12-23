@@ -469,25 +469,45 @@ class _YearPageState extends State<YearPage> {
       minSize: 30,
       style: displayStyle(60, color: colors.onSurface, height: 1.1),
     );
+    // The latest years, and the open one; the others are in a menu.
+    final near = years.length <= 4
+        ? years
+        : years
+              .where(
+                (year) =>
+                    years.indexOf(year) < 3 || year == widget.year,
+              )
+              .toList();
+    final far = [
+      for (final year in years)
+        if (!near.contains(year)) year,
+    ];
     final controls = Wrap(
       spacing: 10,
       runSpacing: 10,
       alignment: WrapAlignment.end,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (years.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: MtSegments<int>(
-                keyPrefix: 'year.pick',
-                value: widget.year,
-                items: {for (final year in years) year: '$year'},
-                onChanged: widget.onYear,
-              ),
-            ),
+        if (years.length > 1) ...[
+          MtSegments<int>(
+            keyPrefix: 'year.pick',
+            value: widget.year,
+            items: {for (final year in near) year: '$year'},
+            onChanged: widget.onYear,
           ),
+          if (far.isNotEmpty)
+            PopupMenuButton<int>(
+              key: const ValueKey('year.more'),
+              tooltip: t('Outros anos', 'Other years'),
+              onSelected: widget.onYear,
+              icon: const MtIcon(Icons.expand_more, size: 20),
+              itemBuilder: (_) => [
+                for (final year in far)
+                  PopupMenuItem(value: year, child: Text('$year')),
+              ],
+            ),
+          const SizedBox(width: 6),
+        ],
         OutlinedButton.icon(
           key: const ValueKey('year.playlist'),
           style: OutlinedButton.styleFrom(
@@ -786,7 +806,14 @@ class _YearPageState extends State<YearPage> {
               ),
             ),
           ),
-          TextButton(key: ValueKey(key), onPressed: go, child: Text(action)),
+          TextButton(
+            key: ValueKey(key),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
+            ),
+            onPressed: go,
+            child: Text(action),
+          ),
         ],
       );
 
@@ -1053,7 +1080,7 @@ class _YearPageState extends State<YearPage> {
                           decoration: BoxDecoration(
                             color: best
                                 ? colors.primary
-                                : colors.surfaceContainerHighest,
+                                : colors.onSurface.withValues(alpha: .15),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
@@ -1175,10 +1202,7 @@ class _YearPageState extends State<YearPage> {
     ],
   );
 
-  Widget facts(YearReview review) => EvenGrid(
-    least: 230,
-    row: 184,
-    children: [
+  List<Widget> facts(YearReview review) => [
       if (review.bestDay case final day?)
         fact(
           blueTone,
@@ -1218,8 +1242,7 @@ class _YearPageState extends State<YearPage> {
                 'by ${thousands(context, review.differentArtists)} artists',
               ),
       ),
-    ],
-  );
+  ];
 
   Widget cards(_Shelf shelf) => LayoutBuilder(
     builder: (context, box) {
@@ -1236,6 +1259,8 @@ class _YearPageState extends State<YearPage> {
         ),
       );
       final wide = width >= 1080, middle = width >= 640;
+      final tiles = facts(shelf.review);
+      final columns = math.min(tiles.length, wide ? 4 : (middle ? 2 : 1));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 20,
@@ -1259,7 +1284,12 @@ class _YearPageState extends State<YearPage> {
             row(320, [(1, discoveries(shelf))]),
           ],
           months(shelf),
-          facts(shelf.review),
+          VividGrid(
+            columns: columns,
+            row: 184,
+            places: flowPlaces(columns, List.filled(tiles.length, 1)),
+            children: tiles,
+          ),
         ],
       );
     },

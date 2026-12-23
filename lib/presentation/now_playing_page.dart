@@ -870,7 +870,12 @@ class NowPlayingCustomize extends StatelessWidget {
                 if (settings.nowPlayingStyle != 'cover_only' &&
                     settings.nowPlayingStyle != 'lyrics_only') ...[
                   const SizedBox(height: 8),
-                  TitleSizeSlider(settings),
+                  // The menu measures what is in it before showing it, and
+                  // the row cannot be measured: it needs its own height.
+                  SizedBox(
+                    height: 72 * letterGrowth(context),
+                    child: TitleSizeSlider(settings),
+                  ),
                 ],
                 const SizedBox(height: 18),
                 label('CAPA'),

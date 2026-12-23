@@ -7,6 +7,7 @@ import 'package:music_time/presentation/artist_portrait.dart';
 import 'package:music_time/presentation/compact_media_card.dart';
 import 'package:music_time/presentation/library_hub.dart';
 import 'package:music_time/presentation/navigation.dart';
+import 'package:music_time/presentation/now_playing_page.dart';
 import 'package:music_time/presentation/vivid.dart';
 import 'package:music_time/settings/app_settings.dart';
 
@@ -157,5 +158,42 @@ void main() {
     await tester.pumpWidget(card(false));
     expect(shape(), isNot(isA<StadiumBorder>()));
     expect(find.byType(ArtistPortrait), findsNothing);
+  });
+
+  testWidgets('Customize opens and leads to all the options', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    addTearDown(settings.dispose);
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topRight,
+            child: NowPlayingCustomize(
+              settings: settings,
+              compact: true,
+              onSettings: () => opened++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('nowPlaying.customize')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('nowPlaying.titleSize')), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('nowPlaying.customize.settings')),
+    );
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(
+      find.byKey(const ValueKey('nowPlaying.customize.panel')),
+      findsNothing,
+    );
   });
 }

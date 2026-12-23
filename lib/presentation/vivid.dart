@@ -819,14 +819,17 @@ class HeardCard extends StatelessWidget {
             spacing: 5,
             children: [
               for (var i = 0; i < math.min(total, 12); i++)
-                Container(
-                  height: 9,
-                  decoration: BoxDecoration(
-                    // The share of a longer album still fits.
-                    color: i < (heard * math.min(total, 12) / total).round()
-                        ? on
-                        : off,
-                    borderRadius: BorderRadius.circular(5),
+                // Thinner when the letters leave less room.
+                Flexible(
+                  child: Container(
+                    height: 9,
+                    decoration: BoxDecoration(
+                      // The share of a longer album still fits.
+                      color: i < (heard * math.min(total, 12) / total).round()
+                          ? on
+                          : off,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
                   ),
                 ),
             ],
