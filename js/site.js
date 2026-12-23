@@ -121,6 +121,25 @@
     tabs[(current + Number(arrow.dataset.trocar) + tabs.length) % tabs.length].click();
   }));
 
+  // Tocando agora: o disco sai da capa ao tocar e volta ao pausar. É só visual, sem som.
+  const vinyl = one('[data-vinil]');
+  const length = 252;
+  let second = 84;
+  let clock = 0;
+  const setPlaying = (playing) => {
+    vinyl.dataset.vinil = playing ? 'tocando' : 'pausado';
+    one('[data-tocar-nome]').textContent = playing ? text('Pausar', 'Pause') : text('Tocar', 'Play');
+    clearInterval(clock);
+    if (playing) clock = setInterval(() => { second = (second + 1) % length; showTime(); }, 1000);
+  };
+  const showTime = () => {
+    one('[data-tempo]').textContent = `${Math.floor(second / 60)}:${String(second % 60).padStart(2, '0')}`;
+    one('[data-progresso]').style.width = `${(second / length) * 100}%`;
+  };
+  const toggle = () => setPlaying(vinyl.dataset.vinil !== 'tocando');
+  all('[data-tocar], .vinil .capa, .disco').forEach((item) => item.addEventListener('click', toggle));
+  setPlaying(true);
+
   // Comparação entre as versões
   one('#comparar').addEventListener('input', (event) => {
     one('[data-comparar]').style.setProperty('--corte', `${event.target.value}%`);

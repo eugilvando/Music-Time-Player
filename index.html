@@ -28,9 +28,9 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 </script>
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=e9725a4f">
+<link rel="stylesheet" href="css/site.css?v=76d755d5">
 <script src="js/config.js?v=fa1cb81a" defer></script>
-<script src="js/site.js?v=cb7f1981" defer></script>
+<script src="js/site.js?v=a47cfcd6" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -171,8 +171,10 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 </div>
 <figure class="tocando"><figcaption><h3 class="tela-titulo">Tocando agora</h3>
 <p>A janela inteira assume a cor da capa, e a letra acompanha a música na mesma tela.</p>
-</figcaption>
-<img alt="Tocando agora com a letra sincronizada ao lado da capa" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 830px, (min-width: 900px) 62vw, 88vw" src="img/telas/tocando-1600.webp" srcset="img/telas/tocando-900.webp 900w, img/telas/tocando-1600.webp 1600w" width="1600"/></figure>
+<button class="tocar" data-tocar="" type="button"><svg aria-hidden="true" class="so-pausado" viewBox="0 -960 960 960"><path d="M305.87-250.09v-465.82q0-18.53 11.87-29.35 11.86-10.83 27.5-10.83 5.24 0 10.72 1.28 5.47 1.29 11.1 4.38l366.51 234.52q8.97 6.13 13.75 14.39 4.77 8.26 4.77 18.52t-4.77 18.52q-4.78 8.26-13.75 14.39L367.06-215.57q-5.63 3.09-11.12 4.09-5.49 1-10.74 1-15.68 0-27.5-10.41-11.83-10.42-11.83-29.2Z" fill="currentColor"></path></svg><svg aria-hidden="true" class="so-tocando" viewBox="0 0 24 24"><path d="M7 5h3.5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm6.500 0H17a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-3.500a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" fill="currentColor"></path></svg><span data-tocar-nome="">Pausar</span></button></figcaption>
+<div class="vinil" data-vinil="tocando"><img alt="Tocando agora no estilo vinil, com a capa do álbum, o nome da música e a barra de reprodução" class="vinil-fundo" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 830px, (min-width: 900px) 62vw, 88vw" src="img/telas/vinil-1600.webp" srcset="img/telas/vinil-900.webp 900w, img/telas/vinil-1600.webp 1600w" width="1600"/><div aria-hidden="true" class="disco"><img alt="" decoding="async" loading="lazy" src="img/capas/golden-hour.webp"/></div>
+<img alt="" class="capa" decoding="async" loading="lazy" src="img/capas/golden-hour.webp"/><button aria-hidden="true" class="vinil-botao" data-tocar="" tabindex="-1" type="button"><svg aria-hidden="true" class="so-pausado" viewBox="0 -960 960 960"><path d="M305.87-250.09v-465.82q0-18.53 11.87-29.35 11.86-10.83 27.5-10.83 5.24 0 10.72 1.28 5.47 1.29 11.1 4.38l366.51 234.52q8.97 6.13 13.75 14.39 4.77 8.26 4.77 18.52t-4.77 18.52q-4.78 8.26-13.75 14.39L367.06-215.57q-5.63 3.09-11.12 4.09-5.49 1-10.74 1-15.68 0-27.5-10.41-11.83-10.42-11.83-29.2Z" fill="currentColor"></path></svg><svg aria-hidden="true" class="so-tocando" viewBox="0 0 24 24"><path d="M7 5h3.5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm6.500 0H17a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-3.500a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" fill="currentColor"></path></svg></button><span aria-hidden="true" class="vinil-tempo" data-tempo="">1:24</span><span aria-hidden="true" class="vinil-trilho"><span data-progresso=""></span></span></div>
+</figure>
 <h3 class="app-subtitulo">O que mais vem junto</h3>
 <div class="extras"><div><h4 class="app-nome">Para ouvir</h4>
 <ul class="app-lista"><li><strong>Fila inteligente</strong> continua a música por gênero, artista ou época quando a fila acaba.</li>

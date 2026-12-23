@@ -208,6 +208,12 @@ a:hover {
   padding-inline: var(--margem);
   scroll-padding-inline: var(--margem);
 }
+#mixes#mixes {
+  scrollbar-width: none;
+}
+#mixes::-webkit-scrollbar {
+  display: none;
+}
 #mixes > article {
   width: min(318px, 80vw);
 }
@@ -307,6 +313,164 @@ a:hover {
   display: block;
   width: 100%;
   border-radius: clamp(12px, 1.6vw, 24px);
+}
+/* Tela do vinil: medidas do app (disco com 96% da capa, inclinação de 5 graus, saída em 0,9 s) */
+.tocar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 0 22px 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: #FFF1EC;
+  color: var(--tinta-base);
+  font: 600 16px var(--texto);
+  cursor: pointer;
+}
+.tocar svg {
+  width: 24px;
+  height: 24px;
+}
+.vinil {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 1440 / 900;
+  overflow: hidden;
+  border-radius: clamp(12px, 1.6vw, 24px);
+}
+.vinil .vinil-fundo {
+  height: 100%;
+  border-radius: 0;
+}
+.vinil .capa {
+  position: absolute;
+  left: 5.71%;
+  top: 25.06%;
+  width: 28.125%;
+  aspect-ratio: 1;
+  border-radius: 1.4cqw;
+  box-shadow: 0 1.1cqw 3.4cqw rgba(0, 0, 0, 0.35);
+  transform: rotate(-5deg);
+  transition: transform 0.9s cubic-bezier(0.215, 0.61, 0.355, 1);
+  cursor: pointer;
+}
+.disco {
+  position: absolute;
+  left: 24.27%;
+  top: 25.96%;
+  width: 27%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle closest-side, transparent 0 3.2%, rgba(0, 0, 0, 0.5) 3.2% 3.6%),
+    conic-gradient(from 90deg, #101112 0%, #444649 19%, #111213 45%, #292B2D 73%, #101112 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+  transition: transform 0.9s cubic-bezier(0.215, 0.61, 0.355, 1);
+  cursor: pointer;
+}
+.disco::after {
+  content: '';
+  position: absolute;
+  width: 4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #F2A53A;
+  box-shadow: 0 0 0 1px #16140F;
+}
+.disco img {
+  width: 38%;
+  border-radius: 50%;
+  animation: girar 6s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.vinil-botao {
+  position: absolute;
+  left: 28.194%;
+  top: 92.11%;
+  width: 3.056%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #F2A53A;
+  color: var(--tinta-base);
+  cursor: pointer;
+}
+.vinil-botao svg {
+  width: 64%;
+}
+.vinil-tempo {
+  position: absolute;
+  right: 52.18%;
+  top: 94.556%;
+  transform: translateY(-50%);
+  color: #F4F0E8;
+  font-size: 0.868cqw;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.vinil-trilho {
+  position: absolute;
+  left: 49.142%;
+  top: 94.222%;
+  width: 12.885%;
+  height: 0.667%;
+}
+[lang="en"] .vinil-trilho {
+  width: 11.096%;
+}
+.vinil-trilho span {
+  position: relative;
+  display: block;
+  width: 33.3%;
+  height: 100%;
+  border-radius: 1cqw;
+  background: #F2A53A;
+}
+.vinil-trilho span::after {
+  content: '';
+  position: absolute;
+  right: -0.417cqw;
+  top: 50%;
+  width: 0.833cqw;
+  height: 0.833cqw;
+  border-radius: 50%;
+  background: #F2A53A;
+  transform: translateY(-50%);
+}
+/* Pausado, o disco volta para dentro da capa */
+[data-vinil="pausado"] .capa {
+  transform: none;
+}
+[data-vinil="pausado"] .disco {
+  transform: translateX(-41.67%);
+}
+[data-vinil="pausado"] .disco img {
+  animation-play-state: paused;
+}
+.tocando:has([data-vinil="tocando"]) .so-pausado,
+.tocando:has([data-vinil="pausado"]) .so-tocando {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vinil .capa,
+  .disco {
+    transition: none;
+  }
+  .disco img {
+    animation: none;
+  }
 }
 @media (min-width: 900px) {
   .tocando {
@@ -1694,9 +1858,6 @@ a:hover {
   background: var(--claro);
   color: var(--tinta-base);
 }
-[data-tema-pagina="escuro"] #mixes {
-  scrollbar-color: var(--claro) transparent;
-}
 /* As telas do app também são escuras: o contorno separa cada uma do fundo */
 [data-tema-pagina="escuro"] :is(div:has(> #tela-inicio), [data-comparar]) {
   outline: 2px solid #766C5E;
@@ -1704,6 +1865,13 @@ a:hover {
 [data-tema-pagina="escuro"] .tocando {
   background: #F2A53A;
   color: var(--tinta-base);
+}
+[data-tema-pagina="escuro"] .tocar {
+  background: var(--tinta-base);
+  color: #FFFFFF;
+}
+[data-tema-pagina="escuro"] .disco::after {
+  background: #2B0F0B;
 }
 [data-tema-pagina="escuro"] .extras > div {
   background: var(--superficie);
