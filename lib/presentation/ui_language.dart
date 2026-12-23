@@ -1063,6 +1063,7 @@ const englishLabels = <String, String>{
   'Projeto pessoal desenvolvido com design engineering e assistência de IA.':
       'A personal project built with design engineering and AI assistance.',
   'Código no GitHub': 'Source on GitHub',
+  'Site do Music Time': 'Music Time website',
   'Versões e notas': 'Releases and notes',
   'Relatar um problema': 'Report an issue',
   'Licença MIT · componentes de terceiros possuem suas próprias licenças.':

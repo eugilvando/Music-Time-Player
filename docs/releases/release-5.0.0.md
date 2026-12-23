@@ -2,7 +2,7 @@
 
 A new look for the whole app: big colored cards, large numbers and covers as part of the drawing, the same on every page. It also brings playlists that stay equal in the app and in a folder of yours, and backups that are made without you having to remember.
 
-There was no 4.3.0: what was prepared for it is here.
+There was no 4.3.0: what was prepared for it is here. The app also has a [website](https://eugilvando.github.io/Music-Time-Player/), in Portuguese.
 
 ## First time you open it
 

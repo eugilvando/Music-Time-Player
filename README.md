@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.0.0"><b>Download 5.0.0</b></a> ·
+  <a href="https://eugilvando.github.io/Music-Time-Player/">Website (Portuguese)</a> ·
   <a href="docs/releases/release-5.0.0.md">What's new</a> ·
   <a href="README.pt-BR.md">Português</a>
 </p>

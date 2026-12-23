@@ -5,12 +5,13 @@
 <h1 align="center">Music Time</h1>
 
 <p align="center">
-  Player pessoal para desktop, para a sua música: arquivos locais, nuvens e servidores de mídia.<br>
+  Player pessoal para desktop, para a sua música: arquivos locais, pastas de rede e servidores de mídia.<br>
   Windows · Ubuntu · macOS (prévia)
 </p>
 
 <p align="center">
   <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.0.0"><b>Baixar a 5.0.0</b></a> ·
+  <a href="https://eugilvando.github.io/Music-Time-Player/">Site</a> ·
   <a href="docs/releases/release-5.0.0.md">Novidades (inglês)</a> ·
   <a href="README.md">English</a>
 </p>

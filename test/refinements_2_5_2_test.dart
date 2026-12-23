@@ -100,6 +100,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('9.8.7+123'), findsOneWidget);
+    expect(find.byKey(const ValueKey('about.site')), findsOneWidget);
   });
   for (final language in ['en', 'pt']) {
     testWidgets(

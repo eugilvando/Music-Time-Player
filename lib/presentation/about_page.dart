@@ -14,6 +14,7 @@ import 'design_icon.dart';
 import 'ui_language.dart';
 
 const musicTimeRepository = 'https://github.com/eugilvando/Music-Time-Player';
+const musicTimeSite = 'https://eugilvando.github.io/Music-Time-Player/';
 
 class MusicTimeAbout extends StatefulWidget {
   const MusicTimeAbout({super.key, this.support = supportLink});
@@ -86,10 +87,13 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
     }
   }
 
-  Future<void> open(BuildContext context, String path) async {
+  Future<void> open(BuildContext context, String path) =>
+      openPage(context, '$musicTimeRepository$path');
+
+  Future<void> openPage(BuildContext context, String address) async {
     try {
       if (await launchUrl(
-        Uri.parse('$musicTimeRepository$path'),
+        Uri.parse(address),
         mode: LaunchMode.externalApplication,
       )) {
         return;
@@ -205,6 +209,12 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
               spacing: 12,
               runSpacing: 8,
               children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('about.site'),
+                  icon: const MtIcon(Icons.open_in_new, size: 18),
+                  onPressed: () => openPage(context, musicTimeSite),
+                  label: const UiText('Site do Music Time'),
+                ),
                 OutlinedButton.icon(
                   icon: const MtIcon(Icons.open_in_new, size: 18),
                   onPressed: () => open(context, ''),
