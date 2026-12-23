@@ -516,6 +516,11 @@ void main() {
         tester.view.physicalSize = const Size(900, 2700);
         await settle();
         await shot('insights-year-narrow');
+        tester.view.physicalSize = const Size(1440, 2000);
+        await tester.runAsync(() => settings.update(theme: ThemeMode.light));
+        await settle();
+        await shot('insights-year-light');
+        await tester.runAsync(() => settings.update(theme: ThemeMode.dark));
         tester.view.physicalSize = const Size(1440, 900);
         await settle();
         await tapKey('year.playlist');
