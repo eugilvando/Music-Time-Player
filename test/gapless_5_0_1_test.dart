@@ -144,6 +144,10 @@ void main() {
         () => controller.current?.id == 'b' && controller.playing,
         reason: 'next',
       );
+      await waitForNative(
+        () => controller.position > Duration.zero,
+        reason: 'the next one sounds',
+      );
       expect(await gain(), closeTo(2, .01));
       await controller.configureLeveling('off');
       expect(await gain(), 0);

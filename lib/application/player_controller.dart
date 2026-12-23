@@ -135,7 +135,7 @@ class PlayerController extends ChangeNotifier {
 
   // Without a crossfade, the next track is handed to the player before this
   // one ends: the player joins the two with no silence between them.
-  _Staged? _staged;
+  _Staged? _staged, _loading;
   bool _staging = false;
   int? _stageFailed;
   static const _stageAhead = Duration(seconds: 15);
@@ -226,7 +226,7 @@ class PlayerController extends ChangeNotifier {
         if (!valid()) return;
       }
       final staged = _Staged(key, track, source);
-      _staged = staged;
+      _staged = _loading = staged;
       if (source.scheme == 'file') {
         onSource?.call(track, source.toFilePath());
       }
@@ -249,7 +249,7 @@ class PlayerController extends ChangeNotifier {
     if (index >= 0 && queueKeys[index] == staged.key && _joinsWith(index)) {
       return;
     }
-    _staged = null;
+    _staged = _loading = null;
     unawaited(_unstage(player));
   }
 
@@ -405,13 +405,14 @@ class PlayerController extends ChangeNotifier {
     if (native is! NativePlayer || _watched[target] == true) return;
     _watched[target] = true;
     native.onLoadHooks.add(() async {
-      final staged = _staged;
+      // The player may tell of the new track before it loads the file.
+      final staged = _loading;
+      _loading = null;
       if (_disposed ||
           staged == null ||
           opening ||
           leveling == 'off' ||
-          !identical(player, target) ||
-          target.state.playlist.medias.length < 2) {
+          !identical(player, target)) {
         return;
       }
       await _readGain(target, staged.track);
@@ -1292,7 +1293,7 @@ class PlayerController extends ChangeNotifier {
   }) async {
     if (opening || _disposed) return;
     opening = true;
-    _staged = null;
+    _staged = _loading = null;
     _stageFailed = null;
     _joinCheck?.cancel();
     await _finishFade();
