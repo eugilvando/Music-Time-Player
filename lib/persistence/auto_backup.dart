@@ -52,8 +52,20 @@ class AutoBackup extends ChangeNotifier {
   static const safetyMark = ' (antes)';
   static const keptSafety = 3;
 
-  bool running = false;
+  bool running = false, _disposed = false;
   String? error;
+
+  /// A backup may still be ending while the app closes.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   /// `off`, `day` or `week`.
   String get every => switch (preferences.getString(everyKey)) {

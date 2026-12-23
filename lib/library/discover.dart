@@ -339,6 +339,31 @@ class DiscoverMemory {
   }
 }
 
+/// Works out the page of the day before anyone opens it.
+Future<void> warmDiscover(
+  LibraryStore store,
+  List<Track> tracks, {
+  Set<String> favoriteArtists = const {},
+  required Future<List<String>> Function(String artist) similar,
+  DateTime? now,
+}) async {
+  final day = now ?? DateTime.now(), memory = DiscoverMemory(store);
+  final shown = tracks.where((track) => !track.libraryHidden).length;
+  if (await memory.load(day, shown) != null) return;
+  final result = await loadDiscover(
+    store,
+    tracks,
+    favoriteArtists: favoriteArtists,
+    seed: day.year * 10000 + day.month * 100 + day.day,
+    now: day,
+  );
+  final near = await nearbyArtists(result, similar);
+  // The page may have been opened, and drawn anew, in the meantime.
+  if (memory.peek(day) == null) {
+    await memory.save(day, result.withNearby(near));
+  }
+}
+
 /// Reads the plays. Only names and counts leave the database.
 ///
 /// With [week], only the plays of the seven days around that date in each of

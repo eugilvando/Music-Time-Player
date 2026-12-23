@@ -1671,6 +1671,23 @@ class PlayerController extends ChangeNotifier {
     _notify();
   }
 
+  /// The queue as it is, to be put back after it was cleared.
+  Future<void> Function() keepQueue() {
+    final tracks = List.of(queue), index = queueIndex, at = position;
+    final title = queueTitle, sounding = playing;
+    return () async {
+      if (tracks.isEmpty || opening || _disposed) return;
+      // Something new started to play: it is not thrown away.
+      final added = List.of(queue);
+      if (added.isNotEmpty) {
+        await insertTracks(tracks, queue.length);
+        return;
+      }
+      await restore(tracks, index, at, title: title);
+      if (sounding && error == null) await toggle();
+    };
+  }
+
   Future<void> removeSourceTracks(Set<String> ids) async {
     if (opening || extending || playing) {
       throw StateError('Pause playback before removing this source.');

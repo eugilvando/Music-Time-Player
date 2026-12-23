@@ -23,10 +23,12 @@ void main() {
         'Maria',
         'Ana',
         'João',
-        'Rita',
+        // "&" and "/" are part of a name (5.0.1).
+        'Rita & SIBA',
       ]);
-      expect(track.albumArtistNames, ['Siba', 'Chico Cesar']);
-      expect(separateArtistNames(['AC/DC & Siba']), ['AC/DC', 'Siba']);
+      expect(track.albumArtistNames, ['Siba & Chico Cesar']);
+      expect(separateArtistNames(['AC/DC & Siba']), ['AC/DC & Siba']);
+      expect(separateArtistNames(['AC/DC; Siba']), ['AC/DC', 'Siba']);
       expect(separateArtistNames(['Feature', 'Leftfield', 'Daft Punk']), [
         'Feature',
         'Leftfield',

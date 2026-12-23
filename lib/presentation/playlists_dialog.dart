@@ -14,6 +14,7 @@ import 'view_style_selector.dart';
 import 'design_tokens.dart';
 import 'dialog_fields.dart';
 import 'ui_language.dart';
+import 'undo.dart';
 import 'artwork_placeholder.dart';
 import 'bounded_artwork.dart';
 import '../library/m3u8.dart';
@@ -455,14 +456,39 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     if (confirmed == true && mounted) {
       await run(() async {
         if (both) await widget.folder?.removeFile(id);
+        final copy = await widget.store.copyPlaylists([id]);
+        final marked =
+            widget.settings?.collectionFavorites.contains('playlist:$id') ==
+            true;
         await widget.store.deletePlaylist(id);
-        if (widget.settings?.collectionFavorites.contains('playlist:$id') ==
-            true) {
-          await widget.settings!.favoriteCollection('playlist:$id');
-        }
+        if (marked) await widget.settings!.favoriteCollection('playlist:$id');
         selected = null;
+        offerPlaylists(copy, marked ? {id} : const {});
       });
     }
+  }
+
+  void offerPlaylists(PlaylistCopy copy, Set<int> marked) {
+    if (!mounted) return;
+    final settings = widget.settings, store = widget.store;
+    final changed = widget.onChanged;
+    final n = copy.playlists.length;
+    Undo.offer(
+      ScaffoldMessenger.maybeOf(context),
+      n == 1
+          ? uiFormat(context, 'Playlist excluída.', 'Playlist deleted.')
+          : uiFormat(context, '$n playlists excluídas.', '$n playlists deleted.'),
+      () async {
+        await store.restorePlaylists(copy);
+        for (final id in marked) {
+          if (settings?.collectionFavorites.contains('playlist:$id') == false) {
+            await settings!.favoriteCollection('playlist:$id');
+          }
+        }
+        changed?.call();
+        if (mounted) await refresh();
+      },
+    );
   }
 
   /// Playlists selected with Ctrl+A or Ctrl+click.
@@ -592,13 +618,18 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           await widget.folder?.removeFile(id);
         }
       }
+      final copy = await widget.store.copyPlaylists(choice.ids);
+      final marked = {
+        for (final id in choice.ids)
+          if (widget.settings?.collectionFavorites.contains('playlist:$id') ==
+              true)
+            id,
+      };
       await widget.store.deletePlaylists(choice.ids);
-      for (final id in choice.ids) {
-        if (widget.settings?.collectionFavorites.contains('playlist:$id') ==
-            true) {
-          await widget.settings!.favoriteCollection('playlist:$id');
-        }
+      for (final id in marked) {
+        await widget.settings!.favoriteCollection('playlist:$id');
       }
+      offerPlaylists(copy, marked);
     });
   }
 

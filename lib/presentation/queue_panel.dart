@@ -11,6 +11,7 @@ import 'now_playing_artwork.dart';
 import 'queue_drag_row.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
+import 'undo.dart';
 import 'vivid.dart';
 import 'vivid_dialog.dart';
 
@@ -218,8 +219,14 @@ class _QueuePanelState extends State<QueuePanel> {
                           await widget.onSavePlaylist();
                         }
                         if (action == 'clear') {
+                          final back = player.keepQueue();
+                          final messenger = ScaffoldMessenger.maybeOf(context);
                           await player.clearQueue();
                           await widget.onSave();
+                          Undo.offer(messenger, 'Fila limpa.', () async {
+                            await back();
+                            await widget.onSave();
+                          });
                         }
                       },
                       itemBuilder: (_) => [

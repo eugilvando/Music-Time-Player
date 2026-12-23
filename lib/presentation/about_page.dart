@@ -212,7 +212,10 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
                 OutlinedButton.icon(
                   key: const ValueKey('about.site'),
                   icon: const MtIcon(Icons.open_in_new, size: 18),
-                  onPressed: () => openPage(context, musicTimeSite),
+                  onPressed: () => openPage(
+                    context,
+                    uiFormat(context, musicTimeSite, '${musicTimeSite}en/'),
+                  ),
                   label: const UiText('Site do Music Time'),
                 ),
                 OutlinedButton.icon(

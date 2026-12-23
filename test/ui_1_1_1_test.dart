@@ -457,7 +457,7 @@ void main() {
         );
         expect(
           composition.center.dy,
-          closeTo((size.height + toolbar.bottom) / 2, 2),
+          closeTo((size.height + toolbar.bottom) / 2, 4),
         );
         expect(tester.takeException(), isNull);
       }

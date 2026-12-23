@@ -106,6 +106,10 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
   ListeningCatalogMatches? libraryIndex;
   Map<String, PlaylistImportEntry> resolvedTracks = {};
   int matchGeneration = 0;
+
+  /// The report crossed with the library, kept between visits: it only changes
+  /// with a new report or with the library.
+  static final _known = <String, ListeningCatalogMatches>{};
   String period = '30', tab = 'overview', reportGroup = 'month';
   String? dataKey;
   late String profile;
@@ -189,17 +193,38 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     if (!mounted || !identical(data, report) || ticket != matchGeneration) {
       return;
     }
-    final catalog = widget.catalog
-        .where((t) => available == null || available.contains(t.id))
-        .toList();
-    final index = await compute(resolveListeningCatalog, (report, catalog));
+    final known = [
+      identityHashCode(widget.store),
+      widget.repository.source,
+      report.user,
+      report.from.toIso8601String(),
+      report.until.toIso8601String(),
+      report.updatedAt.toIso8601String(),
+      report.scrobbles,
+      widget.catalogRevision,
+      widget.catalog.length,
+    ].join('|');
+    var index = available == null ? _known.remove(known) : null;
+    if (index == null) {
+      final catalog = widget.catalog
+          .where((t) => available == null || available.contains(t.id))
+          .toList();
+      index = await compute(resolveListeningCatalog, (report, catalog));
+    }
+    if (available == null) {
+      _known[known] = index;
+      while (_known.length > 3) {
+        _known.remove(_known.keys.first);
+      }
+    }
+    final crossed = index;
     if (mounted && identical(data, report) && ticket == matchGeneration) {
       setState(() {
-        libraryIndex = index;
-        matches = index.matches;
+        libraryIndex = crossed;
+        matches = crossed.matches;
         resolvedTracks = {
           for (var i = 0; i < report.tracks.length; i++)
-            report.tracks[i].key: index.matches.entries[i],
+            report.tracks[i].key: crossed.matches.entries[i],
         };
       });
     }

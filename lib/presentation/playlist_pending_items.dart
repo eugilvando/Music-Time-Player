@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'vivid_dialog.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
@@ -15,6 +17,7 @@ import 'item_action_region.dart';
 import 'playlist_import_review.dart';
 import 'selection_tools.dart';
 import 'ui_language.dart';
+import 'undo.dart';
 import 'media_indicators.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
@@ -128,11 +131,37 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
           label: 'Remover da playlist',
           onPressed: () {
             final ids = {...picked};
-            widget.onChanged(() => widget.store.removePlaylistEntries(ids));
+            unawaited(remove(ids));
           },
         ),
       ],
     );
+  }
+
+  /// Takes songs out of the playlist, with a way back.
+  Future<void> remove(Set<int> ids) async {
+    final store = widget.store, changed = widget.onChanged;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final text = ids.length == 1
+        ? uiFormat(
+            context,
+            'Música removida da playlist.',
+            'Song removed from the playlist.',
+          )
+        : uiFormat(
+            context,
+            '${ids.length} músicas removidas da playlist.',
+            '${ids.length} songs removed from the playlist.',
+          );
+    final copy = await store.copyPlaylistEntries(ids);
+    await changed(() => store.removePlaylistEntries(ids));
+    Undo.offer(messenger, text, () async {
+      if (mounted) {
+        await changed(() => store.restorePlaylists(copy));
+      } else {
+        await store.restorePlaylists(copy);
+      }
+    });
   }
 
   @override
@@ -259,10 +288,7 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
               ),
             );
           } else if (action == 'playlist_remove') {
-            await widget.onChanged(
-              () =>
-                  widget.store.removePlaylistEntry(row['id'] as int),
-            );
+            await remove({row['id'] as int});
           } else {
             general?.onSelected?.call(action);
           }

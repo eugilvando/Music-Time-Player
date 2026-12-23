@@ -253,6 +253,9 @@ class AppData {
     if (name == 'crossfade_setting') {
       return {'off', 'auto', 'manual'}.contains(value);
     }
+    if (name == 'volume_level') {
+      return {'off', 'track', 'album'}.contains(value);
+    }
     if (name == 'eq_per_output') return value is bool;
     if (name == 'eq_autoeq_profiles') {
       if (value is! String || value.length > 1048576) return false;

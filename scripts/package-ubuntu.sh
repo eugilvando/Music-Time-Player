@@ -25,10 +25,11 @@ cat > "$stage/usr/share/applications/app.musictime.preview.desktop" <<'DESKTOP'
 Type=Application
 Name=Music Time
 Comment=Personal music player — Ubuntu desktop player
-Exec=music-time-preview
+Exec=music-time-preview %F
 Icon=app.musictime.preview
 Terminal=false
 Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/mp4;audio/x-m4a;audio/ogg;audio/opus;audio/x-opus+ogg;audio/wav;audio/x-wav;
 StartupWMClass=app.musictime.preview
 DESKTOP
 cat > "$stage/DEBIAN/control" <<CONTROL

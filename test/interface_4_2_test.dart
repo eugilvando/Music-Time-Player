@@ -235,15 +235,18 @@ void main() {
 
     final (sleeve, record) = await show(true, Alignment.centerRight);
     expect(record.dx - sleeve.dx, greaterThan(150));
-    // Paused: the sleeve goes over the record, next to the texts.
+    // Paused: the sleeve stays where it is and the record goes back in, with
+    // only its edge outside (5.0.1).
     final (closed, under) = await show(false, Alignment.centerRight);
-    expect(closed.dx, closeTo(record.dx, 1));
-    expect(under.dx, closeTo(record.dx, 1));
+    expect(closed.dx, closeTo(sleeve.dx, 1));
+    expect(under.dx, greaterThan(closed.dx + 20));
+    expect(under.dx, lessThan(record.dx - 50));
     // With the texts on the left everything is mirrored.
     final (left, out) = await show(true, Alignment.centerLeft);
     expect(out.dx, lessThan(left.dx - 150));
     final (middle, _) = await show(false, Alignment.center);
-    expect(middle.dx, closeTo(400, 1));
+    // The sleeve and the edge of the record are centered together.
+    expect(middle.dx, inInclusiveRange(330, 400));
   });
 
   testWidgets('the page background follows the choice', (tester) async {

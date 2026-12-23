@@ -50,10 +50,10 @@ void main() {
         ..heard = 'heard';
       expect(index().query(filters, text: 'CANCAO').map((t) => t.id), ['a']);
       expect(a.artist, 'Earth, Wind & Fire');
-      expect(a.artistNames, ['Earth', 'Wind', 'Fire', 'Convidado']);
+      expect(a.artistNames, ['Earth', 'Wind & Fire', 'Convidado']);
       expect(
         index().groups('artists', [a]).map((g) => g.name),
-        containsAll(['Earth', 'Wind', 'Fire', 'Convidado']),
+        containsAll(['Earth', 'Wind & Fire', 'Convidado']),
       );
       expect(
         index().groups('albumArtists', [a]).single.name,

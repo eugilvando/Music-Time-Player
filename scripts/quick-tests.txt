@@ -110,3 +110,5 @@ test/welcome_page_test.dart
 test/own_cloud_5_0_test.dart
 test/side_nav_5_0_test.dart
 test/windows_5_0_test.dart
+test/update_5_0_1_test.dart
+test/gapless_5_0_1_test.dart

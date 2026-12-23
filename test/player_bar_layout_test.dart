@@ -43,14 +43,14 @@ void main() {
           ),
         ),
       );
-      const items = ['offline', 'continuous', 'lyrics'];
+      const items = ['lyrics', 'queue', 'continuous'];
       final info = tester.getRect(
         find.byKey(const ValueKey('player.item.info')),
       );
       final previous = tester.getRect(
         find.byKey(const ValueKey('player.item.previous')),
       );
-      expect(previous.left - info.right, 4);
+      expect(previous.left - info.right, 4 + barGroupGap);
       expect(previous.left, greaterThan(info.left));
       final positions = items
           .map(
@@ -60,6 +60,8 @@ void main() {
       expect(positions[0].dx, lessThan(positions[1].dx));
       expect(positions[1].dx, lessThan(positions[2].dx));
       expect(positions.map((p) => p.dy).toSet().length, 1);
+      expect(find.text('Letra'), findsOneWidget);
+      expect(find.text('Fila'), findsOneWidget);
       final actions = tester.getCenter(find.byIcon(Icons.more_horiz));
       final lastfm = tester.getCenter(
         find.byKey(const ValueKey('player.lastfm')),
@@ -99,6 +101,7 @@ void main() {
       await tester.pump();
       expect(find.byIcon(Icons.offline_pin), findsNothing);
       expect(find.byIcon(Icons.favorite), findsNothing);
+      expect(find.text('Letra'), findsNothing);
       expect(
         tester.getCenter(find.byKey(const ValueKey('player.item.play'))).dx,
         lessThan(

@@ -32,6 +32,13 @@ Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 [Run]
 Filename: "{app}\music_time.exe"; Description: "{cm:OpenMusicTime}"; Flags: nowait postinstall skipifsilent
 
+; Written by the app only when chosen in Settings; removed with it.
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Music Time"; Flags: dontcreatekey uninsdeletevalue
+Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueName: "Music Time"; Flags: dontcreatekey uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\MusicTime.Audio"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Music Time"; Flags: dontcreatekey uninsdeletekey
+
 [CustomMessages]
 english.DesktopShortcut=Create a desktop shortcut
 english.OpenMusicTime=Open Music Time

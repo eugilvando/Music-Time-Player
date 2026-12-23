@@ -23,7 +23,9 @@ import 'presentation/ui_language.dart';
 import 'persistence/library_store.dart';
 import 'persistence/app_data.dart';
 import 'sources/microsoft_auth.dart';
+import 'platform/incoming_files.dart';
 import 'platform/mini_window.dart';
+import 'platform/windows_integration.dart';
 import 'presentation/text_sizes.dart';
 import 'presentation/welcome_page.dart';
 
@@ -219,6 +221,17 @@ Future<Widget> initializeMusicTime(
   if (designPreview) {
     await prepareDesignPreview(directory, store, preferences);
   }
+  WindowsIntegration.startHidden =
+      arguments.contains('--tray') &&
+      (Platform.isWindows || Platform.isLinux) &&
+      !designPreview;
+  // Opened with a song: it plays as soon as the library is ready.
+  IncomingFiles.instance.open([
+    for (final argument in arguments)
+      if (!argument.startsWith('--') &&
+          FileSystemEntity.typeSync(argument) != FileSystemEntityType.notFound)
+        path.absolute(argument),
+  ]);
   final settings = AppSettings(preferences);
   if (!validation) await settings.migrateHomeLayout();
   progress('Abrindo sua biblioteca…');

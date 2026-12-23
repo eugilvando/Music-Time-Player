@@ -311,13 +311,15 @@ class Notice extends SnackBar {
     super.duration,
     Tone tone = tealTone,
     IconData icon = Icons.check,
+    String? action,
+    VoidCallback? onAction,
   }) : super(
          behavior: SnackBarBehavior.floating,
          backgroundColor: tone.paper,
          elevation: 8,
          width: 640,
          shape: const StadiumBorder(),
-         padding: const EdgeInsets.fromLTRB(12, 11, 24, 11),
+         padding: EdgeInsets.fromLTRB(12, 11, action == null ? 24 : 11, 11),
          content: Row(
            children: [
              DecoratedBox(
@@ -343,6 +345,21 @@ class Notice extends SnackBar {
                  child: content,
                ),
              ),
+             if (action != null) ...[
+               const SizedBox(width: 12),
+               FilledButton(
+                 key: const ValueKey('notice.action'),
+                 style: FilledButton.styleFrom(
+                   backgroundColor: tone.ink,
+                   foregroundColor: tone.paper,
+                   minimumSize: const Size(0, 40),
+                   padding: const EdgeInsets.symmetric(horizontal: 20),
+                   shape: const StadiumBorder(),
+                 ),
+                 onPressed: onAction,
+                 child: UiText(action),
+               ),
+             ],
            ],
          ),
        );

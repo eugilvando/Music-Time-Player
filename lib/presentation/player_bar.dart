@@ -62,22 +62,29 @@ String playbackTime(Duration value) =>
   return (infoWidth: info, rowHeight: height, rows: rows);
 }
 
-/// Room for the name of the track.
-double barInfoWidth(double width) => (width * .16).clamp(100.0, 280.0);
+/// Room for the name of the track. It gives some of it so that Lyrics and
+/// Queue can show their names.
+double barInfoWidth(double width, {bool labels = false}) =>
+    (width * (labels ? .148 : .16)).clamp(100.0, 280.0);
 
 /// What goes in the row, in order. Where the file is goes beside the name of
 /// the track, and Last.fm only shows with an account.
-List<String> barRowItems(AppSettings settings, {bool lastfm = true}) {
+List<String> barRowItems(
+  AppSettings settings, {
+  bool lastfm = true,
+  bool mini = true,
+}) {
   final visible = playerBarVisible(settings);
   return playerBarOrder(settings)
       .where(visible.contains)
       .where((id) => id != 'offline' || !visible.contains('info'))
       .where((id) => lastfm || id != 'lastfm')
+      .where((id) => mini || id != 'mini')
       .toList();
 }
 
 /// Items of the same subject stay together, with some air between subjects.
-const barGroupGap = 10.0;
+const barGroupGap = 8.0;
 int _barGroup(String id) => switch (id) {
   'cover' || 'info' => 0,
   'previous' || 'play' || 'next' => 1,
@@ -116,7 +123,7 @@ double _barRowWidth(
   List<String> ids, {
   bool labels = false,
 }) {
-  final info = barInfoWidth(width);
+  final info = barInfoWidth(width, labels: labels);
   final spacing = settings
       .visualNumber('bar_icon_spacing', 4)
       .clamp(0.0, 24.0)
@@ -167,9 +174,9 @@ double barItemWidth(
   'cover' => barCoverSize(settings) + 10,
   'play' => 48.0,
   'previous' || 'next' => 36.0,
-  'volume' => 112.0,
-  'progress' => 160.0,
-  'elapsed' || 'duration' => MediaQuery.textScalerOf(context).scale(38.0),
+  'volume' => 100.0,
+  'progress' => labels ? 130.0 : 160.0,
+  'elapsed' || 'duration' => MediaQuery.textScalerOf(context).scale(36.0),
   'lyrics' || 'queue' when labels => _panelLabel(context, id) + 54,
   'lyrics' || 'queue' => 44.0,
   'separator1' || 'separator2' || 'separator3' => 18.0,
@@ -701,7 +708,7 @@ class PlayerBar extends StatelessWidget {
   }
 
   Widget volume(BuildContext context) => SizedBox(
-    width: 112,
+    width: 100,
     child: Row(
       children: [
         IconButton(
@@ -840,6 +847,38 @@ class PlayerBar extends StatelessWidget {
     );
   }
 
+  static const _middle = {
+    'favorite',
+    'previous',
+    'play',
+    'next',
+    'shuffle',
+    'repeat',
+    'actions',
+  };
+
+  /// The names of Lyrics and Queue may not push the controls out of the
+  /// middle of the bar.
+  bool centeredLabelsFit(
+    BuildContext context,
+    double width,
+    List<String> order,
+  ) {
+    double part(bool Function(String id) test) => _barRowWidth(
+      context,
+      settings,
+      width,
+      order.where(test).toList(),
+      labels: true,
+    );
+    bool song(String id) => id == 'cover' || id == 'info';
+    final side = max(
+      part(song),
+      part((id) => !song(id) && !_middle.contains(id)),
+    );
+    return side * 2 + part(_middle.contains) <= width;
+  }
+
   /// The song at the start, the playback controls in the middle and the rest
   /// at the end. The order chosen by the person holds inside each group.
   Widget centered(
@@ -848,15 +887,7 @@ class PlayerBar extends StatelessWidget {
     double info,
     bool labels,
   ) {
-    const controls = {
-      'favorite',
-      'previous',
-      'play',
-      'next',
-      'shuffle',
-      'repeat',
-      'actions',
-    };
+    const controls = _middle;
     List<String> group(bool Function(String id) test) {
       final ids = order.where(test).toList();
       bool line(String id) => id.startsWith('separator');
@@ -901,14 +932,21 @@ class PlayerBar extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, constraints) {
         final layout = barMetrics(context, settings, constraints.maxWidth);
-        var order = barRowItems(settings, lastfm: lastfmConnected);
+        var order = barRowItems(
+          settings,
+          lastfm: lastfmConnected,
+          mini: onMiniPlayer != null,
+        );
         final edge = look.edgeProgress && order.contains('progress');
         if (edge) order.remove('progress');
         // The three groups of this look keep a gap between them.
         final room =
             constraints.maxWidth -
             (look.edgeProgress ? _CenteredBar.gap * 2 : 0);
-        final labels = barLabelsFit(context, settings, room, order);
+        final labels = look.edgeProgress
+            ? centeredLabelsFit(context, room, order)
+            : barLabelsFit(context, settings, room, order);
+        final info = barInfoWidth(room, labels: labels);
         if (!labels) order = fittedBarItems(context, settings, room, order);
         if (layout.rows > 1) {
           return SizedBox(
@@ -949,13 +987,13 @@ class PlayerBar extends StatelessWidget {
         final row = SizedBox(
           height: layout.rowHeight,
           child: look.edgeProgress
-              ? centered(context, order, layout.infoWidth, labels)
+              ? centered(context, order, info, labels)
               : Row(
                   key: const ValueKey('player.single-line'),
                   children: barItems(
                     context,
                     order,
-                    layout.infoWidth,
+                    info,
                     spread: !order.contains('progress'),
                     labels: labels,
                   ),

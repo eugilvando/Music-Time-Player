@@ -86,7 +86,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Documentação (inglês)
 
-[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md) · [Voltar a uma versão anterior](docs/releases/release-4.1.0.md#going-back)
+[Compilar](docs/building.md) · [Backups](docs/backup.md) · [Estatísticas de escuta](docs/listening-insights.md) · [Integrações](docs/optional-integrations.md) · [Privacidade e dados](docs/privacy-and-data.md) · [Segurança](SECURITY.md)
 
 ## Licença
 

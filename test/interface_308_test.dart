@@ -139,10 +139,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LyricsView), findsOneWidget);
       tester
-          .widget<SegmentedButton<bool>>(
+          .widget<SegmentedButton<String>>(
             find.byKey(const ValueKey('fullscreen.mode')),
           )
-          .onSelectionChanged!({false});
+          .onSelectionChanged!({'cover'});
       await tester.pumpAndSettle();
       expect(find.byType(LyricsView), findsNothing);
       await tester.pumpWidget(normal());

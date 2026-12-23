@@ -223,6 +223,7 @@ void main() {
       await tester.pump();
     }
 
+    await settings.updateVisual('cover_scale', 1.0);
     await render(1400);
     final original = tester.getSize(find.byType(NowPlayingArtwork)).width;
     await settings.updateVisual('cover_scale', 1.8);

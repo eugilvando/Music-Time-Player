@@ -439,6 +439,10 @@ class MtIcon extends Icon {
       0xe949,
       fontFamily: 'Material Symbols Rounded',
     ),
+    Icons.library_add: const IconData(
+      0xe02e,
+      fontFamily: 'Material Symbols Rounded',
+    ),
     Icons.undo: const IconData(0xe166, fontFamily: 'Material Symbols Rounded'),
     Icons.playlist_add: const IconData(
       0xe03b,

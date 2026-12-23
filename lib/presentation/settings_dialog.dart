@@ -3,7 +3,9 @@ import '../library/playlist_folder.dart';
 import '../persistence/auto_backup.dart';
 import 'playlist_folder_panel.dart';
 import '../platform/output_equalizer.dart';
+import 'leveling_settings.dart';
 import 'playback_transition_settings.dart';
+import 'system_card.dart';
 import 'design_icon.dart';
 import 'icon_settings.dart';
 import 'about_page.dart';
@@ -135,7 +137,8 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.playback: [
       'Equalizador',
-      'Crossfade',
+      'Igualar o volume',
+      'Passagem entre faixas',
       'Play contínuo',
       'Mixes e rádios',
       'Timer para dormir',
@@ -167,6 +170,7 @@ class SettingsPage extends StatefulWidget {
       'Dados e recomendações',
     ],
     SettingsCategory.system: [
+      'Com o sistema',
       'Janela e bandeja',
       'Atalhos de teclado',
       'Pasta dos dados',
@@ -183,6 +187,8 @@ class SettingsPage extends StatefulWidget {
         'animation accessibility acessibilidade reduce motion animações transparency transparente desfoque blur vidro glass',
     'Estilo da barra de reprodução':
         'barra do player bar style estilo aparência flutuante compacta cartão destaque minimalista floating compact card minimal predefinido preset',
+    'Com o sistema':
+        'windows ubuntu linux macos start startup iniciar abrir ligar boot autostart default player padrão associar arquivos files bandeja tray',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
     'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
     'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic offline',
@@ -202,8 +208,10 @@ class SettingsPage extends StatefulWidget {
     'Mixes e rádios': 'mix radio rádio artist artista seleção selection',
     'Estabilidade do áudio':
         'stutter engasgo cortes dropout buffer travando falhas áudio audio',
-    'Crossfade':
-        'crossfade transition transição fade mix duração duration smart',
+    'Igualar o volume':
+        'volume loudness normalize replaygain r128 normalizar nivelar altura level equal',
+    'Passagem entre faixas':
+        'gapless sem pausa silêncio pause crossfade transition transição fade mix duração duration smart',
     'Play contínuo':
         'continuous smart flow queue fluxo inteligente fila contínua autoplay',
     'Timer para dormir': 'sleep timer dormir pausar pause desligar',
@@ -357,8 +365,8 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
     SettingsCategory.playback => uiFormat(
       context,
-      'Equalizador, crossfade, Play contínuo e mixes',
-      'Equalizer, crossfade, Continuous play and mixes',
+      'Equalizador, volume, passagem entre faixas, Play contínuo e mixes',
+      'Equalizer, volume, passage between tracks, Continuous play and mixes',
     ),
     SettingsCategory.library => uiFormat(
       context,
@@ -377,8 +385,8 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
     SettingsCategory.system => uiFormat(
       context,
-      'Janela, atalhos, pasta dos dados e backup',
-      'Window, shortcuts, data folder and backup',
+      '${SystemCard.name}, janela, atalhos, pasta dos dados e backup',
+      '${SystemCard.name}, window, shortcuts, data folder and backup',
     ),
     SettingsCategory.about => uiFormat(
       context,
@@ -1029,7 +1037,9 @@ class _SettingsPageState extends State<SettingsPage> {
     subsection('Organizar barra de reprodução', [
       PlayerBarOrganizer(settings: widget.settings),
     ], collapsible: true),
-    subsection('Crossfade', [CrossfadeSettings(settings: widget.settings)]),
+    subsection('Passagem entre faixas', [
+      CrossfadeSettings(settings: widget.settings),
+    ]),
     subsection('Play contínuo', [
       ContinuousPlaybackSettings(settings: widget.settings),
     ]),
@@ -1296,6 +1306,12 @@ class _SettingsPageState extends State<SettingsPage> {
       case SettingsCategory.playback:
         return pageList([
           if (widget.controller != null) controls().last,
+          subsection('Igualar o volume', [
+            LevelingSettings(
+              settings: widget.settings,
+              store: widget.downloads?.store,
+            ),
+          ]),
           controls()[1],
           controls()[2],
           KeyedSubtree(
@@ -1477,6 +1493,11 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.system:
         return pageList([
+          subsection(
+            SystemCard.title(context),
+            const [SystemCard()],
+            keyName: 'Com o sistema',
+          ),
           ...windows(),
           subsection('Atalhos de teclado', [
             const KeyboardShortcutList(),

@@ -109,7 +109,7 @@ Future<Loudness?> measureLoudness(
     if (value == null || !value.isFinite || value <= -69) return null;
     return (
       lufs: value,
-      peak: peak <= 0 ? 0 : 20 * math.log(peak) / math.ln10,
+      peak: peak <= 0 ? 0.0 : 20 * math.log(peak) / math.ln10,
     );
   } catch (_) {
     return null;

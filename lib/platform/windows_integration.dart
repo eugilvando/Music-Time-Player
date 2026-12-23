@@ -36,6 +36,8 @@ class WindowsIntegration with WindowListener {
     this.resumeAfterExit,
     this.validation = false,
   });
+  /// Opened by the system in the tray: the window waits to be asked for.
+  static bool startHidden = false;
   final PlayerController controller;
   final AppSettings settings;
   final Future<void> Function() save;
@@ -190,11 +192,22 @@ class WindowsIntegration with WindowListener {
       icon!.setVisible(true);
       await windowManager.setPreventClose(true);
       await log('tray_ready');
+      if (startHidden) {
+        startHidden = false;
+        await windowManager.setSkipTaskbar(true);
+        BackgroundMode.instance.enter();
+        await log('started_in_tray');
+      }
     } catch (_) {
       icon?.dispose();
       icon = null;
       await windowManager.setPreventClose(false);
       await log('tray_unavailable');
+      if (startHidden) {
+        // Without a tray there would be no way to reach the app.
+        startHidden = false;
+        await show();
+      }
       onError('Bandeja indisponível; fechar a janela encerrará o aplicativo.');
     }
     if (Platform.isLinux) {

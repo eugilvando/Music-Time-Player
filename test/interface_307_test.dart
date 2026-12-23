@@ -222,10 +222,10 @@ void main() {
             image.dispose();
           });
         }
-        final toggle = tester.widget<SegmentedButton<bool>>(
+        final toggle = tester.widget<SegmentedButton<String>>(
           find.byKey(const ValueKey('fullscreen.mode')),
         );
-        toggle.onSelectionChanged!({true});
+        toggle.onSelectionChanged!({'lyrics'});
         await tester.pumpAndSettle();
         expect(find.byType(LyricsView), findsOneWidget);
         expect(find.text('Maré de Dentro'), findsOneWidget);
@@ -248,7 +248,7 @@ void main() {
         }
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
-        toggle.onSelectionChanged!({false});
+        toggle.onSelectionChanged!({'cover'});
         await tester.pumpAndSettle();
       }
       expect(exits, 2);

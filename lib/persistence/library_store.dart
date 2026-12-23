@@ -45,6 +45,12 @@ Future<void> configureDatabase(Database db) async {
   await db.execute('PRAGMA cache_size=-16384');
 }
 
+/// Rows kept while a deletion can still be undone.
+typedef PlaylistCopy = ({
+  List<Map<String, Object?>> playlists,
+  List<Map<String, Object?>> entries,
+});
+
 class LibraryStore {
   LibraryStore._(this.database);
   final Database database;
@@ -934,6 +940,45 @@ END''');
 
   Track trackFromRow(Map<String, Object?> row) => decodeTrackRow(row);
 
+  /// Songs that play without entering the library: the app knows them, so the
+  /// queue and the history work, but no list shows them.
+  Future<List<Track>> addForPlayback(List<Track> tracks) async {
+    if (tracks.isEmpty) return const [];
+    final paths = jsonEncode([for (final track in tracks) track.localPath]);
+    Future<Map<String, String>> known() async => {
+      for (final row in await database.rawQuery(
+        'SELECT id, path FROM tracks WHERE path COLLATE NOCASE IN (SELECT value FROM json_each(?))',
+        [paths],
+      ))
+        '${row['path']}'.toLowerCase(): row['id'] as String,
+    };
+
+    final before = await known();
+    final fresh = [
+      for (final track in tracks)
+        if (!before.containsKey(track.localPath!.toLowerCase())) track,
+    ];
+    if (fresh.isNotEmpty) {
+      await addTracks(fresh);
+      await database.rawUpdate(
+        "UPDATE tracks SET metadata=json_set(metadata,'\$.catalogExcluded',json('true')) WHERE id IN (SELECT value FROM json_each(?))",
+        [jsonEncode([for (final track in fresh) track.id])],
+      );
+    }
+    final ids = await known();
+    final rows = {
+      for (final row in await database.rawQuery(
+        'SELECT ${trackColumns('t')} FROM tracks t WHERE t.id IN (SELECT value FROM json_each(?))',
+        [jsonEncode(ids.values.toList())],
+      ))
+        row['id'] as String: trackFromRow(row),
+    };
+    return [
+      for (final track in tracks)
+        ?rows[ids[track.localPath!.toLowerCase()]],
+    ];
+  }
+
   /// Hides catalog items without changing files, playlists or favorites.
   Future<void> setLibraryHidden(Iterable<String> ids, bool hidden) async {
     await database.rawUpdate(
@@ -1377,6 +1422,65 @@ END''');
         'SELECT track_id FROM playlist_entries WHERE playlist_id=? AND track_id IS NOT NULL ORDER BY ordinal,id',
         [id],
       )).map((row) => row['track_id'] as String).toList();
+
+  /// What is about to be deleted, exactly as it is, to be put back.
+  Future<PlaylistCopy> copyPlaylists(Iterable<int> ids) async {
+    final list = jsonEncode(ids.toList());
+    return (
+      playlists: await database.rawQuery(
+        'SELECT * FROM playlists WHERE id IN (SELECT value FROM json_each(?))',
+        [list],
+      ),
+      entries: await database.rawQuery(
+        'SELECT * FROM playlist_entries WHERE playlist_id IN (SELECT value FROM json_each(?))',
+        [list],
+      ),
+    );
+  }
+
+  Future<PlaylistCopy> copyPlaylistEntries(Iterable<int> ids) async => (
+    playlists: const <Map<String, Object?>>[],
+    entries: await database.rawQuery(
+      'SELECT * FROM playlist_entries WHERE id IN (SELECT value FROM json_each(?))',
+      [jsonEncode(ids.toList())],
+    ),
+  );
+
+  Future<void> restorePlaylists(PlaylistCopy copy) async {
+    await database.transaction((txn) async {
+      for (final row in copy.playlists) {
+        await txn.insert(
+          'playlists',
+          row,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+      for (final row in copy.entries) {
+        // The song or the playlist may have left in the meantime.
+        final playlist = await txn.query(
+          'playlists',
+          columns: ['id'],
+          where: 'id=?',
+          whereArgs: [row['playlist_id']],
+        );
+        final track = row['track_id'] == null
+            ? const [<String, Object?>{}]
+            : await txn.query(
+                'tracks',
+                columns: ['id'],
+                where: 'id=?',
+                whereArgs: [row['track_id']],
+              );
+        if (playlist.isEmpty || track.isEmpty) continue;
+        await txn.insert(
+          'playlist_entries',
+          row,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+    });
+    playlistsVersion.value++;
+  }
 
   Future<void> removePlaylistEntries(Iterable<int> entryIds) async {
     await database.transaction((txn) async {

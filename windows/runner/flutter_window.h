@@ -10,13 +10,16 @@
 #include <memory>
 #include <vector>
 
+#include "file_drop.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // With |hidden| the window stays out of sight: the app opens in the tray.
+  explicit FlutterWindow(const flutter::DartProject& project,
+                         bool hidden = false);
   virtual ~FlutterWindow();
 
  protected:
@@ -44,6 +47,13 @@ class FlutterWindow : public Win32Window {
   std::vector<int> hotkeys_;
   flutter::EncodableValue SetHotkeys(const flutter::EncodableValue* arguments);
   void ClearHotkeys() noexcept;
+  // Files that come from outside: dropped here or opened with the app.
+  bool hidden_ = false;
+  bool ole_ready_ = false;
+  FileDrop* file_drop_ = nullptr;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> files_channel_;
+  void SendFiles(const char* event, const std::vector<std::wstring>& paths,
+                 POINT point);
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

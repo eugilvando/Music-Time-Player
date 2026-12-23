@@ -62,7 +62,7 @@ class CrossfadeSettings extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           UiText(
-            'Suavize a passagem de uma música para a próxima.',
+            'O que acontece quando uma música termina e outra começa.',
             style: muted,
           ),
           const SizedBox(height: 8),
@@ -72,9 +72,9 @@ class CrossfadeSettings extends StatelessWidget {
               keyPrefix: 'crossfade.mode',
               value: mode,
               items: const {
-                'off': 'Desativado',
-                'auto': 'Automático',
-                'manual': 'Manual',
+                'off': 'Sem pausa',
+                'auto': 'Crossfade automático',
+                'manual': 'Crossfade manual',
               },
               onChanged: (value) {
                 if (!settings.saving) {
@@ -122,7 +122,7 @@ class CrossfadeSettings extends StatelessWidget {
           const SizedBox(height: 12),
           UiText(
             mode == 'off'
-                ? 'Cada música termina antes de a próxima começar.'
+                ? 'Uma faixa emenda na outra, como no disco.'
                 : mode == 'auto'
                 ? 'O app escolhe uma transição de até 6 segundos conforme a duração das faixas e ajusta o ponto quando a análise está disponível.'
                 : effect == 'mix'

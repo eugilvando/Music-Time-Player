@@ -704,6 +704,32 @@ const englishLabels = <String, String>{
   'Abrir Music Time': 'Open Music Time',
   'Reproduzir/Pausar': 'Play/Pause',
   'Sair': 'Exit',
+  'Mostrar na pasta': 'Show in folder',
+  'O arquivo não está mais nesse lugar.': 'The file is no longer there.',
+  'Igualar o volume': 'Equal volume',
+  'Passagem entre faixas': 'Passage between tracks',
+  'Com o sistema': 'With the system',
+  'Sem pausa': 'No pause',
+  'Crossfade automático': 'Automatic crossfade',
+  'Crossfade manual': 'Manual crossfade',
+  'Por faixa': 'By track',
+  'Por álbum': 'By album',
+  'Deixa as músicas na mesma altura. Os arquivos não mudam.':
+      'Brings the songs to the same loudness. The files do not change.',
+  'Todas as músicas tocam na mesma altura. Bom para mixes e rádios.':
+      'Every song plays at the same loudness. Good for mixes and radios.',
+  'Cada disco mantém a diferença entre as suas faixas.':
+      'Each record keeps the difference between its tracks.',
+  'Cada música toca na altura em que foi gravada.':
+      'Each song plays as loud as it was recorded.',
+  'O que acontece quando uma música termina e outra começa.':
+      'What happens when one song ends and another starts.',
+  'Uma faixa emenda na outra, como no disco.':
+      'One track joins the next, as on the record.',
+  'Desfazer': 'Undo',
+  'Fila limpa.': 'Queue cleared.',
+  'Capa e letra': 'Cover and lyrics',
+  'Atualizando artistas…': 'Updating artists…',
   'Bandeja indisponível; fechar a janela encerrará o aplicativo.':
       'Tray unavailable; closing the window will quit the application.',
   'Os controles de mídia do Linux não puderam ser ativados.':
@@ -932,13 +958,9 @@ const englishLabels = <String, String>{
   'Use os dois recursos juntos ou separadamente. As sugestões usam sua biblioteca e pausam durante a repetição.':
       'Use both features together or separately. Suggestions use your library and pause during repeat.',
 
-  'Suavize a passagem de uma música para a próxima.':
-      'Smooth the transition from one song to the next.',
   'Duração da transição': 'Transition duration',
   'Estilo da transição': 'Transition style',
   'Suave': 'Smooth',
-  'Cada música termina antes de a próxima começar.':
-      'Each song ends before the next one starts.',
   'O app escolhe uma transição de até 6 segundos conforme a duração das faixas e ajusta o ponto quando a análise está disponível.':
       'The app chooses a transition of up to 6 seconds based on track lengths and adjusts the timing when analysis is available.',
   'Sobrepõe as músicas sem alterar o volume. Exige análise compatível e equalizador desativado.':

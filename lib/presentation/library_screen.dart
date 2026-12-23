@@ -109,6 +109,11 @@ import '../offline/prefetch_scheduler.dart';
 import '../application/playback_diagnostics.dart';
 import '../platform/mini_window.dart';
 import 'mini_player.dart';
+import 'undo.dart';
+import 'drop_overlay.dart';
+import '../library/discover.dart';
+import '../platform/incoming_files.dart';
+import '../application/loudness.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
@@ -215,6 +220,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   bool loading = true, saving = false;
   String lastSaved = '';
   late final MediaCache mediaCache;
+  late final leveling = VolumeLeveling(widget.store);
   late final libraryLyrics = LibraryLyrics(
     downloads,
     durationFor: (track) => controller.current?.id == track.id
@@ -417,7 +423,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       coverLoader: coverCache.load,
     );
     controller.addListener(cachePlayback);
+    controller
+      ..loudness = leveling.gain
+      ..onSource = leveling.playing
+      ..onLevelTag = (track, gain, peak) =>
+          unawaited(leveling.tagged(track, gain, peak));
+    leveling.onMeasured = (id) => unawaited(controller.levelCurrent(id));
     configurePlayback();
+    if (widget.nativeIntegration || Platform.isMacOS) {
+      IncomingFiles.instance.listen();
+    }
     unawaited(mediaCache.cleanup().catchError((Object _) {}));
     if (widget.nativeIntegration) {
       if (Platform.isWindows) {
@@ -439,9 +454,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
           if (mounted) setState(() => storageError = message);
         },
       );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(windows!.initialize());
-      });
+      if (WindowsIntegration.startHidden) {
+        // A hidden window may draw nothing to wait for.
+        Timer.run(() {
+          if (mounted) unawaited(windows!.initialize());
+        });
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(windows!.initialize());
+        });
+      }
     }
     unawaited(load());
     unawaited(widget.store.recoverScrobbles());
@@ -512,6 +534,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ? 6
           : widget.settings.crossfadeDuration,
     );
+    final level = widget.settings.visualChoice('volume_level', 'off');
+    leveling.enabled = level != 'off';
+    unawaited(controller.configureLeveling(level));
     cachedLibraryPage = null;
     final configuration = [
       widget.settings.visualBool('offline_only', fallback: false),
@@ -796,6 +821,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } finally {
       if (mounted) setState(() => loading = false);
       if (mounted) providers.profileIndex.schedule();
+      if (mounted) {
+        IncomingFiles.instance.onOpen = (paths) {
+          unawaited(windows?.show());
+          unawaited(playFiles(paths));
+        };
+        prepareDiscoverAhead();
+      }
     }
   }
 
@@ -1361,6 +1393,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         case 'unhide':
           await widget.store.setLibraryHidden([track.id], action == 'hide');
           await reloadCatalog();
+          if (action == 'hide') offerHidden([track.id]);
         case 'edit':
           if (await editCatalogMetadata(
             context,
@@ -1566,17 +1599,144 @@ class _LibraryScreenState extends State<LibraryScreen> {
       play(values, index, title: title);
 
   Future<void> play(List<Track> values, int index, {String? title}) async {
-    final queue = List<Track>.of(values);
-    if (index >= 0 &&
-        index < queue.length &&
-        queue[index].cover == null &&
-        queue[index].hasArtwork) {
-      queue[index] = queue[index].withCover(
-        await coverCache.load(queue[index].id),
-      );
-    }
-    await controller.playQueue(queue, index, title: title);
+    // The player reads the picture by itself, without holding the sound.
+    await controller.playQueue(List<Track>.of(values), index, title: title);
     await save();
+  }
+
+  /// Music from outside of the library: it plays, and nothing is added.
+  Future<void> playFiles(List<String> paths, {bool queue = false}) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final empty = uiFormat(
+      context,
+      'Nenhuma música encontrada.',
+      'No music found.',
+    );
+    try {
+      final songs = await compute(songsInside, paths);
+      final found = <Track>[];
+      // In blocks: the covers of a big folder do not fit in memory at once.
+      for (var i = 0; i < songs.length; i += 25) {
+        final block = songs.skip(i).take(25).toList();
+        found.addAll(
+          await widget.store.addForPlayback(
+            await compute(readLocalTracks, block),
+          ),
+        );
+        if (!mounted) return;
+      }
+      if (found.isEmpty) {
+        messenger?.showSnackBar(Notice.error(content: UiText(empty)));
+        return;
+      }
+      if (queue && controller.queue.isNotEmpty) {
+        await controller.insertTracks(found, controller.queue.length);
+        await save();
+      } else {
+        await play(
+          found,
+          0,
+          title: paths.length == 1 && found.length > 1
+              ? path.basename(paths.single)
+              : null,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        messenger?.showSnackBar(
+          Notice.error(
+            content: const UiText('Não foi possível adicionar arquivos.'),
+          ),
+        );
+      }
+    }
+  }
+
+  void dropFiles(DraggedFiles files, DropChoice choice) {
+    switch (choice) {
+      case DropChoice.play:
+        unawaited(playFiles(files.paths));
+      case DropChoice.queue:
+        unawaited(playFiles(files.paths, queue: true));
+      case DropChoice.library:
+        unawaited(addDroppedFolders(files.paths));
+    }
+  }
+
+  Future<void> addDroppedFolders(List<String> folders) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final busy = uiFormat(
+      context,
+      'Aguarde a sincronização terminar e solte a pasta de novo.',
+      'Wait for the sync to finish and drop the folder again.',
+    );
+    if (loading || localSync.running || providers.busy || downloads.running) {
+      messenger?.showSnackBar(Notice.error(content: UiText(busy)));
+      return;
+    }
+    final before = tracks.length;
+    for (final folder in folders) {
+      await syncLocalSource(folder);
+      if (!mounted) return;
+    }
+    if (storageError != null) return;
+    final n = tracks.length - before;
+    messenger?.showSnackBar(
+      Notice(
+        content: UiText(
+          mounted && n > 0
+              ? uiFormat(
+                  context,
+                  'Pasta adicionada, com $n músicas novas.',
+                  'Folder added, with $n new songs.',
+                )
+              : uiFormat(context, 'Pasta adicionada.', 'Folder added.'),
+        ),
+      ),
+    );
+  }
+
+  /// Says that songs left the lists and offers to bring them back.
+  void offerHidden(List<String> ids) {
+    if (!mounted) return;
+    Undo.offer(
+      ScaffoldMessenger.maybeOf(context),
+      ids.length == 1
+          ? uiFormat(
+              context,
+              'Música escondida da biblioteca.',
+              'Song hidden from the library.',
+            )
+          : uiFormat(
+              context,
+              '${ids.length} músicas escondidas da biblioteca.',
+              '${ids.length} songs hidden from the library.',
+            ),
+      () async {
+        await widget.store.setLibraryHidden(ids, false);
+        if (mounted) await reloadCatalog();
+      },
+    );
+  }
+
+  bool discoverPrepared = false;
+
+  /// Discover takes a moment to find what to show: it is ready before the
+  /// first visit of the day.
+  void prepareDiscoverAhead() {
+    if (discoverPrepared || widget.validation || widget.designPreview) return;
+    discoverPrepared = true;
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 12), () async {
+        if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
+        await warmDiscover(
+          widget.store,
+          List.of(tracks),
+          favoriteArtists: favoriteArtistKeys,
+          similar: similarForDiscover,
+        );
+      }).catchError((Object _) {}),
+    );
   }
 
   void openLyrics() {
@@ -1807,6 +1967,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     playlistFolder.dispose();
     backupTimer?.cancel();
     autoBackup.dispose();
+    IncomingFiles.instance.onOpen = null;
+    leveling.dispose();
     widget.store.beforeSourceRemoval = null;
     availabilityTimer?.cancel();
     saveTimer?.cancel();
@@ -2327,6 +2489,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             action == 'hide',
           );
           await reloadCatalog();
+          if (action == 'hide') offerHidden([for (final t in values) t.id]);
         case 'mix':
           await startItemMix(values);
         case 'radio':
@@ -2568,7 +2731,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       child: CatalogCoverScope(
         cache: coverCache,
         revision: libraryRevision,
-        child: PlaybackShortcuts(controller: controller, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
+        child: DropOverlay(
+          files: IncomingFiles.instance,
+          onChoice: dropFiles,
+          child: PlaybackShortcuts(controller: controller, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
           besideMenu(dockLayout(
             Scaffold(
                         backgroundColor: Colors.transparent,

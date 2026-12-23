@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../application/player_controller.dart';
 import '../platform/global_hotkeys.dart';
 import 'ui_language.dart';
+import 'undo.dart';
 
 enum PlaybackShortcut {
   toggle,
@@ -17,6 +18,7 @@ enum PlaybackShortcut {
   volumeDown,
   help,
   settings,
+  undo,
 }
 
 /// The playback action bound to [key]. [command] is Ctrl, or ⌘ on macOS.
@@ -36,6 +38,7 @@ PlaybackShortcut? playbackShortcut(
   if (!command) {
     return key == LogicalKeyboardKey.space ? PlaybackShortcut.toggle : null;
   }
+  if (key == LogicalKeyboardKey.keyZ) return PlaybackShortcut.undo;
   if (key == LogicalKeyboardKey.arrowRight) return PlaybackShortcut.next;
   if (key == LogicalKeyboardKey.arrowLeft) return PlaybackShortcut.previous;
   if (key == LogicalKeyboardKey.arrowUp) return PlaybackShortcut.volumeUp;
@@ -90,7 +93,9 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
       alt: keyboard.isAltPressed,
     );
     if (action == null ||
-        action == PlaybackShortcut.settings && widget.onSettings == null) {
+        action == PlaybackShortcut.settings && widget.onSettings == null ||
+        // With nothing to undo, the keys belong to whoever wants them.
+        action == PlaybackShortcut.undo && !Undo.waiting) {
       return false;
     }
     final target = FocusManager.instance.primaryFocus?.context;
@@ -125,6 +130,8 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
         unawaited(showKeyboardShortcuts(context));
       case PlaybackShortcut.settings:
         widget.onSettings?.call();
+      case PlaybackShortcut.undo:
+        unawaited(Undo.run());
     }
     return true;
   }
@@ -171,6 +178,7 @@ class KeyboardShortcutList extends StatelessWidget {
           ('Diminuir o volume', '$command + ↓'),
           ('Buscar', '$command + F'),
           ('Selecionar tudo na página', '$command + A'),
+          ('Desfazer', '$command + Z'),
           ('Selecionar um item', '$command + ${ui(context, 'clique')}'),
           ('Abrir as configurações', '$command + .'),
           ('Limpar a seleção ou a busca, sair da tela cheia', 'Esc'),

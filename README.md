@@ -86,7 +86,7 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Documentation
 
-[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Statistics](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md) · [Go back to an earlier version](docs/releases/release-4.1.0.md#going-back)
+[Build from source](docs/building.md) · [Backups](docs/backup.md) · [Statistics](docs/listening-insights.md) · [Integrations](docs/optional-integrations.md) · [Privacy and data](docs/privacy-and-data.md) · [Security](SECURITY.md)
 
 ## License
 

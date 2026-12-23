@@ -7,6 +7,7 @@
 #include <flutter/standard_method_codec.h>
 #include <winrt/Windows.UI.h>
 #include <winrt/Windows.Foundation.h>
+#include <ole2.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -16,8 +17,8 @@ constexpr int kHotkeyBase = 0x4D00;
 constexpr int kHotkeyCount = 16;
 }  // namespace
 
-FlutterWindow::FlutterWindow(const flutter::DartProject& project)
-    : project_(project) {}
+FlutterWindow::FlutterWindow(const flutter::DartProject& project, bool hidden)
+    : project_(project), hidden_(hidden) {}
 
 FlutterWindow::~FlutterWindow() {}
 
@@ -68,10 +69,21 @@ bool FlutterWindow::OnCreate() {
     if (call.method_name() == "set") result->Success(SetHotkeys(call.arguments()));
     else result->NotImplemented();
   });
+  files_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "music_time/files",
+      &flutter::StandardMethodCodec::GetInstance());
+  ole_ready_ = SUCCEEDED(::OleInitialize(nullptr));
+  if (ole_ready_) {
+    file_drop_ = new FileDrop(
+        GetHandle(), [this](const char* event,
+                            const std::vector<std::wstring>& paths,
+                            POINT point) { SendFiles(event, paths, point); });
+    file_drop_->Register();
+  }
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+    if (!hidden_) this->Show();
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -87,6 +99,14 @@ void FlutterWindow::OnDestroy() {
     try { ui_settings_.ColorValuesChanged(accent_changed_); } catch (...) {}
     ui_settings_ = nullptr;
   }
+  if (file_drop_) {
+    file_drop_->Revoke();
+    file_drop_->Release();
+    file_drop_ = nullptr;
+  }
+  files_channel_.reset();
+  if (ole_ready_) ::OleUninitialize();
+  ole_ready_ = false;
   ClearHotkeys();
   hotkey_channel_.reset();
   audio_output_channel_.reset();
@@ -112,6 +132,25 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
           std::make_unique<flutter::EncodableValue>(SystemAccent()));
     }
     return 0;
+  }
+  if (message == WM_COPYDATA) {
+    // A second launch, with files: it hands them over and leaves.
+    const auto* sent = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
+    if (sent && sent->dwData == kOpenFiles && sent->lpData &&
+        sent->cbData % sizeof(wchar_t) == 0 && sent->cbData < (1u << 22)) {
+      const std::wstring text(static_cast<const wchar_t*>(sent->lpData),
+                              sent->cbData / sizeof(wchar_t));
+      std::vector<std::wstring> paths;
+      size_t start = 0;
+      while (start < text.size()) {
+        const size_t end = text.find(L'\n', start);
+        const size_t stop = end == std::wstring::npos ? text.size() : end;
+        if (stop > start) paths.push_back(text.substr(start, stop - start));
+        start = stop + 1;
+      }
+      if (!paths.empty()) SendFiles("open", paths, POINT{});
+      return TRUE;
+    }
   }
   if (message == WM_HOTKEY) {
     const int id = static_cast<int>(wparam) - kHotkeyBase;
@@ -139,6 +178,24 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+}
+
+void FlutterWindow::SendFiles(const char* event,
+                              const std::vector<std::wstring>& paths,
+                              POINT point) {
+  if (!files_channel_) return;
+  flutter::EncodableList list;
+  for (const auto& path : paths) {
+    list.push_back(flutter::EncodableValue(winrt::to_string(path)));
+  }
+  files_channel_->InvokeMethod(
+      event, std::make_unique<flutter::EncodableValue>(flutter::EncodableMap{
+                 {flutter::EncodableValue("paths"), flutter::EncodableValue(list)},
+                 {flutter::EncodableValue("x"),
+                  flutter::EncodableValue(static_cast<int32_t>(point.x))},
+                 {flutter::EncodableValue("y"),
+                  flutter::EncodableValue(static_cast<int32_t>(point.y))},
+             }));
 }
 
 void FlutterWindow::ClearHotkeys() noexcept {
