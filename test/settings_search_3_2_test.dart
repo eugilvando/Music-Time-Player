@@ -9,7 +9,11 @@ void main() {
       expect(pages(query), contains('Play contínuo'), reason: query);
     }
     for (final query in ['crossfade', 'transição']) {
-      expect(pages(query), contains('Crossfade'), reason: query);
+      expect(
+        pages(query),
+        contains('Passagem entre faixas'),
+        reason: query,
+      );
     }
     expect(pages('fila'), contains('Play contínuo'));
     expect(pages('fila'), contains('Cache e pré-carregamento'));
