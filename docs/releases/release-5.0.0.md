@@ -2,7 +2,7 @@
 
 A new look for the whole app: big colored cards, large numbers and covers as part of the drawing, the same on every page. It also brings playlists that stay equal in the app and in a folder of yours, and backups that are made without you having to remember.
 
-There was no 4.3.0: what was prepared for it is here. The app also has a [website](https://eugilvando.github.io/Music-Time-Player/), in Portuguese.
+There was no 4.3.0: what was prepared for it is here. The app also has a website, in [English](https://eugilvando.github.io/Music-Time-Player/en/) and [Portuguese](https://eugilvando.github.io/Music-Time-Player/).
 
 ## First time you open it
 
@@ -23,11 +23,11 @@ A welcome page asks how the app looks: language, theme, accent color, page backg
 
 ## Menu, windows and reports
 
-- **Side menu:** a floating card with the same groups as the top menu, that folds to icons only. Choose between the two in **Settings → Interface**.
+- **Side menu:** a floating card with the same groups as the top menu, that folds to icons only. Turn on *Sidebar* in **Settings → Interface and player → Navigation and home** to use it in place of the top menu.
 - **Editing:** a song or a whole album, with the cover beside the fields; in an album, only the fields you mark change. Joining artists, the details of a song and *Add to playlist* have windows of their own too.
 - **Smart playlists:** the rules read as sentences, with the number of songs found while you change them.
 - **Reports**, in Statistics: plays by week, month or year, and what changed since the period before.
-- **Queue and lyrics:** with a floating player bar, they go down to the edge of the window and the bar stays beside them. *Full width* and *Minimalist* keep the whole width, and the panels end above them. Drag the edge of a panel to change its width.
+- **Queue and lyrics:** each style of the player bar meets these panels in its own way. The floating styles stay beside the panel, which goes down to the edge of the window. *Full width* and *Minimalist* keep the whole width, and the panel ends above them. Drag the edge of a panel to change its width.
 - **Long titles** use the free width and get smaller before they are cut.
 
 ## Playlist folder
@@ -83,12 +83,13 @@ Music Time has no application ID of its own at Microsoft or Google, so OneDrive 
 - **Add source** now shows folders of the computer and servers. OneDrive and Google Drive appear after you turn on **Settings → Sources and library → Advanced → Cloud with your own ID**, with a link to the guide.
 - **If you already use them, nothing changes:** it is on by itself, with your ID, accounts and folders as they were. The same happens when you restore a backup that has them.
 - Turning it off only takes the two out of the menu. Your sources stay in the list, synchronize and can be reconnected.
-- **Google Drive:** to reconnect or add another account, the ID and the secret already saved are used. The secret is never shown.
+- **Google Drive:** to reconnect or add another account, the ID and the secret already saved are used. The secret is never shown. An account that was disconnected before this version asks for the secret once more.
 
 ## Home
 
 - **Customize Home** was drawn again: one line for each section, with its style and quantity inside.
-- *Favorite songs* and *Your recent listening* have more room, with up to three columns and larger covers.
+- *Favorite songs* shows up to three columns in one card.
+- The names in *Quick picks* are no longer cut by the play button.
 - *Quick picks* is now a section like the others in **Customize Home**: move it, hide it, choose how many albums and the style, with cards in a grid or in a carousel.
 
 ## Discover
@@ -120,6 +121,8 @@ Music Time has no application ID of its own at Microsoft or Google, so OneDrive 
 
 ## Updating
 
-Install over the previous version. The database did not change. To go back, install 4.2.0 over it.
+1. Make a backup in **Settings → System → Backup and data**. Previous versions are no longer available for download.
+2. Install over the version you have. The database did not change: your library, playlists, history and accounts stay.
 
 The packages are not code signed, so the system may ask for confirmation.
+
