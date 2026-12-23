@@ -824,6 +824,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (mounted) {
         IncomingFiles.instance.onOpen = (paths) {
           unawaited(windows?.show());
+          unawaited(windows?.log('files_opened_${paths.length}'));
           unawaited(playFiles(paths));
         };
         prepareDiscoverAhead();

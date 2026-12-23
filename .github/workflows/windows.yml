@@ -61,3 +61,7 @@ jobs:
             dist/SHA256SUMS-windows.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Start in the tray and open a song
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/test-start-in-tray.ps1 -Executable build/windows/x64/runner/Release/music_time.exe
