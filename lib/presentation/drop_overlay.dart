@@ -53,7 +53,7 @@ class _DropOverlayState extends State<DropOverlay> {
       : const [DropChoice.play, DropChoice.queue];
 
   DropChoice chosen(DraggedFiles files, Offset at) {
-    final width = context.size?.width ?? MediaQuery.sizeOf(context).width;
+    final width = MediaQuery.sizeOf(context).width;
     return choices(files)[at.dx < width / 2 ? 0 : 1];
   }
 

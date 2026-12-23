@@ -187,7 +187,7 @@ void main() {
       await store.addTracks([song('1'), song('2')]);
       final id = await store.importPlaylist('Domingo', ['1', '2', '1']);
       final rows = await store.playlistEntries(id);
-      final middle = rows[1]['id'] as int;
+      final middle = rows[1]['entry_id'] as int;
       final copy = await store.copyPlaylistEntries([middle]);
       await store.removePlaylistEntries([middle]);
       expect(await store.playlistTrackIds(id), ['1', '1']);

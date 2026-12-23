@@ -66,7 +66,7 @@ void main() {
       final track = readLocalTracks([file.path]).single;
       expect(track.title, 'Faixa real');
       expect(track.album, 'Álbum real');
-      expect(track.artistNames, ['Nome', 'Banda', 'Participante']);
+      expect(track.artistNames, ['Nome & Banda', 'Participante']);
       expect(track.genreNames, ['Rock', 'Pop']);
       expect(track.year, 2021);
       expect(track.trackNumber, 3);

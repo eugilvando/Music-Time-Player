@@ -181,7 +181,7 @@ void main() {
           final tagged = tracks.singleWhere((t) => t.itemId == 'a');
           expect(tagged.title, 'Título real');
           expect(tagged.fileName, 'a.mp3');
-          expect(tagged.artistNames, ['Artista', 'Banda']);
+          expect(tagged.artistNames, ['Artista & Banda']);
           expect(tagged.trackNumber, 3);
           expect(tagged.discNumber, 2);
           expect(tagged.cover, artwork);

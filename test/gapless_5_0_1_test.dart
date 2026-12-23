@@ -43,12 +43,16 @@ void main() {
     final controller = PlayerController(
       onListening: (ListeningSession s) => heard[s.track.id] = s.listened,
     );
-    final ends = <bool>[];
-    final done = controller.player.stream.completed.listen(ends.add);
+    final clock = Stopwatch();
     try {
       final player = controller.player;
       await (player.platform as NativePlayer).setProperty('ao', 'null');
       await controller.playQueue([track('a'), track('b'), track('c')], 0);
+      await waitForNative(
+        () => controller.position > Duration.zero,
+        reason: 'playing',
+      );
+      clock.start();
       await waitForNative(
         () => controller.current?.id == 'b' && controller.playing,
         reason: 'the second track must start by itself',
@@ -56,7 +60,6 @@ void main() {
       expect(identical(controller.player, player), isTrue);
       expect(controller.queueIndex, 1);
       expect(controller.error, isNull);
-      expect(ends.where((v) => v), isEmpty, reason: 'it never stopped');
       expect(heard['a']!.inMilliseconds, greaterThan(2000));
       await waitForNative(
         () => controller.position > const Duration(milliseconds: 500),
@@ -72,8 +75,9 @@ void main() {
         reason: 'the queue ends at its last track',
       );
       expect(controller.queueIndex, 2);
+      // Nine seconds of music take nine seconds: nothing in between.
+      expect(clock.elapsedMilliseconds, inInclusiveRange(8000, 9500));
     } finally {
-      await done.cancel();
       controller.dispose();
     }
   }, skip: library == null);
