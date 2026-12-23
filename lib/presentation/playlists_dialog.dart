@@ -1246,7 +1246,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   Widget playlistHeader() {
     final name = opened['name'] as String? ?? 'Playlist';
     final time = queue.fold(Duration.zero, (sum, t) => sum + t.duration);
-    final artists = {for (final t in queue) ...t.artistNames}.length;
+    final artists = {for (final t in queue) ...t.mainArtists}.length;
     final minutes = time.inMinutes;
     final heard = queue
         .where((t) => (stats[t.id]?['play_count'] as int? ?? 0) > 0)

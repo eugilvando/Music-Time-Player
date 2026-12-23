@@ -94,13 +94,56 @@ class Track {
     addedAt: addedAt,
     coverAvailable: pictured,
   );
-  List<String> get artistNames =>
-      separateArtistNames(artists.isEmpty ? [artist] : artists);
-  List<String> get albumArtistNames => separateArtistNames(
-    albumArtists.isEmpty
-        ? [albumArtist.isEmpty ? artist : albumArtist]
-        : albumArtists,
+  List<String> get artistNames => separateArtistNames(
+    artists.isEmpty ? [artist] : artists,
+    whole: ownAlbumArtists,
   );
+
+  /// Album artists written in the file; empty when it has none.
+  List<String> get ownAlbumArtists {
+    final written = albumArtists.where((n) => n.trim().isNotEmpty);
+    return written.isEmpty && albumArtist.trim().isEmpty
+        ? const []
+        : separateAlbumArtists(written.isEmpty ? [albumArtist] : written);
+  }
+
+  List<String> get albumArtistNames {
+    final own = ownAlbumArtists;
+    return own.isEmpty ? artistNames : own;
+  }
+
+  /// The artist that stands for this track across the app: the album artist
+  /// or, without one, the track's own. In a compilation the track shows who
+  /// performs it.
+  List<String> get mainArtists {
+    final own = ownAlbumArtists;
+    return own.isEmpty || isCompilationArtist(own) ? artistNames : own;
+  }
+
+  String get mainArtist {
+    final own = ownAlbumArtists;
+    if (own.isNotEmpty && !isCompilationArtist(own)) return own.join('; ');
+    // Without an album artist the text stays as the file has it.
+    return artists.isEmpty ? artist : artistNames.join('; ');
+  }
+
+  /// Who takes part in the track besides its main artist.
+  List<String> get guestNames {
+    final own = ownAlbumArtists;
+    if (own.isEmpty || isCompilationArtist(own)) return const [];
+    final known = {
+      for (final name in own) ...[
+        name.toLowerCase(),
+        // The members of a duo are not guests of the duo.
+        for (final part in name.split(_duoSeparator)) part.trim().toLowerCase(),
+      ],
+    };
+    return [
+      for (final name in artistNames)
+        if (name.isNotEmpty && !known.contains(name.toLowerCase())) name,
+    ];
+  }
+
   /// Genres separated by comma or semicolon count as separate genres.
   List<String> get genreNames {
     final seen = <String>{};
@@ -127,20 +170,72 @@ class Track {
       }.contains(artist.trim().toLowerCase());
 }
 
-/// Explicit separator policy requested for both track and album artists.
-List<String> separateArtistNames(Iterable<String> values) {
+/// Names credited to a track. "&" is part of a name ("Sol & Mar" is one
+/// artist). Names in [whole] are kept even when they contain a separator:
+/// "Earth, Wind & Fire" is not split when the album is credited to it.
+List<String> separateArtistNames(
+  Iterable<String> values, {
+  List<String> whole = const [],
+}) {
   final seen = <String>{};
   final result = <String>[];
+  void add(String value) {
+    final name = value.trim();
+    if (name.isNotEmpty && seen.add(name.toLowerCase())) result.add(name);
+  }
+
   for (final value in values) {
-    for (final part in value.split(_artistSeparator)) {
-      final name = part.trim();
-      if (name.isNotEmpty && seen.add(name.toLowerCase())) result.add(name);
+    var rest = value;
+    for (final name in whole) {
+      if (rest.length < name.length ||
+          rest.substring(0, name.length).toLowerCase() != name.toLowerCase()) {
+        continue;
+      }
+      final after = rest.substring(name.length);
+      final separator = _artistSeparator.matchAsPrefix(after);
+      if (after.trim().isNotEmpty && separator == null) continue;
+      add(name);
+      rest = separator == null ? '' : after.substring(separator.end);
     }
+    rest.split(_artistSeparator).forEach(add);
   }
   return result.isEmpty ? [''] : result;
 }
 
+/// Album artists: only ";" and "feat." separate them.
+List<String> separateAlbumArtists(Iterable<String> values) {
+  final seen = <String>{};
+  return [
+    for (final value in values)
+      for (final part in value.split(_albumArtistSeparator))
+        if (part.trim().isNotEmpty && seen.add(part.trim().toLowerCase()))
+          part.trim(),
+  ];
+}
+
+const _compilations = {
+  'various artists',
+  'various',
+  'varios artistas',
+  'v\u00e1rios artistas',
+  'varios',
+  'v\u00e1rios',
+  'va',
+  'v.a.',
+  'v/a',
+};
+
+/// "Various artists" credits the album, not who performs each song.
+bool isCompilationArtist(List<String> names) =>
+    names.length == 1 && _compilations.contains(names.single.toLowerCase());
+
+const _featuring = r'\b(?:feat|ft)(?:\.(?=\s|$)|(?=\s|$))';
 final _artistSeparator = RegExp(
-  r'\s*(?:[;,:&]|\b(?:feat|ft)(?:\.(?=\s|$)|(?=\s|$)))\s*',
+  '\\s*(?:[;,:]|$_featuring)\\s*',
   caseSensitive: false,
 );
+final _albumArtistSeparator = RegExp(
+  '\\s*(?:;|$_featuring)\\s*',
+  caseSensitive: false,
+);
+final _duoSeparator = RegExp(r'\s*[&,+]\s*|\s+(?:e|and|y)\s+');

@@ -37,7 +37,7 @@ class _CatalogFiltersDialogState extends State<CatalogFiltersDialog> {
   late final Map<String, String> sources = widget.index.sourceOptions;
   late final accounts = _options(all.map((t) => t.account));
   late final folders = _options(all.map(trackFolder));
-  late final artists = _options(all.expand((t) => t.artistNames));
+  late final artists = _options(all.expand((t) => t.mainArtists));
   late final genres = _options(all.expand((t) => t.genreNames));
   late final formats = _options(all.map(trackFormat));
   late final years = {

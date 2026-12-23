@@ -139,7 +139,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                                               [
                                                 if (track?.artist.isNotEmpty ??
                                                     false)
-                                                  track!.artist,
+                                                  track!.mainArtist,
                                                 if (track?.album.isNotEmpty ??
                                                     false)
                                                   track!.album,
@@ -320,7 +320,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
               ? 32.0
               : (space.maxWidth * .06).clamp(40.0, 92.0);
           final subtitle = [
-            if (track?.artist.isNotEmpty ?? false) track!.artist,
+            if (track?.artist.isNotEmpty ?? false) track!.mainArtist,
             if (track?.album.isNotEmpty ?? false) track!.album,
           ].join(' · ');
           final info = <Widget>[
@@ -469,7 +469,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
                         style: displayStyle(28, color: ink, height: 1.2),
                       ),
                       Text(
-                        track.artist,
+                        track.mainArtist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 15, color: ink),

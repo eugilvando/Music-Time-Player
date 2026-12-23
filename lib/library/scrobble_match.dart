@@ -234,7 +234,7 @@ List<LastFmTrack> playsWithLibraryNames(
   (List<LastFmTrack>, List<Track>) input,
 ) {
   final matcher = LibraryMatcher(input.$2);
-  final known = <String, (String, String, String)?>{};
+  final known = <String, (String, String, String, String)?>{};
   return [
     for (final play in input.$1)
       () {
@@ -255,11 +255,18 @@ List<LastFmTrack> playsWithLibraryNames(
             found.length > 1 && play.album.trim().isNotEmpty
                 ? play.album
                 : track.album,
+            track.mainArtist,
           );
         });
         return names == null
             ? play
-            : LastFmTrack(names.$1, names.$2, names.$3, play.playedAt);
+            : LastFmTrack(
+                names.$1,
+                names.$2,
+                names.$3,
+                play.playedAt,
+                credit: names.$4,
+              );
       }(),
   ];
 }

@@ -1301,7 +1301,7 @@ extension VividCatalog on CatalogBrowserState {
       dense: dense,
       last: last,
       lead: choosing ? songCheck(t, values, paged: paged) : null,
-      onArtist: choosing ? null : () => openArtist(t.artistNames.first),
+      onArtist: choosing ? null : () => openArtist(t.mainArtists.first),
       onAlbum: choosing || t.album.isEmpty
           ? null
           : () => openTrackCollection(t, true),
@@ -2536,7 +2536,7 @@ extension VividCatalog on CatalogBrowserState {
     final album = category == 'albums';
     // One artist in the whole album goes without saying.
     final oneArtist =
-        album && values.map((t) => t.artistNames.join(';')).toSet().length < 2;
+        album && values.map((t) => t.mainArtist).toSet().length < 2;
     final fields = album
         ? SongColumns(
             width,
@@ -2571,7 +2571,9 @@ extension VividCatalog on CatalogBrowserState {
               number: album
                   ? '${values[i].trackNumber ?? i + 1}'
                   : null,
-              detail: album && oneArtist ? '' : null,
+              detail: album && oneArtist
+                  ? guestLine(context, values[i])
+                  : null,
               most: most,
             ),
           ),

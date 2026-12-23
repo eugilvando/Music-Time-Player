@@ -90,7 +90,7 @@ class MiniPlayer extends StatelessWidget {
                                         ),
                                       ),
                                       Text(
-                                        track.artist,
+                                        track.mainArtist,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(

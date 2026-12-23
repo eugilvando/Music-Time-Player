@@ -869,7 +869,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget nowPlayingSettings() {
     final settings = widget.settings;
     final style = settings.nowPlayingStyle;
-    final scale = coverDrag ?? settings.visualNumber('cover_scale', 1);
+    final scale = coverDrag ?? settings.visualNumber('cover_scale', defaultCoverScale);
     // Only what changes the chosen style is offered.
     final shape = const {'classic', 'minimal', 'cover_only'}.contains(style);
     final place = const {'classic', 'vinyl'}.contains(style);
@@ -944,11 +944,11 @@ class _SettingsPageState extends State<SettingsPage> {
             sliderKey: const ValueKey('cover.scale'),
             label: 'Tamanho da capa',
             description: 'Em relação ao espaço livre da página.',
-            value: settings.visualNumber('cover_scale', 1),
+            value: settings.visualNumber('cover_scale', defaultCoverScale),
             min: .7,
             max: 2.6,
             divisions: 19,
-            initial: 1,
+            initial: defaultCoverScale,
             format: (value) => '${(coverFraction(value) * 100).round()}%',
             onDrag: (value) => setState(() => coverDrag = value),
             onChanged: settings.saving

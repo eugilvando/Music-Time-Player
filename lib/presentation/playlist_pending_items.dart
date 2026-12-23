@@ -367,7 +367,7 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
                 track: track,
                 columns: fields,
                 number: '${i + 1}',
-                detail: track.artist,
+                detail: track.mainArtist,
                 favorite: widget.favorite?.call(track.id) ?? false,
                 playing:
                     indicators?.playing == true &&

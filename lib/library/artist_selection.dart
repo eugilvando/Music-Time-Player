@@ -23,14 +23,8 @@ bool trackByArtist(Track t, String name) => [
   ...t.albumArtistNames,
 ].any((n) => artistNameKey(n) == artistNameKey(name));
 
-String navigationArtistName(Track track) {
-  final hasAlbumArtist =
-      track.albumArtists.any((n) => n.trim().isNotEmpty) ||
-      track.albumArtist.trim().isNotEmpty;
-  return (hasAlbumArtist ? track.albumArtistNames : track.artistNames)
-          .firstOrNull ??
-      '';
-}
+String navigationArtistName(Track track) =>
+    track.albumArtistNames.firstOrNull ?? '';
 
 List<String> localSimilarArtists(List<Track> eligible, String artist) {
   final main = artistNameKey(artist);

@@ -400,13 +400,13 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget cards(List<_Play> all, Map<DateTime, List<_Play>> byDay) {
     final first = byDay.keys.first, last = byDay[first]!;
     final today = first == dayOf(DateTime.now());
-    final artists = {for (final p in last) ...p.track.artistNames}.length;
+    final artists = {for (final p in last) ...p.track.mainArtists}.length;
     final accent = accentTone(context), night = nightTone(context);
     final hours = List.filled(24, 0);
     final counts = <String, int>{};
     for (final p in all) {
       hours[p.at.hour] += p.heard.inSeconds;
-      for (final name in p.track.artistNames) {
+      for (final name in p.track.mainArtists) {
         if (name.trim().isNotEmpty) counts[name] = (counts[name] ?? 0) + 1;
       }
     }
@@ -417,7 +417,7 @@ class _HistoryPageState extends State<HistoryPage> {
         ? const <Track>[]
         : {
             for (final p in all)
-              if (p.track.artistNames.contains(top.key)) p.track.id: p.track,
+              if (p.track.mainArtists.contains(top.key)) p.track.id: p.track,
           }.values.toList();
     final shown = [
       VividCard(
@@ -517,7 +517,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ? null
               : () => widget.onArtist!(
                   ofTop.firstWhere(
-                    (t) => t.artistNames.first == top.key,
+                    (t) => t.mainArtists.first == top.key,
                     orElse: () => ofTop.first,
                   ),
                 ),
@@ -650,7 +650,12 @@ class _HistoryPageState extends State<HistoryPage> {
             child: SongLine(
               track: p.track,
               columns: SongColumns(0),
-              detail: p.track.artist,
+              detail: [
+                p.track.mainArtist,
+                if (guestLine(context, p.track) case final guests
+                    when guests.isNotEmpty)
+                  guests,
+              ].join(' · '),
               last: true,
               actions: widget.trackActions(p.track),
               onTap: () => playAll(plays, i),

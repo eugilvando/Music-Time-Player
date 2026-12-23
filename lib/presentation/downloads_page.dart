@@ -525,7 +525,7 @@ class _DownloadsPageState extends State<DownloadsPage>
         last: last,
         when: storageSize(OfflineCopies.size(row), context),
         detail: cached && day(row).isNotEmpty
-            ? '${track.artist} · ${ui(context, 'Último uso')} ${day(row)}'
+            ? '${track.mainArtist} · ${ui(context, 'Último uso')} ${day(row)}'
             : null,
         actions: Row(
           mainAxisSize: MainAxisSize.min,
@@ -611,7 +611,7 @@ class _DownloadsPageState extends State<DownloadsPage>
             'pending' => 'Na fila',
             _ => 'Baixando',
           }),
-          track.artist,
+          track.mainArtist,
         ].join(' · '),
         trailing: [
           if (status == 'downloading')

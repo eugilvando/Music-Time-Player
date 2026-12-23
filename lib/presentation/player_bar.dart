@@ -567,7 +567,7 @@ class PlayerBar extends StatelessWidget {
     final track = controller.current!;
     final fields = settings.visualList('bar_fields', ['artist', 'album']);
     final values = <String, String>{
-      'artist': track.artistNames.join('; '),
+      'artist': track.mainArtist,
       'album': track.album,
       'year': track.year?.toString() ?? '',
       'format': track.format,

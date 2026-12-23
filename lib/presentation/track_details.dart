@@ -129,7 +129,10 @@ class TrackDetails extends StatelessWidget {
       title: Text(track.title, maxLines: 3, overflow: TextOverflow.ellipsis),
       detail: Text(
         [
-          track.artistNames.join('; '),
+          track.mainArtist,
+          if (guestLine(context, track) case final guests
+              when guests.isNotEmpty)
+            guests,
           if (track.album.isNotEmpty) track.album,
           if (track.year != null) '${track.year}',
         ].join(' · '),

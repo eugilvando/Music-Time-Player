@@ -284,7 +284,7 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                   dense: true,
                   leading: Text('$i'),
                   title: Text(track.title),
-                  subtitle: Text(track.artist),
+                  subtitle: Text(track.mainArtist),
                 );
               },
             ),

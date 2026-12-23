@@ -284,7 +284,7 @@ class _QueuePanelState extends State<QueuePanel> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  player.current!.artist,
+                                  player.current!.mainArtist,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -449,7 +449,7 @@ class _QueuePanelState extends State<QueuePanel> {
                                             ),
                                       ),
                                       subtitle: Text(
-                                        '${track.artist}${player.automaticOrigin(index) == null ? '' : ' · ${ui(context, player.automaticOrigin(index) == 'flow' ? 'Smart Flow' : 'Fila inteligente')}'}',
+                                        '${track.mainArtist}${player.automaticOrigin(index) == null ? '' : ' · ${ui(context, player.automaticOrigin(index) == 'flow' ? 'Smart Flow' : 'Fila inteligente')}'}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),

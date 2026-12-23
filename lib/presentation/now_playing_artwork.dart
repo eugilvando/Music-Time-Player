@@ -294,7 +294,7 @@ class _NowPlayingArtworkState extends State<NowPlayingArtwork>
                           ),
                         ),
                         Text(
-                          widget.track?.artist ?? 'Sua coleção',
+                          widget.track?.mainArtist ?? 'Sua coleção',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

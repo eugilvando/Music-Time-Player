@@ -68,11 +68,10 @@ ArtistRankedTracks rankArtistTracks({
 /// Empty means that the user should choose an artist for this compilation.
 String mixSeedArtist(List<Track> seeds) {
   if (seeds.isEmpty) return '';
-  if (seeds.length == 1) return seeds.first.artistNames.firstOrNull ?? '';
+  if (seeds.length == 1) return seeds.first.mainArtists.firstOrNull ?? '';
   final album = seeds.first.albumArtistNames;
-  const compilations = {'various artists', 'various', 'vários artistas', 'va'};
   if (album.length == 1 &&
-      !compilations.contains(artistNameKey(album.first)) &&
+      !isCompilationArtist(album) &&
       seeds.every(
         (t) => t.albumArtistNames.any(
           (a) => artistNameKey(a) == artistNameKey(album.first),

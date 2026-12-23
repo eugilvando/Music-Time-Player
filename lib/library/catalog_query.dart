@@ -20,7 +20,7 @@ class CatalogPage {
 Map<String, Object?> catalogProjection(Track track) => {
   'track_id': track.id,
   'title_key': sortKey(track.title),
-  'artist_key': sortKey(track.artist),
+  'artist_key': sortKey(track.mainArtist),
   'album_key': sortKey(track.album),
   'album_identity': albumKey(track),
   'album_previous': albumKey(track, combineDiscs: false),
@@ -41,7 +41,10 @@ Map<String, Object?> catalogProjection(Track track) => {
   'provider': track.provider,
   'account': track.account,
   'folder': trackFolder(track).replaceAll(r'\', '/'),
-  'artists': jsonEncode(track.artistNames.map(artistNameKey).toList()),
+  'artists': jsonEncode({
+    ...track.mainArtists.map(artistNameKey),
+    ...track.artistNames.map(artistNameKey),
+  }.toList()),
   'genres': jsonEncode(track.genreNames),
   'year': track.year,
   'format': trackFormat(track),

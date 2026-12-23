@@ -88,6 +88,18 @@ String clock(Duration time) => time <= Duration.zero
     ? '${time.inHours}:${(time.inMinutes % 60).toString().padLeft(2, '0')}:${(time.inSeconds % 60).toString().padLeft(2, '0')}'
     : '${time.inMinutes}:${(time.inSeconds % 60).toString().padLeft(2, '0')}';
 
+/// "com Lina Vale e Mar": who takes part in the track besides its main
+/// artist. Empty when there is nobody else.
+String guestLine(BuildContext context, Track track) {
+  final names = track.guestNames;
+  if (names.isEmpty) return '';
+  final all = names.length == 1
+      ? names.single
+      : '${names.sublist(0, names.length - 1).join(', ')} '
+            '${uiFormat(context, 'e', 'and')} ${names.last}';
+  return uiFormat(context, 'com $all', 'with $all');
+}
+
 /// What a list of songs has room for, from its width.
 class SongColumns {
   SongColumns(
@@ -246,7 +258,10 @@ class SongLine extends StatelessWidget {
     final under =
         detail ??
         [
-          if (!columns.artist) track.artistNames.join('; '),
+          if (!columns.artist) track.mainArtist,
+          if (guestLine(context, track) case final guests
+              when guests.isNotEmpty)
+            guests,
           if (!columns.album && !columns.wide && album.isNotEmpty) album,
         ].join(' · ');
     final row = Row(
@@ -315,7 +330,7 @@ class SongLine extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             flex: 7,
-            child: cell(track.artistNames.join('; '), onArtist, strong: true),
+            child: cell(track.mainArtist, onArtist, strong: true),
           ),
         ],
         if (columns.album) ...[
@@ -511,7 +526,7 @@ class SongPanel extends StatelessWidget {
             track: track,
             columns: fields,
             number: numbered ? '${i + 1}' : null,
-            detail: artist ? track.artistNames.join('; ') : '',
+            detail: artist ? track.mainArtist : guestLine(context, track),
             plays: plays?.call(track) ?? 0,
             most: most,
             favorite: favorite?.call(track) ?? false,

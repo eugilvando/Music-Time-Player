@@ -112,7 +112,7 @@ class _PlaylistPickerState extends State<PlaylistPicker> {
       detail: Text(
         one == null
             ? uiCount(context, ids.length, 'faixa', 'faixas')
-            : '${one.title} · ${one.artistNames.join('; ')}',
+            : '${one.title} · ${one.mainArtist}',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),

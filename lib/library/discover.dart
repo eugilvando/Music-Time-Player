@@ -660,7 +660,7 @@ DiscoverResult prepareDiscover(DiscoverInput input) {
   for (final track in input.tracks.where((t) => !heard(t)).toList()
     ..shuffle(random)) {
     if (time >= const Duration(minutes: 60)) break;
-    final artist = artistNameKey(track.artist);
+    final artist = artistNameKey(track.mainArtist);
     if ((perArtist[artist] ?? 0) >= 2) continue;
     perArtist[artist] = (perArtist[artist] ?? 0) + 1;
     fresh.add(track.id);
@@ -672,10 +672,7 @@ DiscoverResult prepareDiscover(DiscoverInput input) {
   // Artists.
   final artistTracks = <String, List<Track>>{}, artistNames = <String, String>{};
   for (final track in input.tracks) {
-    final names = track.albumArtistNames.isEmpty
-        ? track.artistNames
-        : track.albumArtistNames;
-    for (final name in names) {
+    for (final name in track.mainArtists) {
       final key = artistNameKey(name);
       if (key.isEmpty) continue;
       artistNames.putIfAbsent(key, () => name);

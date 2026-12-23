@@ -20,6 +20,9 @@ import 'stage.dart';
 double coverFraction(double value) =>
     .4 + (value.clamp(.7, 2.6) - .7) / 1.9 * .6;
 
+/// Size of the cover before anyone chooses one: most of the free room.
+const defaultCoverScale = 2.3;
+
 const nowPlayingStyles = {
   'classic': 'Clássico',
   'vinyl': 'Vinil',
@@ -180,13 +183,20 @@ class NowPlayingPage extends StatelessWidget {
             InkWell(
               onTap: onArtist,
               child: Text(
-                controller.current?.artist ??
+                controller.current?.mainArtist ??
                     ui(context, 'Sua coleção aparece na Biblioteca'),
+                key: const ValueKey('nowPlaying.artist'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: controller.current == null
+                      ? null
+                      : Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
-            if (!settings.visualBool('additional_info') &&
+            if (settings.visualBool('additional_info') &&
                 controller.current?.album.isNotEmpty == true) ...[
               const Text(' · '),
               InkWell(
@@ -203,24 +213,24 @@ class NowPlayingPage extends StatelessWidget {
           ],
         ),
       ),
-      if (controller.current != null) ...[
-        const SizedBox(height: 16),
-        chips(context, controller.current!),
-      ],
-      if (settings.visualBool('additional_info') &&
-          controller.current?.album.isNotEmpty == true)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: InkWell(
-            onTap: onAlbum,
+      if (controller.current case final track?) ...[
+        if (guestLine(context, track) case final guests when guests.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
             child: Text(
-              controller.current!.album,
+              guests,
+              key: const ValueKey('nowPlaying.guests'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall,
+              style: TextStyle(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ),
+        const SizedBox(height: 16),
+        chips(context, track),
+      ],
       ...trackButtons(context),
     ],
   );
@@ -240,7 +250,7 @@ class NowPlayingPage extends StatelessWidget {
           // The size chosen for the cover still counts, in a shorter range.
           (.72 +
               .28 *
-                  ((settings.visualNumber('cover_scale', 1).clamp(.7, 2.6) - .7) /
+                  ((settings.visualNumber('cover_scale', defaultCoverScale).clamp(.7, 2.6) - .7) /
                       1.9));
       return Center(
         child: SingleChildScrollView(
@@ -285,7 +295,7 @@ class NowPlayingPage extends StatelessWidget {
     final position = settings.nowPlayingStyle == 'minimal'
         ? 'above'
         : settings.visualChoice('cover_position', 'left');
-    final scale = settings.visualNumber('cover_scale', 1).clamp(.7, 2.6);
+    final scale = settings.visualNumber('cover_scale', defaultCoverScale).clamp(.7, 2.6);
     final horizontal = width >= 740 && position != 'above';
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final vinyl = settings.nowPlayingStyle == 'vinyl';
@@ -490,7 +500,7 @@ class NowPlayingPage extends StatelessWidget {
                                                 ),
                                                 const SizedBox(height: 6),
                                                 Text(
-                                                  controller.current!.artist,
+                                                  controller.current!.mainArtist,
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
@@ -530,7 +540,7 @@ class NowPlayingPage extends StatelessWidget {
                                         coverFraction(
                                           settings.visualNumber(
                                             'cover_scale',
-                                            1,
+                                            defaultCoverScale,
                                           ),
                                         );
                                     return Center(

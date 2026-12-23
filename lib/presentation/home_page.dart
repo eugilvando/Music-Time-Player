@@ -777,7 +777,7 @@ class _HomePageState extends State<HomePage> {
       'genres',
       'decades',
     }.contains(homeMixType(name));
-    final artists = values.expand((t) => t.artistNames).toSet().toList()
+    final artists = values.expand((t) => t.mainArtists).toSet().toList()
       ..sort();
     String? artist = name.startsWith('Artista · ')
         ? name.substring(10)
@@ -901,7 +901,7 @@ class _HomePageState extends State<HomePage> {
                   (!name.contains('Redescobertas') ||
                       widget.index.plays(t) > 0) &&
                   (homeMixType(name) != 'artists' ||
-                      t.artistNames.contains(artist)) &&
+                      trackByArtist(t, artist ?? '')) &&
                   (chosen.isEmpty || t.genreNames.any(chosen.contains)) &&
                   (!useYears ||
                       (t.year != null &&
@@ -1109,7 +1109,7 @@ class _HomePageState extends State<HomePage> {
       for (final (i, t) in tracks.indexed)
         HomeEntry(
           title: t.title,
-          subtitle: t.artistNames.join('; '),
+          subtitle: t.mainArtist,
           // In "Favorite songs" the heart would be on every cover.
           picture: TrackCover(
             track: t,
@@ -1347,7 +1347,7 @@ class _HomePageState extends State<HomePage> {
               style: const TextStyle(height: 1.3),
             ),
             Text(
-              next.artist,
+              next.mainArtist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.3),
@@ -1554,7 +1554,7 @@ class _HomePageState extends State<HomePage> {
                       if (track != null) ...[
                         const SizedBox(height: 14),
                         Text(
-                          track.artist +
+                          track.mainArtist +
                               (track.album.isEmpty ? '' : ' · ${track.album}') +
                               (track.year == null ? '' : ' · ${track.year}'),
                           maxLines: 1,
@@ -2009,7 +2009,7 @@ class _HomePageState extends State<HomePage> {
                                 .where(
                                   (t) =>
                                       t.hasArtwork &&
-                                      t.artistNames.contains(artist),
+                                      t.mainArtists.contains(artist),
                                 )
                                 .firstOrNull,
                           ),

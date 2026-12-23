@@ -567,7 +567,7 @@ class _BestResult extends StatelessWidget {
       ],
       _ => [
         ui(context, 'Música'),
-        ?first?.artistNames.join('; '),
+        ?first?.mainArtist,
         if (first?.album case final album? when album.isNotEmpty) album,
       ],
     };
@@ -740,7 +740,12 @@ class _FoundSong extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      track.artistNames.join('; '),
+                      [
+                        track.mainArtist,
+                        if (guestLine(context, track) case final guests
+                            when guests.isNotEmpty)
+                          guests,
+                      ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

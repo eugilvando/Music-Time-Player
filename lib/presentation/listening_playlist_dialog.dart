@@ -596,7 +596,7 @@ class _ListeningPlaylistDialogState extends State<ListeningPlaylistDialog> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  track.artist,
+                  track.mainArtist,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

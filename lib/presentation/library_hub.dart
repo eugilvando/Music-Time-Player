@@ -231,7 +231,7 @@ class LibraryHub extends StatelessWidget {
           .map((t) => '${t.albumArtist}|${t.album}')
           .toSet()
           .length;
-      final artists = tracks.expand((t) => t.artistNames).toSet().length;
+      final artists = tracks.expand((t) => t.mainArtists).toSet().length;
       final minutes =
           tracks.fold<int>(0, (sum, t) => sum + t.duration.inSeconds) ~/ 60;
       final counts = <AppSection, String>{
@@ -499,7 +499,7 @@ class _RecentRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  track.artist,
+                  track.mainArtist,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -572,7 +572,7 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
     if (known != null && key == countsKey) return known!;
     countsKey = key;
     neverOf = null;
-    final artists = {for (final t in tracks) ...t.artistNames}.length;
+    final artists = {for (final t in tracks) ...t.mainArtists}.length;
     final albums = {
       for (final t in tracks)
         if (t.album.isNotEmpty) '${t.albumArtistNames.join(';')}|${t.album}',

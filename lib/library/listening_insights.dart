@@ -196,13 +196,12 @@ ListeningReport aggregateListening(ListeningWork work) {
       day.substring(0, 7),
       () => (artists: <String, int>{}, albums: <String, int>{}),
     );
-    if (event.artist.trim().isNotEmpty) {
-      once(month.artists, searchKey(event.artist));
-      add(
-        artists,
-        searchKey(event.artist),
-        ListeningRank(event.artist, event.artist, '', 1),
-      );
+    // Artists and albums count for the main artist, so a song with guests
+    // does not open another line.
+    final credit = event.credit.trim().isEmpty ? event.artist : event.credit;
+    if (credit.trim().isNotEmpty) {
+      once(month.artists, searchKey(credit));
+      add(artists, searchKey(credit), ListeningRank(credit, credit, '', 1));
     }
     if (event.title.trim().isNotEmpty && event.artist.trim().isNotEmpty) {
       add(
@@ -211,12 +210,12 @@ ListeningReport aggregateListening(ListeningWork work) {
         ListeningRank(event.title, event.artist, event.album, 1),
       );
     }
-    if (event.album.trim().isNotEmpty && event.artist.trim().isNotEmpty) {
-      once(month.albums, listeningTrackKey(event.artist, event.album));
+    if (event.album.trim().isNotEmpty && credit.trim().isNotEmpty) {
+      once(month.albums, listeningTrackKey(credit, event.album));
       add(
         albums,
-        listeningTrackKey(event.artist, event.album),
-        ListeningRank(event.album, event.artist, event.album, 1),
+        listeningTrackKey(credit, event.album),
+        ListeningRank(event.album, credit, event.album, 1),
       );
     }
   }

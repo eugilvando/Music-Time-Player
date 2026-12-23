@@ -30,8 +30,17 @@ class LastFmIgnoredException implements Exception {
 }
 
 class LastFmTrack {
-  const LastFmTrack(this.title, this.artist, this.album, this.playedAt);
+  const LastFmTrack(
+    this.title,
+    this.artist,
+    this.album,
+    this.playedAt, {
+    this.credit = '',
+  });
   final String title, artist, album;
+
+  /// Main artist in the library, for the rankings; empty when unknown.
+  final String credit;
   final DateTime? playedAt;
 }
 

@@ -313,7 +313,7 @@ class CatalogIndex {
     for (final t in tracks)
       t.id: (
         title: sortKey(t.title),
-        artist: sortKey(t.artist),
+        artist: sortKey(t.mainArtist),
         album: sortKey(t.album),
         albumIdentity: albumKey(t),
       ),
@@ -359,7 +359,9 @@ class CatalogIndex {
           (!filters.favorites || favorites.contains(t.id)) &&
           (!filters.offline || offline.contains(t.id)) &&
           (filters.artist.isEmpty ||
-              t.artistNames.any((a) => artistNameKey(a) == artist)) &&
+              t.mainArtists
+                  .followedBy(t.artistNames)
+                  .any((a) => artistNameKey(a) == artist)) &&
           (albumFilter.isEmpty || albumKey(t) == albumFilter) &&
           (filters.genre.isEmpty || t.genreNames.contains(filters.genre)) &&
           (filters.year.isEmpty || t.year?.toString() == filters.year) &&
@@ -619,7 +621,7 @@ class CatalogIndex {
     final unique = <String>{};
     for (final track in values) {
       if (unique.add(track.id)) {
-        buckets.putIfAbsent(track.artistNames.first, () => []).add(track);
+        buckets.putIfAbsent(track.mainArtists.first, () => []).add(track);
       }
     }
     for (final bucket in buckets.values) {

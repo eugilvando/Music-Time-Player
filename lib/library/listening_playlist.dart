@@ -32,6 +32,7 @@ ListeningCatalogMatches resolveListeningCatalog(
       ...track.artistNames,
       ...track.albumArtistNames,
       track.artist,
+      track.mainArtist,
     }) {
       artists.putIfAbsent(searchKey(artist), () => []).add(track.id);
       albums

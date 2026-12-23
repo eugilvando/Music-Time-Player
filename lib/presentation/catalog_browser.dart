@@ -1861,7 +1861,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       .toList();
 
   String cell(Track t, String column) => switch (column) {
-    'artist' => t.artistNames.join('; '),
+    'artist' => t.mainArtist,
     'album' => t.album.isEmpty ? 'Sem álbum' : t.album,
     'duration' => catalogTime(t.duration),
     'track' => '${t.trackNumber ?? '—'} / ${effectiveDiscNumber(t) ?? '—'}',
@@ -1940,7 +1940,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                 )
               : InkWell(
             onTap: c == 'artist'
-                ? () => openArtist(t.artistNames.first)
+                ? () => openArtist(t.mainArtists.first)
                 : c == 'album' && t.album.isNotEmpty
                 ? () => openTrackCollection(t, true)
                 : null,
@@ -1970,7 +1970,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     );
     final artist = preferAlbumArtist
         ? navigationArtistName(track)
-        : track.artistNames.first;
+        : track.mainArtists.first;
     final groups = index.groups(category, catalogItems);
     final group = groups
         .where(
@@ -2287,10 +2287,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       CompactMediaCard(
         artwork: TrackCover(track: t, rounded: false),
         title: t.title,
-        subtitle: t.artist,
+        subtitle: t.mainArtist,
         actions: widget.trackActions(t),
         // One color for each album.
-        tone: toneFor(context, t.album.isEmpty ? t.artist : t.album),
+        tone: toneFor(context, t.album.isEmpty ? t.mainArtist : t.album),
         lead: choosing || category == 'albums'
             ? Row(
                 mainAxisSize: MainAxisSize.min,

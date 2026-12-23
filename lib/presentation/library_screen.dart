@@ -701,7 +701,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ? track.album
         : preferAlbumArtist
         ? navigationArtistName(track)
-        : track.artistNames.first;
+        : track.mainArtists.first;
     if (name.isEmpty) return;
     widget.onNavigate(album ? AppSection.albums : AppSection.artists);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1296,7 +1296,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ),
                       ),
                       Text(
-                        track.artist,
+                        track.mainArtist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -2239,7 +2239,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
       var artist = radio
           ? (seeds.length == 1
-                ? seeds.first.artistNames.firstOrNull ?? ''
+                ? seeds.first.mainArtists.firstOrNull ?? ''
                 : navigationArtistName(seeds.first))
           : mixSeedArtist(seeds);
       if (!radio && artist.isEmpty) {
