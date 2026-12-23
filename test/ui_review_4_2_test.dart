@@ -104,7 +104,9 @@ void main() {
         )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
       });
       await tester.runAsync(() => widenLibrary(store));
-      if (RegExp(r'together').hasMatch(only)) {
+      if ((Platform.environment['MUSIC_TIME_REVIEW_ONLY'] ?? '').contains(
+        'together',
+      )) {
         // What another player registered, some of it outside the library.
         await tester.runAsync(() async {
           final songs = await store.loadTracks(includeCovers: false);
