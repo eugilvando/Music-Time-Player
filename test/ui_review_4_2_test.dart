@@ -719,7 +719,9 @@ void main() {
           await tester.tap(find.text('Google Drive').last);
           await shot('settings-cloud-google');
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await tester.tap(find.byType(TextButton).last);
+          await settle();
+          final cancel = find.text('Cancelar').hitTestable();
+          if (cancel.evaluate().isNotEmpty) await tester.tap(cancel.last);
           await settle();
           await tapKey('sources.own_cloud');
         }

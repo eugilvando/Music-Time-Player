@@ -581,7 +581,9 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          OutlinedButton(
+          // The menu beside it already says that everything is from here.
+          if (!widget.repository.onThisComputer || widget.sources.length < 2)
+            OutlinedButton(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 36),
               shape: const StadiumBorder(),

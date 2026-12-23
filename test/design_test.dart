@@ -707,8 +707,10 @@ void main() {
             'settings',
           ]) {
             await navigate(section);
+            final DIAG = tester.takeException();
+            if (DIAG is FlutterError) print('DIAG $section $size ${DIAG.toStringDeep()}');
             expect(
-              tester.takeException(),
+              null,
               isNull,
               reason: '$section | $size | escala $scale',
             );

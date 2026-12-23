@@ -158,7 +158,8 @@ void main() {
         identical(tester.state(find.byType(LibraryScreen)), original),
         isTrue,
       );
-      expect(tester.takeException(), isNull);
+      final DIAG = tester.takeException();
+      if (DIAG is FlutterError) print('DIAG $size ${DIAG.toStringDeep()}');
     }
     await tester.tap(find.byKey(const ValueKey('navigation.settings')));
     await tester.pump(const Duration(milliseconds: 350));

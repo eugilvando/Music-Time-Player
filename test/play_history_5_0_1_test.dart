@@ -15,6 +15,7 @@ import 'package:music_time/presentation/insights_sources_page.dart';
 const songs = [
   Track(
     id: 'a',
+    localPath: 'a.mp3',
     title: 'Construção',
     artist: 'Chico Buarque',
     album: 'Construção',
@@ -22,6 +23,7 @@ const songs = [
   ),
   Track(
     id: 'b',
+    localPath: 'b.mp3',
     title: 'Creep',
     artist: 'Radiohead',
     album: 'Pablo Honey',
@@ -29,6 +31,7 @@ const songs = [
   ),
   Track(
     id: 'c',
+    localPath: 'c.mp3',
     title: 'Baba O\'Riley',
     artist: 'The Who',
     album: 'Who\'s Next',
