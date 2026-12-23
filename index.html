@@ -28,9 +28,9 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 </script>
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=77afa77b">
+<link rel="stylesheet" href="css/site.css?v=e9725a4f">
 <script src="js/config.js?v=fa1cb81a" defer></script>
-<script src="js/site.js?v=253e51e3" defer></script>
+<script src="js/site.js?v=cb7f1981" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -59,7 +59,7 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <div class="convite" id="convite" hidden><a href="en/" lang="en" hreflang="en" data-idioma="en">View this page in English</a><button type="button" aria-label="Fechar">×</button></div>
 <header class="topo-secao"><div aria-hidden="true" class="topo-caixa"></div>
 <div aria-hidden="true" class="topo-caixa-2"></div>
-<div class="topo-caixa-3"><nav aria-label="Principal" class="topo-nav"><div class="topo-caixa-4"><img alt="" class="topo-imagem" decoding="async" src="img/icone.svg"/><span>Music Time</span></div>
+<div class="topo-caixa-3"><nav aria-label="Principal" class="topo-nav"><div class="marca topo-caixa-4"><img alt="Music Time" class="logo" height="40" src="img/logo.svg" width="169"/></div>
 <div class="idiomas" role="group" aria-label="Idioma / Language"><a href="./" lang="pt-BR" hreflang="pt-BR" data-idioma="pt" aria-label="Português" aria-current="page">PT</a><a href="en/" lang="en" hreflang="en" data-idioma="en" aria-label="English">EN</a></div>
 <div class="topo-caixa-5"><a class="topo-link" href="#gosto">Seu gosto</a>
 <a class="topo-link" href="#app">O app</a>
@@ -75,7 +75,7 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <div class="topo-caixa-10"><button aria-label="Coral" aria-pressed="true" class="cor" data-cor="coral" style="--cor: #FF5B4A" type="button"></button><button aria-label="Âmbar" aria-pressed="false" class="cor" data-cor="ambar" style="--cor: #FF8A1F" type="button"></button><button aria-label="Verde" aria-pressed="false" class="cor" data-cor="verde" style="--cor: #1FC46A" type="button"></button><button aria-label="Turquesa" aria-pressed="false" class="cor" data-cor="turquesa" style="--cor: #12C2B0" type="button"></button><button aria-label="Azul" aria-pressed="false" class="cor" data-cor="azul" style="--cor: #2F7BFF" type="button"></button><button aria-label="Violeta" aria-pressed="false" class="cor" data-cor="violeta" style="--cor: #8B5CF6" type="button"></button><button aria-label="Rosa" aria-pressed="false" class="cor" data-cor="rosa" style="--cor: #FF4F8B" type="button"></button></div>
 </div>
 </div>
-<div class="topo-caixa-11"><img alt="Tela inicial do Music Time com a música tocando, a fila e as escolhas rápidas" class="topo-imagem-2" decoding="async" fetchpriority="high" height="1000" id="tela-inicio" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/inicio-claro-coral-1600.webp" srcset="img/telas/inicio-claro-coral-900.webp 900w, img/telas/inicio-claro-coral-1600.webp 1600w" width="1600"/></div>
+<div class="topo-caixa-11"><img alt="Tela inicial do Music Time com a música tocando, a fila e as escolhas rápidas" class="topo-imagem" decoding="async" fetchpriority="high" height="1000" id="tela-inicio" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/inicio-claro-coral-1600.webp" srcset="img/telas/inicio-claro-coral-900.webp 900w, img/telas/inicio-claro-coral-1600.webp 1600w" width="1600"/></div>
 <div class="topo-caixa-12"><button aria-pressed="true" class="tema" data-tema="claro" type="button">Tema claro</button><button aria-pressed="false" class="tema" data-tema="escuro" type="button">Tema escuro</button></div>
 </div>
 </header>
@@ -162,13 +162,19 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <div class="fontes-caixa"><section class="app-secao" id="app"><h2 class="app-titulo">Um player completo, em volta da sua coleção</h2>
 <p class="app-texto">Tocar é só o começo. Troque de página para ver o que dá para fazer.</p>
 <div><div aria-label="Telas do app" class="app-caixa" role="group"><button aria-pressed="true" class="aba" data-tela="0" type="button">Biblioteca</button><button aria-pressed="false" class="aba" data-tela="1" type="button">Álbuns</button><button aria-pressed="false" class="aba" data-tela="2" type="button">Artistas</button><button aria-pressed="false" class="aba" data-tela="3" type="button">Gêneros</button><button aria-pressed="false" class="aba" data-tela="4" type="button">Playlists</button><button aria-pressed="false" class="aba" data-tela="5" type="button">Estatísticas</button></div>
-<div class="app-caixa-2"><p aria-live="polite" class="app-texto-2" data-tela-texto="">Tudo o que você tem, numa página só.</p>
+<div class="app-caixa-2"><div class="tela-topo"><div><h3 class="tela-titulo" data-tela-titulo="">Biblioteca</h3>
+<p aria-live="polite" class="tela-texto" data-tela-texto="">Tudo o que você tem, numa página só.</p>
+</div>
+<div aria-label="Trocar de tela" class="tela-setas" role="group"><button aria-label="Tela anterior" class="seta" data-trocar="-1" type="button"><svg aria-hidden="true" class="gosto-icone" viewBox="0 0 24 24"><use href="#ant"></use></svg></button><button aria-label="Próxima tela" class="seta" data-trocar="1" type="button"><svg aria-hidden="true" class="gosto-icone" viewBox="0 0 24 24"><use href="#prox"></use></svg></button></div>
+</div>
 <img alt="Página Biblioteca, com cards de músicas, álbuns, anos, gêneros e artistas" class="app-imagem" data-tela-imagem="" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/biblioteca-1600.webp" srcset="img/telas/biblioteca-900.webp 900w, img/telas/biblioteca-1600.webp 1600w" width="1600"/></div>
 </div>
-<figure class="app-figure"><img alt="Tocando agora com a letra sincronizada ao lado da capa" class="app-imagem-2" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/tocando-1600.webp" srcset="img/telas/tocando-900.webp 900w, img/telas/tocando-1600.webp 1600w" width="1600"/><figcaption class="app-figcaption"><strong>Tocando agora.</strong> A janela inteira assume a cor da capa, e a letra acompanha a música na mesma tela.</figcaption>
-</figure>
+<figure class="tocando"><figcaption><h3 class="tela-titulo">Tocando agora</h3>
+<p>A janela inteira assume a cor da capa, e a letra acompanha a música na mesma tela.</p>
+</figcaption>
+<img alt="Tocando agora com a letra sincronizada ao lado da capa" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 830px, (min-width: 900px) 62vw, 88vw" src="img/telas/tocando-1600.webp" srcset="img/telas/tocando-900.webp 900w, img/telas/tocando-1600.webp 1600w" width="1600"/></figure>
 <h3 class="app-subtitulo">O que mais vem junto</h3>
-<div class="app-caixa-3"><div><h4 class="app-nome">Para ouvir</h4>
+<div class="extras"><div><h4 class="app-nome">Para ouvir</h4>
 <ul class="app-lista"><li><strong>Fila inteligente</strong> continua a música por gênero, artista ou época quando a fila acaba.</li>
 <li><strong>Equalizador</strong> de 5 bandas, com um perfil para cada fone ou caixa de som.</li>
 <li><strong>Letras</strong> do arquivo ou da internet, sincronizadas.</li>

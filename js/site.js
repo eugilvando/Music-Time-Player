@@ -112,8 +112,13 @@
     const image = one('[data-tela-imagem]');
     showScreen(image, screenName(name));
     image.alt = alt;
+    one('[data-tela-titulo]').textContent = button.textContent.trim();
     one('[data-tela-texto]').textContent = caption;
     press(tabs, button);
+  }));
+  all('[data-trocar]').forEach((arrow) => arrow.addEventListener('click', () => {
+    const current = tabs.findIndex((tab) => tab.getAttribute('aria-pressed') === 'true');
+    tabs[(current + Number(arrow.dataset.trocar) + tabs.length) % tabs.length].click();
   }));
 
   // Comparação entre as versões

@@ -25,9 +25,9 @@ try { if (localStorage.getItem('music-time-tema') === 'escuro') document.documen
 </script>
 <link rel="icon" href="../img/icone.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../css/site.css?v=77afa77b">
+<link rel="stylesheet" href="../css/site.css?v=e9725a4f">
 <script src="../js/config.js?v=fa1cb81a" defer></script>
-<script src="../js/site.js?v=253e51e3" defer></script>
+<script src="../js/site.js?v=cb7f1981" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -56,7 +56,7 @@ try { if (localStorage.getItem('music-time-tema') === 'escuro') document.documen
 <div class="convite" id="convite" hidden><a href="../" lang="pt-BR" hreflang="pt-BR" data-idioma="pt">Ver esta página em português</a><button type="button" aria-label="Close">×</button></div>
 <header class="topo-secao"><div aria-hidden="true" class="topo-caixa"></div>
 <div aria-hidden="true" class="topo-caixa-2"></div>
-<div class="topo-caixa-3"><nav aria-label="Main" class="topo-nav"><div class="topo-caixa-4"><img alt="" class="topo-imagem" decoding="async" src="../img/icone.svg"/><span>Music Time</span></div>
+<div class="topo-caixa-3"><nav aria-label="Main" class="topo-nav"><div class="marca topo-caixa-4"><img alt="Music Time" class="logo" height="40" src="../img/logo.svg" width="169"/></div>
 <div class="idiomas" role="group" aria-label="Idioma / Language"><a href="../" lang="pt-BR" hreflang="pt-BR" data-idioma="pt" aria-label="Português">PT</a><a href="./" lang="en" hreflang="en" data-idioma="en" aria-label="English" aria-current="page">EN</a></div>
 <div class="topo-caixa-5"><a class="topo-link" href="#gosto">Your taste</a>
 <a class="topo-link" href="#app">The app</a>
@@ -72,7 +72,7 @@ try { if (localStorage.getItem('music-time-tema') === 'escuro') document.documen
 <div class="topo-caixa-10"><button aria-label="Coral" aria-pressed="true" class="cor" data-cor="coral" style="--cor: #FF5B4A" type="button"></button><button aria-label="Amber" aria-pressed="false" class="cor" data-cor="ambar" style="--cor: #FF8A1F" type="button"></button><button aria-label="Green" aria-pressed="false" class="cor" data-cor="verde" style="--cor: #1FC46A" type="button"></button><button aria-label="Teal" aria-pressed="false" class="cor" data-cor="turquesa" style="--cor: #12C2B0" type="button"></button><button aria-label="Blue" aria-pressed="false" class="cor" data-cor="azul" style="--cor: #2F7BFF" type="button"></button><button aria-label="Violet" aria-pressed="false" class="cor" data-cor="violeta" style="--cor: #8B5CF6" type="button"></button><button aria-label="Pink" aria-pressed="false" class="cor" data-cor="rosa" style="--cor: #FF4F8B" type="button"></button></div>
 </div>
 </div>
-<div class="topo-caixa-11"><img alt="Music Time home screen with the song playing, the queue and quick picks" class="topo-imagem-2" decoding="async" fetchpriority="high" height="1000" id="tela-inicio" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/inicio-claro-coral-1600.webp" srcset="img/telas/inicio-claro-coral-900.webp 900w, img/telas/inicio-claro-coral-1600.webp 1600w" width="1600"/></div>
+<div class="topo-caixa-11"><img alt="Music Time home screen with the song playing, the queue and quick picks" class="topo-imagem" decoding="async" fetchpriority="high" height="1000" id="tela-inicio" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/inicio-claro-coral-1600.webp" srcset="img/telas/inicio-claro-coral-900.webp 900w, img/telas/inicio-claro-coral-1600.webp 1600w" width="1600"/></div>
 <div class="topo-caixa-12"><button aria-pressed="true" class="tema" data-tema="claro" type="button">Light theme</button><button aria-pressed="false" class="tema" data-tema="escuro" type="button">Dark theme</button></div>
 </div>
 </header>
@@ -159,13 +159,19 @@ try { if (localStorage.getItem('music-time-tema') === 'escuro') document.documen
 <div class="fontes-caixa"><section class="app-secao" id="app"><h2 class="app-titulo">A complete player, built around your collection</h2>
 <p class="app-texto">Playing is just the start. Switch pages to see what it can do.</p>
 <div><div aria-label="App screens" class="app-caixa" role="group"><button aria-pressed="true" class="aba" data-tela="0" type="button">Library</button><button aria-pressed="false" class="aba" data-tela="1" type="button">Albums</button><button aria-pressed="false" class="aba" data-tela="2" type="button">Artists</button><button aria-pressed="false" class="aba" data-tela="3" type="button">Genres</button><button aria-pressed="false" class="aba" data-tela="4" type="button">Playlists</button><button aria-pressed="false" class="aba" data-tela="5" type="button">Statistics</button></div>
-<div class="app-caixa-2"><p aria-live="polite" class="app-texto-2" data-tela-texto="">Everything you have, on a single page.</p>
+<div class="app-caixa-2"><div class="tela-topo"><div><h3 class="tela-titulo" data-tela-titulo="">Library</h3>
+<p aria-live="polite" class="tela-texto" data-tela-texto="">Everything you have, on a single page.</p>
+</div>
+<div aria-label="Switch screens" class="tela-setas" role="group"><button aria-label="Previous screen" class="seta" data-trocar="-1" type="button"><svg aria-hidden="true" class="gosto-icone" viewBox="0 0 24 24"><use href="#ant"></use></svg></button><button aria-label="Next screen" class="seta" data-trocar="1" type="button"><svg aria-hidden="true" class="gosto-icone" viewBox="0 0 24 24"><use href="#prox"></use></svg></button></div>
+</div>
 <img alt="Library page, with cards for songs, albums, years, genres and artists" class="app-imagem" data-tela-imagem="" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/biblioteca-1600.webp" srcset="img/telas/biblioteca-900.webp 900w, img/telas/biblioteca-1600.webp 1600w" width="1600"/></div>
 </div>
-<figure class="app-figure"><img alt="Now playing, with synced lyrics beside the cover" class="app-imagem-2" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/tocando-1600.webp" srcset="img/telas/tocando-900.webp 900w, img/telas/tocando-1600.webp 1600w" width="1600"/><figcaption class="app-figcaption"><strong>Now playing.</strong> The whole window takes on the color of the cover, and the lyrics follow the song on the same screen.</figcaption>
-</figure>
+<figure class="tocando"><figcaption><h3 class="tela-titulo">Now playing</h3>
+<p>The whole window takes on the color of the cover, and the lyrics follow the song on the same screen.</p>
+</figcaption>
+<img alt="Now playing, with synced lyrics beside the cover" decoding="async" height="1000" loading="lazy" sizes="(min-width: 1280px) 830px, (min-width: 900px) 62vw, 88vw" src="img/telas/tocando-1600.webp" srcset="img/telas/tocando-900.webp 900w, img/telas/tocando-1600.webp 1600w" width="1600"/></figure>
 <h3 class="app-subtitulo">What else comes with it</h3>
-<div class="app-caixa-3"><div><h4 class="app-nome">For listening</h4>
+<div class="extras"><div><h4 class="app-nome">For listening</h4>
 <ul class="app-lista"><li><strong>Intelligent queue</strong> keeps the music going by genre, artist or era when the queue ends.</li>
 <li><strong>Equalizer</strong> with 5 bands and a profile for each pair of headphones or speakers.</li>
 <li><strong>Lyrics</strong> from the file or the internet, in sync.</li>

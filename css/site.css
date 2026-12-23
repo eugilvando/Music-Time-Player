@@ -212,6 +212,129 @@ a:hover {
   width: min(318px, 80vw);
 }
 
+/* Logo original, versão para fundo claro */
+.marca,
+.logo {
+  display: block;
+  width: 169px;
+  height: 40px;
+}
+
+/* Telas do app: a descrição reserva o mesmo espaço em todas as abas, para a imagem não se mexer */
+.tela-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(20px, 3vw, 36px);
+}
+.tela-titulo {
+  margin: 0 0 8px;
+  font-family: var(--titulo);
+  font-weight: 700;
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.tela-texto {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.5;
+}
+.tela-setas {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.seta {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tinta-base);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .app-caixa-2.app-caixa-2,
+  .tocando.tocando {
+    border-radius: 28px;
+  }
+  .tela-topo {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+  }
+  .tela-topo > div:first-child {
+    display: contents;
+  }
+  .tela-titulo {
+    align-self: center;
+    margin: 0;
+  }
+  .tela-setas {
+    grid-area: 1 / 2;
+  }
+  .tela-texto {
+    grid-column: 1 / -1;
+    min-height: 3em;
+  }
+}
+
+/* Tocando agora: o painel usa a cor contrária à da tela, para a janela se destacar */
+.tocando {
+  display: grid;
+  gap: clamp(20px, 4vw, 48px);
+  margin: clamp(20px, 2vw, 28px) 0 0;
+  padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 56px);
+  border-radius: 40px;
+  background: #45180F;
+  color: #FFF1EC;
+}
+.tocando .tela-titulo {
+  margin: 0 0 12px;
+}
+.tocando p {
+  margin: 0;
+  max-width: 34em;
+  line-height: 1.5;
+}
+.tocando img {
+  display: block;
+  width: 100%;
+  border-radius: clamp(12px, 1.6vw, 24px);
+}
+@media (min-width: 900px) {
+  .tocando {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+    align-items: center;
+  }
+}
+
+/* Recursos em cards neutros */
+.extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 20px;
+}
+.extras > div {
+  padding: clamp(24px, 2.6vw, 36px);
+  border-radius: 28px;
+  background: #FFFFFF;
+}
+.extras li + li {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #E4DDCF;
+}
+.extras ul {
+  gap: 0;
+}
+
 /* Partes da página, na ordem em que aparecem */
 .topo-secao {
   position: relative;
@@ -257,10 +380,6 @@ a:hover {
   font-weight: 700;
   font-size: 22px;
   letter-spacing: -0.02em;
-}
-.topo-imagem {
-  width: 40px;
-  height: 40px;
 }
 .topo-caixa-5 {
   display: flex;
@@ -351,7 +470,7 @@ a:hover {
   background: #14110F;
   box-shadow: rgba(20, 17, 15, 0.32) 0 32px 80px;
 }
-.topo-imagem-2 {
+.topo-imagem {
   display: block;
   width: 100%;
   aspect-ratio: 1440 / 900;
@@ -961,15 +1080,6 @@ a:hover {
   padding: clamp(16px, 4vw, 56px) clamp(16px, 4vw, 56px) 0;
   overflow: hidden;
 }
-.app-texto-2 {
-  margin: 0 0 clamp(20px, 3vw, 36px);
-  max-width: 700px;
-  font-family: var(--titulo);
-  font-weight: 700;
-  font-size: clamp(22px, 2.4vw, 32px);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
 .app-imagem {
   display: block;
   width: 100%;
@@ -977,22 +1087,6 @@ a:hover {
   object-fit: cover;
   object-position: left top;
   border-radius: clamp(10px, 1.6vw, 24px) clamp(10px, 1.6vw, 24px) 0 0;
-}
-.app-figure {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.app-imagem-2 {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1440 / 900;
-  object-fit: cover;
-  border-radius: clamp(16px, 2.4vw, 32px);
-}
-.app-figcaption {
-  max-width: 640px;
 }
 .app-subtitulo {
   margin: clamp(56px, 7vw, 96px) 0 16px;
@@ -1002,11 +1096,6 @@ a:hover {
   line-height: 1.05;
   letter-spacing: -0.03em;
   text-wrap: balance;
-}
-.app-caixa-3 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 40px 48px;
 }
 .app-nome {
   margin: 0 0 16px;
@@ -1609,8 +1698,18 @@ a:hover {
   scrollbar-color: var(--claro) transparent;
 }
 /* As telas do app também são escuras: o contorno separa cada uma do fundo */
-[data-tema-pagina="escuro"] :is(div:has(> #tela-inicio), main figure img, [data-comparar]) {
+[data-tema-pagina="escuro"] :is(div:has(> #tela-inicio), [data-comparar]) {
   outline: 2px solid #766C5E;
+}
+[data-tema-pagina="escuro"] .tocando {
+  background: #F2A53A;
+  color: var(--tinta-base);
+}
+[data-tema-pagina="escuro"] .extras > div {
+  background: var(--superficie);
+}
+[data-tema-pagina="escuro"] .extras li + li {
+  border-color: var(--linha);
 }
 [data-tema-pagina="escuro"] .bloco:not(.cheio) {
   background: #5E564A;
