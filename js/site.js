@@ -42,6 +42,17 @@
     else delete document.documentElement.dataset.temaPagina;
     press(themes, themes.find((button) => button.dataset.tema === theme));
     updateHome();
+    updateScreens();
+  }
+  // As outras telas do app têm um par escuro, com "-escuro" no nome
+  function updateScreens() {
+    all('main img[srcset*="img/telas/"]').forEach((image) => {
+      const name = image.getAttribute('srcset').match(/telas\/([\w-]+?)(?:-escuro)?-900\.webp/)[1];
+      if (name !== 'biblioteca-3-0') showScreen(image, screenName(name));
+    });
+  }
+  function screenName(name) {
+    return theme === 'escuro' ? `${name}-escuro` : name;
   }
   if (document.documentElement.dataset.temaPagina === 'escuro') setTheme('escuro');
 
@@ -99,7 +110,7 @@
   tabs.forEach((button) => button.addEventListener('click', () => {
     const [name, caption, alt] = screens[Number(button.dataset.tela)];
     const image = one('[data-tela-imagem]');
-    showScreen(image, name);
+    showScreen(image, screenName(name));
     image.alt = alt;
     one('[data-tela-texto]').textContent = caption;
     press(tabs, button);
