@@ -40,6 +40,35 @@ class AlternativeInsights extends ListeningInsightsRepository {
   final BrainzTransport? transport;
   final bool Function()? allowed;
 
+  /// Brings the plays of a period to the archive.
+  Future<void> readPeriod(
+    String user,
+    DateTime from,
+    DateTime until,
+    ListeningRequest request,
+    void Function(int, int)? onProgress,
+  ) => _readMissing(
+    user,
+    from.millisecondsSinceEpoch ~/ 1000,
+    (until.millisecondsSinceEpoch + 999) ~/ 1000,
+    request,
+    onProgress,
+  );
+
+  /// When the first play of the account was; null when the service is silent.
+  Future<DateTime?> firstPlay(String user, ListeningRequest request) async {
+    final (payload, _) = await _page(
+      user,
+      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      1,
+      request,
+    );
+    final at = payload['oldest_listen_ts'];
+    return at is int && at > 0
+        ? DateTime.fromMillisecondsSinceEpoch(at * 1000, isUtc: true)
+        : null;
+  }
+
   /// Reads what the archive does not have yet, from the newest play to the
   /// oldest. Every page is stored at once, so an interruption loses nothing.
   Future<int> _readMissing(

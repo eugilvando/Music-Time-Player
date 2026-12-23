@@ -11,7 +11,8 @@ const playerBarItems = <String, String>{
   'repeat': 'Repetir',
   'favorite': 'Favorito',
   'actions': 'Ações da faixa',
-  'lastfm': 'Status Last.fm',
+  // Every service that keeps the history; the name of the item is older.
+  'lastfm': 'Status dos scrobblers',
   'elapsed': 'Tempo decorrido',
   'progress': 'Barra de progresso',
   'duration': 'Duração da faixa',

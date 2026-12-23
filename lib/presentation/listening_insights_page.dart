@@ -26,6 +26,7 @@ import 'home_tiles.dart';
 import 'ui_language.dart' show uiDecimal;
 import 'vivid.dart';
 import 'vivid_rows.dart';
+import 'year_page.dart';
 import '../library/insight_artist_templates.dart';
 
 String listeningCsvCell(String text) {
@@ -74,7 +75,11 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.onConfigure,
     required this.onOpen,
     this.artistTemplates,
+    this.year,
   });
+
+  /// The year open in place of the statistics; without it there are no years.
+  final ValueNotifier<int?>? year;
 
   /// Rankings used by playlists; they follow the enabled services, not the
   /// source of the report.
@@ -1395,6 +1400,31 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final open = widget.year;
+    if (open == null) return statistics(context);
+    return ValueListenableBuilder(
+      valueListenable: open,
+      builder: (context, year, _) => year == null || profile.isEmpty
+          ? statistics(context)
+          : YearPage(
+              repository: widget.repository,
+              user: profile,
+              sourceLabel: widget.sourceLabel,
+              settings: widget.settings,
+              catalog: widget.catalog,
+              revision: widget.catalogRevision,
+              offline: offline,
+              year: year,
+              onYear: (value) => open.value = value,
+              onBack: () => open.value = null,
+              onPlay: widget.onPlay,
+              onOpen: widget.onOpen,
+              onSaved: widget.onSaved,
+            ),
+    );
+  }
+
+  Widget statistics(BuildContext context) {
     final report = data;
     final complete = report != null && report.complete && report.invalid == 0;
     final colors = Theme.of(context).colorScheme;
@@ -1558,6 +1588,14 @@ spacing: 10,
             // The numbers of the period open the page; the other tabs go
             // straight to their list.
             if (tab == 'overview') ...[
+              if (widget.year case final open? when profile.isNotEmpty)
+                YearEntry(
+                  repository: widget.repository,
+                  user: profile,
+                  catalog: widget.catalog,
+                  revision: widget.catalogRevision,
+                  onOpen: (year) => open.value = year,
+                ),
               numbers(report, complete),
               const SizedBox(height: 20),
               overview(report),

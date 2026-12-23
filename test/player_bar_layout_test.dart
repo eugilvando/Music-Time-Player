@@ -37,7 +37,7 @@ void main() {
                 onExpand: () {},
                 onSave: () async {},
                 onLyrics: () {},
-                lastfmStatus: 'Last.fm conectado',
+                scrobblerStatus: 'Scrobblers: enviando',
               ),
             ),
           ),
@@ -64,7 +64,7 @@ void main() {
       expect(find.text('Fila'), findsOneWidget);
       final actions = tester.getCenter(find.byIcon(Icons.more_horiz));
       final lastfm = tester.getCenter(
-        find.byKey(const ValueKey('player.lastfm')),
+        find.byKey(const ValueKey('player.scrobblers')),
       );
       expect(lastfm.dx, greaterThan(actions.dx));
       expect(lastfm.dx - actions.dx, lessThan(40));

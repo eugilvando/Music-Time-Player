@@ -26,6 +26,8 @@ The artist of the album is now the one that stands for a song in the whole app. 
 - **Lyrics:** larger, starting beside the top of the cover. *Lyrics only* has a small cover with the name on top and centered lines. The options of the lyrics are beside *Customize*.
 - **Full screen:** the three views have names (*Cover*, *Cover and lyrics*, *Lyrics*), and shuffle, repeat and favorite are with the other controls.
 - **Mini player:** favorite, shuffle, volume and the two times.
+- **Classic:** the cover is slightly turned.
+- The name of the song, and the artist and the album, have their own sizes in **Settings → Interface and player → Now playing**.
 
 ## Player bar
 
@@ -33,12 +35,19 @@ The artist of the album is now the one that stands for a song in the whole app. 
 - New icons for *Continuous play*, *Sleep timer* and *Now playing*; larger previous and next; an empty heart when the song is not a favorite.
 - Where the file is appears beside the name of the song. Last.fm appears only with an account connected.
 - If you organized the bar, your order stays.
+- Four new looks, ten in all: **Floating with line**, **Islands**, **Cover behind** and **Two lines**.
+- The floating bars are as wide as what the page shows.
 
 ## Windows, Ubuntu and macOS
 
 - **Drag music over the window:** songs play now or go to the queue. A folder becomes a source of the library, or only plays.
 - **With Windows**, a new card in **Settings → System**: start with the computer, start in the tray and open music files with Music Time. All off until you turn them on. Ubuntu and macOS have what each one allows.
 - **Show in folder**, in the menu of a song of this computer.
+- **Previous, play and next** in the preview of the Windows taskbar.
+
+## Back
+
+The side button of the mouse, Backspace and Alt+← return to the page before, with the album, the artist or the playlist that was open in it. Over a dialog, the side button closes it.
 
 ## Undo
 
@@ -48,6 +57,21 @@ Clearing the queue, deleting a playlist, removing songs from one and hiding song
 
 - Search shows songs in the same table as *Songs*, with album, year and genre, and plays or saves all of them.
 - The highlights over Albums, Artists and Songs are shorter: the list starts higher.
+- The order and the view stay on the line of the title when they open.
+- Short cards of artists end in a circle.
+
+## Library, Discover and Downloads
+
+- *Organize library* changes the order of the cards too.
+- *Your recent listening* is on a card, and the right button opens the menu of a song.
+- In Discover, *Almost there*, *Finish the discography* and *Close to what you have been playing* can add only what is left to the queue, to a playlist or to the downloads.
+- In Downloads, a selection opens to show its tracks.
+
+## Settings
+
+- The player bar is one card, and so are the menu and the home page.
+- The sizes of the texts are folded until you open them.
+- What the library shows is in **Sources and library**, and the cleanup of covers is with the others.
 
 ## Faster
 

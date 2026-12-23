@@ -479,6 +479,64 @@ void main() {
       await shot('insights-reports-week');
       tester.view.physicalSize = const Size(1440, 900);
       await settle();
+      if (only.isEmpty || RegExp(only).hasMatch('insights-year')) {
+        await tester.runAsync(() async {
+          final songs = await store.loadTracks(includeCovers: false);
+          final now = DateTime.now(), batch = store.database.batch();
+          for (var day = 1; day <= 700; day++) {
+            final at = now.subtract(Duration(days: day));
+            // Some songs only appear this year, and some months have more.
+            final some = songs.take(at.year == now.year ? songs.length : 40);
+            for (var i = 0; i < 10 + at.month * 7 % 11; i++) {
+              final pick = (i * i * 3 + day * (i % 4)) % some.length;
+              batch.insert('history', {
+                'track_id': some.elementAt(pick).id,
+                'started_at': at
+                    .add(Duration(minutes: i * 5))
+                    .toUtc()
+                    .toIso8601String(),
+                'listened_ms': 230000,
+              });
+            }
+          }
+          await batch.commit(noResult: true);
+          store.historyVersion++;
+        });
+        await tapKey('navigation.home');
+        await tapKey('navigation.insights');
+        await tapKey('insights.tab.overview');
+        await settle();
+        await shot('insights-year-entry');
+        await tapKey('insights.year.open');
+        await settle();
+        await shot('insights-year');
+        tester.view.physicalSize = const Size(1440, 2000);
+        await settle();
+        await shot('insights-year-whole');
+        tester.view.physicalSize = const Size(900, 2700);
+        await settle();
+        await shot('insights-year-narrow');
+        tester.view.physicalSize = const Size(1440, 900);
+        await settle();
+        await tapKey('year.playlist');
+        await shot('insights-year-playlist');
+        await tester.tapAt(const Offset(5, 5));
+        await settle();
+        await tapKey('year.image');
+        await settle();
+        await shot('insights-year-image');
+        await tapKey('year.image.tall.false');
+        await tapKey('year.image.color.1');
+        await settle();
+        await shot('insights-year-image-square');
+        await tester.tapAt(const Offset(5, 5));
+        await settle();
+        unawaited(state.openScrobblers() as Future<void>);
+        await settle();
+        await shot('scrobblers');
+        await tester.tapAt(const Offset(5, 5));
+        await settle();
+      }
       await tapKey('navigation.nowPlaying');
       for (final style in ['vinyl', 'classic', 'minimal']) {
         await visual('style', style);
@@ -519,6 +577,14 @@ void main() {
       await shot('now-lyrics-queue');
       await visual('now_playing_content', 'cover');
       await shot('now-vinyl-queue');
+      final looks = find.byTooltip('Personalizar');
+      if (looks.evaluate().isNotEmpty) {
+        await tester.tap(looks.first);
+        await settle();
+        await shot('now-customize');
+        await tester.tapAt(const Offset(5, 5));
+        await settle();
+      }
       await visual('show_queue', false);
       player.playing = false;
       player.notifyListeners();

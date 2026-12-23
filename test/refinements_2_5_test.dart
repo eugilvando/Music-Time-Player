@@ -262,7 +262,7 @@ void main() {
                 onExpand: () {},
                 onSave: () async {},
                 onLyrics: () {},
-                lastfmActive: true,
+                scrobbling: true,
               ),
             ),
           ),

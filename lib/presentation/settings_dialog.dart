@@ -95,7 +95,11 @@ class SettingsPage extends StatefulWidget {
     this.autoBackup,
     this.onRestoreKept,
     this.initialCategory = SettingsCategory.appearance,
+    this.initialSection = '',
   });
+
+  /// The card to show first, by its title.
+  final String initialSection;
   final PlaylistFolder? playlistFolder;
   final AutoBackup? autoBackup;
   final Future<void> Function(File file)? onRestoreKept;
@@ -142,8 +146,8 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.library: [
       'Fontes conectadas',
-      'Exibição da biblioteca',
       'Sincronização automática',
+      'Exibição da biblioteca',
       'Pasta de playlists',
       'Manutenção da biblioteca',
       'Saúde da biblioteca',
@@ -154,7 +158,6 @@ class SettingsPage extends StatefulWidget {
     SettingsCategory.storage: [
       'Downloads e cache',
       'Cache e pré-carregamento',
-      'Modo offline e disponibilidade',
       'Espaço usado',
       'Limpeza',
     ],
@@ -190,7 +193,7 @@ class SettingsPage extends StatefulWidget {
     'Atalhos de teclado': 'keyboard shortcuts keys teclas espaço space global globais atalhos hotkeys ctrl',
     'Navegação e início': 'home início página inicial cartões cards seções sections menu lateral clássico classic sidebar navigation navegação organizar organize groups grupos ordem order',
     'Exibição da biblioteca':
-        'group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
+        'offline only modo offline disponível available disponibilidade sem internet group merge artists albums agrupar artistas álbuns mostrar ocultar fontes sources visibility bibliotecas',
     'Tocando agora':
         'now playing model style classic vinyl minimal cover lyrics modelo capa letras tamanho size formato posição shape position',
     'Capas e fundo':
@@ -226,8 +229,6 @@ class SettingsPage extends StatefulWidget {
         'advanced avançado onedrive google drive cloud client id oauth',
     'Cache e pré-carregamento':
         'cache automático preload prefetch limit gb pré-carregamento limite fila queue automático automatic',
-    'Modo offline e disponibilidade':
-        'offline only modo offline disponível available disponibilidade',
     'Limpeza':
         'clear cache photos incomplete downloads limpar fotos incompletos optimize artwork capas compactar banco database otimizar diagnóstico diagnostic',
     'Espaço usado':
@@ -284,6 +285,17 @@ class _SettingsPageState extends State<SettingsPage> {
   bool maintenance = false;
   final searchController = TextEditingController();
   final sectionKeys = <String, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialSection.isNotEmpty) showSection();
+  }
+
+  void showSection() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final target = sectionKeys[widget.initialSection]?.currentContext;
+    if (mounted && target != null) Scrollable.ensureVisible(target);
+  });
   @override
   void dispose() {
     searchController.dispose();
@@ -1114,7 +1126,22 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
   );
 
+  /// What shows and how, from the choice for the whole app to the details.
   Widget libraryDisplay() => subsection('Exibição da biblioteca', [
+    visualSwitch(
+      'offline_only',
+      'Modo offline',
+      fallback: false,
+      subtitle: 'Mostra só o que toca sem internet: músicas deste computador, downloads e cache. Nada é apagado.',
+    ),
+    if (widget.providers != null) ...[
+      const Divider(height: 24),
+      SourceVisibilitySettings(
+        providers: widget.providers!,
+        onChanged: widget.onImported ?? () {},
+      ),
+      const Divider(height: 24),
+    ],
     groupTitle('Nomes e cópias'),
     visualSwitch(
       'merge_artists',
@@ -1128,13 +1155,6 @@ class _SettingsPageState extends State<SettingsPage> {
       fallback: true,
       subtitle: 'Compara as faixas e a duração. Edições diferentes continuam separadas.',
     ),
-    if (widget.providers != null) ...[
-      const Divider(height: 24),
-      SourceVisibilitySettings(
-        providers: widget.providers!,
-        onChanged: widget.onImported ?? () {},
-      ),
-    ],
   ]);
 
   Widget motionSettings() => subsection('Movimento e transparência', [
@@ -1217,14 +1237,6 @@ class _SettingsPageState extends State<SettingsPage> {
       collapsedShape: const Border(),
       title: const UiText('Organizar os botões', style: settingLabel),
       children: [PlayerBarOrganizer(settings: widget.settings)],
-    ),
-  ]);
-  Widget offlineCard() => subsection('Modo offline e disponibilidade', [
-    visualSwitch(
-      'offline_only',
-      'Modo offline',
-      fallback: false,
-      subtitle: 'Mostra só o que toca sem internet: músicas deste computador, downloads e cache. Nada é apagado.',
     ),
   ]);
   Widget artistDataCard() => subsection('Dados de artistas', [
@@ -1432,12 +1444,12 @@ class _SettingsPageState extends State<SettingsPage> {
         }
         return pageList([
           if (widget.downloads != null)
-            CollectionSummary(store: widget.downloads!.store),
-          const SizedBox(height: 12),
-          Text(
-            '${widget.trackCount} ${ui(context, 'músicas na biblioteca')}',
-            style: settingLabel,
-          ),
+            CollectionSummary(store: widget.downloads!.store)
+          else
+            Text(
+              '${widget.trackCount} ${ui(context, 'músicas na biblioteca')}',
+              style: settingLabel,
+            ),
           const SizedBox(height: 20),
           if (widget.providers != null)
             KeyedSubtree(
@@ -1455,7 +1467,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 shrinkWrap: true,
               ),
             ),
-          libraryDisplay(),
           if (widget.providers != null)
             subsection('Sincronização automática', [
               choice('auto_sync_hours', 'Intervalo', {
@@ -1468,6 +1479,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.',
               ),
             ]),
+          libraryDisplay(),
           if (widget.playlistFolder != null)
             subsection('Pasta de playlists', [
               PlaylistFolderPanel(
@@ -1510,7 +1522,6 @@ class _SettingsPageState extends State<SettingsPage> {
               onOpen: widget.onOpenDownloads,
             ),
           ]),
-          offlineCard(),
           cacheSettings(),
           subsection('Espaço usado', [
             StorageSettings(manager: widget.downloads!, showCleanup: false),

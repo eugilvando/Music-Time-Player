@@ -75,6 +75,8 @@ final iconCatalog = <IconData, (String, String)>{
   Icons.people: ('users-group-rounded', 'users'),
   Icons.person: ('user-rounded', 'user'),
   Icons.photo_library_outlined: ('gallery-wide', 'images'),
+  Icons.image_outlined: ('gallery-wide', 'image'),
+  Icons.sensors: ('station', 'broadcast'),
   Icons.piano: ('music-note-slider', 'piano-keys'),
   Icons.play_arrow: ('play', 'play'),
   Icons.play_circle: ('play-circle', 'play-circle'),

@@ -26,10 +26,6 @@ class PlayerBarOrganizer extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const UiText(
-            'Arraste para ordenar. Ative ou desative cada item; a barra muda imediatamente.',
-          ),
-          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,

@@ -4,7 +4,6 @@ import 'playback_transition_settings.dart';
 import '../domain/track.dart';
 import 'design_icon.dart';
 
-import 'package:flutter_svg/flutter_svg.dart';
 
 import 'sleep_timer_control.dart';
 import 'ui_language.dart';
@@ -277,9 +276,10 @@ class PlayerBar extends StatelessWidget {
     this.nowPlayingOpen = false,
     this.lyricsActive = false,
     this.queueActive,
-    this.lastfmActive = false,
-    this.lastfmConnected = true,
-    this.lastfmStatus,
+    this.scrobbling = false,
+    this.scrobblersConnected = true,
+    this.scrobblerStatus,
+    this.onScrobblers,
     this.onArtist,
     this.onAlbum,
     this.availability,
@@ -299,11 +299,12 @@ class PlayerBar extends StatelessWidget {
 
   /// Null while the queue and the lyrics share one panel.
   final bool? queueActive;
-  final bool lastfmActive;
+  final bool scrobbling;
 
-  /// Without an account there is nothing to show about Last.fm.
-  final bool lastfmConnected;
-  final String? lastfmStatus;
+  /// Without an account there is nothing to show about them.
+  final bool scrobblersConnected;
+  final String? scrobblerStatus;
+  final VoidCallback? onScrobblers;
   final Widget? availability;
   final VoidCallback? onArtist, onAlbum;
 
@@ -481,7 +482,7 @@ class PlayerBar extends StatelessWidget {
       onPressed: controller.current == null ? null : onDetails,
       icon: const MtIcon(Icons.more_horiz, size: 20),
     ),
-    'lastfm' => lastfmIndicator(context),
+    'lastfm' => scrobblers(context),
     'elapsed' || 'duration' => ValueListenableBuilder<Duration>(
       valueListenable: controller.progress,
       builder: (context, _, child) => Text(
@@ -790,31 +791,15 @@ class PlayerBar extends StatelessWidget {
     );
   }
 
-  Widget lastfmIndicator(BuildContext context) => Tooltip(
-    message: ui(
-      context,
-      lastfmStatus ?? (lastfmActive ? 'Last.fm ativo' : 'Last.fm inativo'),
-    ),
-    child: SizedBox.square(
-      key: const ValueKey('player.lastfm'),
-      dimension: 32,
-      child: Center(
-        child: SizedBox.square(
-          dimension: 24,
-          child: SvgPicture.asset(
-            'assets/design/lastfm-${lastfmActive ? 'active' : 'inactive'}.svg',
-            semanticsLabel: 'Last.fm',
-            // The inactive artwork is too faint on the bar: tint it with a
-            // theme color that stays readable in light and dark.
-            colorFilter: lastfmActive
-                ? null
-                : ColorFilter.mode(
-                    Theme.of(context).colorScheme.onSurfaceVariant,
-                    BlendMode.srcIn,
-                  ),
-          ),
-        ),
-      ),
+  /// The services that keep the history, whatever they are.
+  Widget scrobblers(BuildContext context) => IconButton(
+    key: const ValueKey('player.scrobblers'),
+    tooltip: ui(context, scrobblerStatus ?? 'Status dos scrobblers'),
+    onPressed: onScrobblers,
+    icon: MtIcon(
+      Icons.sensors,
+      size: 20,
+      color: scrobbling ? Theme.of(context).colorScheme.primary : null,
     ),
   );
 
@@ -1091,7 +1076,7 @@ class PlayerBar extends StatelessWidget {
         final layout = barMetrics(context, settings, constraints.maxWidth);
         var order = barRowItems(
           settings,
-          lastfm: lastfmConnected,
+          lastfm: scrobblersConnected,
           mini: onMiniPlayer != null,
         );
         final edge = look.edgeProgress && order.contains('progress');

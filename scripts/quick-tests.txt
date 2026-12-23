@@ -116,3 +116,5 @@ test/library_5_0_1_test.dart
 test/taskbar_5_0_1_test.dart
 test/back_5_0_1_test.dart
 test/bar_styles_5_0_1_test.dart
+test/year_review_test.dart
+test/year_page_5_0_1_test.dart

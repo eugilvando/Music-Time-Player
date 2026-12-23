@@ -111,6 +111,8 @@ import '../application/playback_diagnostics.dart';
 import '../platform/mini_window.dart';
 import 'mini_player.dart';
 import 'page_history.dart';
+import '../application/scrobblers.dart';
+import 'scrobbler_dialog.dart';
 import 'undo.dart';
 import 'drop_overlay.dart';
 import '../library/discover.dart';
@@ -172,6 +174,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   final tracks = <Track>[];
   String query = '';
   SettingsCategory? settingsDestination;
+  String settingsSection = '';
   int catalogRevision = 0;
 
   /// Plays recorded; each one also bumps [catalogRevision] for the views that
@@ -767,10 +770,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     query: globalSearch ? query : '',
     playlist: widget.section == AppSection.playlists ? openedPlaylist : null,
     catalog: catalogKey.currentState?.place,
+    year: widget.section == AppSection.insights
+        ? insightSources.year.value
+        : null,
   );
 
   void restorePlace(Object? place) {
-    if (place is! ({String query, int? playlist, CatalogPlace? catalog})) {
+    if (place
+        is! ({String query, int? playlist, CatalogPlace? catalog, int? year})) {
       return;
     }
     setState(() {
@@ -778,6 +785,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       selectedPlaylist = place.playlist;
       if (place.query.isNotEmpty) query = place.query;
       cachedLibraryPage = null;
+      insightSources.year.value = place.year;
     });
     final catalog = place.catalog;
     if (catalog == null) return;
@@ -792,6 +800,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         searchOpen = false;
         query = '';
       });
+      return true;
+    }
+    if (widget.section == AppSection.insights &&
+        insightSources.year.value != null) {
+      insightSources.year.value = null;
       return true;
     }
     if (widget.section == AppSection.playlists) {
@@ -2290,11 +2303,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void didUpdateWidget(covariant LibraryScreen old) {
     super.didUpdateWidget(old);
-    if (widget.section != AppSection.settings) settingsDestination = null;
+    if (widget.section != AppSection.settings) {
+      settingsDestination = null;
+      settingsSection = '';
+    }
     if (old.navigationReset != widget.navigationReset) {
       searchOpen = false;
       searchPage = false;
       settingsDestination = null;
+      settingsSection = '';
       sectionQueries[old.section] = query;
       query = old.section == widget.section
           ? ''
@@ -2303,6 +2320,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       cachedLibraryPage = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        insightSources.year.value = null;
         catalogKey.currentState?.resetRoot(
           widget.section == AppSection.artists
               ? 'albumArtists'
@@ -2702,6 +2720,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
     trackActions: trackActions,
   );
 
+  void openScrobblers() => unawaited(
+    showScrobblers(
+      context,
+      providers: providers,
+      offline: downloads.offlineOnly,
+      onSettings: () => openSettings(SettingsCategory.integrations),
+    ),
+  );
+
+  /// A subject of Settings, from the place that is about it.
+  void openSettings(SettingsCategory category, [String section = '']) {
+    widget.onNavigate(AppSection.settings);
+    setState(() {
+      settingsDestination = category;
+      settingsSection = section;
+    });
+  }
+
   PlayerBar reviewPlayerBar({VoidCallback? onFavoriteChanged}) => PlayerBar(
     onQueueEdited: save,
     availability: TrackAvailabilityButton(
@@ -2709,32 +2745,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
       downloads: downloads,
       small: true,
     ),
-    lastfmConnected:
-        providers.lastfmConnected || providers.lastfmStatusError,
+    scrobblersConnected: anyScrobbler(providers),
+    onScrobblers: openScrobblers,
     lyricsActive: lyricsInPage ? pageLyrics : lyricsActive,
     queueActive:
         widget.settings.visualBool('show_queue', fallback: false) &&
         !lyricsPanel,
-    lastfmActive:
-        providers.lastfmConnected &&
-        ((widget.settings.preferences.getBool('lastfm.scrobbling') ?? false) ||
-            (widget.settings.preferences.getBool('lastfm.now_playing') ??
-                false)) &&
-        !downloads.offlineOnly,
-    lastfmStatus: providers.lastfmStatusLoading
-        ? 'Restaurando conexão Last.fm…'
-        : providers.lastfmStatusError
-        ? 'Não foi possível ler a sessão Last.fm no cofre'
-        : !providers.lastfmConnected
-        ? 'Last.fm não conectado'
+    scrobbling: scrobbling(providers) && !downloads.offlineOnly,
+    scrobblerStatus: providers.lastfmStatusError
+        ? 'Scrobblers: precisa reconectar'
         : downloads.offlineOnly
-        ? 'Last.fm conectado • modo offline'
-        : ((widget.settings.preferences.getBool('lastfm.scrobbling') ??
-                  false) ||
-              (widget.settings.preferences.getBool('lastfm.now_playing') ??
-                  false))
-        ? 'Last.fm conectado • envios ativados'
-        : 'Last.fm conectado • envios desativados',
+        ? 'Scrobblers: modo offline'
+        : scrobbling(providers)
+        ? 'Scrobblers: enviando'
+        : 'Scrobblers: envio desligado',
     onArtist: () => controller.current == null
         ? null
         : openCollection(controller.current!, false, preferAlbumArtist: true),
@@ -3192,6 +3216,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 libraryLyrics
                                                                     .load,
                                                             showLyrics: false,
+                                                            onSettings: () =>
+                                                                openSettings(
+                                                                  SettingsCategory
+                                                                      .interface,
+                                                                  'Tocando agora',
+                                                                ),
                                                             onArtist: () =>
                                                                 controller
                                                                         .current ==
@@ -3435,6 +3465,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                               settingsDestination ??
                                                               SettingsCategory
                                                                   .appearance,
+                                                          initialSection:
+                                                              settingsSection,
                                                           key: ValueKey(
                                                             'settings.root.${widget.navigationReset}',
                                                           ),

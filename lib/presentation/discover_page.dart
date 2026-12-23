@@ -329,7 +329,7 @@ class _DiscoverPageState extends State<DiscoverPage>
       : PopupMenuButton<String>(
           key: key,
           tooltip: ui(context, tooltip),
-          icon: MtIcon(Icons.more_vert, size: 22, color: color),
+          iconColor: color,
           onSelected: (action) => act(action, ids),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'queue', child: UiText('Adicionar à fila')),
@@ -714,7 +714,7 @@ class _DiscoverPageState extends State<DiscoverPage>
       _heading(
         'Mapa da sua coleção',
         detail:
-            'Quanto maior o disco, mais músicas. O anel aceso mostra quanto você já ouviu.',
+            'Quanto você já ouviu de cada gênero, por década.',
       ),
       Container(
         key: const ValueKey('discover.map'),
@@ -1017,7 +1017,7 @@ class _DiscoverPageState extends State<DiscoverPage>
         key: const ValueKey('discover.almost'),
         heading: (arrows) => _heading(
           'Quase lá',
-          detail: 'Álbuns que você ouviu quase inteiros. Falta pouco para fechar.',
+          detail: 'Álbuns que você ouviu quase inteiros.',
           trailing: arrows,
         ),
         width: width,
@@ -1371,7 +1371,7 @@ class _DiscoverPageState extends State<DiscoverPage>
         child: wide
             ? Row(
                 children: [
-                  SizedBox(width: 280, child: info),
+                  SizedBox(width: 324, child: info),
                   const SizedBox(width: 40),
                   Expanded(child: grid),
                 ],

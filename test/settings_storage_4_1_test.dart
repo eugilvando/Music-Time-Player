@@ -36,7 +36,7 @@ void main() {
     expect(cleanup, contains('Limpeza'));
     expect(
       SettingsPage.matches('offline').map((m) => m.$2),
-      contains('Navegação e início'),
+      contains('Exibição da biblioteca'),
     );
   });
 

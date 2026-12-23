@@ -1,0 +1,222 @@
+import 'package:flutter/foundation.dart';
+
+import '../domain/track.dart';
+import '../persistence/scrobble_archive.dart';
+import 'alternative_insights.dart';
+import 'listening_insights.dart';
+import 'year_review.dart';
+
+/// The plays of whole years, from the source chosen in the statistics. What an
+/// online service answered stays on this computer and is read once.
+class YearReviews {
+  YearReviews(this.repository, {DateTime Function()? now})
+    : now = now ?? DateTime.now;
+  final ListeningInsightsRepository repository;
+  final DateTime Function() now;
+
+  bool get local => repository.source == 'local';
+  late final archive = ScrobbleArchive(repository.store.database, now: now);
+
+  /// The latest years that were put together, for when they are seen again.
+  static final _kept = <String, YearReview?>{};
+
+  static int _seconds(DateTime at) => at.millisecondsSinceEpoch ~/ 1000;
+
+  /// The last instant of [year] that already happened.
+  DateTime _end(int year) {
+    final end = DateTime(year + 1), today = now();
+    return today.isBefore(end) ? today : end;
+  }
+
+  /// Years that can be opened, the newest first.
+  Future<List<int>> years(String user) async {
+    final current = now().toLocal().year;
+    if (!local) {
+      return {
+        current,
+        current - 1,
+        ...await archive.years(repository.source, user),
+      }.toList()..sort((a, b) => b - a);
+    }
+    return [
+      for (final row in await repository.store.database.rawQuery(
+        "SELECT DISTINCT CAST(strftime('%Y',started_at,'localtime') AS INTEGER) AS year FROM history WHERE listened_ms>0 ORDER BY year DESC",
+      ))
+        if (row['year'] case final int year when year <= current) year,
+    ];
+  }
+
+  /// The first year of an online account; null when it is not known.
+  Future<int?> firstYear(String user, ListeningRequest request) async =>
+      switch (repository) {
+        final AlternativeInsights online when !local =>
+          (await online.firstPlay(user, request))?.toLocal().year,
+        _ => null,
+      };
+
+  /// Whether everything of the year is on this computer. The latest days can
+  /// always change, so they do not count.
+  Future<bool> complete(String user, int year) async {
+    if (local) return true;
+    final edge = _seconds(
+      now().subtract(ScrobbleArchive.unsettled + const Duration(days: 2)),
+    );
+    final gaps = await archive.gaps(
+      repository.source,
+      user,
+      _seconds(DateTime(year)),
+      _seconds(_end(year)),
+    );
+    return gaps.every((gap) => gap.from >= edge);
+  }
+
+  /// Reads from the service what is missing of the year and of the one before.
+  Future<void> update(
+    String user,
+    int year,
+    ListeningRequest request, {
+    void Function(int percent)? onProgress,
+  }) async {
+    if (local) return;
+    final from = DateTime(year - 1), until = _end(year);
+    if (repository case final AlternativeInsights online) {
+      await online.readPeriod(
+        user,
+        from,
+        until,
+        request,
+        (done, total) => onProgress?.call(done * 100 ~/ total),
+      );
+      return;
+    }
+    final client = await repository.api();
+    request.check();
+    final gaps = await archive.gaps(
+      repository.source,
+      user,
+      _seconds(from),
+      _seconds(until),
+    );
+    for (final gap in gaps) {
+      final read = await repository.readRecent(
+        client: client,
+        user: user,
+        from: DateTime.fromMillisecondsSinceEpoch(gap.from * 1000),
+        until: DateTime.fromMillisecondsSinceEpoch(gap.until * 1000),
+        request: request,
+        onProgress: (page, pages) =>
+            onProgress?.call(pages == 0 ? 100 : page * 100 ~/ pages),
+      );
+      final plays = [
+        for (final play in read.events)
+          Scrobble(play.title, play.artist, play.album, play.playedAt),
+      ];
+      // The newest come first: a read cut short leaves the oldest for later.
+      final start = read.page > read.pages || plays.isEmpty
+          ? gap.from
+          : plays
+                    .map((play) => _seconds(play.playedAt!))
+                    .reduce((a, b) => a < b ? a : b) +
+                1;
+      await archive.save(repository.source, user, (
+        from: start,
+        until: gap.until,
+      ), plays);
+      request.check();
+    }
+  }
+
+  /// The year with what is on this computer; null when nothing was heard.
+  /// [revision] changes with the library.
+  Future<YearReview?> read(
+    String user,
+    int year,
+    List<Track> library, {
+    int revision = 0,
+  }) async {
+    final today = now(), store = repository.store;
+    final key = [
+      identityHashCode(store),
+      repository.source,
+      user,
+      year,
+      revision,
+      library.length,
+      '${today.year}-${today.month}-${today.day}',
+      local ? store.historyVersion : await archive.size(repository.source),
+    ].join('|');
+    if (_kept.containsKey(key)) return _kept[key];
+    final review = await _read(user, year, library);
+    _kept[key] = review;
+    while (_kept.length > 4) {
+      _kept.remove(_kept.keys.first);
+    }
+    return review;
+  }
+
+  Future<YearReview?> _read(String user, int year, List<Track> library) async {
+    final from = DateTime(year - 1), until = _end(year);
+    final List<YearPlay> plays;
+    final Set<String> known;
+    if (local) {
+      final rows = await repository.store.database.rawQuery(
+        'SELECT t.id,t.title,t.artist,t.album,h.started_at,h.listened_ms FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.listened_ms>0 AND h.started_at>=? AND h.started_at<? ORDER BY h.started_at',
+        [from.toUtc().toIso8601String(), until.toUtc().toIso8601String()],
+      );
+      plays = [
+        for (final row in rows)
+          if (DateTime.tryParse(row['started_at'] as String) case final at?)
+            (
+              title: row['title'] as String,
+              artist: row['artist'] as String,
+              album: row['album'] as String,
+              at: at,
+              listened: Duration(milliseconds: row['listened_ms'] as int),
+              id: row['id'] as String,
+            ),
+      ];
+      final before = {
+        for (final row in await repository.store.database.rawQuery(
+          'SELECT DISTINCT track_id FROM history WHERE listened_ms>0 AND started_at<?',
+          [from.toUtc().toIso8601String()],
+        ))
+          row['track_id'] as String,
+      };
+      known = {
+        for (final track in library)
+          if (before.contains(track.id)) track.mainArtist,
+      };
+    } else {
+      plays = [
+        for (final play in await archive.plays(
+          repository.source,
+          user,
+          _seconds(from),
+          _seconds(until),
+        ))
+          (
+            title: play.title,
+            artist: play.artist,
+            album: play.album,
+            at: play.playedAt!,
+            listened: play.duration,
+            id: '',
+          ),
+      ];
+      known = await archive.artistsBefore(
+        repository.source,
+        user,
+        _seconds(from),
+      );
+    }
+    if (plays.isEmpty) return null;
+    return compute(reviewYear, (
+      year: year,
+      now: now(),
+      plays: plays,
+      known: known,
+      sinceEver: local,
+      library: List.of(library),
+    ));
+  }
+}

@@ -214,7 +214,6 @@ flutter:
     - assets/icons/solar/
     - assets/icons/phosphor/
     - assets/icons/licenses/
-    - assets/design/
     - assets/fonts/MaterialSymbols-LICENSE.txt
     - assets/fonts/Inter-OFL.txt
     - assets/fonts/BricolageGrotesque-OFL.txt

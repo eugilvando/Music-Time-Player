@@ -26,6 +26,9 @@ class InsightsSourceRepositories {
   final List<Track> Function()? catalog;
   final LibraryStore store;
   final ProviderConnections providers;
+
+  /// The year open over the statistics, when there is one.
+  final year = ValueNotifier<int?>(null);
   Future<LastFmClient> localApi() async => LastFmClient(
     providers.client,
     apiKey: '',
@@ -126,6 +129,7 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
           Expanded(
             child: ListeningInsightsPage(
               key: ValueKey('$source:$user'),
+              year: widget.sources.year,
               repository: repository,
               artistTemplates: InsightArtistTemplates(
                 widget.store,

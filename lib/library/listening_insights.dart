@@ -359,10 +359,74 @@ class ListeningInsightsRepository {
         (from.millisecondsSinceEpoch == 0
             ? from
             : from.subtract(until.difference(from)));
+    final (:events, :page, :pages, :invalid) = await readRecent(
+      client: client,
+      user: user,
+      from: previousFrom,
+      until: until,
+      request: request,
+      firstPage: resume?.nextPage ?? 1,
+      totalPages: resume?.totalPages ?? 1,
+      pageBudget: pageBudget,
+      onProgress: onProgress,
+    );
+    request.check();
+    final report = await compute(aggregateListening, (
+      base: resume,
+      user: user,
+      from: from,
+      until: until,
+      previousFrom: previousFrom,
+      events: events,
+      nextPage: page,
+      totalPages: pages,
+      complete: page > pages,
+      invalid: invalid,
+    ));
+    request.check();
+    final payload = await compute(encodeListening, report);
+    request.check();
+    if (utf8.encode(payload).length <= 8388608) {
+      await schema();
+      await store.database.transaction((txn) async {
+        request.check();
+        await txn.rawInsert(
+          'INSERT OR REPLACE INTO lastfm_profile_cache(user,kind,payload,updated_at) VALUES(?,?,?,?)',
+          [
+            user.toLowerCase(),
+            '$cachePrefix:$period',
+            payload,
+            report.updatedAt.toIso8601String(),
+          ],
+        );
+        request.check();
+        await txn.rawDelete(
+          "DELETE FROM lastfm_profile_cache WHERE kind LIKE '$cachePrefix:%' AND rowid NOT IN (SELECT rowid FROM lastfm_profile_cache WHERE kind LIKE '$cachePrefix:%' ORDER BY updated_at DESC LIMIT 6)",
+        );
+        request.check();
+      });
+    }
+    remember(user, period, report);
+    return report;
+  }
+
+  /// The plays of a period, page by page. [page] is the next one to read; it
+  /// goes past [pages] when everything was read.
+  Future<
+    ({List<LastFmTrack> events, int page, int pages, int invalid})
+  > readRecent({
+    required LastFmClient client,
+    required String user,
+    required DateTime from,
+    required DateTime until,
+    required ListeningRequest request,
+    int firstPage = 1,
+    int totalPages = 1,
+    int pageBudget = 250,
+    void Function(int page, int total)? onProgress,
+  }) async {
     final events = <LastFmTrack>[];
-    var page = resume?.nextPage ?? 1,
-        pages = resume?.totalPages ?? 1,
-        invalid = 0;
+    var page = firstPage, pages = totalPages, invalid = 0;
     final start = page;
     while (page <= pages && page - start < pageBudget) {
       request.check();
@@ -374,7 +438,7 @@ class ListeningInsightsRepository {
             'page': '$page',
             'limit': '200',
             'from':
-                '${(previousFrom.millisecondsSinceEpoch ~/ 1000 - 1).clamp(0, 9999999999)}',
+                '${(from.millisecondsSinceEpoch ~/ 1000 - 1).clamp(0, 9999999999)}',
             'to': '${(until.millisecondsSinceEpoch + 999) ~/ 1000}',
           });
           break;
@@ -446,44 +510,7 @@ class ListeningInsightsRepository {
         await Future<void>.delayed(const Duration(milliseconds: 150));
       }
     }
-    request.check();
-    final report = await compute(aggregateListening, (
-      base: resume,
-      user: user,
-      from: from,
-      until: until,
-      previousFrom: previousFrom,
-      events: events,
-      nextPage: page,
-      totalPages: pages,
-      complete: page > pages,
-      invalid: invalid,
-    ));
-    request.check();
-    final payload = await compute(encodeListening, report);
-    request.check();
-    if (utf8.encode(payload).length <= 8388608) {
-      await schema();
-      await store.database.transaction((txn) async {
-        request.check();
-        await txn.rawInsert(
-          'INSERT OR REPLACE INTO lastfm_profile_cache(user,kind,payload,updated_at) VALUES(?,?,?,?)',
-          [
-            user.toLowerCase(),
-            '$cachePrefix:$period',
-            payload,
-            report.updatedAt.toIso8601String(),
-          ],
-        );
-        request.check();
-        await txn.rawDelete(
-          "DELETE FROM lastfm_profile_cache WHERE kind LIKE '$cachePrefix:%' AND rowid NOT IN (SELECT rowid FROM lastfm_profile_cache WHERE kind LIKE '$cachePrefix:%' ORDER BY updated_at DESC LIMIT 6)",
-        );
-        request.check();
-      });
-    }
-    remember(user, period, report);
-    return report;
+    return (events: events, page: page, pages: pages, invalid: invalid);
   }
 
   Future<void> saveReport(

@@ -58,7 +58,11 @@ class NowPlayingPage extends StatelessWidget {
     this.onAlbum,
     this.loadLyrics,
     this.stage,
+    this.onSettings,
   });
+
+  /// From Customize to the same subject in Settings.
+  final VoidCallback? onSettings;
 
   /// The colors of the window behind the page; null over the usual background.
   final StageColors? stage;
@@ -508,6 +512,7 @@ class NowPlayingPage extends StatelessWidget {
                           ),
                         NowPlayingCustomize(
                           settings: settings,
+                          onSettings: onSettings,
                           compact:
                               constraints.maxWidth <
                               1100 * MediaQuery.textScalerOf(context).scale(1),
@@ -764,9 +769,13 @@ class NowPlayingCustomize extends StatelessWidget {
     super.key,
     required this.settings,
     this.compact = false,
+    this.onSettings,
   });
   final AppSettings settings;
   final bool compact;
+
+  /// Opens everything about this page in Settings.
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -876,6 +885,32 @@ class NowPlayingCustomize extends StatelessWidget {
                   onChanged: (value) =>
                       settings.updateVisual('cover_shape', value),
                 ),
+                if (onSettings != null) ...[
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Builder(
+                      builder: (context) => TextButton(
+                        key: const ValueKey('nowPlaying.customize.settings'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: theme.colorScheme.onSurface,
+                        ),
+                        onPressed: () {
+                          MenuController.maybeOf(context)?.close();
+                          onSettings!();
+                        },
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            UiText('Todas as opções'),
+                            MtIcon(Icons.arrow_forward, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

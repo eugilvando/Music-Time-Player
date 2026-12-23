@@ -197,6 +197,33 @@ class ListenBrainzSync {
     );
   }
 
+  /// The last play that arrived, from what was sent.
+  Future<({String title, String artist, DateTime at})?> lastSent() async {
+    await initialize();
+    final rows = await store.database.query(
+      'listenbrainz_outbox',
+      columns: ['payload'],
+      where: 'account=? AND status=?',
+      whereArgs: [user.toLowerCase(), 'sent'],
+      orderBy: 'next_attempt DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    try {
+      final payload = jsonDecode(rows.single['payload'] as String) as Map;
+      final track = payload['track_metadata'] as Map;
+      return (
+        title: '${track['track_name'] ?? ''}',
+        artist: '${track['artist_name'] ?? ''}',
+        at: DateTime.fromMillisecondsSinceEpoch(
+          (payload['listened_at'] as num).toInt() * 1000,
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> flush() =>
       _flushJob ??= _flush().whenComplete(() => _flushJob = null);
   Future<void> _flush() async {

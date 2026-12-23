@@ -174,6 +174,40 @@ class ScrobbleArchive {
     ];
   }
 
+  /// Artists heard before a moment, by the names the service gave.
+  Future<Set<String>> artistsBefore(String source, String user, int at) async {
+    await _schema();
+    return {
+      for (final row in await database.rawQuery(
+        'SELECT DISTINCT artist FROM scrobble_archive WHERE source=? AND user=? AND at<?',
+        [source, user.toLowerCase(), at],
+      ))
+        row['artist'] as String,
+    };
+  }
+
+  /// How many plays are kept, to notice when there are new ones.
+  Future<int> size(String source) async {
+    await _schema();
+    final rows = await database.rawQuery(
+      'SELECT COUNT(*) AS plays FROM scrobble_archive WHERE source=?',
+      [source],
+    );
+    return rows.single['plays'] as int;
+  }
+
+  /// Years with something read.
+  Future<List<int>> years(String source, String user) async {
+    await _schema();
+    return [
+      for (final row in await database.rawQuery(
+        "SELECT DISTINCT CAST(strftime('%Y',at,'unixepoch','localtime') AS INTEGER) AS year FROM scrobble_archive WHERE source=? AND user=? ORDER BY year DESC",
+        [source, user.toLowerCase()],
+      ))
+        row['year'] as int,
+    ];
+  }
+
   /// Forgets what was read, so the next update reads the service again.
   Future<void> clear(String source) async {
     await _schema();

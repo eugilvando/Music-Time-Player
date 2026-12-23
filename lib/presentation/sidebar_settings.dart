@@ -157,7 +157,7 @@ class SidebarSettings extends StatelessWidget {
       return Column(
         children: [
           const UiText(
-            'Organize o menu: arraste para reordenar, desative itens e agrupe-os. Um grupo vira um botão com menu na barra superior e um título no menu lateral clássico.',
+            'Um grupo vira um botão com menu na barra de cima e um título no menu lateral.',
           ),
           const SizedBox(height: 12),
           ReorderableListView.builder(

@@ -203,6 +203,13 @@ void main() {
       find.byKey(const ValueKey('background.intensity')),
       findsOneWidget,
     );
+    // The sizes of the texts stay folded until they are asked for.
+    expect(find.text('100%'), findsOneWidget);
+    final sizes = find.byKey(const ValueKey('settings.fonts.sizes'));
+    await tester.ensureVisible(sizes);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Tamanhos'));
+    await tester.pumpAndSettle();
     expect(find.text('100%'), findsNWidgets(5));
     await tester.pumpWidget(const SizedBox());
   });
