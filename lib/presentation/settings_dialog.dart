@@ -39,12 +39,12 @@ import 'now_playing_artwork.dart';
 import 'now_playing_page.dart';
 import 'downloads_page.dart';
 import 'appearance_previews.dart';
-import 'player_bar.dart' show barStyles;
 import 'text_sizes.dart';
 import '../application/player_controller.dart';
 import 'equalizer_panel.dart';
 import 'data_settings.dart';
 import 'player_bar_organizer.dart';
+import '../settings/player_bar_layout.dart' show restoreBar;
 import 'playback_shortcuts.dart';
 import 'global_hotkey_settings.dart';
 import 'collection_summary.dart';
@@ -186,7 +186,7 @@ class SettingsPage extends StatefulWidget {
     'Movimento e transparência':
         'animation accessibility acessibilidade reduce motion animações transparency transparente desfoque blur vidro glass',
     'Barra de reprodução':
-        'barra do player bar style estilo aparência flutuante compacta cartão destaque minimalista floating compact card minimal predefinido preset organize order controls separator volume ordem controles separador fila queue tamanho size artist album year format source artista ano formato fonte transparente transparency',
+        'barra do player bar style estilo aparência flutuante compacta cartão destaque minimalista floating compact card minimal predefinido preset organize order controls separator volume ordem controles separador fila queue tamanho size bloco blocos block música controles progresso som painéis capa favorita artista álbum volume timer letra transparente transparency',
     'Com o sistema':
         'windows ubuntu linux macos start startup iniciar abrir ligar boot autostart default player padrão associar arquivos files bandeja tray',
     'Janela e bandeja': 'window tray close minimize fechar minimizar',
@@ -1178,65 +1178,30 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// Everything about the bar in one card.
   Widget barSettings() => subsection('Barra de reprodução', [
-    PreviewChoices(
-      keyPrefix: 'bar_style',
-      value: widget.settings.visualChoice('bar_style', 'floating'),
-      minWidth: 160,
-      previewHeight: 88,
-      items: barStyles,
-      preview: (style) =>
-          BarStylePreview(style: style, settings: widget.settings),
-      onChanged:
-          widget.settings.saving
-          ? null
-          : (value) => widget.settings.updateVisual('bar_style', value),
-    ),
-    const SizedBox(height: 16),
-    groupTitle('Segunda linha'),
-    Wrap(
-        spacing: 8,
-        children: [
-          for (final e in {
-            'artist': 'Artista',
-            'album': 'Álbum',
-            'year': 'Ano',
-            'format': 'Formato',
-            'source': 'Fonte',
-          }.entries)
-            FilterChip(
-              label: UiText(e.value),
-              selected: widget.settings
-                  .visualList('bar_fields', ['artist', 'album'])
-                  .contains(e.key),
-              onSelected: (v) {
-                final next = List<String>.of(
-                  widget.settings.visualList('bar_fields', ['artist', 'album']),
-                );
-                if (v) {
-                  next.add(e.key);
-                } else {
-                  next.remove(e.key);
-                }
-                widget.settings.updateVisual('bar_fields', next);
-              },
-            ),
-        ],
+    BarStyleChoices(
+      settings: widget.settings,
+      preview: (style) => BarStylePreview(
+        style: style,
+        settings: widget.settings,
+        controller: widget.controller,
       ),
-    const SizedBox(height: 14),
+    ),
+    const SizedBox(height: 18),
+    PlayerBarOrganizer(settings: widget.settings),
     const Divider(height: 1),
     visualSwitch(
       'dock_blur',
       'Barra de reprodução transparente',
       subtitle: 'A página passa desfocada por baixo dela.',
     ),
-    ExpansionTile(
-      key: const ValueKey('settings.organizer.Organizar barra de reprodução'),
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 8),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      title: const UiText('Organizar os botões', style: settingLabel),
-      children: [PlayerBarOrganizer(settings: widget.settings)],
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: const ValueKey('bar.restore'),
+        onPressed: () => restoreBar(widget.settings),
+        icon: const MtIcon(Icons.restore, size: 18),
+        label: const UiText('Restaurar barra padrão'),
+      ),
     ),
   ]);
   Widget artistDataCard() => subsection('Dados de artistas', [

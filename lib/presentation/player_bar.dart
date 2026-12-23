@@ -1,264 +1,77 @@
-import 'vivid_dialog.dart';
-import 'dart:ui' show ImageFilter;
-import 'playback_transition_settings.dart';
-import '../domain/track.dart';
-import 'design_icon.dart';
-
-
-import 'sleep_timer_control.dart';
-import 'ui_language.dart';
-
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../application/player_controller.dart';
 import '../domain/queue_navigation.dart';
+import '../domain/track.dart';
 import '../library/intelligent_queue.dart';
 import '../settings/app_settings.dart';
 import '../settings/player_bar_layout.dart';
-import '../main.dart' show musicTimeTheme;
+import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
+import 'playback_transition_settings.dart';
+import 'player_bar_look.dart';
+import 'player_bar_organizer.dart';
+import 'sleep_timer_control.dart';
+import 'ui_language.dart';
+import 'vivid_dialog.dart';
+
+export 'player_bar_look.dart';
 
 String playbackTime(Duration value) =>
     '${value.inMinutes}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
 
-({double infoWidth, double rowHeight, int rows}) barMetrics(
-  BuildContext context,
-  AppSettings settings,
+/// What fits in the bar and how much of it goes to the name of the song.
+typedef BarPlan = ({
+  Set<String> shown,
+  bool labels,
+  double info,
   double width,
-) {
-  final visible = playerBarVisible(settings);
-  final scale = MediaQuery.textScalerOf(context);
-  final height = max(
-    barCoverSize(settings),
-    1.5 *
-        (scale.scale(12) +
-            (visible.contains('info')
-                ? scale.scale(16)
-                : 0)),
-  );
-  final info = barInfoWidth(width);
-  final spacing = settings.visualNumber('bar_icon_spacing', 4).clamp(0.0, 24.0);
-  var used = 0.0, rows = 1;
-  final ids = barRowItems(settings);
-  final labels = barLabelsFit(context, settings, width, ids);
-  for (final id in fittedBarItems(context, settings, width, ids)) {
-    final itemWidth = barItemWidth(
-      context,
-      settings,
-      id,
-      info,
-      labels: labels,
-    );
-    if (used > 0 && used + spacing + itemWidth > width) {
-      rows++;
-      used = 0;
-    }
-    used += (used > 0 ? spacing : 0) + itemWidth;
-  }
-  return (infoWidth: info, rowHeight: height, rows: rows);
-}
+});
 
-/// Room for the name of the track. It gives some of it so that Lyrics and
-/// Queue can show their names.
-double barInfoWidth(double width, {bool labels = false}) =>
-    (width * (labels ? .148 : .16)).clamp(100.0, 280.0);
+/// Things that leave the bar when there is no room, the first ones first.
+/// The names of Lyrics and Queue leave before any of them; the actions stay
+/// in the button More.
+const _leaving = [
+  ['offline'],
+  ['scrobblers'],
+  ['mini'],
+  ['sleep'],
+  ['continuous'],
+  ['actions'],
+  ['volume'],
+  ['shuffle', 'repeat'],
+  ['expand'],
+  ['lyrics'],
+  ['queue'],
+  ['times'],
+  ['favorite'],
+  ['line'],
+  ['skip'],
+];
 
-/// What goes in the row, in order. Where the file is goes beside the name of
-/// the track, and Last.fm only shows with an account.
-List<String> barRowItems(
-  AppSettings settings, {
-  bool lastfm = true,
-  bool mini = true,
-}) {
-  final visible = playerBarVisible(settings);
-  return playerBarOrder(settings)
-      .where(visible.contains)
-      .where((id) => id != 'offline' || !visible.contains('info'))
-      .where((id) => lastfm || id != 'lastfm')
-      .where((id) => mini || id != 'mini')
-      .toList();
-}
+const _gap = 22.0, _more = 36.0, _islandGap = 10.0, _islandPad = 24.0;
 
-/// Items of the same subject stay together, with some air between subjects.
-const barGroupGap = 8.0;
-int _barGroup(String id) => switch (id) {
-  'cover' || 'info' => 0,
-  'previous' || 'play' || 'next' => 1,
-  'shuffle' || 'repeat' => 2,
-  'favorite' || 'actions' || 'lastfm' || 'offline' => 3,
-  'elapsed' || 'progress' || 'duration' => 4,
-  'volume' => 5,
-  'lyrics' || 'queue' => 6,
-  _ => 7,
-};
-
-/// Whether some air goes before the item at [index]. In an order mixed by
-/// the person there are no groups to tell apart.
-bool barGapBefore(List<String> ids, int index) {
-  if (index == 0 || _barGroup(ids[index]) == _barGroup(ids[index - 1])) {
-    return false;
-  }
-  if (ids[index].startsWith('separator') ||
-      ids[index - 1].startsWith('separator')) {
-    return false;
-  }
-  final seen = <int>{};
-  int? last;
-  for (final id in ids) {
-    final group = _barGroup(id);
-    if (group != last && !seen.add(group)) return false;
-    last = group;
-  }
-  return true;
-}
-
-double _barRowWidth(
-  BuildContext context,
-  AppSettings settings,
-  double width,
-  List<String> ids, {
-  bool labels = false,
-}) {
-  final info = barInfoWidth(width, labels: labels);
-  final spacing = settings
-      .visualNumber('bar_icon_spacing', 4)
-      .clamp(0.0, 24.0)
-      .toDouble();
-  var total = 0.0;
-  for (var i = 0; i < ids.length; i++) {
-    total +=
-        barItemWidth(context, settings, ids[i], info, labels: labels) +
-        spacing +
-        (barGapBefore(ids, i) ? barGroupGap : 0);
-  }
-  return total;
-}
-
-/// Whether Lyrics and Queue have room for their names. The names leave before
-/// any control does.
-bool barLabelsFit(
-  BuildContext context,
-  AppSettings settings,
-  double width,
-  List<String> ids,
-) => _barRowWidth(context, settings, width, ids, labels: true) <= width;
-
-double _panelLabel(BuildContext context, String id) => _textWidth(
-  context,
-  ui(context, id == 'lyrics' ? 'Letra' : 'Fila'),
-  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-);
-
-double _textWidth(BuildContext context, String text, TextStyle style) {
+double _textWidth(BuildContext context, String text, double size) {
   final painter = TextPainter(
     text: TextSpan(
       text: text,
-      style: DefaultTextStyle.of(context).style.merge(style),
+      style: DefaultTextStyle.of(
+        context,
+      ).style.merge(TextStyle(fontSize: size, fontWeight: FontWeight.w600)),
     ),
+    maxLines: 1,
     textDirection: TextDirection.ltr,
     textScaler: MediaQuery.textScalerOf(context),
   )..layout();
-  final width = painter.width;
+  final width = painter.width.ceilToDouble();
   painter.dispose();
   return width;
 }
 
-double barItemWidth(
-  BuildContext context,
-  AppSettings settings,
-  String id,
-  double info, {
-  bool labels = false,
-}) => switch (id) {
-  'info' => info + 10,
-  'cover' => barCoverSize(settings) + 10,
-  'play' => 48.0,
-  'previous' || 'next' => 36.0,
-  'volume' => 100.0,
-  'progress' => labels ? 130.0 : 160.0,
-  'elapsed' || 'duration' =>
-    _textWidth(context, '00:00', const TextStyle(fontSize: 12)) + 4,
-  'lyrics' || 'queue' when labels => _panelLabel(context, id) + 54,
-  'lyrics' || 'queue' => 44.0,
-  'separator1' || 'separator2' || 'separator3' => 18.0,
-  _ => 32.0,
-};
-
-/// Items hidden first when the floating bar runs out of room: it keeps one
-/// line and drops the less used controls instead of wrapping.
-const barDropOrder = [
-  'separator1',
-  'separator2',
-  'separator3',
-  'offline',
-  'mini',
-  'sleep',
-  'continuous',
-  'actions',
-  'repeat',
-  'volume',
-  'lastfm',
-  'shuffle',
-  'elapsed',
-  'duration',
-  'favorite',
-  'lyrics',
-  'expand',
-  'previous',
-  'queue',
-  'next',
-  'info',
-];
-
-List<String> fittedBarItems(
-  BuildContext context,
-  AppSettings settings,
-  double width,
-  List<String> ids,
-) {
-  final kept = List<String>.of(ids);
-  for (final id in barDropOrder) {
-    if (_barRowWidth(context, settings, width, kept) <= width) break;
-    kept.remove(id);
-  }
-  return kept;
-}
-
-/// Cover size in the player bar: Small, Medium (default) or Large.
-double barCoverSize(AppSettings settings) =>
-    barStyle(settings) == 'compact'
-    ? 40.0
-    : switch (settings.visualChoice('bar_size', 'medium')) {
-      'small' => 44.0,
-      'large' => 72.0,
-      _ => 56.0,
-    };
-
-/// The controls and the progress under them.
-const _stackedHeight = 66.0;
-
-double playerBarHeight(BuildContext context, AppSettings settings) {
-  final layout = barMetrics(
-    context,
-    settings,
-    max(1, MediaQuery.sizeOf(context).width - 32),
-  );
-  return min(
-    max(
-          layout.rowHeight,
-          barStyle(settings) == 'stacked' ? _stackedHeight - 8 : 0.0,
-        ) *
-            layout.rows +
-        (layout.rows - 1) * 8 +
-        24,
-    max(72, min(240, MediaQuery.sizeOf(context).height * .30)),
-  );
-}
-
-class PlayerBar extends StatelessWidget {
+class PlayerBar extends StatefulWidget {
   const PlayerBar({
     super.key,
     required this.controller,
@@ -283,8 +96,42 @@ class PlayerBar extends StatelessWidget {
     this.onArtist,
     this.onAlbum,
     this.availability,
-  });
-  final PlayerController controller;
+  }) : style = null;
+
+  /// How the bar looks in [style] with the blocks of the person. Nothing in
+  /// it answers.
+  const PlayerBar.picture({
+    super.key,
+    required this.settings,
+    required String this.style,
+    this.controller,
+  }) : favorite = true,
+       onFavorite = _nothing,
+       onDetails = _nothing,
+       onQueue = _nothing,
+       onQueueEdited = null,
+       onExpand = _nothing,
+       onSave = _later,
+       onLyrics = _nothing,
+       onMiniPlayer = _nothing,
+       onFullscreen = null,
+       nowPlayingOpen = false,
+       lyricsActive = false,
+       queueActive = false,
+       scrobbling = false,
+       scrobblersConnected = true,
+       scrobblerStatus = null,
+       onScrobblers = null,
+       onArtist = null,
+       onAlbum = null,
+       availability = null;
+
+  static void _nothing() {}
+  static Future<void> _later() async {}
+
+  /// The look of the picture; null for the bar that plays.
+  final String? style;
+  final PlayerController? controller;
   final AppSettings settings;
   final bool favorite;
   final VoidCallback? onQueueEdited;
@@ -308,6 +155,557 @@ class PlayerBar extends StatelessWidget {
   final Widget? availability;
   final VoidCallback? onArtist, onAlbum;
 
+  @override
+  State<PlayerBar> createState() => _PlayerBarState();
+}
+
+class _PlayerBarState extends State<PlayerBar> {
+  final menu = MenuController();
+  final anchor = GlobalKey(), moreKey = GlobalKey();
+
+  AppSettings get settings => widget.settings;
+  bool get picture => widget.style != null;
+  PlayerController? get player => picture ? null : widget.controller;
+  Track? get track => widget.controller?.current;
+
+  /// Pictures of the bar have no keys: only the bar that plays is found.
+  Key? named(String key) => picture ? null : ValueKey(key);
+
+  static const _picturePlayed = .38;
+
+  double get played {
+    final player = this.player;
+    if (player == null) return picture ? _picturePlayed : 0;
+    final all = player.duration.inMilliseconds;
+    return all <= 0
+        ? 0
+        : (player.position.inMilliseconds / all).clamp(0.0, 1.0);
+  }
+
+  /// Rebuilds with the position of the song, and only what is inside.
+  Widget followed(Widget Function(BuildContext context) build) =>
+      player == null
+      ? Builder(builder: build)
+      : ValueListenableBuilder<Duration>(
+          valueListenable: player!.progress,
+          builder: (context, _, _) => build(context),
+        );
+
+  bool get canSeek =>
+      player != null &&
+      player!.duration > Duration.zero &&
+      !player!.opening;
+
+  // What fits.
+
+  BarPlan plan(BuildContext context, BarLook look, double width) {
+    final blocks = barBlocks(settings);
+    final shown = barShown(settings)
+      ..removeWhere(
+        (id) =>
+            id == 'scrobblers' && !widget.scrobblersConnected ||
+            id == 'mini' && widget.onMiniPlayer == null ||
+            look.coverPlace == BarCover.none && id == 'cover' ||
+            look.brief &&
+                const {
+                  'times',
+                  'volume',
+                  'sleep',
+                  'shuffle',
+                  'repeat',
+                  'continuous',
+                }.contains(id),
+      );
+    var labels = !look.brief && look.style != 'minimal';
+    var info = (width * .15).clamp(110.0, 260.0);
+    final tight = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 1.2 : 1.0;
+    info *= tight;
+    bool fits() => _need(context, look, blocks, shown, labels, info) <= width;
+    if (labels && !fits()) labels = false;
+    for (final group in _leaving) {
+      if (fits()) break;
+      shown.removeAll(group);
+    }
+    if (!fits()) info = 84;
+    if (!fits()) shown.remove('cover');
+    if (!fits()) shown.removeAll(['title', 'artist']);
+    return (shown: shown, labels: labels, info: info, width: width);
+  }
+
+  double _coverSize(BarLook look) => look.coverPlace == BarCover.edge
+      ? look.cover
+      : look.coverPlace == BarCover.out
+      // Beside other blocks it is as big as the bar lets it be.
+      ? 60 + barSizeStep(settings)
+      : look.cover + barSizeStep(settings);
+
+  /// What the cover at the start of the bar takes from the row.
+  double _lead(BuildContext context, BarLook look, Set<String> shown) {
+    if (!barLeadingCover(look, settings, shown)) return 0;
+    final height = barBodyHeight(context, settings, look);
+    return look.coverPlace == BarCover.edge ? height : height + 20 + 16;
+  }
+
+  double _blockWidth(
+    BuildContext context,
+    BarLook look,
+    BarBlock block,
+    Set<String> shown,
+    bool labels,
+    double info,
+  ) {
+    final items = barItemsOf(block, shown);
+    if (items.isEmpty) return 0;
+    double row(Iterable<double> widths, double gap) =>
+        widths.fold(0.0, (sum, w) => sum + w) + gap * (widths.length - 1);
+    final times = _textWidth(context, '00:00', 12.5);
+    switch (block) {
+      case BarBlock.music:
+        final marks = items.where(_marks.contains).length;
+        final text = items.contains('title') || items.contains('artist');
+        final cover =
+            items.contains('cover') && !barLeadingCover(look, settings, shown);
+        return (cover ? _coverSize(look) + (text ? 12 : 0) : 0) +
+            (text ? info : 0) +
+            marks * 34 +
+            (marks > 0 && (cover || text) ? 6 : 0);
+      case BarBlock.controls:
+        return row([
+          for (final id in items)
+            if (id == 'play')
+              look.playSize
+            else if (id == 'skip') ...[
+              36,
+              36,
+            ] else
+              34,
+        ], 4);
+      case BarBlock.progress:
+        if (look.inline) {
+          return (items.contains('times') ? times * 2 + 24 : 0) +
+              (items.contains('line') ? 110 : 0);
+        }
+        // Where the line has its own place, the times read as one.
+        return _timesApart(look) && items.contains('times')
+            ? times * 2 + 14
+            : 0;
+      case BarBlock.sound:
+        return row([
+          for (final id in items) id == 'volume' ? 34 + 6 + 84.0 : 34,
+        ], 4);
+      case BarBlock.panels:
+        final plain = look.style == 'minimal';
+        return row([
+          for (final id in items)
+            if (labels && _named.contains(id))
+              _textWidth(context, ui(context, barItems[id]!.$2), 13) + 56
+            else
+              plain ? 36 : 42,
+        ], plain ? 4 : 1);
+    }
+  }
+
+  static const _marks = {'favorite', 'offline', 'actions', 'scrobblers'};
+  static const _named = {'lyrics', 'queue'};
+
+  /// The times are in the row by themselves.
+  bool _timesApart(BarLook look) =>
+      look.progress == BarProgress.fill || look.style == 'minimal';
+
+  double _need(
+    BuildContext context,
+    BarLook look,
+    List<BarBlock> blocks,
+    Set<String> shown,
+    bool labels,
+    double info,
+  ) {
+    final widths = {
+      for (final block in blocks)
+        block: _blockWidth(context, look, block, shown, labels, info),
+    }..removeWhere((_, width) => width == 0);
+    final lead = _lead(context, look, shown);
+    if (look.islands) {
+      final parts = _islandsOf(blocks, shown);
+      return widths.values.fold(0.0, (sum, w) => sum + w) +
+          parts.fold(0.0, (sum, p) => sum + (p.length - 1) * 16) +
+          parts.length * _islandPad +
+          (parts.length - 1) * _islandGap +
+          _more +
+          4;
+    }
+    final row = widths.keys.toList();
+    if (look.inline) {
+      return lead +
+          widths.values.fold(0.0, (sum, w) => sum + w) +
+          _gap * (row.length - 1) +
+          _more +
+          10;
+    }
+    final at = row.indexOf(BarBlock.controls);
+    double side(Iterable<BarBlock> part) => part.isEmpty
+        ? 0
+        : part.fold(0.0, (sum, b) => sum + widths[b]!) +
+              _gap * (part.length - 1);
+    final start = side(row.take(at)), end = side(row.skip(at + 1));
+    final last = end + (end > 0 ? 10 : 0) + _more;
+    var middle = widths[BarBlock.controls]!;
+    if (look.progress == BarProgress.under) middle = max(middle, 220);
+    // The names of Lyrics and Queue may not push the controls out of the
+    // middle; without them the controls only have to fit.
+    final sides = labels ? max(start, last) * 2 : start + last;
+    return lead + sides + middle + CenteredBar.gap * 2;
+  }
+
+  // The blocks.
+
+  Widget block(BuildContext context, BarLook look, BarPlan plan, BarBlock b) {
+    final items = barItemsOf(b, plan.shown);
+    return switch (b) {
+      BarBlock.music => music(context, look, plan, items),
+      BarBlock.controls => Row(
+        key: named('player.block.controls'),
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          if (items.contains('shuffle')) shuffle(context),
+          if (items.contains('skip')) skip(context, false),
+          play(context, look),
+          if (items.contains('skip')) skip(context, true),
+          if (items.contains('repeat')) repeat(context),
+          if (items.contains('continuous')) continuous(context),
+        ],
+      ),
+      BarBlock.progress =>
+        look.inline
+            ? progressRow(context, items)
+            : KeyedSubtree(
+                key: named('player.item.times'),
+                child: times(context, both: true),
+              ),
+      BarBlock.sound => Row(
+        key: named('player.block.sound'),
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          if (items.contains('volume')) volume(context),
+          if (items.contains('sleep'))
+            player == null
+                ? mark(context, Icons.bedtime_outlined, 'Timer para dormir')
+                : SizedBox(
+                    width: 34,
+                    child: SleepTimerButton(controller: player!),
+                  ),
+        ],
+      ),
+      BarBlock.panels => panels(context, look, plan, items),
+    };
+  }
+
+  Widget mark(
+    BuildContext context,
+    IconData icon,
+    String tooltip, {
+    String? id,
+    VoidCallback? onPressed,
+    bool selected = false,
+    double size = 20,
+    double side = 34,
+    Color? color,
+  }) => SizedBox(
+    width: side,
+    child: IconButton(
+      key: id == null ? null : named(id),
+      tooltip: picture ? null : tooltip,
+      isSelected: selected,
+      style: IconButton.styleFrom(
+        minimumSize: Size.square(side),
+        maximumSize: Size.square(side),
+      ),
+      onPressed: picture ? () {} : onPressed,
+      icon: MtIcon(icon, size: size, color: color),
+    ),
+  );
+
+  Widget cover(BuildContext context, BarLook look, double size) => Semantics(
+    label: ui(context, 'Tocando agora'),
+    button: true,
+    child: InkWell(
+      key: named('player.item.cover'),
+      onTap: picture ? null : widget.onExpand,
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(
+            look.coverPlace == BarCover.edge &&
+                    size == barBodyHeight(context, settings, look)
+                ? 0
+                : look.coverRadius,
+          ),
+          child: TrackCover(track: track, indicators: false, rounded: false),
+        ),
+      ),
+    ),
+  );
+
+  Widget music(
+    BuildContext context,
+    BarLook look,
+    BarPlan plan,
+    List<String> items,
+  ) {
+    final own =
+        items.contains('cover') && !barLeadingCover(look, settings, plan.shown);
+    final title = items.contains('title'), artist = items.contains('artist');
+    final marks = items.where(_marks.contains).length;
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      key: named('player.block.music'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (own) cover(context, look, _coverSize(look)),
+        if (own && (title || artist)) const SizedBox(width: 12),
+        // The width does not follow the name: the rest of the bar stays
+        // where it is when the song changes. The marks come right after it.
+        SizedBox(
+          width:
+              (title || artist ? plan.info : 0) +
+              marks * 34 +
+              (marks > 0 && (own || title || artist) ? 6 : 0),
+          child: Row(
+            children: [
+              if (title || artist)
+                Flexible(
+                  child: Column(
+                    key: named('player.item.info'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      if (title)
+                        InkWell(
+                          onTap: picture ? null : widget.onExpand,
+                          child: Text(
+                            track?.title ??
+                                ui(
+                                  context,
+                                  picture
+                                      ? 'Nome da música'
+                                      : 'Nenhuma faixa selecionada',
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: settings.primaryFont,
+                              fontWeight: FontWeight.w700,
+                              fontSize: look.titleSize,
+                              height: 1.2,
+                              letterSpacing: -.2,
+                            ),
+                          ),
+                        ),
+                      if (artist && (track != null || picture)) by(context),
+                    ],
+                  ),
+                ),
+              if (marks > 0 && (own || title || artist))
+                const SizedBox(width: 6),
+              if (items.contains('favorite'))
+                mark(
+                  context,
+                  widget.favorite ? Icons.favorite : Icons.favorite_border,
+                  ui(
+                    context,
+                    widget.favorite ? 'Remover favorito' : 'Favoritar',
+                  ),
+                  id: 'player.item.favorite',
+                  selected: widget.favorite,
+                  color: widget.favorite ? colors.primary : null,
+                  onPressed: track == null ? null : widget.onFavorite,
+                ),
+              if (items.contains('offline'))
+                SizedBox(
+                  width: 34,
+                  child: Center(
+                    child:
+                        widget.availability ??
+                        const MtIcon(Icons.offline_pin, size: 18),
+                  ),
+                ),
+              if (items.contains('actions'))
+                mark(
+                  context,
+                  Icons.more_vert,
+                  ui(context, 'Ações da faixa'),
+                  id: 'player.item.actions',
+                  onPressed: track == null ? null : widget.onDetails,
+                ),
+              if (items.contains('scrobblers'))
+                mark(
+                  context,
+                  Icons.sensors,
+                  ui(context, widget.scrobblerStatus ?? 'Status dos scrobblers'),
+                  id: 'player.scrobblers',
+                  color: widget.scrobbling ? colors.primary : null,
+                  onPressed: widget.onScrobblers,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The artist and the album, each one a way to its page.
+  Widget by(BuildContext context) {
+    const style = TextStyle(fontSize: 12.5, height: 1.25);
+    final values = [
+      (
+        track?.mainArtist ?? (picture ? ui(context, 'Artista') : ''),
+        widget.onArtist,
+      ),
+      (track?.album ?? (picture ? ui(context, 'Álbum') : ''), widget.onAlbum),
+    ].where((v) => v.$1.trim().isNotEmpty).toList();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, (text, open)) in values.indexed) ...[
+          if (i > 0) const Text(' · ', style: style),
+          Flexible(
+            child: InkWell(
+              onTap: open,
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget skip(BuildContext context, bool next) {
+    final player = this.player;
+    final can = player != null &&
+        !player.opening &&
+        (next ? player.nextIndex >= 0 : player.canGoPrevious);
+    return mark(
+      context,
+      next ? Icons.skip_next : Icons.skip_previous,
+      ui(context, next ? 'Próxima' : 'Anterior'),
+      id: 'player.item.${next ? 'next' : 'previous'}',
+      size: 26,
+      side: 36,
+      onPressed: !can
+          ? null
+          : () async {
+              await (next ? player.next() : player.previous());
+              await widget.onSave();
+            },
+    );
+  }
+
+  Widget play(BuildContext context, BarLook look) {
+    final player = this.player;
+    final colors = Theme.of(context).colorScheme;
+    final ring = look.progress == BarProgress.ring;
+    final size = look.playSize, inside = ring ? size - 10 : size;
+    final button = FilledButton(
+      key: named('player.item.play'),
+      style: FilledButton.styleFrom(
+        shape: const CircleBorder(),
+        padding: EdgeInsets.zero,
+        minimumSize: Size.square(inside),
+        maximumSize: Size.square(inside),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: look.playFilled ? null : Colors.transparent,
+        foregroundColor: look.playFilled ? null : colors.onSurface,
+        disabledBackgroundColor: look.playFilled ? null : Colors.transparent,
+      ),
+      onPressed: picture
+          ? () {}
+          : track == null || player == null || player.opening
+          ? null
+          : player.toggle,
+      child: player?.buffering ?? false
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : MtIcon(
+              picture || (player?.playing ?? false)
+                  ? Icons.pause
+                  : Icons.play_arrow,
+              size: ring ? 24 : size * .58,
+            ),
+    );
+    return Tooltip(
+      message: picture ? '' : ui(context, 'Reproduzir / pausar'),
+      child: !ring || !barShown(settings).contains('line')
+          ? SizedBox.square(dimension: size, child: Center(child: button))
+          : SizedBox.square(
+              dimension: size,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: followed(
+                        (context) => CustomPaint(
+                          key: named('player.ring'),
+                          painter: BarRingPainter(
+                            share: played,
+                            on: colors.primary,
+                            off: colors.onSurface.withValues(alpha: .2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  button,
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget shuffle(BuildContext context) => mark(
+    context,
+    Icons.shuffle,
+    ui(context, 'Aleatório'),
+    id: 'player.item.shuffle',
+    selected: player?.shuffle ?? false,
+    onPressed: toggleShuffle,
+  );
+
+  void toggleShuffle() {
+    player?.toggleShuffle();
+    widget.onSave();
+  }
+
+  String repeatState(BuildContext context) => ui(
+    context,
+    switch (player?.repeat) {
+      PlaybackRepeat.queue => 'fila',
+      PlaybackRepeat.track => 'faixa',
+      _ => 'desligado',
+    },
+  );
+
+  Widget repeat(BuildContext context) => mark(
+    context,
+    player?.repeat == PlaybackRepeat.track ? Icons.repeat_one : Icons.repeat,
+    '${ui(context, 'Repetir')}: ${repeatState(context)}',
+    id: 'player.item.repeat',
+    selected: (player?.repeat ?? PlaybackRepeat.off) != PlaybackRepeat.off,
+    onPressed: player?.cycleRepeat,
+  );
+
+  bool get flows => settings.intelligentQueueEnabled || settings.smartFlowEnabled;
+
   /// Names the active continuous flows, so the lit icon is not a guess.
   String continuousSummary(BuildContext context) {
     final active = [
@@ -320,1280 +718,872 @@ class PlayerBar extends StatelessWidget {
     return active.isEmpty ? title : '$title — ${active.join(' · ')}';
   }
 
-  Widget progress() => ValueListenableBuilder<Duration>(
-    valueListenable: controller.progress,
-    builder: (context, _, child) => progressSlider(),
+  Widget continuous(BuildContext context) => mark(
+    context,
+    Icons.all_inclusive,
+    continuousSummary(context),
+    id: 'player.item.continuous',
+    color: flows ? Theme.of(context).colorScheme.primary : null,
+    onPressed: openContinuous,
   );
 
-  Widget progressSlider() => Slider(
-    value: controller.position.inMilliseconds.toDouble().clamp(
-      0.0,
-      controller.duration.inMilliseconds > 0
-          ? controller.duration.inMilliseconds.toDouble()
-          : 1.0,
+  void openContinuous() => showDialog<void>(
+    context: context,
+    builder: (context) => MtDialog(
+      title: const UiText('Play contínuo'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: ContinuousPlaybackSettings(settings: settings),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const UiText('Fechar'),
+        ),
+      ],
     ),
-    max: controller.duration.inMilliseconds > 0
-        ? controller.duration.inMilliseconds.toDouble()
-        : 1.0,
-    onChanged: controller.duration > Duration.zero && !controller.opening
-        ? (value) => controller.seek(Duration(milliseconds: value.toInt()))
-        : null,
   );
 
-  Widget item(
+  // The progress.
+
+  Widget time(BuildContext context, bool all) => followed(
+    (context) => Text(
+      picture
+          ? (all ? '2:00' : '0:46')
+          : playbackTime(
+              (all ? player?.duration : player?.position) ?? Duration.zero,
+            ),
+      maxLines: 1,
+      style: const TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+    ),
+  );
+
+  Widget times(BuildContext context, {required bool both}) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 4,
+    children: [
+      time(context, false),
+      const Opacity(
+        opacity: .6,
+        child: Text('/', style: TextStyle(fontSize: 12.5)),
+      ),
+      time(context, true),
+    ],
+  );
+
+  Widget slider(BuildContext context, {double height = 6, double thumb = 7}) =>
+      SliderTheme(
+        data: SliderTheme.of(context).copyWith(
+          trackHeight: height,
+          padding: EdgeInsets.zero,
+          thumbShape: RoundSliderThumbShape(enabledThumbRadius: thumb),
+          overlayShape: SliderComponentShape.noOverlay,
+        ),
+        child: followed((context) {
+          final all = player?.duration.inMilliseconds.toDouble() ?? 0;
+          return picture
+              ? Slider(value: _picturePlayed, onChanged: (_) {})
+              : Slider(
+                  value: (player?.position.inMilliseconds.toDouble() ?? 0)
+                      .clamp(0.0, all > 0 ? all : 1.0),
+                  max: all > 0 ? all : 1.0,
+                  onChanged: canSeek
+                      ? (value) =>
+                            player!.seek(Duration(milliseconds: value.toInt()))
+                      : null,
+                );
+        }),
+      );
+
+  Widget progressRow(
     BuildContext context,
-    String id,
-    double infoWidth, {
-    bool labels = false,
-  }) => switch (id) {
-    'cover' => InkWell(
-      onTap: onExpand,
-      child: SizedBox.square(
-        dimension: barCoverSize(settings),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(
-            BarLook.of(context, settings).coverRadius,
+    List<String> items, {
+    double height = 6,
+    double thumb = 7,
+  }) {
+    final line = items.contains('line'), both = items.contains('times');
+    if (!line) return times(context, both: true);
+    return Row(
+      key: named('player.block.progress'),
+      spacing: 12,
+      children: [
+        if (both) time(context, false),
+        Expanded(
+          child: KeyedSubtree(
+            key: named('player.seekbar'),
+            child: slider(context, height: height, thumb: thumb),
           ),
-          child: TrackCover(
-            track: controller.current,
-            indicators: false,
-            rounded: false,
-          ),
         ),
-      ),
-    ),
-    'info' => SizedBox(
-      width: infoWidth,
-      child: InkWell(
-        onTap: onExpand,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    controller.current?.title ??
-                        ui(context, 'Nenhuma faixa selecionada'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: settings.primaryFont,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                if (availability != null &&
-                    infoWidth >= 140 &&
-                    controller.current != null &&
-                    playerBarVisible(settings).contains('offline')) ...[
-                  const SizedBox(width: 4),
-                  availability!,
-                ],
-              ],
-            ),
-            if (controller.current != null) secondaryInfo(context),
-          ],
-        ),
-      ),
-    ),
-    'previous' => IconButton(
-      tooltip: ui(context, 'Anterior'),
-      style: _skip,
-      icon: const MtIcon(Icons.skip_previous, size: 26),
-      onPressed: controller.canGoPrevious && !controller.opening
-          ? () async {
-              await controller.previous();
-              await onSave();
-            }
-          : null,
-    ),
-    'play' => Tooltip(
-      message: ui(context, 'Reproduzir / pausar'),
-      child: FilledButton(
-        style: FilledButton.styleFrom(
-          shape: const CircleBorder(),
-          padding: const EdgeInsets.all(8),
-          minimumSize: const Size(44, 44),
-        ),
-        onPressed: controller.current == null || controller.opening
-            ? null
-            : controller.toggle,
-        child: controller.buffering
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : MtIcon(
-                controller.playing ? Icons.pause : Icons.play_arrow,
-                size: 28,
+        if (both) time(context, true),
+      ],
+    );
+  }
+
+  /// The bar that fills up. A click where there is nothing else goes to that
+  /// part of the song.
+  Widget filled(BuildContext context, BarLook look, bool line) => LayoutBuilder(
+    builder: (context, box) {
+      void go(double x) {
+        if (!canSeek) return;
+        player!.seek(player!.duration * (x / box.maxWidth).clamp(0.0, 1.0));
+      }
+
+      void step(int seconds) {
+        if (!canSeek) return;
+        final to = player!.position + Duration(seconds: seconds);
+        player!.seek(
+          to < Duration.zero
+              ? Duration.zero
+              : to > player!.duration
+              ? player!.duration
+              : to,
+        );
+      }
+
+      if (!line) return const SizedBox.expand();
+      return followed(
+        (context) => Semantics(
+          slider: true,
+          label: ui(context, 'Barra de progresso'),
+          value: playbackTime(player?.position ?? Duration.zero),
+          onIncrease: canSeek ? () => step(5) : null,
+          onDecrease: canSeek ? () => step(-5) : null,
+          child: GestureDetector(
+            key: named('player.seekbar'),
+            behavior: HitTestBehavior.opaque,
+            onTapUp: picture ? null : (at) => go(at.localPosition.dx),
+            onHorizontalDragUpdate: picture
+                ? null
+                : (at) => go(at.localPosition.dx),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: played,
+                heightFactor: 1,
+                child: ColoredBox(color: look.played),
               ),
-      ),
-    ),
-    'next' => IconButton(
-      tooltip: ui(context, 'Próxima'),
-      style: _skip,
-      icon: const MtIcon(Icons.skip_next, size: 26),
-      onPressed: controller.nextIndex >= 0 && !controller.opening
-          ? () async {
-              await controller.next();
-              await onSave();
-            }
-          : null,
-    ),
-    'shuffle' => IconButton(
-      tooltip: ui(context, 'Aleatório'),
-      isSelected: controller.shuffle,
-      icon: const MtIcon(Icons.shuffle, size: 20),
-      onPressed: () {
-        controller.toggleShuffle();
-        onSave();
-      },
-    ),
-    'repeat' => IconButton(
-      tooltip:
-          '${ui(context, 'Repetir')}: ${ui(context, switch (controller.repeat) {
-            PlaybackRepeat.off => 'desligado',
-            PlaybackRepeat.queue => 'fila',
-            PlaybackRepeat.track => 'faixa',
-          })}',
-      isSelected: controller.repeat != PlaybackRepeat.off,
-      onPressed: controller.cycleRepeat,
-      icon: MtIcon(
-        controller.repeat == PlaybackRepeat.track
-            ? Icons.repeat_one
-            : Icons.repeat,
-        size: 20,
-      ),
-    ),
-    'favorite' => IconButton(
-      tooltip: ui(context, favorite ? 'Remover favorito' : 'Favoritar'),
-      isSelected: favorite,
-      onPressed: controller.current == null ? null : onFavorite,
-      icon: MtIcon(
-        favorite ? Icons.favorite : Icons.favorite_border,
-        size: 20,
-      ),
-    ),
-    'actions' => IconButton(
-      tooltip: ui(context, 'Ações da faixa'),
-      onPressed: controller.current == null ? null : onDetails,
-      icon: const MtIcon(Icons.more_horiz, size: 20),
-    ),
-    'lastfm' => scrobblers(context),
-    'elapsed' || 'duration' => ValueListenableBuilder<Duration>(
-      valueListenable: controller.progress,
-      builder: (context, _, child) => Text(
-        playbackTime(
-          id == 'elapsed' ? controller.position : controller.duration,
+            ),
+          ),
         ),
-        style: const TextStyle(fontSize: 12),
-      ),
-    ),
-    'progress' => ConstrainedBox(
-      key: const ValueKey('player.seekbar'),
-      constraints: const BoxConstraints(minWidth: 140),
-      child: progress(),
-    ),
-    'volume' => volume(context),
-    'offline' =>
-      availability ??
-          IconButton(
-            tooltip: ui(context, 'Disponibilidade da faixa'),
-            icon: const MtIcon(Icons.offline_pin),
-            onPressed: null,
-          ),
-    'separator1' || 'separator2' || 'separator3' => const SizedBox(
-      width: 18,
-      child: VerticalDivider(indent: 8, endIndent: 8),
-    ),
-    'continuous' => IconButton(
-      padding: const EdgeInsets.all(6),
-      iconSize: 20,
-      style: IconButton.styleFrom(
-        minimumSize: const Size(32, 32),
-        maximumSize: const Size(32, 32),
-        padding: const EdgeInsets.all(6),
-        visualDensity: VisualDensity.standard,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      tooltip: continuousSummary(context),
-      icon: MtIcon(
-        Icons.all_inclusive,
-        size: 20,
-        color: settings.intelligentQueueEnabled || settings.smartFlowEnabled
-            ? Theme.of(context).colorScheme.primary
-            : null,
-      ),
-      onPressed: () => showDialog<void>(
-        context: context,
-        builder: (context) => MtDialog(
-          title: const UiText('Play contínuo'),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-              child: ContinuousPlaybackSettings(settings: settings),
+      );
+    },
+  );
+
+  // The sound.
+
+  Widget volume(BuildContext context) => SizedBox(
+    key: named('player.item.volume'),
+    width: 34 + 6 + 84,
+    child: volumeRow(context),
+  );
+
+  Widget volumeRow(BuildContext context) {
+    final player = this.player, level = picture ? 80.0 : player?.volume ?? 0;
+    return Row(
+      children: [
+        mark(
+          context,
+          level == 0 ? Icons.volume_off : Icons.volume_up,
+          ui(context, level == 0 ? 'Desativar mudo' : 'Ativar mudo'),
+          id: 'player.mute',
+          onPressed: () async {
+            await player?.toggleMute();
+            await widget.onSave();
+          },
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          key: named('player.volume-slider'),
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 5,
+              padding: EdgeInsets.zero,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              overlayShape: SliderComponentShape.noOverlay,
+            ),
+            child: Slider(
+              value: level,
+              max: 100,
+              label: '${level.round()}%',
+              onChanged: picture ? (_) {} : player?.setVolume,
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const UiText('Fechar'),
+        ),
+      ],
+    );
+  }
+
+  // The panels.
+
+  bool get queueShown =>
+      widget.queueActive ??
+      settings.visualBool('show_queue', fallback: false) &&
+          !widget.lyricsActive;
+
+  Widget panels(
+    BuildContext context,
+    BarLook look,
+    BarPlan plan,
+    List<String> items,
+  ) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final plain = look.style == 'minimal';
+    final parts = [for (final id in items) panel(context, look, plan, id)];
+    if (plain) {
+      return Row(
+        key: named('player.panelSelector'),
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: parts,
+      );
+    }
+    return DecoratedBox(
+      key: named('player.panelSelector'),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: look.islands ? 0 : .08),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, part) in parts.indexed) ...[
+            if (i > 0)
+              Container(width: 1, height: 18, color: ink.withValues(alpha: .2)),
+            part,
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget panel(BuildContext context, BarLook look, BarPlan plan, String id) {
+    final colors = Theme.of(context).colorScheme;
+    final selected = switch (id) {
+      'lyrics' => widget.lyricsActive,
+      'queue' => queueShown,
+      _ => false,
+    };
+    final fullscreen =
+        id == 'expand' && widget.nowPlayingOpen && widget.onFullscreen != null;
+    final (icon, tip, open) = switch (id) {
+      'lyrics' => (
+        Icons.lyrics,
+        widget.lyricsActive ? 'Desativar letras' : 'Ativar letras',
+        widget.onLyrics,
+      ),
+      'queue' => (Icons.queue_music, 'Fila', widget.onQueue),
+      'mini' => (
+        Icons.picture_in_picture_alt,
+        'Mini player',
+        widget.onMiniPlayer,
+      ),
+      _ =>
+        fullscreen
+            ? (Icons.fullscreen, 'Tela cheia', widget.onFullscreen)
+            : (Icons.expand_less, 'Tocando agora', widget.onExpand),
+    };
+    final label = plan.labels && _named.contains(id);
+    final wide = look.style == 'minimal' ? 36.0 : 42.0;
+    final button = Semantics(
+      toggled: _named.contains(id) ? selected : null,
+      child: TextButton(
+        key: named(fullscreen ? 'player.fullscreen' : 'player.$id'),
+        style: TextButton.styleFrom(
+          minimumSize: Size(wide, 40),
+          maximumSize: const Size(double.infinity, 40),
+          padding: EdgeInsets.symmetric(horizontal: label ? 14 : 0),
+          backgroundColor: selected ? colors.primary : Colors.transparent,
+          foregroundColor: selected ? colors.onPrimary : colors.onSurface,
+          disabledForegroundColor: colors.onSurface.withValues(alpha: .4),
+          shape: const StadiumBorder(),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: DefaultTextStyle.of(
+            context,
+          ).style.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        onPressed: picture ? () {} : open,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MtIcon(
+              icon,
+              size: id == 'expand' ? 24 : 20,
+              color: selected ? colors.onPrimary : colors.onSurface,
             ),
+            if (label) ...[
+              const SizedBox(width: 7),
+              UiText(barItems[id]!.$2, maxLines: 1),
+            ],
           ],
         ),
       ),
-    ),
-    'lyrics' => panelToggle(context, 'lyrics', labels),
-    'queue' => DragTarget<List<Track>>(
-      onWillAcceptWithDetails: (_) => !controller.opening,
+    );
+    final tipped = picture
+        ? button
+        : Tooltip(message: ui(context, tip), child: button);
+    if (id != 'queue' || player == null) {
+      return KeyedSubtree(key: named('player.item.$id'), child: tipped);
+    }
+    return DragTarget<List<Track>>(
+      key: named('player.item.queue'),
+      onWillAcceptWithDetails: (_) => !player!.opening,
       onAcceptWithDetails: (details) async {
-        await controller.insertTracks(details.data, controller.queue.length);
-        onQueueEdited?.call();
+        await player!.insertTracks(details.data, player!.queue.length);
+        widget.onQueueEdited?.call();
       },
       builder: (_, over, _) => DecoratedBox(
         decoration: ShapeDecoration(
           shape: const StadiumBorder(),
-          color: over.isEmpty
-              ? Colors.transparent
-              : Theme.of(context).colorScheme.primaryContainer,
+          color: over.isEmpty ? Colors.transparent : colors.primaryContainer,
         ),
-        child: panelToggle(context, 'queue', labels),
-      ),
-    ),
-    'sleep' => SleepTimerButton(controller: controller),
-    'mini' => onMiniPlayer == null
-        ? const SizedBox.shrink()
-        : IconButton(
-            key: const ValueKey('player.mini'),
-            tooltip: ui(context, 'Mini player'),
-            onPressed: onMiniPlayer,
-            icon: const MtIcon(Icons.picture_in_picture_alt, size: 20),
-          ),
-    'expand' => nowPlayingOpen && onFullscreen != null
-        ? IconButton(
-            key: const ValueKey('player.fullscreen'),
-            tooltip: ui(context, 'Tela cheia'),
-            onPressed: onFullscreen,
-            icon: const MtIcon(Icons.fullscreen),
-          )
-        : IconButton(
-            tooltip: ui(context, 'Tocando agora'),
-            onPressed: onExpand,
-            icon: const MtIcon(Icons.expand_less, size: 24),
-          ),
-    _ => const SizedBox.shrink(),
-  };
-
-  static final _skip = IconButton.styleFrom(
-    minimumSize: const Size(36, 36),
-    maximumSize: const Size(36, 36),
-    padding: const EdgeInsets.all(5),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
-
-  Widget panelToggle(BuildContext context, String id, bool label) {
-    final lyrics = id == 'lyrics';
-    final selected = lyrics
-        ? lyricsActive
-        : queueActive ??
-              settings.visualBool('show_queue', fallback: false) &&
-                  !lyricsActive;
-    final colors = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: lyrics
-          ? ui(context, lyricsActive ? 'Desativar letras' : 'Ativar letras')
-          : ui(context, 'Fila'),
-      child: Semantics(
-        toggled: selected,
-        child: TextButton(
-          key: ValueKey('player.$id'),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(44, 36),
-            maximumSize: const Size(double.infinity, 36),
-            padding: EdgeInsets.symmetric(horizontal: label ? 14 : 10),
-            backgroundColor: selected
-                ? colors.primary
-                : colors.onSurface.withValues(alpha: .10),
-            foregroundColor: selected ? colors.onPrimary : colors.onSurface,
-            shape: const StadiumBorder(),
-            visualDensity: VisualDensity.standard,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            textStyle: DefaultTextStyle.of(
-              context,
-            ).style.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-          onPressed: lyrics ? onLyrics : onQueue,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              MtIcon(
-                lyrics ? Icons.lyrics : Icons.queue_music,
-                size: 20,
-                color: selected ? colors.onPrimary : colors.onSurface,
-              ),
-              if (label) ...[
-                const SizedBox(width: 6),
-                UiText(lyrics ? 'Letra' : 'Fila', maxLines: 1),
-              ],
-            ],
-          ),
-        ),
+        child: tipped,
       ),
     );
   }
 
-  List<Widget> barItems(
-    BuildContext context,
-    List<String> order,
-    double width, {
-    bool wrap = false,
-    bool spread = false,
-    bool labels = false,
-    bool shortTime = false,
-  }) {
-    Widget keyed(String id) => Padding(
-      key: ValueKey('player.item.$id'),
-      padding: EdgeInsets.only(right: id == 'cover' || id == 'info' ? 10 : 0),
-      child: item(context, id, width, labels: labels),
-    );
-    final result = <Widget>[];
-    final gaps = <int>{};
-    for (var i = 0; i < order.length; i++) {
-      final id = order[i];
-      if (!wrap && barGapBefore(order, i)) gaps.add(result.length);
-      if (id == 'progress') {
-        result.add(
-          wrap
-              ? SizedBox(width: 160, child: item(context, id, width))
-              : Expanded(child: item(context, id, width)),
-        );
-      } else if (i + 1 < order.length &&
-          {'lyrics', 'queue'}.contains(id) &&
-          {'lyrics', 'queue'}.contains(order[i + 1])) {
-        result.add(
-          Row(
-            key: const ValueKey('player.panelSelector'),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              keyed(id),
-              const SizedBox(width: 6),
-              keyed(order[++i]),
-            ],
-          ),
-        );
-      } else if (shortTime &&
-          id == 'elapsed' &&
-          i + 1 < order.length &&
-          order[i + 1] == 'duration') {
-        // The line is on the edge of the bar: the two times read as one.
-        i++;
-        result.add(
-          ValueListenableBuilder<Duration>(
-            key: const ValueKey('player.item.time'),
-            valueListenable: controller.progress,
-            builder: (context, _, _) => Text(
-              '${playbackTime(controller.position)} / '
-              '${playbackTime(controller.duration)}',
-              maxLines: 1,
-              style: const TextStyle(fontSize: 12),
-            ),
-          ),
-        );
-      } else {
-        result.add(keyed(id));
-        // Without the progress in the row, the controls go to the far side.
-        if (spread && id == 'info') result.add(const Spacer());
-      }
-    }
-    final spacing = settings
-        .visualNumber('bar_icon_spacing', 4)
-        .clamp(0.0, 24.0)
-        .toDouble();
-    if (wrap) return result;
-    return [
-      for (var i = 0; i < result.length; i++) ...[
-        if (i > 0)
-          SizedBox(width: spacing + (gaps.contains(i) ? barGroupGap : 0)),
-        result[i],
-      ],
-    ];
+  // The button More.
+
+  void openMenu([double? x]) {
+    if (menu.isOpen) return menu.close();
+    final area = anchor.currentContext?.findRenderObject() as RenderBox?;
+    final button = moreKey.currentContext?.findRenderObject() as RenderBox?;
+    if (area == null) return;
+    x ??= button == null
+        ? area.size.width
+        : button.localToGlobal(Offset.zero, ancestor: area).dx;
+    menu.open(position: Offset(x, 0));
   }
 
-  Widget volume(BuildContext context) => SizedBox(
-    width: 100,
-    child: Row(
-      children: [
-        IconButton(
-          key: const ValueKey('player.mute'),
-          tooltip: ui(
-            context,
-            controller.volume == 0 ? 'Desativar mudo' : 'Ativar mudo',
-          ),
-          icon: MtIcon(
-            controller.volume == 0 ? Icons.volume_off : Icons.volume_up,
-            size: 18,
-          ),
-          onPressed: () async {
-            await controller.toggleMute();
-            await onSave();
-          },
-        ),
-        const SizedBox(width: 4),
-        Expanded(
-          key: const ValueKey('player.volume-slider'),
-          child: Slider(
-            padding: EdgeInsets.zero,
-            value: controller.volume,
-            max: 100,
-            label: '${controller.volume.round()}%',
-            onChanged: controller.setVolume,
-          ),
-        ),
-      ],
+  Widget more(BuildContext context) => SizedBox(
+    key: picture ? null : moreKey,
+    width: _more,
+    child: mark(
+      context,
+      Icons.more_horiz,
+      ui(context, 'Mais opções'),
+      id: 'player.more',
+      size: 22,
+      side: _more,
+      onPressed: openMenu,
     ),
   );
 
-  Widget secondaryInfo(BuildContext context) {
-    final track = controller.current!;
-    final fields = settings.visualList('bar_fields', ['artist', 'album']);
-    final values = <String, String>{
-      'artist': track.mainArtist,
-      'album': track.album,
-      'year': track.year?.toString() ?? '',
-      'format': track.format,
-      'source': track.provider,
-    };
-    final shown = fields.where((id) => (values[id] ?? '').isNotEmpty).toList();
-    return Row(
-      children: [
-        for (var i = 0; i < shown.length; i++) ...[
-          if (i > 0) const UiText(' • ', style: TextStyle(fontSize: 12)),
-          Flexible(
-            child: InkWell(
-              onTap: shown[i] == 'artist'
-                  ? onArtist
-                  : shown[i] == 'album'
-                  ? onAlbum
-                  : null,
-              child: Text(
-                values[shown[i]]!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// The services that keep the history, whatever they are.
-  Widget scrobblers(BuildContext context) => IconButton(
-    key: const ValueKey('player.scrobblers'),
-    tooltip: ui(context, scrobblerStatus ?? 'Status dos scrobblers'),
-    onPressed: onScrobblers,
-    icon: MtIcon(
-      Icons.sensors,
-      size: 20,
-      color: scrobbling ? Theme.of(context).colorScheme.primary : null,
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final look = BarLook.of(context, settings);
-    return GestureDetector(
-      onSecondaryTapDown: controller.current == null
+  /// The actions that are not in the bar now, taken out by the person or by
+  /// the size of the window, and the way to organize it.
+  List<Widget> menuItems(BuildContext context, Set<String> shown) {
+    final player = this.player;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    Widget entry(
+      String id,
+      IconData icon,
+      String text,
+      VoidCallback? onPressed, {
+      String state = '',
+    }) => MenuItemButton(
+      key: ValueKey('player.menu.$id'),
+      style: MenuItemButton.styleFrom(
+        minimumSize: const Size(270, 46),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      leadingIcon: Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: MtIcon(icon, size: 20),
+      ),
+      trailingIcon: state.isEmpty
           ? null
-          : (_) => onDetails(),
-      child: BarSurface(
-        look: look,
-        behind: look.backdrop && controller.current != null
-            ? _Backdrop(controller.current!)
-            : null,
-        child: Theme(
-          data: look.theme ?? Theme.of(context),
-          child: DefaultTextStyle.merge(
-            style: look.ink == null
-                ? const TextStyle()
-                : TextStyle(color: look.ink),
-            child: IconButtonTheme(
-              data: IconButtonThemeData(
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(32, 32),
-                  visualDensity: VisualDensity.standard,
-                  maximumSize: const Size(32, 32),
-                  iconSize: 20,
-                  padding: const EdgeInsets.all(6),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ).copyWith(
-                  // On the accent, "on" cannot be told by the accent itself.
-                  backgroundColor: look.style == 'accent'
-                      ? WidgetStateProperty.resolveWith(
-                          (states) => states.contains(WidgetState.selected)
-                              ? look.ink!.withValues(alpha: .18)
-                              : null,
-                        )
-                      : null,
-                ),
+          : Text(
+              ui(context, state),
+              style: TextStyle(fontSize: 12.5, color: muted),
+            ),
+      onPressed: onPressed,
+      child: UiText(text),
+    );
+    bool out(String id) => !shown.contains(id);
+    final song = track != null;
+    return [
+      if (out('favorite'))
+        entry(
+          'favorite',
+          widget.favorite ? Icons.favorite : Icons.favorite_border,
+          widget.favorite ? 'Remover favorito' : 'Favoritar',
+          song ? widget.onFavorite : null,
+        ),
+      if (out('actions'))
+        entry(
+          'actions',
+          Icons.music_note,
+          'Menu da faixa',
+          song ? widget.onDetails : null,
+        ),
+      if (out('shuffle'))
+        entry(
+          'shuffle',
+          Icons.shuffle,
+          'Aleatório',
+          toggleShuffle,
+          state: player?.shuffle ?? false ? 'Ligado' : 'Desligado',
+        ),
+      if (out('repeat'))
+        entry(
+          'repeat',
+          Icons.repeat,
+          'Repetir',
+          player?.cycleRepeat,
+          state: repeatState(context),
+        ),
+      if (out('continuous'))
+        entry(
+          'continuous',
+          Icons.all_inclusive,
+          'Play contínuo',
+          openContinuous,
+          state: flows ? 'Ligado' : 'Desligado',
+        ),
+      if (out('volume') && player != null)
+        ListenableBuilder(
+          listenable: player,
+          builder: (context, _) => SizedBox(
+            key: const ValueKey('player.menu.volume'),
+            width: 270,
+            height: 46,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 9, right: 20),
+              child: volumeRow(context),
+            ),
+          ),
+        ),
+      if (out('sleep') && player != null)
+        entry(
+          'sleep',
+          player.sleeping ? Icons.bedtime : Icons.bedtime_outlined,
+          'Timer para dormir',
+          () => showSleepTimer(this.context, player),
+          state: !player.sleeping
+              ? 'Desligado'
+              : player.sleepAfterTrack
+              ? 'Fim da faixa'
+              : '${player.sleepDelay?.inMinutes ?? 0} min',
+        ),
+      if (out('lyrics') && widget.onLyrics != null)
+        entry('lyrics', Icons.lyrics, 'Letra', widget.onLyrics),
+      if (out('queue'))
+        entry('queue', Icons.queue_music, 'Fila', widget.onQueue),
+      if (out('expand'))
+        widget.nowPlayingOpen && widget.onFullscreen != null
+            ? entry(
+                'expand',
+                Icons.fullscreen,
+                'Tela cheia',
+                widget.onFullscreen,
+              )
+            : entry(
+                'expand',
+                Icons.expand_less,
+                'Tocando agora',
+                widget.onExpand,
               ),
-              child: Builder(builder: (context) => _content(context, look)),
-            ),
-          ),
+      if (out('mini') && widget.onMiniPlayer != null)
+        entry(
+          'mini',
+          Icons.picture_in_picture_alt,
+          'Mini player',
+          widget.onMiniPlayer,
         ),
+      if (out('scrobblers') &&
+          widget.scrobblersConnected &&
+          widget.onScrobblers != null)
+        entry(
+          'scrobblers',
+          Icons.sensors,
+          'Status dos scrobblers',
+          widget.onScrobblers,
+          state: widget.scrobbling ? 'Enviando' : 'Envio desligado',
+        ),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: SizedBox(width: 238, child: Divider(height: 1)),
       ),
-    );
-  }
-
-  static const _middle = {
-    'favorite',
-    'previous',
-    'play',
-    'next',
-    'shuffle',
-    'repeat',
-    'actions',
-  };
-
-  /// The names of Lyrics and Queue may not push the controls out of the
-  /// middle of the bar.
-  bool centeredLabelsFit(
-    BuildContext context,
-    double width,
-    List<String> order,
-  ) {
-    double part(bool Function(String id) test) => _barRowWidth(
-      context,
-      settings,
-      width,
-      order.where(test).toList(),
-      labels: true,
-    );
-    bool song(String id) => id == 'cover' || id == 'info';
-    final side = max(
-      part(song),
-      part(
-        (id) => !song(id) && !_middle.contains(id) && id != 'progress',
+      entry(
+        'organize',
+        Icons.tune,
+        'Organizar a barra',
+        () => showBarOrganizer(this.context, settings, track: track),
       ),
-    );
-    return side * 2 + part(_middle.contains) <= width;
-  }
-
-  /// The song at the start, the playback controls in the middle and the rest
-  /// at the end. The order chosen by the person holds inside each group.
-  Widget centered(
-    BuildContext context,
-    List<String> order,
-    double info,
-    bool labels, {
-    double? under,
-  }) {
-    // In two lines the times go with the progress, under the controls.
-    final second = under == null
-        ? const <String>[]
-        : order.where(_progress.contains).toList();
-    order = [
-      for (final id in order)
-        if (!second.contains(id)) id,
     ];
-    const controls = _middle;
-    List<String> group(bool Function(String id) test) {
-      final ids = order.where(test).toList();
-      bool line(String id) => id.startsWith('separator');
-      // A line only makes sense between two things.
-      while (ids.isNotEmpty && line(ids.first)) {
-        ids.removeAt(0);
-      }
-      while (ids.isNotEmpty && line(ids.last)) {
-        ids.removeLast();
-      }
-      return ids;
-    }
+  }
 
-    bool song(String id) => id == 'cover' || id == 'info';
-    Widget part(String id, List<String> ids) => LayoutId(
+  // Putting it together.
+
+  Widget joined(List<Widget> parts, {double gap = _gap}) =>
+      Row(mainAxisSize: MainAxisSize.min, spacing: gap, children: parts);
+
+  Widget row(BuildContext context, BarLook look, BarPlan plan) {
+    final blocks = [
+      for (final b in barBlocks(settings))
+        if (_blockWidth(context, look, b, plan.shown, plan.labels, plan.info) >
+            0)
+          b,
+    ];
+    Widget part(BarBlock b) => block(context, look, plan, b);
+    final last = blocks.length - 1;
+    if (look.inline) {
+      final fills =
+          blocks.contains(BarBlock.progress) && plan.shown.contains('line');
+      return Row(
+        key: named('player.single-line'),
+        // Without the line the blocks share the room.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (final (i, b) in blocks.indexed) ...[
+            if (fills && i > 0) const SizedBox(width: _gap),
+            if (fills && b == BarBlock.progress)
+              Expanded(child: part(b))
+            else if (!fills && i == last)
+              joined([part(b), more(context)], gap: 10)
+            else
+              part(b),
+          ],
+          if (fills) ...[const SizedBox(width: 10), more(context)],
+        ],
+      );
+    }
+    final at = blocks.indexOf(BarBlock.controls);
+    Widget side(String id, List<Widget> parts, {double gap = _gap}) => LayoutId(
       id: id,
-      child: Row(
-        key: ValueKey('player.part.$id'),
-        mainAxisSize: MainAxisSize.min,
-        children: barItems(
-          context,
-          ids,
-          info,
-          labels: labels,
-          shortTime: true,
-        ),
+      child: KeyedSubtree(
+        key: named('player.part.$id'),
+        child: joined(parts, gap: gap),
       ),
     );
+    final start = [for (final b in blocks.take(at)) part(b)];
+    final end = [for (final b in blocks.skip(at + 1)) part(b)];
+    final under = look.progress == BarProgress.under;
+    final line = barItemsOf(BarBlock.progress, plan.shown);
+    if (!under && start.isEmpty) {
+      return Row(
+        key: named('player.single-line'),
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          part(BarBlock.controls),
+          for (final (i, w) in end.indexed)
+            if (i == end.length - 1) joined([w, more(context)], gap: 10) else w,
+          if (end.isEmpty) more(context),
+        ],
+      );
+    }
+    double wide(Iterable<BarBlock> part) => part.fold(
+      0.0,
+      (sum, b) =>
+          sum +
+          _gap +
+          _blockWidth(context, look, b, plan.shown, plan.labels, plan.info),
+    );
+    final sides = max(
+      wide(blocks.take(at)),
+      wide(blocks.skip(at + 1)) + _more + 10,
+    );
+    final room = plan.width;
     return CustomMultiChildLayout(
-      key: const ValueKey('player.single-line'),
-      delegate: _CenteredBar(),
+      key: named('player.single-line'),
+      delegate: CenteredBar(),
       children: [
-        part('start', group(song)),
-        if (second.isEmpty)
-          part('middle', group(controls.contains))
-        else
-          LayoutId(
-            id: 'middle',
-            child: Column(
-              key: const ValueKey('player.part.middle'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: barItems(
-                    context,
-                    group(controls.contains),
-                    info,
-                    labels: labels,
+        side('start', start),
+        LayoutId(
+          id: 'middle',
+          child: KeyedSubtree(
+            key: named('player.part.middle'),
+            child: !under || line.isEmpty
+                ? part(BarBlock.controls)
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      part(BarBlock.controls),
+                      SizedBox(
+                        width: (room - sides * 2).clamp(220.0, 560.0),
+                        height: 20 * _letters(context),
+                        child: Center(child: progressRow(context, line)),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(
-                  width: secondLine(context, order, under!, labels),
-                  height: 20,
-                  child: Row(children: barItems(context, second, info)),
-                ),
-              ],
-            ),
           ),
-        part('end', group((id) => !song(id) && !controls.contains(id))),
+        ),
+        side('end', [
+          if (end.isNotEmpty) joined(end),
+          more(context),
+        ], gap: 10),
       ],
     );
   }
 
-  static const _progress = {'elapsed', 'progress', 'duration'};
+  double _letters(BuildContext context) =>
+      (MediaQuery.textScalerOf(context).scale(20) / 20).clamp(1.0, 1.8);
 
-  /// Room of the progress in its own line: what the two sides leave in the
-  /// middle, and never less than the controls over it.
-  double secondLine(
-    BuildContext context,
-    List<String> order,
-    double width,
-    bool labels,
-  ) {
-    double part(bool Function(String id) test) => _barRowWidth(
-      context,
-      settings,
-      width,
-      order.where(test).toList(),
-      labels: labels,
-    );
-    bool song(String id) => id == 'cover' || id == 'info';
-    final start = part(song), middle = part(_middle.contains);
-    final end = part((id) => !song(id) && !_middle.contains(id));
-    return min(
-      max(width - 2 * max(start, end), middle),
-      width - start - end,
-    ).clamp(140.0, 620.0);
+  /// The controls and the progress side by side are one island; the others
+  /// are one each.
+  List<List<BarBlock>> _islandsOf(List<BarBlock> blocks, Set<String> shown) {
+    final result = <List<BarBlock>>[];
+    for (final b in blocks) {
+      if (barItemsOf(b, shown).isEmpty) continue;
+      const pair = {BarBlock.controls, BarBlock.progress};
+      if (pair.contains(b) &&
+          result.isNotEmpty &&
+          pair.contains(result.last.first)) {
+        result.last.add(b);
+      } else {
+        result.add([b]);
+      }
+    }
+    return result;
   }
 
-  /// Gaps between the islands and the margins inside them.
-  static const _islandMargins = 110.0;
-
-  Widget island(
-    BuildContext context,
-    BarLook? look,
-    EdgeInsets padding,
-    Widget child,
-  ) => look == null
-      ? child
-      : BarSurface(
-          look: BarLook(
-            style: look.style,
-            color: look.color,
-            padding: EdgeInsets.zero,
-            radius: look.radius,
-            blur: look.blur,
-            shadow: look.shadow,
-          ),
-          child: Padding(padding: padding, child: child),
-        );
-
-  /// Three bars side by side: the song, the playback with its progress, and
-  /// the rest. The one in the middle takes what is left.
   Widget islands(
     BuildContext context,
     BarLook look,
+    BarPlan plan,
     double height,
-    List<String> order,
-    double info,
-    bool labels,
   ) {
-    bool song(String id) => id == 'cover' || id == 'info';
-    bool playing(String id) => _middle.contains(id) || _progress.contains(id);
-    List<String> group(bool Function(String id) test) => [
-      for (final id in order)
-        if (test(id) && !id.startsWith('separator')) id,
-    ];
-    final start = group(song), middle = group(playing);
-    final end = group((id) => !song(id) && !playing(id));
-    Widget part(List<String> ids, EdgeInsets padding, {bool fill = false}) =>
-        island(
-          context,
-          look,
-          padding,
-          SizedBox(
-            height: height,
+    final parts = _islandsOf(barBlocks(settings), plan.shown);
+    final fills = plan.shown.contains('line');
+    Widget island(int i) {
+      final blocks = parts[i];
+      final wide = fills && blocks.contains(BarBlock.progress);
+      return BarSurface(
+        key: named('player.island.${blocks.first.name}'),
+        look: look,
+        glass: !picture,
+        child: SizedBox(
+          height: height,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              blocks.first == BarBlock.music ? 8 : 12,
+              0,
+              blocks.first == BarBlock.music ? 16 : 12,
+              0,
+            ),
             child: Row(
-              mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: fill
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.start,
-              children: barItems(context, ids, info, labels: labels),
+              mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                for (final (n, b) in blocks.indexed) ...[
+                  if (n > 0) const SizedBox(width: 16),
+                  if (wide && b == BarBlock.progress)
+                    Expanded(child: block(context, look, plan, b))
+                  else
+                    block(context, look, plan, b),
+                ],
+                if (i == parts.length - 1) ...[
+                  const SizedBox(width: 4),
+                  more(context),
+                ],
+              ],
             ),
           ),
-        );
-    return Row(
-      key: const ValueKey('player.single-line'),
-      children: [
-        if (start.isNotEmpty) ...[
-          part(start, const EdgeInsets.fromLTRB(10, 8, 12, 8)),
-          const SizedBox(width: 10),
-        ],
-        Expanded(
-          child: part(
-            middle,
-            const EdgeInsets.fromLTRB(18, 8, 20, 8),
-            fill: true,
-          ),
         ),
-        if (end.isNotEmpty) ...[
-          const SizedBox(width: 10),
-          part(end, const EdgeInsets.fromLTRB(14, 8, 14, 8)),
+      );
+    }
+
+    return Row(
+      key: named('player.single-line'),
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0 && fills) const SizedBox(width: _islandGap),
+          if (fills && parts[i].contains(BarBlock.progress))
+            Expanded(child: island(i))
+          else
+            island(i),
         ],
       ],
     );
   }
 
-  Widget _content(BuildContext context, BarLook look) => Padding(
-    padding: look.padding,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final layout = barMetrics(context, settings, constraints.maxWidth);
-        var order = barRowItems(
-          settings,
-          lastfm: scrobblersConnected,
-          mini: onMiniPlayer != null,
-        );
-        final edge = look.edgeProgress && order.contains('progress');
-        // The three groups of these looks keep a gap between them, and the
-        // islands their own margins too.
-        final parts = look.edgeProgress || look.stacked;
-        final room =
-            constraints.maxWidth -
-            (parts
-                ? _CenteredBar.gap * 2
-                : look.islands
-                ? _islandMargins
-                : 0);
-        final labels = parts
-            ? centeredLabelsFit(context, room, order)
-            : barLabelsFit(context, settings, room, order);
-        final info = barInfoWidth(room, labels: labels);
-        // The line on the edge still counts here: the room it leaves is what
-        // keeps the controls in the middle.
-        if (!labels) order = fittedBarItems(context, settings, room, order);
-        if (edge) order.remove('progress');
-        if (layout.rows > 1) {
-          return island(
-            context,
-            look.islands ? look : null,
-            const EdgeInsets.all(12),
-            SizedBox(
-            height: playerBarHeight(context, settings) - 24,
-            child: SingleChildScrollView(
-              key: const ValueKey('player.controls.scroll'),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                heightFactor: 1,
-                child: Wrap(
-                  key: const ValueKey('player.wrapped'),
-                  spacing: settings
-                      .visualNumber('bar_icon_spacing', 4)
-                      .clamp(0, 24),
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final child in barItems(
-                      context,
-                      order,
-                      layout.infoWidth,
-                      wrap: true,
-                    ))
-                      SizedBox(
-                        height: layout.rowHeight,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: 1,
-                          child: child,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          );
-        }
-        if (look.islands) {
-          return islands(context, look, layout.rowHeight, order, info, labels);
-        }
-        if (look.stacked) {
-          return SizedBox(
-            height: max(layout.rowHeight, _stackedHeight),
-            child: centered(context, order, info, labels, under: room),
-          );
-        }
-        final row = SizedBox(
-          height: layout.rowHeight,
-          child: look.edgeProgress
-              ? centered(context, order, info, labels)
-              : Row(
-                  key: const ValueKey('player.single-line'),
-                  children: barItems(
-                    context,
-                    order,
-                    info,
-                    spread: !order.contains('progress'),
-                    labels: labels,
-                  ),
-                ),
-        );
-        if (!edge) return row;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              key: const ValueKey('player.seekbar'),
-              height: 16,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: look.edgeInset),
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 3,
-                  padding: EdgeInsets.zero,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 5,
-                  ),
-                  overlayShape: SliderComponentShape.noOverlay,
-                ),
-                child: progress(),
-              ),
-              ),
-            ),
-            row,
-          ],
-        );
-      },
-    ),
-  );
-}
-
-/// Ready-made looks of the player bar (Settings → Interface).
-const barStyles = {
-  'floating': 'Flutuante',
-  'line': 'Flutuante com linha',
-  'islands': 'Ilhas',
-  'backdrop': 'Capa ao fundo',
-  'full': 'Largura total',
-  'stacked': 'Duas linhas',
-  'compact': 'Compacta',
-  'card': 'Cartão',
-  'accent': 'Em destaque',
-  'minimal': 'Minimalista',
-};
-
-/// Look in use.
-/// The styles that hold to the sides of the window always take its whole
-/// width, and the queue and the lyrics end above them. The others float and
-/// share the width with those panels, which go down to the bottom.
-bool barAttached(AppSettings settings) =>
-    const {'full', 'stacked', 'minimal'}.contains(barStyle(settings));
-
-String barStyle(AppSettings settings) {
-  final value = settings.visualChoice('bar_style', 'floating');
-  return barStyles.containsKey(value) ? value : 'floating';
-}
-
-/// Shape, colors and theme of a player bar look.
-class BarLook {
-  const BarLook({
-    required this.style,
-    required this.color,
-    required this.padding,
-    this.margin = EdgeInsets.zero,
-    this.radius = 0,
-    this.coverRadius = 999,
-    this.maxWidth = double.infinity,
-    this.blur = false,
-    this.shadow = false,
-    this.edgeProgress = false,
-    this.edgeInset = 0,
-    this.islands = false,
-    this.stacked = false,
-    this.backdrop = false,
-    this.border,
-    this.theme,
-    this.ink,
-  });
-
-  final String style;
-  final Color color;
-  final EdgeInsets padding, margin;
-  final double radius, coverRadius, maxWidth;
-  final bool blur, shadow, edgeProgress;
-
-  /// Keeps the line on the edge out of the round corners.
-  final double edgeInset;
-
-  /// The song, the playback and the rest each in a bar of its own.
-  final bool islands;
-
-  /// The progress in a second line, under the controls.
-  final bool stacked;
-
-  /// The cover of the song, out of focus, behind everything.
-  final bool backdrop;
-  final BoxBorder? border;
-
-  /// Theme and text color when the bar does not follow the page.
-  final ThemeData? theme;
-  final Color? ink;
-
-  static const _paperInk = Color(0xfff4f0e8);
-
-  static BarLook of(BuildContext context, AppSettings settings) =>
-      BarLook.resolve(
-        settings,
-        barStyle(settings),
-        Theme.of(context),
-      );
-
-  static BarLook resolve(AppSettings settings, String style, ThemeData page) {
-    final blur = settings.visualBool('dock_blur');
-    final dark = page.brightness == Brightness.dark;
-    final accent = Color(settings.effectiveAccent);
-    // Transparent, the page and its covers pass under the bar and it keeps
-    // only the body that the accent and the icons need to stay readable.
-    // Without it the bar is solid, so the choice can be seen.
-    final paper = const Color(
-      0xff16140f,
-    ).withValues(alpha: !blur ? 1 : (dark ? .72 : .76));
-    // The bar is as wide as what the page shows.
-    final beside = settings.visualBool('classic_navigation', fallback: false);
-    final side = beside ? 24.0 : 48.0;
-    ThemeData night() => musicTimeTheme(Brightness.dark, accent, settings);
-    switch (style) {
-      case 'full':
-        return BarLook(
-          style: style,
-          color: paper,
-          blur: blur,
-          coverRadius: 10,
-          padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
-          theme: night(),
-          ink: _paperInk,
-        );
-      case 'line':
-        return BarLook(
-          style: style,
-          color: paper,
-          blur: blur,
-          shadow: true,
-          radius: 32,
-          edgeProgress: true,
-          edgeInset: 18,
-          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
-          padding: const EdgeInsets.fromLTRB(12, 4, 18, 8),
-          theme: night(),
-          ink: _paperInk,
-        );
-      case 'islands':
-        return BarLook(
-          style: style,
-          color: paper,
-          blur: blur,
-          shadow: true,
-          radius: 40,
-          islands: true,
-          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
-          padding: EdgeInsets.zero,
-          theme: night(),
-          ink: _paperInk,
-        );
-      case 'backdrop':
-        return BarLook(
-          style: style,
-          color: const Color(0xff16140f),
-          shadow: true,
-          radius: 40,
-          backdrop: true,
-          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
-          padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
-          theme: night(),
-          ink: _paperInk,
-        );
-      case 'stacked':
-        return BarLook(
-          style: style,
-          color: paper,
-          blur: blur,
-          coverRadius: 10,
-          stacked: true,
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-          theme: night(),
-          ink: _paperInk,
-        );
-      case 'compact':
-        return BarLook(
-          style: style,
-          color: paper,
-          blur: blur,
-          shadow: true,
-          radius: 40,
-          maxWidth: 960,
-          margin: EdgeInsets.fromLTRB(side, 0, side, 16),
-          padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
-          theme: night(),
-          ink: _paperInk,
-        );
-      case 'card':
-        return BarLook(
-          style: style,
-          color: page.cardColor.withValues(alpha: blur ? .74 : 1),
-          blur: blur,
-          shadow: true,
-          radius: 20,
-          coverRadius: 12,
-          border: Border.all(color: page.colorScheme.outlineVariant),
-          margin: EdgeInsets.fromLTRB(side, 0, side, 14),
-          padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
-        );
-      case 'accent':
-        final ink = onAccentColor(accent);
-        final light = ink.computeLuminance() > .5;
-        return BarLook(
-          style: style,
-          color: accent,
-          shadow: true,
-          radius: 28,
-          coverRadius: 14,
-          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
-          padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
-          // The ink takes the place of the accent: buttons, progress and
-          // volume are drawn with it over the accent.
-          theme: musicTimeTheme(
-            light ? Brightness.dark : Brightness.light,
-            ink,
-            settings,
-          ),
-          ink: ink,
-        );
-      case 'minimal':
-        return BarLook(
-          style: style,
-          color: page.scaffoldBackgroundColor.withValues(
-            alpha: blur ? .72 : 1,
-          ),
-          blur: blur,
-          coverRadius: 8,
-          edgeProgress: true,
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
-        );
-      default:
-        return BarLook(
-          style: style,
-          color: paper,
-          blur: blur,
-          shadow: true,
-          radius: 40,
-          margin: EdgeInsets.fromLTRB(side, 0, side, 12),
-          padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
-          theme: night(),
-          ink: _paperInk,
-        );
-    }
-  }
-}
-
-/// Out of focus and with stronger colors: glass over a pale page would only
-/// look like another shade of the bar.
-final barGlass = ImageFilter.compose(
-  outer: const ColorFilter.matrix([
-    1.394, -.358, -.036, 0, 0, //
-    -.106, 1.142, -.036, 0, 0, //
-    -.106, -.358, 1.464, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ]),
-  inner: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-);
-
-/// Controls in the middle of the bar, whatever the size of the two sides.
-/// They only leave it when a side would be covered.
-class _CenteredBar extends MultiChildLayoutDelegate {
-  static const gap = 12.0;
-
-  @override
-  void performLayout(Size size) {
-    final loose = BoxConstraints.loose(size);
-    double top(Size child) => (size.height - child.height) / 2;
-    final start = layoutChild('start', loose);
-    final end = layoutChild('end', loose);
-    final middle = layoutChild('middle', loose);
-    positionChild('start', Offset(0, top(start)));
-    positionChild('end', Offset(size.width - end.width, top(end)));
-    final last = size.width - end.width - gap - middle.width;
-    final x = min((size.width - middle.width) / 2, last);
-    positionChild(
-      'middle',
-      Offset(max(x, start.width + gap), top(middle)),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_CenteredBar oldDelegate) => false;
-}
-
-/// Body of the bar. With the blur on (Settings → Interface → Movement and
-/// transparency) what scrolls under it shows out of focus.
-/// Whether something is right beside the bar, which then ends where the page
-/// does: closer to it than to the edge of the window.
-class BarRoom extends InheritedWidget {
-  const BarRoom({super.key, required this.beside, required super.child});
-  final bool beside;
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<BarRoom>()?.beside ?? false;
-  @override
-  bool updateShouldNotify(BarRoom old) => beside != old.beside;
-}
-
-class BarSurface extends StatelessWidget {
-  const BarSurface({
-    super.key,
-    required this.look,
-    required this.child,
-    this.behind,
-  });
-
-  /// Between the color of the bar and what is in it.
-  final Widget? behind;
-  final BarLook look;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final margin = BarRoom.of(context) && look.margin.right > 0
-        ? look.margin.copyWith(right: MtDesign.pageInset)
-        : look.margin;
-    if (look.islands) {
-      // Each island draws its own.
-      return Padding(
-        padding: margin,
-        child: KeyedSubtree(
-          key: const ValueKey('player.surface'),
-          child: child,
-        ),
-      );
-    }
-    return Padding(padding: margin, child: surface(context));
-  }
-
-  Widget surface(BuildContext context) {
-    final radius = BorderRadius.circular(look.radius);
-    Widget body = DecoratedBox(
-      key: const ValueKey('player.surface'),
-      decoration: BoxDecoration(
-        color: look.color,
-        border: look.border,
-        borderRadius: look.radius == 0 ? null : radius,
+  Widget content(
+    BuildContext context,
+    BarLook look,
+    BarPlan plan,
+    double height,
+  ) {
+    final line = barItemsOf(BarBlock.progress, plan.shown);
+    final inner = Padding(
+      padding: look.gutter.copyWith(
+        left: look.gutter.left + _lead(context, look, plan.shown),
       ),
-      child: behind == null
-          ? child
-          : Stack(
+      child: look.progress != BarProgress.top || line.isEmpty
+          ? row(context, look, plan)
+          : Column(
               children: [
-                Positioned.fill(child: behind!),
-                child,
+                SizedBox(height: look.style == 'minimal' ? 0 : 10),
+                SizedBox(
+                  height: (look.style == 'minimal' ? 10 : 20) *
+                      _letters(context),
+                  child: look.style == 'minimal'
+                      ? (line.contains('line')
+                            ? KeyedSubtree(
+                                key: named('player.seekbar'),
+                                child: slider(context, height: 3, thumb: 6),
+                              )
+                            : null)
+                      : line.contains('line')
+                      ? progressRow(context, line, height: 5)
+                      : Center(child: times(context, both: true)),
+                ),
+                Expanded(child: row(context, look, plan)),
               ],
             ),
     );
-    if (look.blur) {
-      body = BackdropFilter.grouped(
-        filter: barGlass,
-        child: body,
-      );
-    }
-    if (look.blur || look.radius > 0) {
-      body = ClipRRect(borderRadius: radius, child: body);
-    }
-    if (look.shadow) {
-      body = DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x2616140f),
-              blurRadius: 36,
-              offset: Offset(0, 10),
-            ),
-          ],
-        ),
-        child: body,
-      );
-    }
-    if (look.maxWidth.isFinite) {
-      body = Align(
-        alignment: Alignment.bottomCenter,
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: look.maxWidth),
-          child: body,
-        ),
-      );
-    }
-    return body;
+    return SizedBox(height: height, child: inner);
   }
-}
-
-/// The cover of the song out of focus and darkened: what is written over it
-/// stays readable with any cover.
-class _Backdrop extends StatelessWidget {
-  const _Backdrop(this.track);
-  final Track track;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: IgnorePointer(
-      // It only changes with the song.
-      child: RepaintBoundary(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(
-                sigmaX: 26,
-                sigmaY: 26,
-                tileMode: TileMode.clamp,
-              ),
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox.square(
-                  dimension: 160,
-                  child: TrackCover(
-                    track: track,
-                    indicators: false,
-                    rounded: false,
+  Widget build(BuildContext context) {
+    final page = Theme.of(context);
+    final look = BarLook.resolve(
+      settings,
+      widget.style ?? barStyle(settings),
+      page,
+    );
+    final margin = BarRoom.of(context) && look.margin.right > 0
+        ? look.margin.copyWith(right: MtDesign.pageInset)
+        : look.margin;
+    return Theme(
+      data: look.theme ?? page,
+      child: DefaultTextStyle.merge(
+        style: look.ink == null ? const TextStyle() : TextStyle(color: look.ink),
+        child: IconButtonTheme(
+          data: IconButtonThemeData(
+            style: IconButton.styleFrom(
+              minimumSize: const Size(34, 34),
+              maximumSize: const Size(34, 34),
+              visualDensity: VisualDensity.standard,
+              iconSize: 20,
+              padding: const EdgeInsets.all(5),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ).copyWith(
+              // Where the ink is the accent, "on" cannot be told by it.
+              backgroundColor:
+                  look.progress == BarProgress.fill || look.backdrop
+                  ? WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? look.ink!.withValues(alpha: .18)
+                          : null,
+                    )
+                  : null,
+            ),
+          ),
+          child: Builder(
+            builder: (context) => Padding(
+              padding: margin,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: look.maxWidth),
+                  child: LayoutBuilder(
+                    builder: (context, box) =>
+                        body(context, look, box.maxWidth),
                   ),
                 ),
               ),
             ),
-            const ColoredBox(color: Color(0x9416140f)),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget body(BuildContext context, BarLook look, double width) {
+    final height = barBodyHeight(context, settings, look);
+    final room = look.islands ? width : width - look.gutter.horizontal;
+    final plan = this.plan(context, look, room);
+    final leading = barLeadingCover(look, settings, plan.shown);
+    Widget bar = look.islands
+        ? islands(context, look, plan, height)
+        : BarSurface(
+            look: look,
+            glass: !picture,
+            behind: look.backdrop && track != null
+                ? BarBackdrop(track!)
+                : look.progress == BarProgress.fill
+                ? filled(context, look, plan.shown.contains('line'))
+                : null,
+            child: leading && look.coverPlace == BarCover.edge
+                ? Stack(
+                    children: [
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        child: cover(context, look, height),
+                      ),
+                      content(context, look, plan, height),
+                    ],
+                  )
+                : content(context, look, plan, height),
+          );
+    bar = KeyedSubtree(key: named('player.surface'), child: bar);
+    if (leading && look.coverPlace == BarCover.out) {
+      bar = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: barCoverOut),
+            child: bar,
+          ),
+          Positioned(
+            left: 20,
+            bottom: 6,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(look.coverRadius),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x5916140f),
+                    blurRadius: 26,
+                    offset: Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: cover(context, look, height + barCoverOut - 6),
+            ),
+          ),
+        ],
+      );
+    }
+    if (picture) return bar;
+    return MenuAnchor(
+      key: anchor,
+      controller: menu,
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          Theme.of(context).cardColor,
+        ),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(10)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(26),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+        ),
+      ),
+      menuChildren: menuItems(context, plan.shown),
+      child: GestureDetector(
+        // The same menu from anywhere in the bar.
+        onSecondaryTapUp: (at) {
+          final area =
+              anchor.currentContext?.findRenderObject() as RenderBox?;
+          openMenu(area?.globalToLocal(at.globalPosition).dx ?? 0);
+        },
+        child: bar,
+      ),
+    );
+  }
 }

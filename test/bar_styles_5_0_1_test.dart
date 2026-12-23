@@ -61,17 +61,18 @@ void main() {
         final surface = find.byKey(const ValueKey('player.surface')).first;
         final area = tester.getRect(surface);
         final reason = '$style at $width: $area';
-        expect(area.height, lessThanOrEqualTo(104), reason: reason);
+        expect(area.height, lessThanOrEqualTo(112), reason: reason);
         if (!barAttached(settings)) {
           expect(area.left, greaterThanOrEqualTo(48), reason: reason);
           expect(area.right, lessThanOrEqualTo(width - 48), reason: reason);
         }
+        if (style == 'compact') {
+          expect(find.byKey(const ValueKey('player.ring')), findsOneWidget);
+          continue;
+        }
         // The progress is there, inside the bar.
         final line = tester.getRect(
-          find.descendant(
-            of: find.byKey(const ValueKey('player.seekbar')),
-            matching: find.byType(Slider),
-          ),
+          find.byKey(const ValueKey('player.seekbar')),
         );
         expect(line.width, greaterThanOrEqualTo(100), reason: reason);
         expect(line.left, greaterThanOrEqualTo(area.left), reason: reason);

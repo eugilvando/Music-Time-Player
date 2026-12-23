@@ -16,7 +16,6 @@ import 'package:music_time/domain/track.dart';
 import 'package:music_time/application/player_controller.dart';
 import 'package:music_time/library/catalog.dart';
 import 'package:music_time/settings/app_settings.dart';
-import 'package:music_time/settings/player_bar_layout.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/offline/download_manager.dart';
 import 'package:music_time/sources/provider_connections.dart';
@@ -118,24 +117,13 @@ void main() {
     expect(action, 'queue');
   });
   testWidgets(
-    'Volume icon restores previous volume and three separators can move and hide',
+    'Volume icon restores previous volume',
     (tester) async {
       MediaKit.ensureInitialized(
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
       );
       SharedPreferences.setMockInitialValues({
-        'visual.bar_item_order': [
-          'separator3',
-          'volume',
-          'separator1',
-          'separator2',
-        ],
-        'visual.bar_items': [
-          'separator3',
-          'volume',
-          'separator1',
-          'separator2',
-        ],
+        'visual.bar_shown': 'volume',
       });
       final settings = AppSettings(await SharedPreferences.getInstance());
       final controller = (await tester.runAsync(
@@ -161,15 +149,6 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(VerticalDivider), findsNWidgets(3));
-      expect(
-        tester
-            .getCenter(find.byKey(const ValueKey('player.item.separator3')))
-            .dx,
-        lessThan(
-          tester.getCenter(find.byKey(const ValueKey('player.item.volume'))).dx,
-        ),
-      );
       await tester.runAsync(() async {
         final dynamic action = tester
             .widget<IconButton>(find.byKey(const ValueKey('player.mute')))
@@ -186,13 +165,6 @@ void main() {
       });
       await tester.pump();
       expect(controller.volume, 37);
-      await settings.updateVisual('bar_items', ['volume', 'separator2']);
-      await tester.pump();
-      expect(find.byType(VerticalDivider), findsOneWidget);
-      expect(
-        validPlayerBarItems(['separator1', 'separator2', 'separator3']),
-        true,
-      );
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
       settings.dispose();

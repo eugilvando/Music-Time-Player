@@ -6,7 +6,6 @@ import 'package:music_time/persistence/app_data.dart';
 import 'package:music_time/presentation/alphabet_scrollbar.dart';
 import 'package:music_time/presentation/cover_stack.dart';
 import 'package:music_time/settings/app_settings.dart';
-import 'package:music_time/settings/player_bar_layout.dart';
 import 'package:music_time/sources/sync_estimate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,26 +27,6 @@ void main() {
     )!;
     expect(estimate.perMinute, 150);
     expect(estimate.remaining, const Duration(minutes: 2));
-  });
-
-  test('player bar presets keep the personal set available', () async {
-    SharedPreferences.setMockInitialValues({
-      'visual.bar_items': <String>['play', 'queue'],
-      'visual.bar_items_40': true,
-    });
-    final settings = AppSettings(await SharedPreferences.getInstance());
-    expect(matchingPlayerBarPreset(playerBarVisible(settings)), isNull);
-    await applyPlayerBarPreset(settings, 'Essencial');
-    expect(
-      matchingPlayerBarPreset(playerBarVisible(settings)),
-      'Essencial',
-    );
-    expect(playerBarVisible(settings), containsAll(['lyrics', 'queue']));
-    await applyPlayerBarPreset(settings, 'Completa');
-    expect(matchingPlayerBarPreset(playerBarVisible(settings)), 'Completa');
-    await applyPlayerBarPreset(settings, 'Minha');
-    expect(playerBarVisible(settings), {'play', 'queue'});
-    settings.dispose();
   });
 
   test('the saved player bar can be restored by earlier versions', () {

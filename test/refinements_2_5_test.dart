@@ -280,7 +280,7 @@ void main() {
         final slider = tester.getRect(
           find.byKey(const ValueKey('player.volume-slider')),
         );
-        expect(slider.left - mute.right, 4);
+        expect(slider.left - mute.right, 6);
         expect(tester.takeException(), isNull, reason: 'width $width');
       }
       tester.view.physicalSize = const Size(480, 600);

@@ -1869,7 +1869,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             8,
             12,
             drawer
-                ? 8 + dockClearance
+                ? 8 + dockRoom
                 : barAttached(widget.settings)
                 ? 8 + playerBarHeight(context, widget.settings)
                 : 12,
@@ -3714,6 +3714,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     ],
   );
 
+  /// Room for the player at the end of the page: the usual one, or more under
+  /// the taller bars.
+  double get dockRoom =>
+      max(dockClearance, playerBarHeight(context, widget.settings) + 16);
+
   /// The player floats over the page, which scrolls under it.
   Widget dockLayout(Widget content, Widget bar) {
     // The page runs to the bottom of the window and scrolls under the bar;
@@ -3722,7 +3727,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       children: [
         Positioned.fill(
           child: DockInset(
-            value: dockClearance,
+            value: dockRoom,
             child: content,
           ),
         ),

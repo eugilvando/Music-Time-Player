@@ -258,6 +258,20 @@ void main() {
         await shot('bar-$style');
       }
       await visual('bar_style', 'floating');
+      await tapKey('player.more');
+      await shot('bar-more');
+      await tapKey('player.menu.organize');
+      await shot('bar-organize');
+      await tapKey('bar.done');
+      tester.view.physicalSize = const Size(1000, 800);
+      await settle();
+      for (final style in barStyles.keys) {
+        await visual('bar_style', style);
+        await shot('narrow-bar-$style');
+      }
+      await visual('bar_style', 'floating');
+      tester.view.physicalSize = const Size(1440, 900);
+      await settle();
       await tapKey('navigation.library');
       await shot('library');
       if (only.isEmpty || RegExp(only).hasMatch('library-whole')) {

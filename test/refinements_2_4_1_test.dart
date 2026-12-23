@@ -30,11 +30,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       final sidebar = find.byKey(const ValueKey('settings.organizer.Organizar menu lateral'));
-      final bar = find.byKey(
-        const ValueKey('settings.organizer.Organizar barra de reprodução'),
-      );
       expect(find.byKey(const ValueKey('sidebar.setting.home')), findsNothing);
-      expect(find.byKey(const ValueKey('player.organizer')), findsNothing);
+      // The blocks of the bar are in sight.
+      expect(find.byKey(const ValueKey('player.organizer')), findsOneWidget);
       await tester.ensureVisible(sidebar);
       await tester.tapAt(tester.getTopLeft(sidebar) + const Offset(100, 24));
       await tester.pumpAndSettle();
@@ -45,14 +43,6 @@ void main() {
       await tester.tapAt(tester.getTopLeft(sidebar) + const Offset(100, 24));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('sidebar.setting.home')), findsNothing);
-      await tester.ensureVisible(bar);
-      await tester.tapAt(tester.getTopLeft(bar) + const Offset(100, 24));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('player.organizer')), findsOneWidget);
-      await tester.ensureVisible(bar);
-      await tester.tapAt(tester.getTopLeft(bar) + const Offset(100, 24));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('player.organizer')), findsNothing);
       expect(settings.preferences.getKeys(), before);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

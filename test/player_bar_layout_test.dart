@@ -1,163 +1,218 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/application/player_controller.dart';
-import 'package:music_time/settings/app_settings.dart';
+import 'package:music_time/domain/track.dart';
 import 'package:music_time/presentation/player_bar.dart';
+import 'package:music_time/presentation/player_bar_organizer.dart';
+import 'package:music_time/settings/app_settings.dart';
+import 'package:music_time/settings/player_bar_layout.dart';
 
 void main() {
-  testWidgets(
-    'barra mantém ordem offline contínuo letras e Last.fm junto às ações',
-    (tester) async {
-      MediaKit.ensureInitialized(
-        libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
-      );
-      SharedPreferences.setMockInitialValues({'visual.bar_style': 'full'});
-      final settings = AppSettings(await SharedPreferences.getInstance());
-      final controller = PlayerController();
-      tester.view.physicalSize = const Size(1600, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AnimatedBuilder(
-            animation: settings,
-            builder: (context, _) => Scaffold(
-              bottomNavigationBar: PlayerBar(
-                controller: controller,
+  late AppSettings settings;
+  late PlayerController player;
+  var details = 0, scrobblers = 0;
+
+  Future<void> open(WidgetTester tester, Map<String, Object> saved) async {
+    MediaKit.ensureInitialized(
+      libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
+    );
+    SharedPreferences.setMockInitialValues({'visual.language': 'pt', ...saved});
+    settings = AppSettings(await SharedPreferences.getInstance());
+    player = PlayerController();
+    player.queue.add(
+      const Track(id: 'a', title: 'Song', artist: 'Band', album: 'Album'),
+    );
+    player.queueKeys.add(-1);
+    player.queueIndex = 0;
+    player.duration = const Duration(seconds: 100);
+    details = scrobblers = 0;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  Future<void> pump(WidgetTester tester, double width) async {
+    tester.view.physicalSize = Size(width, 800);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnimatedBuilder(
+          animation: Listenable.merge([settings, player]),
+          builder: (context, _) => Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: PlayerBar(
+                controller: player,
                 settings: settings,
                 favorite: false,
                 onFavorite: () {},
-                onDetails: () {},
+                onDetails: () => details++,
                 onQueue: () {},
                 onExpand: () {},
                 onSave: () async {},
                 onLyrics: () {},
-                scrobblerStatus: 'Scrobblers: enviando',
+                onMiniPlayer: () {},
+                onScrobblers: () => scrobblers++,
               ),
             ),
           ),
         ),
-      );
-      const items = ['lyrics', 'queue', 'continuous'];
-      final info = tester.getRect(
-        find.byKey(const ValueKey('player.item.info')),
-      );
-      final previous = tester.getRect(
-        find.byKey(const ValueKey('player.item.previous')),
-      );
-      expect(previous.left - info.right, 4 + barGroupGap);
-      expect(previous.left, greaterThan(info.left));
-      final positions = items
-          .map(
-            (id) => tester.getCenter(find.byKey(ValueKey('player.item.$id'))),
-          )
-          .toList();
-      expect(positions[0].dx, lessThan(positions[1].dx));
-      expect(positions[1].dx, lessThan(positions[2].dx));
-      expect(positions.map((p) => p.dy).toSet().length, 1);
-      expect(find.text('Letra'), findsOneWidget);
-      expect(find.text('Fila'), findsOneWidget);
-      final actions = tester.getCenter(find.byIcon(Icons.more_horiz));
-      final lastfm = tester.getCenter(
-        find.byKey(const ValueKey('player.scrobblers')),
-      );
-      expect(lastfm.dx, greaterThan(actions.dx));
-      expect(lastfm.dx - actions.dx, lessThan(40));
-      expect(lastfm.dy, actions.dy);
-      final seekbar = find.byKey(const ValueKey('player.seekbar'));
-      final wideWidth = tester.getSize(seekbar).width;
-      expect(wideWidth, greaterThan(200));
-      tester.view.physicalSize = const Size(2000, 800);
-      await tester.pump();
-      expect(
-        tester.getSize(seekbar).width,
-        inInclusiveRange(wideWidth + 320, wideWidth + 400),
-      );
-      expect(
-        tester.getSize(find.byKey(const ValueKey('player.item.info'))).width,
-        lessThanOrEqualTo(310),
-      );
-      expect(
-        tester.getSize(find.byKey(const ValueKey('player.single-line'))).width,
-        1952,
-      );
-      tester.view.physicalSize = const Size(480, 600);
-      await tester.pump();
-      // In one line, without the controls that matter less.
-      expect(tester.getSize(seekbar).width, greaterThanOrEqualTo(100));
-      expect(find.byIcon(Icons.offline_pin), findsNothing);
-      expect(tester.takeException(), isNull);
-      await settings.updateVisual('bar_item_order', [
-        'play',
-        'info',
-        'progress',
-      ]);
-      await settings.updateVisual('bar_items', ['play', 'info', 'progress']);
-      await tester.pump();
-      expect(find.byIcon(Icons.offline_pin), findsNothing);
-      expect(find.byIcon(Icons.favorite), findsNothing);
-      expect(find.text('Letra'), findsNothing);
-      expect(
-        tester.getCenter(find.byKey(const ValueKey('player.item.play'))).dx,
-        lessThan(
-          tester.getCenter(find.byKey(const ValueKey('player.item.info'))).dx,
-        ),
-      );
-      await settings.updateVisual('bar_items', <String>[]);
-      await tester.pump();
-      expect(find.byType(Slider), findsNothing);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      controller.dispose();
-      settings.dispose();
-    },
-  );
-
-  testWidgets('o minimalista centraliza os controles', (tester) async {
-    MediaKit.ensureInitialized(
-      libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
+      ),
     );
-    SharedPreferences.setMockInitialValues({'visual.bar_style': 'minimal'});
-    final settings = AppSettings(await SharedPreferences.getInstance());
-    final controller = PlayerController();
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    for (final width in [1920.0, 1280.0, 900.0, 640.0]) {
-      tester.view.physicalSize = Size(width, 800);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            bottomNavigationBar: PlayerBar(
-              controller: controller,
-              settings: settings,
-              favorite: false,
-              onFavorite: () {},
-              onDetails: () {},
-              onQueue: () {},
-              onExpand: () {},
-              onSave: () async {},
-              onLyrics: () {},
-            ),
-          ),
-        ),
-      );
-      Rect part(String id) =>
-          tester.getRect(find.byKey(ValueKey('player.part.$id')));
-      final start = part('start'), middle = part('middle'), end = part('end');
-      if (width >= 1280) expect(middle.center.dx, closeTo(width / 2, 1));
-      expect(start.right, lessThanOrEqualTo(middle.left));
-      expect(middle.right, lessThanOrEqualTo(end.left));
-      expect(end.right, lessThanOrEqualTo(width));
-      expect(tester.takeException(), isNull);
-    }
+    await tester.pump();
+  }
+
+  Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
-    controller.dispose();
+    player.dispose();
     settings.dispose();
+    await tester.pump(const Duration(seconds: 6));
+  }
+
+  Rect at(WidgetTester tester, String key) =>
+      tester.getRect(find.byKey(ValueKey(key)));
+
+  testWidgets('blocks follow the order of the person', (tester) async {
+    await open(tester, {});
+    await pump(tester, 1600);
+    double x(BarBlock block) => at(
+      tester,
+      block == BarBlock.panels
+          ? 'player.panelSelector'
+          : 'player.block.${block.name}',
+    ).left;
+    List<double> places() => [for (final b in barBlocks(settings)) x(b)];
+    expect(places(), [...places()]..sort());
+    expect(find.text('Letra'), findsOneWidget);
+    expect(at(tester, 'player.seekbar').width, greaterThan(200));
+    await moveBarBlock(settings, BarBlock.controls, 0);
+    await moveBarBlock(settings, BarBlock.panels, 1);
+    await tester.pump();
+    expect(barBlocks(settings).take(2), [BarBlock.controls, BarBlock.panels]);
+    expect(places(), [...places()]..sort());
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  testWidgets('what does not fit goes to the button More, never to a second '
+      'line', (tester) async {
+    await open(tester, {});
+    await pump(tester, 1600);
+    final height = at(tester, 'player.surface').height;
+    expect(find.byKey(const ValueKey('player.item.volume')), findsOneWidget);
+    await pump(tester, 700);
+    expect(at(tester, 'player.surface').height, height);
+    expect(find.byKey(const ValueKey('player.item.volume')), findsNothing);
+    expect(find.byKey(const ValueKey('player.item.play')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('player.more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('player.menu.volume')), findsOneWidget);
+    expect(find.byKey(const ValueKey('player.menu.shuffle')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('player.menu.shuffle')));
+    await tester.pumpAndSettle();
+    expect(player.shuffle, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('the button More has what is out and opens the organizer', (
+    tester,
+  ) async {
+    await open(tester, {});
+    await pump(tester, 1600);
+    // From anywhere in the bar with the other button of the mouse.
+    await tester.tapAt(
+      at(tester, 'player.item.info').center,
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('player.menu.favorite')), findsNothing);
+    final menu = tester.getRect(
+      find.byKey(const ValueKey('player.menu.actions')),
+    );
+    expect(menu.bottom, lessThan(at(tester, 'player.surface').top));
+    await tester.tap(find.byKey(const ValueKey('player.menu.actions')));
+    await tester.pumpAndSettle();
+    expect(details, 1);
+    await tester.tap(find.byKey(const ValueKey('player.more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('player.menu.scrobblers')));
+    await tester.pumpAndSettle();
+    expect(scrobblers, 1);
+    await showBarItem(settings, 'scrobblers', true);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('player.scrobblers')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('player.more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('player.menu.scrobblers')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('player.menu.organize')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BarOrganizer), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  testWidgets('the looks with the controls in the middle keep them there', (
+    tester,
+  ) async {
+    await open(tester, {});
+    for (final style in ['minimal', 'line', 'stacked']) {
+      await settings.updateVisual('bar_style', style);
+      for (final width in [1920.0, 1440.0, 900.0, 640.0]) {
+        await pump(tester, width);
+        final start = at(tester, 'player.part.start');
+        final middle = at(tester, 'player.part.middle');
+        final end = at(tester, 'player.part.end');
+        final reason = '$style at $width';
+        if (width >= 1440) {
+          expect(middle.center.dx, closeTo(width / 2, 1), reason: reason);
+        }
+        expect(start.right, lessThanOrEqualTo(middle.left), reason: reason);
+        expect(middle.right, lessThanOrEqualTo(end.left), reason: reason);
+        expect(end.right, lessThanOrEqualTo(width), reason: reason);
+        expect(tester.takeException(), isNull, reason: reason);
+      }
+    }
+    await close(tester);
+  });
+
+  testWidgets('the bar that fills up goes to where it is clicked', (
+    tester,
+  ) async {
+    await open(tester, {'visual.bar_style': 'accent'});
+    await pump(tester, 1600);
+    final bar = at(tester, 'player.seekbar');
+    expect(bar.width, at(tester, 'player.surface').width);
+    // Between the controls and the times there is nothing else.
+    final gap =
+        (at(tester, 'player.part.middle').right +
+            at(tester, 'player.part.end').left) /
+        2;
+    await tester.tapAt(Offset(gap, bar.center.dy));
+    await tester.pump();
+    expect(
+      player.position.inSeconds,
+      closeTo((gap - bar.left) / bar.width * 100, 2),
+    );
+    await close(tester);
+  });
+
+  testWidgets('taking out the progress makes the bar with a line lower', (
+    tester,
+  ) async {
+    await open(tester, {'visual.bar_style': 'line'});
+    await pump(tester, 1600);
+    final before = at(tester, 'player.surface').height;
+    await showBarItem(settings, 'line', false);
+    await showBarItem(settings, 'times', false);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('player.seekbar')), findsNothing);
+    expect(at(tester, 'player.surface').height, lessThan(before));
+    expect(tester.takeException(), isNull);
+    await close(tester);
   });
 
   test('a transparência da barra se nota nos dois temas', () async {

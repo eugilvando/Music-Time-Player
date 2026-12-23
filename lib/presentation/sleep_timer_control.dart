@@ -130,6 +130,31 @@ class _SleepCountdownState extends State<SleepCountdown> {
   }
 }
 
+/// The choices of the timer in a window of their own.
+Future<void> showSleepTimer(
+  BuildContext context,
+  PlayerController controller,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => MtDialog(
+    tone: blueTone,
+    title: const UiText('Timer para dormir'),
+    detail: const UiText(
+      'Pausa a reprodução depois de um tempo ou ao terminar a faixa.',
+    ),
+    content: SizedBox(
+      width: 380,
+      child: SleepTimerOptions(controller: controller),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const UiText('Fechar'),
+      ),
+    ],
+  ),
+);
+
 class SleepTimerButton extends StatelessWidget {
   const SleepTimerButton({super.key, required this.controller});
   final PlayerController controller;
@@ -148,26 +173,7 @@ class SleepTimerButton extends StatelessWidget {
       icon: MtIcon(
         controller.sleeping ? Icons.bedtime : Icons.bedtime_outlined,
       ),
-      onPressed: () => showDialog<void>(
-        context: context,
-        builder: (context) => MtDialog(
-          tone: blueTone,
-          title: const UiText('Timer para dormir'),
-          detail: const UiText(
-            'Pausa a reprodução depois de um tempo ou ao terminar a faixa.',
-          ),
-          content: SizedBox(
-            width: 380,
-            child: SleepTimerOptions(controller: controller),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const UiText('Fechar'),
-            ),
-          ],
-        ),
-      ),
+      onPressed: () => showSleepTimer(context, controller),
     ),
   );
 }

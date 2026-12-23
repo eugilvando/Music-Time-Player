@@ -274,6 +274,14 @@ class MtIcon extends Icon {
       0xe3f4,
       fontFamily: 'Material Symbols Rounded',
     ),
+    Icons.linear_scale: const IconData(
+      0xe260,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.drag_indicator: const IconData(
+      0xe945,
+      fontFamily: 'Material Symbols Rounded',
+    ),
     Icons.sensors: const IconData(
       0xe51e,
       fontFamily: 'Material Symbols Rounded',

@@ -17,7 +17,7 @@ void main() {
         libmpv: Platform.environment['MUSIC_TIME_LIBMPV'],
       );
       SharedPreferences.setMockInitialValues({
-        'visual.bar_items': ['favorite', 'continuous', 'queue'],
+        'visual.bar_shown': 'favorite,continuous,queue',
       });
       final settings = AppSettings(await SharedPreferences.getInstance());
       final controller = PlayerController();
@@ -54,7 +54,7 @@ void main() {
       );
       final autoplay = find.byTooltip('Play contínuo');
       final favorite = find.byTooltip('Favoritar');
-      expect(tester.getSize(autoplay), const Size(32, 32));
+      expect(tester.getSize(autoplay), const Size(34, 34));
       expect(
         tester.getCenter(autoplay).dy,
         closeTo(tester.getCenter(favorite).dy, 0.5),

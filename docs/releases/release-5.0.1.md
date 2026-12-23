@@ -31,11 +31,17 @@ The artist of the album is now the one that stands for a song in the whole app. 
 
 ## Player bar
 
-- **Lyrics** and **Queue** are buttons with their names. When there is no room, the names leave before any control does.
-- New icons for *Continuous play*, *Sleep timer* and *Now playing*; larger previous and next; an empty heart when the song is not a favorite.
-- Where the file is appears beside the name of the song. The status of Last.fm became the status of the scrobblers: it opens Last.fm and ListenBrainz, with the last play sent and what is waiting. It appears only with an account connected.
-- If you organized the bar, your order stays.
-- Four new looks, ten in all: **Floating with line**, **Islands**, **Cover behind** and **Two lines**.
+The bar was redrawn. In the place of twenty-one loose buttons it has five blocks: **Song**, **Controls**, **Progress**, **Sound** and **Panels**.
+
+- Drag a block to move it. Inside a block you only choose what stays; the order is fixed.
+- What you take out, and what does not fit in a small window, is in the button **More**, at the end of the bar. The right button of the mouse opens the same menu from anywhere in it.
+- **Organize the bar** is in that menu and in **Settings → Interface and player**, where each look shows the bar as it is with your blocks.
+- Ten looks: **Floating**, **Floating with line**, **Islands**, **Cover behind**, **Full width**, **Two lines**, **Compact**, **Card**, **Highlighted** and **Minimalist**. In *Compact* the progress is the ring of the play button; in *Highlighted* the bar itself fills up, and a click on it goes to that part of the song.
+- In the light theme the bars are light too.
+- The bar starts with the essential. The track menu, *Continuous play*, the sleep timer, the mini player and the status of the scrobblers start in **More**.
+- If you had organized the bar, the order of the blocks and what you had hidden come from there.
+- The bar no longer breaks into two rows, and separators, spacing between icons and the ready-made sets are gone.
+- The status of Last.fm became the status of the scrobblers: it opens Last.fm and ListenBrainz, with the last play sent and what is waiting. It appears only with an account connected.
 - The floating bars are as wide as what the page shows.
 
 ## Windows, Ubuntu and macOS

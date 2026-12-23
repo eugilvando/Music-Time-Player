@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../application/player_controller.dart';
 import '../domain/track.dart';
 import '../settings/app_settings.dart';
 import 'media_indicators.dart';
@@ -9,7 +10,6 @@ import 'now_playing_artwork.dart';
 import 'now_playing_page.dart' show coverFraction;
 import 'page_background.dart';
 import 'player_bar.dart';
-import 'vivid.dart' show tealTone, violetTone;
 
 /// Small page used by the pictures of Settings.
 class _Page extends StatelessWidget {
@@ -105,216 +105,41 @@ class BackgroundPreview extends StatelessWidget {
   }
 }
 
-/// Page with one of the looks of the player bar.
+/// One of the looks of the player bar in small: the bar itself, with the
+/// blocks of the person and the song that plays.
 class BarStylePreview extends StatelessWidget {
   const BarStylePreview({
     super.key,
     required this.style,
     required this.settings,
+    this.controller,
   });
   final String style;
   final AppSettings settings;
+  final PlayerController? controller;
 
   @override
-  Widget build(BuildContext context) {
-    final page = Theme.of(context);
-    final look = BarLook.resolve(settings, style, page);
-    final ink = look.ink ?? page.colorScheme.onSurface;
-    final accent = style == 'accent' ? ink : page.colorScheme.primary;
-    final edge = look.margin.left == 0;
-    final cover = Container(
-      width: 14,
-      height: 14,
-      decoration: BoxDecoration(
-        color: ink.withValues(alpha: .35),
-        borderRadius: BorderRadius.circular(
-          look.coverRadius > 20 ? 7 : look.coverRadius / 4,
-        ),
-      ),
-    );
-    final row = Row(
-      children: [
-        cover,
-        const SizedBox(width: 6),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Line(22, height: 3, color: ink, strength: .85),
-            const SizedBox(height: 3),
-            _Line(14, height: 3, color: ink, strength: .4),
-          ],
-        ),
-        if (look.edgeProgress) const Spacer() else const SizedBox(width: 8),
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: look.edgeProgress
-              ? const SizedBox()
-              : ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: .45,
-                    minHeight: 3,
-                    color: accent,
-                    backgroundColor: ink.withValues(alpha: .22),
-                  ),
-                ),
-        ),
-        const SizedBox(width: 6),
-        _Line(10, height: 3, color: ink, strength: .5),
-      ],
-    );
-    Widget line(double height) => LinearProgressIndicator(
-      value: .45,
-      minHeight: height,
-      color: accent,
-      backgroundColor: ink.withValues(alpha: .2),
-    );
-    Widget piece(Widget child, {double? width}) => Container(
-      height: style == 'compact' ? 22 : 28,
-      width: width,
-      clipBehavior: Clip.antiAlias,
-      padding: EdgeInsets.symmetric(horizontal: width == null ? 7 : 5),
-      decoration: BoxDecoration(
-        color: look.color,
-        // A cover out of focus.
-        gradient: look.backdrop
-            ? LinearGradient(
-                colors: [
-                  Color.lerp(accent, look.color, .35)!,
-                  Color.lerp(violetTone.paper, look.color, .35)!,
-                  Color.lerp(tealTone.paper, look.color, .35)!,
-                ],
-              )
-            : null,
-        border: look.border,
-        borderRadius: edge
-            ? null
-            : BorderRadius.circular(look.radius > 30 ? 14 : look.radius / 2.6),
-      ),
-      child: child,
-    );
-    final dot = Container(
-      width: 12,
-      height: 12,
-      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-    );
-    final bar = look.islands
-        ? Row(
-            spacing: 4,
-            children: [
-              piece(Row(children: [cover]), width: 34),
-              Expanded(
-                child: piece(
-                  Row(
-                    spacing: 6,
-                    children: [
-                      dot,
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: line(3),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              piece(
-                Center(child: _Line(12, height: 3, color: ink, strength: .5)),
-                width: 26,
-              ),
-            ],
-          )
-        : look.stacked
-        ? piece(
-            Row(
-              children: [
-                cover,
-                const SizedBox(width: 6),
-                _Line(18, height: 3, color: ink, strength: .85),
-                const Spacer(),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 3,
-                  children: [
-                    SizedBox.square(dimension: 10, child: dot),
-                    SizedBox(width: 44, child: line(2)),
-                  ],
-                ),
-                const Spacer(),
-                _Line(16, height: 3, color: ink, strength: .5),
-              ],
-            ),
-          )
-        : look.edgeProgress && !edge
-        ? piece(
-            Column(
-              children: [
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: line(2),
-                ),
-                Expanded(child: row),
-              ],
-            ),
-          )
-        : piece(row);
-    return _Page(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Line(46, height: 6, strength: .5),
-                SizedBox(height: 6),
-                _Line(88, strength: .18),
-                SizedBox(height: 5),
-                _Line(70, strength: .18),
-              ],
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.fitWidth,
+    alignment: Alignment.bottomCenter,
+    child: SizedBox(
+      width: 1440,
+      child: MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.noScaling),
+        child: ExcludeFocus(
+          child: RepaintBoundary(
+            child: PlayerBar.picture(
+              settings: settings,
+              style: style,
+              controller: controller,
             ),
           ),
-          Positioned(
-            left: edge
-                ? 0
-                : style == 'compact'
-                ? 14
-                : 8,
-            right: edge
-                ? 0
-                : style == 'compact'
-                ? 14
-                : 8,
-            bottom: edge ? 0 : 7,
-            child: look.edgeProgress && edge
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      LinearProgressIndicator(
-                        value: .45,
-                        minHeight: 2,
-                        color: accent,
-                        backgroundColor: ink.withValues(alpha: .16),
-                      ),
-                      bar,
-                    ],
-                  )
-                : bar,
-          ),
-        ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// The Now playing page in small, with the style, shape, place and size

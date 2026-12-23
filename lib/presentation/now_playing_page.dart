@@ -78,7 +78,7 @@ class NowPlayingPage extends StatelessWidget {
   /// Favorite and track actions appear here only when the player bar does not
   /// already offer them.
   List<Widget> trackButtons(BuildContext context) {
-    final inBar = playerBarVisible(settings);
+    final inBar = barShown(settings);
     final buttons = [
       if (!inBar.contains('favorite'))
         IconButton(

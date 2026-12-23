@@ -502,6 +502,8 @@ class AppSettings extends ChangeNotifier {
     'bar_item_order',
     'bar_icon_spacing',
     'bar_size',
+    'bar_blocks',
+    'bar_shown',
     'bar_style',
     'dock_blur',
     'top_blur',
