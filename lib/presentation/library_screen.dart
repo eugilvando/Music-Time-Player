@@ -1908,7 +1908,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return;
       }
       final title = names.join(', ');
-      await play(found, 0, title: title);
+      // The notice of this playlist is the one to be read.
+      await pastQueues.quietly(() => play(found, 0, title: title));
       final known = await widget.store.playlistNames();
       if (!mounted) return;
       final songs = found.length == 1

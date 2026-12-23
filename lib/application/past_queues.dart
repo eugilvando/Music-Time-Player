@@ -79,7 +79,8 @@ class PastQueues extends ChangeNotifier {
   /// library can only come from here.
   final _live = <int, List<Track>>{};
   final _coverTracks = <String, Track>{};
-  bool _quiet = false, _disposed = false;
+  int _quiet = 0;
+  bool _disposed = false;
   Future<void> _work = Future.value();
 
   Future<T> _after<T>(Future<T> Function() task) {
@@ -175,7 +176,7 @@ class PastQueues extends ChangeNotifier {
   }
 
   Future<void> _left(LeftQueue left) async {
-    final quiet = _quiet;
+    final quiet = _quiet > 0;
     try {
       final kept = await _after(() async {
         final mark = _markOf(left.tracks), name = left.title?.trim() ?? '';
@@ -260,6 +261,17 @@ class PastQueues extends ChangeNotifier {
     );
   }
 
+  /// Changes the queue without offering the way back: the one that was playing
+  /// only goes to the list.
+  Future<void> quietly(Future<void> Function() change) async {
+    _quiet++;
+    try {
+      await change();
+    } finally {
+      _quiet--;
+    }
+  }
+
   Future<void> _drop(PastQueue item) => _after(() async {
     await _delete(item.id);
     await _read();
@@ -271,18 +283,15 @@ class PastQueues extends ChangeNotifier {
     final kept = await read(item);
     await _drop(item);
     if (kept.tracks.isEmpty) return false;
-    _quiet = true;
-    try {
-      await player.resumeQueue(
+    await quietly(
+      () => player.resumeQueue(
         kept.tracks,
         again ? 0 : kept.index,
         again ? Duration.zero : kept.position,
         title: item.name.isEmpty ? null : item.name,
         order: kept.order,
-      );
-    } finally {
-      _quiet = false;
-    }
+      ),
+    );
     await onSave?.call();
     return true;
   }

@@ -29,6 +29,7 @@ Future<void> resumePastQueue(
 
 void _gone(ScaffoldMessengerState? messenger) {
   if (messenger == null || !messenger.mounted) return;
+  messenger.removeCurrentSnackBar();
   messenger.showSnackBar(
     Notice.error(
       content: const UiText(
@@ -103,6 +104,8 @@ Future<void> pastQueueMenu(
     case 'merge':
       final count = await queues.merge(queue);
       if (count == null || messenger == null || !messenger.mounted) return;
+      Undo.forget();
+      messenger.removeCurrentSnackBar();
       messenger.showSnackBar(
         Notice(
           icon: Icons.queue_music,
