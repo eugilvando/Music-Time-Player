@@ -983,8 +983,10 @@ extension VividCatalog on CatalogBrowserState {
     if (!wholeList || values.length < 8) return const [];
     final top = topOf(
       type,
-      '${memory.statsVersion}|${widget.revision}|${identityHashCode(values)}|${stats.length}',
+      '${memory.statsVersion}|${widget.revision}|$groupsSignature|${stats.length}',
       () {
+        // Asked once: it checks the whole index each time.
+        final index = this.index;
         final since = DateTime.now().subtract(const Duration(days: 30));
         final count = <String, int>{};
         for (final id in stats.keys) {
@@ -995,7 +997,7 @@ extension VividCatalog on CatalogBrowserState {
           for (final name
               in type == 'albumArtists' ? t.albumArtistNames : t.artistNames) {
             final id = index.artistIdentity(name);
-            count[id] = (count[id] ?? 0) + plays(t);
+            count[id] = (count[id] ?? 0) + index.plays(t);
           }
         }
         return ([
@@ -1052,7 +1054,7 @@ extension VividCatalog on CatalogBrowserState {
     if (!wholeList || values.length < 8) return const [];
     final top = topOf(
       'albums',
-      '${widget.revision}|${identityHashCode(values)}',
+      '${widget.revision}|$groupsSignature',
       () {
         final added = <(CatalogGroup, int)>[];
         for (final g in values) {

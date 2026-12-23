@@ -1583,7 +1583,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           .toList();
       // Prepared groups follow the list order only outside an opened group.
       groupsSignature = selectedGroup == null
-          ? '$category|$sort|$descending|${identityHashCode(cachedFiltered)}'
+          ? groupsKey(category, cachedFiltered)
           : '';
       return cachedFiltered;
     }
@@ -1636,7 +1636,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               filteredSignature = signature;
               cachedFiltered = result.tracks;
               groupsSignature = selectedGroup == null
-                  ? '${work.category}|$sort|$descending|${identityHashCode(cachedFiltered)}'
+                  ? groupsKey(work.category, cachedFiltered)
                   : '';
               cachedGroups = result.groups
                   .where(
@@ -1683,10 +1683,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     );
   }
 
+  /// One key for the groups of a list, wherever they were prepared: with two,
+  /// each visit grouped the whole library again on the screen's own time.
+  String groupsKey(String list, List<Track> values) =>
+      '$list|$sort|$descending|$statsKey|${identityHashCode(values)}';
+
   List<CatalogGroup> catalogGroups(List<Track> values) {
     if (derivingCatalog) return cachedGroups;
-    final signature =
-        '$category|$sort|$descending|$statsKey|${identityHashCode(values)}';
+    final signature = groupsKey(category, values);
     if (signature != groupsSignature) {
       groupsSignature = signature;
       cachedGroups = index.sortGroups(
