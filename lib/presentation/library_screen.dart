@@ -365,7 +365,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             source: 'lastfm',
             user: lastfm,
             first: (_) async => DateTime(2005),
-            read: YearReviews(listeningInsights).fill,
+            read: (from, until, request) => YearReviews(
+              listeningInsights,
+            ).fill(lastfm, from, until, request),
           ),
       ];
     },

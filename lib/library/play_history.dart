@@ -55,8 +55,8 @@ OutsideChange outsidePlays(OutsideInput input) {
   bool told(String id, int at, String title) {
     final slot = at ~/ samePlaySeconds;
     for (var i = slot - 1; i <= slot + 1; i++) {
-      for (final (other, when, name) in here[i] ?? const []) {
-        if ((when - at).abs() <= samePlaySeconds &&
+      for (final (other, moment, name) in here[i] ?? const []) {
+        if ((moment - at).abs() <= samePlaySeconds &&
             (id.isNotEmpty && other == id || name == title)) {
           return true;
         }
