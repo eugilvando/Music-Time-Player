@@ -125,6 +125,62 @@ a:hover {
   cursor: default;
 }
 
+/* Idioma */
+.idiomas {
+  display: flex;
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+.idiomas a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: var(--tinta-base);
+  text-decoration: none;
+}
+.idiomas a[aria-current] {
+  background: var(--tinta-base);
+  color: #FFFFFF;
+}
+@media (min-width: 900px) {
+  .idiomas {
+    order: 1;
+    margin-left: 0;
+  }
+  .topo-caixa-5 {
+    margin-left: auto !important;
+  }
+}
+.convite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--tinta-base);
+}
+.convite a,
+.convite button {
+  min-height: 44px;
+  color: #FFFFFF;
+}
+.convite a {
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+.convite button {
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+}
+
 /* Partes da página, na ordem em que aparecem */
 .topo-secao {
   position: relative;

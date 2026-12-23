@@ -6,6 +6,9 @@
 <title>Music Time: um player para a música que é sua</title>
 <meta name="description" content="Player de música gratuito e de código aberto para Windows, Ubuntu e macOS. Toca a sua coleção e aprende com o que você ouve.">
 <link rel="canonical" href="https://eugilvando.github.io/Music-Time-Player/">
+<link rel="alternate" hreflang="pt-BR" href="https://eugilvando.github.io/Music-Time-Player/">
+<link rel="alternate" hreflang="en" href="https://eugilvando.github.io/Music-Time-Player/en/">
+<link rel="alternate" hreflang="x-default" href="https://eugilvando.github.io/Music-Time-Player/en/">
 <meta name="theme-color" content="#FF5B4A">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -17,6 +20,9 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tela inicial do Music Time">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('en/' + location.hash); } catch {}
+</script>
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
@@ -47,9 +53,11 @@
 </head>
 <body>
 <a class="pular" href="#gosto">Pular para o conteúdo</a>
+<div class="convite" id="convite" hidden><a href="en/" lang="en" hreflang="en" data-idioma="en">View this page in English</a><button type="button" aria-label="Fechar">×</button></div>
 <header class="topo-secao"><div aria-hidden="true" class="topo-caixa"></div>
 <div aria-hidden="true" class="topo-caixa-2"></div>
 <div class="topo-caixa-3"><nav aria-label="Principal" class="topo-nav"><div class="topo-caixa-4"><img alt="" class="topo-imagem" decoding="async" src="img/icone.svg"/><span>Music Time</span></div>
+<div class="idiomas" role="group" aria-label="Idioma / Language"><a href="./" lang="pt-BR" hreflang="pt-BR" data-idioma="pt" aria-label="Português" aria-current="page">PT</a><a href="en/" lang="en" hreflang="en" data-idioma="en" aria-label="English">EN</a></div>
 <div class="topo-caixa-5"><a class="topo-link" href="#gosto">Seu gosto</a>
 <a class="topo-link" href="#app">O app</a>
 <a class="topo-link" href="#processo">Como fiz</a>

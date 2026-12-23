@@ -3,6 +3,8 @@
   const one = (selector, root = document) => root.querySelector(selector);
   const press = (buttons, chosen) =>
     buttons.forEach((button) => button.setAttribute('aria-pressed', String(button === chosen)));
+  const english = document.documentElement.lang === 'en';
+  const text = (portuguese, translated) => (english ? translated : portuguese);
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const showScreen = (image, name) => {
@@ -18,7 +20,10 @@
   let theme = 'claro';
   const updateHome = () => {
     showScreen(home, `inicio-${theme}-${color}`);
-    home.alt = `Tela inicial do Music Time no tema ${theme}, com a música tocando, a fila e as escolhas rápidas`;
+    home.alt = text(
+      `Tela inicial do Music Time no tema ${theme}, com a música tocando, a fila e as escolhas rápidas`,
+      `Music Time home screen in the ${theme === 'claro' ? 'light' : 'dark'} theme, with the song playing, the queue and quick picks`
+    );
   };
   colors.forEach((button) => button.addEventListener('click', () => {
     color = button.dataset.cor;
@@ -54,9 +59,9 @@
 
   // Disco do dia
   const albums = [
-    { type: 'Álbum do dia', title: 'Golden Hour', artist: 'Northbound · 2018', why: 'Na sua biblioteca há 2 anos, nunca tocado', background: '#F2A53A', ink: '#14110F', cover: 'golden-hour' },
-    { type: 'Sorteio', title: 'Bedroom Beats', artist: 'Paper Satellites · 2024', why: 'Chegou em outubro, ainda inédito', background: '#B7A2FF', ink: '#1D1240', cover: 'bedroom-beats' },
-    { type: 'Sorteio', title: 'Sol de Verão', artist: 'Sol & Mar · 2025', why: 'Adicionado em novembro, ainda inédito', background: '#FF5B4A', ink: '#14110F', cover: 'sol-de-verao' }
+    { type: text('Álbum do dia', 'Album of the day'), title: 'Golden Hour', artist: 'Northbound · 2018', why: text('Na sua biblioteca há 2 anos, nunca tocado', 'In your library for 2 years, never played'), background: '#F2A53A', ink: '#14110F', cover: 'golden-hour' },
+    { type: text('Sorteio', 'Random pick'), title: 'Bedroom Beats', artist: 'Paper Satellites · 2024', why: text('Chegou em outubro, ainda inédito', 'Arrived in October, still unheard'), background: '#B7A2FF', ink: '#1D1240', cover: 'bedroom-beats' },
+    { type: text('Sorteio', 'Random pick'), title: 'Sol de Verão', artist: 'Sol & Mar · 2025', why: text('Adicionado em novembro, ainda inédito', 'Added in November, still unheard'), background: '#FF5B4A', ink: '#14110F', cover: 'sol-de-verao' }
   ];
   const card = one('[data-album]');
   let album = 0;
@@ -65,7 +70,7 @@
     const next = albums[album];
     card.style.setProperty('--fundo', next.background);
     card.style.setProperty('--tinta', next.ink);
-    all('[data-capa]', card).forEach((image) => { image.src = `img/capas/${next.cover}.webp`; });
+    all('[data-capa]', card).forEach((image) => { image.src = `${text('', '../')}img/capas/${next.cover}.webp`; });
     one('[data-album-tipo]', card).textContent = next.type;
     one('[data-album-titulo]', card).textContent = next.title;
     one('[data-album-artista]', card).textContent = next.artist;
@@ -74,20 +79,20 @@
 
   // Telas do app
   const screens = [
-    ['biblioteca', 'Tudo o que você tem, numa página só.', 'Página Biblioteca, com cards de músicas, álbuns, anos, gêneros e artistas'],
-    ['albuns', 'Os que chegaram agora vêm primeiro.', 'Página Álbuns, com os recém-chegados em cards coloridos'],
-    ['artista', 'A discografia inteira e quanto dela você já ouviu.', 'Página da artista fictícia Lina Vale'],
-    ['generos', 'O gênero com mais músicas ganha o card maior.', 'Página Gêneros, com cards de tamanhos diferentes'],
-    ['playlists', 'As suas e as que o app monta sozinho.', 'Página Playlists, com as automáticas e as favoritas'],
-    ['estatisticas', 'O que você ouviu, quando ouviu e o que está subindo.', 'Página Estatísticas, com reproduções e artista mais ouvido']
+    ['biblioteca', text('Tudo o que você tem, numa página só.', 'Everything you have, on a single page.'), text('Página Biblioteca, com cards de músicas, álbuns, anos, gêneros e artistas', 'Library page, with cards for songs, albums, years, genres and artists')],
+    ['albuns', text('Os que chegaram agora vêm primeiro.', 'The latest arrivals come first.'), text('Página Álbuns, com os recém-chegados em cards coloridos', 'Albums page, with the latest arrivals in colored cards')],
+    ['artista', text('A discografia inteira e quanto dela você já ouviu.', 'The whole discography, and how much of it you have heard.'), text('Página da artista fictícia Lina Vale', 'Page of the fictional artist Lina Vale')],
+    ['generos', text('O gênero com mais músicas ganha o card maior.', 'The genre with the most songs gets the biggest card.'), text('Página Gêneros, com cards de tamanhos diferentes', 'Genres page, with cards of different sizes')],
+    ['playlists', text('As suas e as que o app monta sozinho.', 'Yours, and the ones the app builds by itself.'), text('Página Playlists, com as automáticas e as favoritas', 'Playlists page, with the automatic ones and the favorites')],
+    ['estatisticas', text('O que você ouviu, quando ouviu e o que está subindo.', 'What you played, when you played it and what is on the rise.'), text('Página Estatísticas, com reproduções e artista mais ouvido', 'Statistics page, with plays and the most played artist')]
   ];
   const tabs = all('.aba');
   tabs.forEach((button) => button.addEventListener('click', () => {
-    const [name, text, alt] = screens[Number(button.dataset.tela)];
+    const [name, caption, alt] = screens[Number(button.dataset.tela)];
     const image = one('[data-tela-imagem]');
     showScreen(image, name);
     image.alt = alt;
-    one('[data-tela-texto]').textContent = text;
+    one('[data-tela-texto]').textContent = caption;
     press(tabs, button);
   }));
 
@@ -110,6 +115,25 @@
   } else {
     button.removeAttribute('href');
     button.setAttribute('aria-disabled', 'true');
-    one('[data-paypal-nota]').textContent = 'Prévia: o link do PayPal ainda não foi colocado.';
+    one('[data-paypal-nota]').textContent = text('Prévia: o link do PayPal ainda não foi colocado.', 'Preview: the PayPal link is not set yet.');
+  }
+
+  // Idioma: guarda a escolha e convida quem usa o navegador em outra língua
+  const languages = all('[data-idioma]');
+  const saved = readLanguage();
+  languages.forEach((item) => item.addEventListener('click', () => saveLanguage(item.dataset.idioma)));
+  const invite = one('#convite');
+  const portugueseBrowser = (navigator.language || 'pt').toLowerCase().startsWith('pt');
+  invite.hidden = Boolean(saved) || portugueseBrowser !== english;
+  one('button', invite).addEventListener('click', () => {
+    saveLanguage(english ? 'en' : 'pt');
+    invite.hidden = true;
+  });
+
+  function readLanguage() {
+    try { return localStorage.getItem('music-time-idioma'); } catch { return null; }
+  }
+  function saveLanguage(value) {
+    try { localStorage.setItem('music-time-idioma', value); } catch { /* sem armazenamento, a escolha vale só nesta página */ }
   }
 })();
