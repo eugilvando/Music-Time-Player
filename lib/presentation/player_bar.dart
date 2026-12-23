@@ -31,6 +31,30 @@ typedef BarPlan = ({
   double width,
 });
 
+/// Where the song is, and the way to another part of it.
+class PlayerSlider extends StatelessWidget {
+  const PlayerSlider(this.player, {super.key});
+  final PlayerController player;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Duration>(
+    valueListenable: player.progress,
+    builder: (context, _, _) {
+      final all = player.duration.inMilliseconds.toDouble();
+      return Slider(
+        value: player.position.inMilliseconds.toDouble().clamp(
+          0.0,
+          all > 0 ? all : 1.0,
+        ),
+        max: all > 0 ? all : 1.0,
+        onChanged: all > 0 && !player.opening
+            ? (value) => player.seek(Duration(milliseconds: value.toInt()))
+            : null,
+      );
+    },
+  );
+}
+
 /// Things that leave the bar when there is no room, the first ones first.
 /// The names of Lyrics and Queue leave before any of them; the actions stay
 /// in the button More.
@@ -785,20 +809,11 @@ class _PlayerBarState extends State<PlayerBar> {
           thumbShape: RoundSliderThumbShape(enabledThumbRadius: thumb),
           overlayShape: SliderComponentShape.noOverlay,
         ),
-        child: followed((context) {
-          final all = player?.duration.inMilliseconds.toDouble() ?? 0;
-          return picture
-              ? Slider(value: _picturePlayed, onChanged: (_) {})
-              : Slider(
-                  value: (player?.position.inMilliseconds.toDouble() ?? 0)
-                      .clamp(0.0, all > 0 ? all : 1.0),
-                  max: all > 0 ? all : 1.0,
-                  onChanged: canSeek
-                      ? (value) =>
-                            player!.seek(Duration(milliseconds: value.toInt()))
-                      : null,
-                );
-        }),
+        child: picture
+            ? Slider(value: _picturePlayed, onChanged: (_) {})
+            : player == null
+            ? const Slider(value: 0, onChanged: null)
+            : PlayerSlider(player!),
       );
 
   Widget progressRow(

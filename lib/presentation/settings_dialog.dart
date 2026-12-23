@@ -1051,14 +1051,6 @@ class _SettingsPageState extends State<SettingsPage> {
               : (value) => widget.settings.setLanguage(value),
         ),
       ),
-      const SizedBox(height: 8),
-      UiText(
-        'Português (Brasil) ou English. Aplica-se a toda a interface.',
-        style: TextStyle(
-          fontSize: 13,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
     ]),
   ];
   Widget cacheSettings() => subsection('Cache e pré-carregamento', [

@@ -489,8 +489,6 @@ const englishLabels = <String, String>{
       'Adjusts the transition point when possible.',
   'Como funciona: a análise de início e final está disponível para arquivos WAV locais compatíveis. O automático usa a duração das músicas quando não pode analisá-las. Mix only é ignorado quando a sobreposição não pode ser validada.':
       'How it works: start and end analysis is available for compatible local WAV files. Automatic uses song length when it cannot analyze them. Mix only is ignored when the overlap cannot be validated.',
-  'Português (Brasil) ou English. Aplica-se a toda a interface.':
-      'Português (Brasil) or English. Applies to the whole interface.',
   'Escuro, Claro ou acompanhar o Sistema.':
       'Dark, Light or follow the System.',
   'Do Last.fm ou ListenBrainz': 'From Last.fm or ListenBrainz',

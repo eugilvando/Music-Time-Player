@@ -468,7 +468,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
     final progress = [
       Text(time(player.position), style: timeStyle),
       const SizedBox(width: 16),
-      Expanded(child: bar.progress()),
+      Expanded(child: PlayerSlider(player)),
       const SizedBox(width: 16),
       Text(time(player.duration), style: timeStyle),
     ];
@@ -489,6 +489,29 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
             color: on || icon == Icons.favorite ? ink : muted,
           ),
         );
+    Widget skip(bool next) {
+      final can =
+          !player.opening &&
+          (next ? player.nextIndex >= 0 : player.canGoPrevious);
+      return IconButton(
+        tooltip: ui(context, next ? 'Próxima' : 'Anterior'),
+        style: IconButton.styleFrom(
+          foregroundColor: ink,
+          minimumSize: const Size(44, 44),
+        ),
+        onPressed: !can
+            ? null
+            : () async {
+                await (next ? player.next() : player.previous());
+                await bar.onSave();
+              },
+        icon: MtIcon(
+          next ? Icons.skip_next : Icons.skip_previous,
+          size: 28,
+        ),
+      );
+    }
+
     final buttons = [
       if (!narrow) ...[
         mode(
@@ -499,7 +522,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
         ),
         const SizedBox(width: 4),
       ],
-      bar.item(context, 'previous', 0),
+      skip(false),
       const SizedBox(width: 8),
       SizedBox.square(
         dimension: 72,
@@ -519,7 +542,7 @@ class _FullscreenNowPlayingState extends State<FullscreenNowPlaying> {
         ),
       ),
       const SizedBox(width: 8),
-      bar.item(context, 'next', 0),
+      skip(true),
       if (!narrow) ...[
         const SizedBox(width: 4),
         mode(
