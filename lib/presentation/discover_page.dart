@@ -292,6 +292,20 @@ class _DiscoverPageState extends State<DiscoverPage>
     return tracks.where((t) => t.hasArtwork).firstOrNull ?? tracks.firstOrNull;
   }
 
+  /// The first songs that fill an hour.
+  static List<String> anHour(List<Track> tracks) {
+    final picked = <String>[];
+    var time = Duration.zero;
+    for (final track in tracks) {
+      if (time >= const Duration(minutes: 60)) break;
+      picked.add(track.id);
+      time += track.duration > Duration.zero
+          ? track.duration
+          : const Duration(minutes: 4);
+    }
+    return picked;
+  }
+
   Future<void> play(Iterable<String> ids, String title) async {
     final tracks = found(ids);
     if (tracks.isNotEmpty) await widget.onPlay(tracks, 0, title);
@@ -540,11 +554,11 @@ class _DiscoverPageState extends State<DiscoverPage>
           title: uiFormat(context, 'Uma década', 'A decade'),
           detail: uiFormat(
             context,
-            '${decade.total} faixas dos ${decadeName(context, decade.decade).toLowerCase()} por ouvir',
-            '${decade.total} unheard tracks from the ${decadeName(context, decade.decade)}',
+            '60 minutos dos ${decadeName(context, decade.decade).toLowerCase()}, de ${thousands(context, decade.total)} faixas por ouvir',
+            '60 minutes of the ${decadeName(context, decade.decade)}, from ${thousands(context, decade.total)} unheard tracks',
           ),
           onTap: () => play(
-            decade.unheard,
+            anHour(found(decade.unheard)),
             decadeName(context, decade.decade),
           ),
           picture: Align(
@@ -1469,7 +1483,7 @@ class _Hero extends StatelessWidget {
     final kind = page.pick == 0
         ? uiFormat(context, 'Álbum do dia', 'Album of the day')
         : uiFormat(context, 'Sorteio', 'Random pick');
-    final info = Column(
+    final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1516,8 +1530,9 @@ class _Hero extends StatelessWidget {
             style: TextStyle(fontSize: 15, color: tone.ink),
           ),
         ),
-        const SizedBox(height: 26),
-        Wrap(
+      ],
+    );
+    final buttons = Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
@@ -1542,9 +1557,7 @@ class _Hero extends StatelessWidget {
                 child: const UiText('Sortear outro'),
               ),
           ],
-        ),
-      ],
-    );
+        );
     final height = 500.0 * letterGrowth(context);
     final card = AnimatedContainer(
       duration: still ? Duration.zero : const Duration(milliseconds: 350),
@@ -1559,28 +1572,42 @@ class _Hero extends StatelessWidget {
         child: KeyedSubtree(
           key: ValueKey(page.pick),
           child: row
+              // The words start at the top and the buttons stay at the bottom,
+              // so "Draw another" is always under the pointer.
               ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      width: math.min(470, (heroWidth - 88) * .52),
-                      child: cover,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            // Scrolls only if the letters are too big.
+                            child: SingleChildScrollView(child: words),
+                          ),
+                          const SizedBox(height: 20),
+                          buttons,
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 36),
-                    Expanded(
-                      // Scrolls only if the letters are too big for the card.
-                      child: Center(child: SingleChildScrollView(child: info)),
+                    SizedBox(
+                      width: math.min(470, (heroWidth - 88) * .52),
+                      child: Center(child: cover),
                     ),
                   ],
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    words,
+                    const SizedBox(height: 26),
+                    buttons,
+                    const SizedBox(height: 28),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 380),
                       child: cover,
                     ),
-                    const SizedBox(height: 24),
-                    info,
                   ],
                 ),
         ),

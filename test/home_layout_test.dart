@@ -98,10 +98,18 @@ void main() {
         'Mix pessoal': [],
         'Mix · Rock': [],
       };
-      expect(orderedHomeMixes(mixes, settings).keys, [
-        'Mix pessoal',
-        'Mix de favoritos',
-      ]);
+      expect(
+        orderedHomeMixes(mixes, settings).keys,
+        unorderedEquals(['Mix pessoal', 'Mix de favoritos']),
+      );
+      // The order only changes when it is drawn again.
+      final names = [for (var i = 0; i < 12; i++) 'Mix · $i'];
+      final before = MixOrder.draw(names);
+      expect(MixOrder.draw(names), before);
+      expect(MixOrder.draw(names, 'discover'), isNot(before));
+      MixOrder.renew();
+      expect(MixOrder.draw(names), isNot(before));
+      expect(MixOrder.draw(names), unorderedEquals(names));
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(

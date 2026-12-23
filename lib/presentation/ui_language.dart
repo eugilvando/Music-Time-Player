@@ -2707,8 +2707,6 @@ const englishLabels = <String, String>{
   'Recolher faixa confirmada': 'Collapse confirmed track',
   'Escolher modelos': 'Choose templates',
   'Modelos do Feito para você': 'Made for you templates',
-  'Marque os modelos desejados e arraste para mudar a ordem.':
-      'Select templates and drag to reorder.',
 
   'Escolher capa da playlist': 'Choose playlist cover',
   'Remover capa personalizada': 'Remove custom cover',

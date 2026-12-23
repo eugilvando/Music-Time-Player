@@ -101,7 +101,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Lyrics'), findsOneWidget);
-      expect(find.text('Lyrics providers'), findsOneWidget);
+      expect(find.text('Data from the internet'), findsOneWidget);
       await tester.tap(find.text('Lyrics'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(

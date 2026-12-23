@@ -655,7 +655,11 @@ class _HomePageState extends State<HomePage> {
       albums: data.albums,
       collections: {
         ...data.collections,
-        for (final name in ['discover_albums', 'discover_artists'])
+        for (final name in [
+          'discover_albums',
+          'discover_artists',
+          'discover_album_artists',
+        ])
           if (kept.collections[name] case final groups?) name: groups,
       },
     );
@@ -666,6 +670,7 @@ class _HomePageState extends State<HomePage> {
       widget.memory?.remove(snapshotKey);
       widget.dailyMixes?.clear();
       FavoriteShuffle.renew();
+      MixOrder.renew();
     }
     signature = dataSignature;
     derivedSignature = '';
@@ -1164,6 +1169,27 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Sections of artists that let the person choose which ones: the setting
+  /// and the groups of the artists of the albums.
+  static const _artistRoles = {
+    'favorite_artists': ('home_artist_role', 'favorite_album_artists'),
+    'discover_artists': (
+      'home_artist_role_discover',
+      'discover_album_artists',
+    ),
+    'recent_artists': ('home_artist_role_recent', 'recent_album_artists'),
+  };
+
+  /// The artist of the album or, without one, the one of the track; or every
+  /// artist of the tracks.
+  String artistType(String key) => switch (_artistRoles[key]) {
+    (final setting, _) => widget.settings.visualChoice(
+      setting,
+      'albumArtists',
+    ),
+    null => 'artists',
+  };
+
   Widget collectionSection(String key, List<CatalogGroup> groups, String type) {
     final mode = homeSectionMode(widget.settings, key);
     final quick = key == 'quick_picks';
@@ -1223,10 +1249,11 @@ class _HomePageState extends State<HomePage> {
         ),
     ];
     final actions = [
-      if (key == 'favorite_artists')
+      if (_artistRoles[key] case final role?)
         RoundedSelect(
           child: DropdownButton<String>(
             borderRadius: BorderRadius.circular(16),
+            key: ValueKey('home.role.$key'),
             value: type,
             items: const [
               DropdownMenuItem(value: 'artists', child: UiText('Artists')),
@@ -1237,7 +1264,7 @@ class _HomePageState extends State<HomePage> {
             ],
             onChanged: (value) async {
               if (value != null) {
-                await widget.settings.updateVisual('home_artist_role', value);
+                await widget.settings.updateVisual(role.$1, value);
                 if (mounted) setState(() {});
               }
             },
@@ -2144,22 +2171,13 @@ class _HomePageState extends State<HomePage> {
                 : (preparedCollections.containsKey(key))
                 ? collectionSection(
                     key,
-                    key == 'favorite_artists' &&
-                            widget.settings.visualChoice(
-                                  'home_artist_role',
-                                  'albumArtists',
-                                ) ==
-                                'albumArtists'
-                        ? preparedCollections['favorite_album_artists']!
-                        : preparedCollections[key]!,
+                    preparedCollections[artistType(key) == 'albumArtists'
+                            ? _artistRoles[key]!.$2
+                            : key] ??
+                        preparedCollections[key]!,
                     key.endsWith('albums') || key == 'quick_picks'
                         ? 'albums'
-                        : key == 'favorite_artists'
-                        ? widget.settings.visualChoice(
-                            'home_artist_role',
-                            'albumArtists',
-                          )
-                        : 'artists',
+                        : artistType(key),
                   )
                 : section(key, switch (key) {
                     'again' || 'history' => history,

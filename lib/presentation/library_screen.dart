@@ -30,7 +30,7 @@ import '../lyrics/lyrics_view.dart';
 import 'exit_confirmation.dart';
 import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
 import '../library/home_catalog.dart' show HomeWork, prepareSelectedHome;
-import 'home_mix_picker.dart' show orderedHomeMixes;
+import 'home_mix_picker.dart' show MixOrder, orderedHomeMixes;
 import 'global_library_search.dart';
 import 'media_indicators.dart';
 import 'track_availability_button.dart';
@@ -2691,7 +2691,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         collections: const {},
       );
     }
-    return orderedHomeMixes(mixes, widget.settings);
+    if (fresh) MixOrder.renew();
+    return orderedHomeMixes(mixes, widget.settings, page: 'discover');
   }
 
   Future<List<Track>> Function(String)? get topMixes =>

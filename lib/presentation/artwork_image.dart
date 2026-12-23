@@ -48,11 +48,19 @@ class ArtworkKey {
 /// cache keeps only the decoded thumbnail: its key does not hold the encoded
 /// file, and equal covers of different tracks share one entry.
 class ArtworkImage extends ImageProvider<ArtworkKey> {
-  const ArtworkImage(this.bytes, {required this.edge});
-  final Uint8List bytes;
+  const ArtworkImage(Uint8List this.bytes, {required this.edge}) : _print = null;
+
+  /// A cover that is no longer in memory but may still be drawn: see [drawn].
+  const ArtworkImage.kept(ArtworkPrint this._print, {required this.edge})
+    : bytes = null;
+  final Uint8List? bytes;
+  final ArtworkPrint? _print;
   final int edge;
 
-  ArtworkKey get key => ArtworkKey(artworkPrint(bytes), edge);
+  ArtworkKey get key => ArtworkKey(_print ?? artworkPrint(bytes!), edge);
+
+  /// Whether the image cache has it ready.
+  bool get drawn => PaintingBinding.instance.imageCache.containsKey(key);
 
   @override
   Future<ArtworkKey> obtainKey(ImageConfiguration configuration) =>
@@ -61,7 +69,10 @@ class ArtworkImage extends ImageProvider<ArtworkKey> {
   @override
   ImageStreamCompleter loadImage(ArtworkKey key, ImageDecoderCallback decode) =>
       MultiFrameImageStreamCompleter(
-        codec: _load(bytes, key.edge, decode),
+        codec: bytes == null
+            // Left the cache a moment ago: the file is already on its way.
+            ? Future.error(StateError('The cover left the image cache'))
+            : _load(bytes!, key.edge, decode),
         scale: 1,
       );
 

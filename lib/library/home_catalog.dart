@@ -125,8 +125,12 @@ HomeData prepareHome(
   final artists = groups['artists']!;
   final albumArtists =
       (!lightweight &&
-                  (wanted('favorite_album_artists') ||
-                      wanted('favorite_artists'))
+                  [
+                    'favorite_album_artists',
+                    'favorite_artists',
+                    'discover_artists',
+                    'recent_artists',
+                  ].any(wanted)
               ? index.groups('albumArtists', values)
               : <CatalogGroup>[])
           .where((g) => g.id != 'unknown')
@@ -181,8 +185,14 @@ HomeData prepareHome(
         : <CatalogGroup>[],
     'discover_albums': albums.where(unheard).toList()..shuffle(random),
     'discover_artists': artists.where(unheard).toList()..shuffle(random),
+    'discover_album_artists': wanted('discover_artists')
+        ? (albumArtists.where(unheard).toList()..shuffle(random))
+        : <CatalogGroup>[],
     'recent_artists': wanted('recent_artists')
         ? recentGroups(artists)
+        : <CatalogGroup>[],
+    'recent_album_artists': wanted('recent_artists')
+        ? recentGroups(albumArtists)
         : <CatalogGroup>[],
     'recent_albums': wanted('recent_albums')
         ? recentGroups(albums)

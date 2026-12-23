@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+
 import 'vivid_dialog.dart';
 import 'package:flutter/material.dart';
 
@@ -67,19 +69,43 @@ String homeMixType(String name) {
   return '';
 }
 
+/// The order of "Made for you": drawn each time the app opens and when the
+/// mixes are made again. In between, a card stays where it is.
+class MixOrder {
+  MixOrder._();
+  static int _seed = Random().nextInt(1 << 30);
+  static void renew() => _seed = Random().nextInt(1 << 30);
+
+  static List<String> draw(Iterable<String> names, [String page = 'home']) {
+    final places = {
+      for (final name in names)
+        name: Random(Object.hash(_seed, page, name)).nextDouble(),
+    };
+    return places.keys.toList()
+      ..sort((a, b) => places[a]!.compareTo(places[b]!));
+  }
+}
+
+/// The mixes the person left on, in the order drawn for [page].
 Map<String, List<Track>> orderedHomeMixes(
   Map<String, List<Track>> mixes,
-  AppSettings settings,
-) => {
-  for (final type in {
+  AppSettings settings, {
+  String page = 'home',
+}) {
+  final types = {
     ...settings.visualList('home_mix_types', homeMixTypes.keys.toList()),
     // Radios arrived in 4.0: lists saved before them still show them once.
     if (settings.preferences.getBool('visual.home_mix_types_40') != true)
       ...homeRadioPrefixes.keys,
-  })
-    for (final entry in mixes.entries)
-      if (homeMixType(entry.key) == type) entry.key: entry.value,
-};
+  };
+  return {
+    for (final name in MixOrder.draw(
+      mixes.keys.where((name) => types.contains(homeMixType(name))),
+      page,
+    ))
+      name: mixes[name]!,
+  };
+}
 
 String homeMixLabel(BuildContext context, String name) =>
     homeRadioPrefixes.containsKey(homeMixType(name))
@@ -106,10 +132,6 @@ Future<void> customizeHomeMixes(
       .visualList('home_mix_types', homeMixTypes.keys.toList())
       .where(homeMixTypes.containsKey)
       .toSet();
-  final order = [
-    ...selected,
-    ...homeMixTypes.keys.where((id) => !selected.contains(id)),
-  ];
   final accepted = await showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -118,36 +140,18 @@ Future<void> customizeHomeMixes(
         content: SizedBox(
           width: 440,
           height: (MediaQuery.sizeOf(context).height * .5).clamp(160.0, 440.0),
-          child: Column(
+          child: ListView(
             children: [
-              const UiText(
-                'Marque os modelos desejados e arraste para mudar a ordem.',
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ReorderableListView.builder(
-                  itemCount: order.length,
-                  onReorderItem: (oldIndex, newIndex) => update(
-                    () => order.insert(newIndex, order.removeAt(oldIndex)),
+              for (final MapEntry(key: id, value: name) in homeMixTypes.entries)
+                CheckboxListTile(
+                  key: ValueKey('mix-type.$id'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: UiText(name),
+                  value: selected.contains(id),
+                  onChanged: (value) => update(
+                    () => value == true ? selected.add(id) : selected.remove(id),
                   ),
-                  itemBuilder: (context, index) {
-                    final id = order[index];
-                    return CheckboxListTile(
-                      key: ValueKey('mix-type.$id'),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: UiText(homeMixTypes[id]!),
-                      value: selected.contains(id),
-                      onChanged: (value) => update(() {
-                        if (value == true) {
-                          selected.add(id);
-                        } else {
-                          selected.remove(id);
-                        }
-                      }),
-                    );
-                  },
                 ),
-              ),
             ],
           ),
         ),
@@ -167,7 +171,7 @@ Future<void> customizeHomeMixes(
   if (accepted == true) {
     await settings.updateVisual(
       'home_mix_types',
-      order.where(selected.contains).toList(),
+      homeMixTypes.keys.where(selected.contains).toList(),
     );
     await settings.updateVisual('home_mix_types_40', true);
   }

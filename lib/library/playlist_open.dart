@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
@@ -27,8 +29,12 @@ Future<({String name, List<Track> songs, int missing})> readPlaylistFile(
     drive: drives.length == 1 ? drives.single : null,
   ));
   final byId = {for (final track in library) track.id: track};
-  String? place(PlaylistImportEntry entry) =>
-      PlaylistReference.local(entry.reference, file);
+  String? place(PlaylistImportEntry entry) {
+    final path = PlaylistReference.local(entry.reference, file);
+    // References are compared in the Windows way; the file has its own.
+    return Platform.isWindows ? path : path?.replaceAll(r'\', '/');
+  }
+
   final loose = {
     for (final entry in report.entries)
       if (entry.trackId == null) ?place(entry),

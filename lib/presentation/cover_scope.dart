@@ -16,13 +16,18 @@ class CatalogCoverCache {
   final _shared = <ArtworkPrint, (Uint8List, int)>{};
   int bytes = 0, epoch = 0;
 
+  /// What the cover of each track is, after the file itself left the memory:
+  /// the image drawn from it may still be there.
+  final prints = <String, ArtworkPrint>{};
+
   void _keep(String id, Uint8List? value) {
     _drop(id);
     if (value == null) {
       values[id] = null;
       return;
     }
-    final print = artworkPrint(value);
+    final print = prints[id] = artworkPrint(value);
+    if (prints.length > 4000) prints.remove(prints.keys.first);
     final (picture, uses) = _shared[print] ?? (value, 0);
     if (uses == 0) bytes += picture.length;
     _shared[print] = (picture, uses + 1);
@@ -46,6 +51,7 @@ class CatalogCoverCache {
     epoch++;
     pending.clear();
     values.clear();
+    prints.clear();
     _shared.clear();
     bytes = 0;
   }
@@ -126,6 +132,32 @@ class _LazyCatalogCoverState extends State<LazyCatalogCover> {
     }
   }
 
+  /// A cover seen a while ago is drawn at once, without an empty tile first.
+  Widget? _kept() {
+    final print = widget.cache.prints[widget.id];
+    if (print == null) return null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final image = ArtworkImage.kept(
+          print,
+          edge: BoundedArtwork.decodeEdge(
+            box,
+            MediaQuery.devicePixelRatioOf(context),
+          ),
+        );
+        return image.drawn
+            ? Image(
+                image: image,
+                fit: BoxFit.cover,
+                width: box.hasBoundedWidth ? double.infinity : null,
+                height: box.hasBoundedHeight ? double.infinity : null,
+                errorBuilder: (_, _, _) => const SizedBox.expand(),
+              )
+            : PendingArtwork(fallback: widget.fallback);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
     future: value,
@@ -135,7 +167,7 @@ class _LazyCatalogCoverState extends State<LazyCatalogCover> {
         // tracks without a picture.
         ? snapshot.connectionState == ConnectionState.done
               ? widget.fallback
-              : PendingArtwork(fallback: widget.fallback)
+              : _kept() ?? PendingArtwork(fallback: widget.fallback)
         : BoundedArtwork(
             snapshot.data!,
             errorBuilder: (_, __, ___) => widget.fallback,

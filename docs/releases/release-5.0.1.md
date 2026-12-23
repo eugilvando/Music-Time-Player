@@ -77,6 +77,13 @@ What other players registered in ListenBrainz or Last.fm (Symfonium, for example
 - History shows which plays came from another player.
 - To turn it off: **Settings → Integrations → Recommendations and history**.
 
+## Home and Discover
+
+- *Discover artists* and *Recently added artists* show the artists of the albums, or all of them, with the same choice as *Favorite artists*.
+- *Made for you* changes its order each time the app opens and when the mixes are made again. *Choose templates* only turns each one on and off.
+- In Discover, the words of the drawn album come first and the buttons stay in one place. *A decade* plays sixty minutes.
+- Covers seen a moment ago no longer blink when the page comes back to them.
+
 ## Undo
 
 Clearing the queue, deleting a playlist, removing songs from one and hiding songs from the library show *Undo* for eight seconds. Ctrl+Z does the same.
