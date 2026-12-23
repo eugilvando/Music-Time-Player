@@ -1543,6 +1543,60 @@ footer {
   margin: 24px 0 0;
   font-size: 15px;
 }
+/* Tema escuro: muda o fundo e os textos soltos; os cards coloridos ficam iguais */
+[data-tema-pagina="escuro"] {
+  --fundo-pagina: #14110F;
+  --superficie: #26211C;
+  --claro: #F4F0E8;
+  --linha: #4A443B;
+  color-scheme: dark;
+}
+[data-tema-pagina="escuro"] :is(body, .topo-caixa-2, .fontes-main, .fontes-caixa) {
+  background: var(--fundo-pagina);
+}
+[data-tema-pagina="escuro"] :is(.fontes-caixa, .fontes-link, .testar-link-2, .testar-caixa-4) {
+  color: var(--claro);
+}
+[data-tema-pagina="escuro"] :is(.fontes-link, .testar-link-2):hover {
+  color: #C9B8FF;
+}
+[data-tema-pagina="escuro"] :is(.app-caixa-2, .testar-caixa-2, .fontes-item, .fontes-item-2, .fontes-item-3) {
+  color: var(--tinta-base);
+}
+[data-tema-pagina="escuro"] :is(.gosto-caixa-17, .testar-caixa-4) {
+  background: var(--superficie);
+}
+[data-tema-pagina="escuro"] .processo-secao {
+  background: #211D19;
+}
+[data-tema-pagina="escuro"] :is(.fontes-caixa-2, .testar-caixa-7, .testar-details, .processo-caixa-5, .processo-caixa-6, .processo-caixa-8) {
+  border-color: var(--linha);
+}
+[data-tema-pagina="escuro"] :is(.tema, .aba) {
+  border-color: var(--claro);
+  color: var(--claro);
+}
+[data-tema-pagina="escuro"] .filtro {
+  border-color: #6B6356;
+  color: var(--claro);
+}
+[data-tema-pagina="escuro"] :is(.tema, .aba, .filtro)[aria-pressed="true"],
+[data-tema-pagina="escuro"] .idiomas a[aria-current],
+[data-tema-pagina="escuro"] .gosto-botao {
+  border-color: var(--claro);
+  background: var(--claro);
+  color: var(--tinta-base);
+}
+[data-tema-pagina="escuro"] #mixes {
+  scrollbar-color: var(--claro) transparent;
+}
+[data-tema-pagina="escuro"] .idiomas {
+  background: #3A332C;
+}
+[data-tema-pagina="escuro"] .idiomas a {
+  color: var(--claro);
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   html {

@@ -32,10 +32,18 @@
     updateHome();
   }));
   themes.forEach((button) => button.addEventListener('click', () => {
-    theme = button.dataset.tema;
-    press(themes, button);
-    updateHome();
+    setTheme(button.dataset.tema);
+    save('music-time-tema', theme);
   }));
+  // O tema vale para a página inteira e fica guardado para a próxima visita
+  function setTheme(value) {
+    theme = value;
+    if (theme === 'escuro') document.documentElement.dataset.temaPagina = 'escuro';
+    else delete document.documentElement.dataset.temaPagina;
+    press(themes, themes.find((button) => button.dataset.tema === theme));
+    updateHome();
+  }
+  if (document.documentElement.dataset.temaPagina === 'escuro') setTheme('escuro');
 
   // Mixes: filtro e setas
   const row = one('#mixes');
@@ -121,20 +129,20 @@
 
   // Idioma: guarda a escolha e convida quem usa o navegador em outra língua
   const languages = all('[data-idioma]');
-  const saved = readLanguage();
-  languages.forEach((item) => item.addEventListener('click', () => saveLanguage(item.dataset.idioma)));
+  const saved = read('music-time-idioma');
+  languages.forEach((item) => item.addEventListener('click', () => save('music-time-idioma', item.dataset.idioma)));
   const invite = one('#convite');
   const portugueseBrowser = (navigator.language || 'pt').toLowerCase().startsWith('pt');
   invite.hidden = Boolean(saved) || portugueseBrowser !== english;
   one('button', invite).addEventListener('click', () => {
-    saveLanguage(english ? 'en' : 'pt');
+    save('music-time-idioma', english ? 'en' : 'pt');
     invite.hidden = true;
   });
 
-  function readLanguage() {
-    try { return localStorage.getItem('music-time-idioma'); } catch { return null; }
+  function read(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
   }
-  function saveLanguage(value) {
-    try { localStorage.setItem('music-time-idioma', value); } catch { /* sem armazenamento, a escolha vale só nesta página */ }
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* sem armazenamento, a escolha vale só nesta página */ }
   }
 })();
