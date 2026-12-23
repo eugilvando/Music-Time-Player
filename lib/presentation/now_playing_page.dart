@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 
 import '../application/player_controller.dart';
 import '../settings/app_settings.dart';
-import '../settings/player_bar_layout.dart';
 import '../lyrics/lyrics_view.dart';
 import '../lyrics/lyrics.dart';
 import '../domain/track.dart';
@@ -74,33 +73,6 @@ class NowPlayingPage extends StatelessWidget {
   final bool favorite;
   final VoidCallback onFavorite, onDetails;
   final VoidCallback? onFullscreen, onMiniPlayer;
-
-  /// Favorite and track actions appear here only when the player bar does not
-  /// already offer them.
-  List<Widget> trackButtons(BuildContext context) {
-    final inBar = barShown(settings);
-    final buttons = [
-      if (!inBar.contains('favorite'))
-        IconButton(
-          tooltip: ui(context, favorite ? 'Remover favorito' : 'Favoritar'),
-          isSelected: favorite,
-          onPressed: controller.current == null ? null : onFavorite,
-          icon: const MtIcon(Icons.favorite),
-        ),
-      if (!inBar.contains('actions'))
-        IconButton(
-          tooltip: ui(context, 'Ações da faixa'),
-          onPressed: controller.current == null ? null : onDetails,
-          icon: const MtIcon(Icons.more_horiz),
-        ),
-    ];
-    return [
-      if (buttons.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Wrap(children: buttons),
-      ],
-    ];
-  }
 
   Widget chips(BuildContext context, Track track) {
     final scheme = Theme.of(context).colorScheme;
@@ -262,7 +234,6 @@ class NowPlayingPage extends StatelessWidget {
           chips(context, track),
         ],
       ],
-      ...trackButtons(context),
     ],
   );
 

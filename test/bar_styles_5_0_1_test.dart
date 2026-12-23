@@ -30,6 +30,7 @@ void main() {
     );
     controller.queueKeys.add(-1);
     controller.queueIndex = 0;
+    controller.current = controller.queue.first;
     addTearDown(() => tester.binding.setSurfaceSize(null));
     for (final style in barStyles.keys) {
       await settings.updateVisual('bar_style', style);

@@ -18,7 +18,7 @@ const barIcons = <String, IconData>{
   'cover': Icons.album,
   'favorite': Icons.favorite,
   'offline': Icons.offline_pin,
-  'actions': Icons.more_vert,
+  'actions': Icons.music_note,
   'scrobblers': Icons.sensors,
   'play': Icons.play_arrow,
   'skip': Icons.skip_next,
@@ -54,7 +54,7 @@ Future<void> showBarOrganizer(
   final organizer = BarOrganizer(settings: settings, track: track);
   return showDialog<void>(
     context: context,
-    barrierColor: Colors.black54,
+    barrierColor: Colors.black38,
     builder: (context) => Align(
       alignment: Alignment.bottomCenter,
       child: Padding(

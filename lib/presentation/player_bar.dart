@@ -67,11 +67,13 @@ const _leaving = [
   ['actions'],
   ['volume'],
   ['shuffle', 'repeat'],
+  ['times'],
   ['expand'],
   ['lyrics'],
   ['queue'],
-  ['times'],
   ['favorite'],
+  [],
+  ['cover'],
   ['line'],
   ['skip'],
 ];
@@ -241,18 +243,23 @@ class _PlayerBarState extends State<PlayerBar> {
                 }.contains(id),
       );
     var labels = !look.brief && look.style != 'minimal';
-    var info = (width * .15).clamp(110.0, 260.0);
-    final tight = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 1.2 : 1.0;
-    info *= tight;
+    var info = 110.0;
     bool fits() => _need(context, look, blocks, shown, labels, info) <= width;
     if (labels && !fits()) labels = false;
     for (final group in _leaving) {
       if (fits()) break;
+      // Before the last things leave, the name gives some of its room.
+      if (group.isEmpty) info = 84;
       shown.removeAll(group);
     }
-    if (!fits()) info = 84;
-    if (!fits()) shown.remove('cover');
     if (!fits()) shown.removeAll(['title', 'artist']);
+    // What is left goes to the name, and the line keeps a good size.
+    final spare = look.inline && shown.contains('line') ? 130 : 0;
+    while (info < 230 &&
+        _need(context, look, blocks, shown, labels, info + 10) + spare <=
+            width) {
+      info += 10;
+    }
     return (shown: shown, labels: labels, info: info, width: width);
   }
 
@@ -528,7 +535,8 @@ class _PlayerBarState extends State<PlayerBar> {
                             ),
                           ),
                         ),
-                      if (artist && (track != null || picture)) by(context),
+                      if (artist && (track != null || picture))
+                        by(context, plan.info),
                     ],
                   ),
                 ),
@@ -559,7 +567,7 @@ class _PlayerBarState extends State<PlayerBar> {
               if (items.contains('actions'))
                 mark(
                   context,
-                  Icons.more_vert,
+                  Icons.music_note,
                   ui(context, 'Ações da faixa'),
                   id: 'player.item.actions',
                   onPressed: track == null ? null : widget.onDetails,
@@ -581,8 +589,14 @@ class _PlayerBarState extends State<PlayerBar> {
   }
 
   /// The artist and the album, each one a way to its page.
-  Widget by(BuildContext context) {
+  Widget by(BuildContext context, double width) {
     const style = TextStyle(fontSize: 12.5, height: 1.25);
+    Widget name(String text) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
     final values = [
       (
         track?.mainArtist ?? (picture ? ui(context, 'Artista') : ''),
@@ -595,17 +609,14 @@ class _PlayerBarState extends State<PlayerBar> {
       children: [
         for (final (i, (text, open)) in values.indexed) ...[
           if (i > 0) const Text(' · ', style: style),
-          Flexible(
-            child: InkWell(
-              onTap: open,
-              child: Text(
-                text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style,
-              ),
-            ),
-          ),
+          if (i == 0 && values.length > 1)
+            // The album gets what the artist leaves.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width * .62),
+              child: InkWell(onTap: open, child: name(text)),
+            )
+          else
+            Flexible(child: InkWell(onTap: open, child: name(text))),
         ],
       ],
     );
@@ -849,16 +860,17 @@ class _PlayerBarState extends State<PlayerBar> {
         player!.seek(player!.duration * (x / box.maxWidth).clamp(0.0, 1.0));
       }
 
-      void step(int seconds) {
-        if (!canSeek) return;
+      Duration around(int seconds) {
         final to = player!.position + Duration(seconds: seconds);
-        player!.seek(
-          to < Duration.zero
-              ? Duration.zero
-              : to > player!.duration
-              ? player!.duration
-              : to,
-        );
+        return to < Duration.zero
+            ? Duration.zero
+            : to > player!.duration
+            ? player!.duration
+            : to;
+      }
+
+      void step(int seconds) {
+        if (canSeek) player!.seek(around(seconds));
       }
 
       if (!line) return const SizedBox.expand();
@@ -867,6 +879,8 @@ class _PlayerBarState extends State<PlayerBar> {
           slider: true,
           label: ui(context, 'Barra de progresso'),
           value: playbackTime(player?.position ?? Duration.zero),
+          increasedValue: canSeek ? playbackTime(around(5)) : null,
+          decreasedValue: canSeek ? playbackTime(around(-5)) : null,
           onIncrease: canSeek ? () => step(5) : null,
           onDecrease: canSeek ? () => step(-5) : null,
           child: GestureDetector(
@@ -1073,7 +1087,10 @@ class _PlayerBarState extends State<PlayerBar> {
     x ??= button == null
         ? area.size.width
         : button.localToGlobal(Offset.zero, ancestor: area).dx;
-    menu.open(position: Offset(x, 0));
+    // Inside the bar, whatever the place it was called from.
+    menu.open(
+      position: Offset(min(x, area.size.width - 296).clamp(0.0, x), 0),
+    );
   }
 
   Widget more(BuildContext context) => SizedBox(
@@ -1437,7 +1454,7 @@ class _PlayerBarState extends State<PlayerBar> {
               children: [
                 SizedBox(height: look.style == 'minimal' ? 0 : 10),
                 SizedBox(
-                  height: (look.style == 'minimal' ? 10 : 20) *
+                  height: (look.style == 'minimal' ? 14 : 20) *
                       _letters(context),
                   child: look.style == 'minimal'
                       ? (line.contains('line')

@@ -185,6 +185,10 @@ void main() {
     expect(barShown(settings), isNot(contains('cover')));
     await tester.tap(find.byKey(const ValueKey('bar.chip.play')));
     expect(barShown(settings), contains('play'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('player.barSize.large')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('player.barSize.large')));
     await tester.pumpAndSettle();
     expect(settings.visualChoice('bar_size', ''), 'large');

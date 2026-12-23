@@ -12,9 +12,16 @@ import 'package:music_time/presentation/player_bar_organizer.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:music_time/settings/player_bar_layout.dart';
 
+/// Without a file to play, what matters is where it was asked to go.
+class _Player extends PlayerController {
+  Duration? asked;
+  @override
+  Future<void> seek(Duration target) async => asked = target;
+}
+
 void main() {
   late AppSettings settings;
-  late PlayerController player;
+  late _Player player;
   var details = 0, scrobblers = 0;
 
   Future<void> open(WidgetTester tester, Map<String, Object> saved) async {
@@ -23,12 +30,13 @@ void main() {
     );
     SharedPreferences.setMockInitialValues({'visual.language': 'pt', ...saved});
     settings = AppSettings(await SharedPreferences.getInstance());
-    player = PlayerController();
+    player = _Player();
     player.queue.add(
       const Track(id: 'a', title: 'Song', artist: 'Band', album: 'Album'),
     );
     player.queueKeys.add(-1);
     player.queueIndex = 0;
+    player.current = player.queue.first;
     player.duration = const Duration(seconds: 100);
     details = scrobblers = 0;
     tester.view.devicePixelRatio = 1;
@@ -194,7 +202,7 @@ void main() {
     await tester.tapAt(Offset(gap, bar.center.dy));
     await tester.pump();
     expect(
-      player.position.inSeconds,
+      player.asked!.inSeconds,
       closeTo((gap - bar.left) / bar.width * 100, 2),
     );
     await close(tester);
