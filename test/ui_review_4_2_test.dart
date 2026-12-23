@@ -531,7 +531,14 @@ void main() {
         await shot('insights-year-image-square');
         await tester.tapAt(const Offset(5, 5));
         await settle();
-        unawaited(state.openScrobblers() as Future<void>);
+        state.providers
+          ..lastfmConnected = true
+          ..listenBrainz.user = 'eugilvando';
+        await tester.runAsync(() async {
+          await prefs.setBool('lastfm.scrobbling', true);
+          await prefs.setString('lastfm.profile_user', 'eugilvando');
+        });
+        state.openScrobblers();
         await settle();
         await shot('scrobblers');
         await tester.tapAt(const Offset(5, 5));
