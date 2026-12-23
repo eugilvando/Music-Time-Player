@@ -228,6 +228,9 @@ void main() {
       expect(find.text('Fila limpa.'), findsNothing);
       offer();
       await tester.pump();
+      await tester.pumpAndSettle();
+      expect(Undo.waiting, isTrue);
+      // It counts from the moment it is all on screen.
       await tester.pump(const Duration(seconds: 9));
       await tester.pumpAndSettle();
       expect(Undo.waiting, isFalse);

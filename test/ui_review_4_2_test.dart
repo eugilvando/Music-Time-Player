@@ -616,11 +616,11 @@ void main() {
       await settle();
       await shot('window-buttons');
       // Music dragged over the window, and the notice with a way back.
-      final folder = Directory('build/Discos ao vivo')
+      final records = Directory('build/Discos ao vivo')
         ..createSync(recursive: true);
       for (final (name, paths, x) in [
         ('drop-files', ['/tmp/a.mp3', '/tmp/b.flac', '/tmp/c.opus'], 200.0),
-        ('drop-folder', [folder.path], 1200.0),
+        ('drop-folder', [records.path], 1200.0),
       ]) {
         await IncomingFiles.instance.handle(
           MethodCall('dragEnter', {

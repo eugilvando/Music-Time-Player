@@ -147,13 +147,17 @@ bool barLabelsFit(
   List<String> ids,
 ) => _barRowWidth(context, settings, width, ids, labels: true) <= width;
 
-double _panelLabel(BuildContext context, String id) {
+double _panelLabel(BuildContext context, String id) => _textWidth(
+  context,
+  ui(context, id == 'lyrics' ? 'Letra' : 'Fila'),
+  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+);
+
+double _textWidth(BuildContext context, String text, TextStyle style) {
   final painter = TextPainter(
     text: TextSpan(
-      text: ui(context, id == 'lyrics' ? 'Letra' : 'Fila'),
-      style: DefaultTextStyle.of(
-        context,
-      ).style.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
     ),
     textDirection: TextDirection.ltr,
     textScaler: MediaQuery.textScalerOf(context),
@@ -176,7 +180,8 @@ double barItemWidth(
   'previous' || 'next' => 36.0,
   'volume' => 100.0,
   'progress' => labels ? 130.0 : 160.0,
-  'elapsed' || 'duration' => MediaQuery.textScalerOf(context).scale(36.0),
+  'elapsed' || 'duration' =>
+    _textWidth(context, '00:00', const TextStyle(fontSize: 12)) + 4,
   'lyrics' || 'queue' when labels => _panelLabel(context, id) + 54,
   'lyrics' || 'queue' => 44.0,
   'separator1' || 'separator2' || 'separator3' => 18.0,
