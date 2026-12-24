@@ -33,7 +33,9 @@ jobs:
           $env:PATH = (Split-Path $env:MUSIC_TIME_LIBMPV) + ';' + $env:PATH
           $env:MUSIC_TIME_NULL_AUDIO = '1'
           $env:MUSIC_TIME_SCREENSHOTS = '1'
-          flutter test --no-pub test/site_shots_test.dart
+          flutter test --no-pub test/site_shots_test.dart --plain-name "prints do site pt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter test --no-pub test/site_shots_test.dart --plain-name "prints do site en"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: always()

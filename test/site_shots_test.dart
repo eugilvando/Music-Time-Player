@@ -1,6 +1,7 @@
 import 'support/flutter_sdk.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' show ConflictAlgorithm;
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/local_metadata.dart';
 
@@ -85,6 +86,13 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
       ));
     }
   }
+  await store.deletePlaylists([for (final row in await store.playlists()) row['id'] as int]);
+  await store.database.insert('local_sources', {'id': base.sourcePath!, 'label': 'Exemplo'},
+      conflictAlgorithm: ConflictAlgorithm.replace);
+  for (final track in sample) {
+    await store.database.insert('local_source_tracks', {'source_id': base.sourcePath!, 'track_id': track.id},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
   await store.removeLocalSource(base.sourcePath!);
   await store.addTracks(tracks);
   for (final track in tracks) {
@@ -100,7 +108,10 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
       : ['Fim de noite', 'Domingo', 'Viagem', 'Treino']).indexed) {
     await store.importPlaylist(name, [for (final t in tracks.skip(i * 11).take(24 + i)) t.id]);
   }
-  await store.savePlayback([for (final t in tracks) if (t.trackNumber == 1) t], 0, Duration.zero,
+  final left = (await store.loadTracks(includeCovers: false)).where((t) => !t.id.startsWith('site:')).length;
+  debugPrint('sobraram do exemplo: $left');
+  if (left > 0) throw StateError('Exemplos na biblioteca');
+  await store.savePlayback([for (final (i, t) in tracks.indexed) if (i % 8 == (i ~/ 8) * 3 % 8) t], 0, const Duration(seconds: 48),
       title: english ? 'Morning selection' : 'Seleção da manhã');
   await prefs.setStringList('collections.favorites', [
     for (final t in tracks.where((t) => t.trackNumber == 1)) 'album:${albumKey(t)}',
@@ -244,6 +255,15 @@ void main() {
       for (var attempt = 0; attempt < 15 && state.loading; attempt++) {
         await settle();
       }
+      final dynamic player = state.controller;
+      for (var attempt = 0; attempt < 20 && player.current == null; attempt++) {
+        await settle();
+      }
+      debugPrint('tocando: ${player.current?.title}');
+      if (player.current == null) throw StateError('Sem música no player');
+      player.playing = true;
+      player.notifyListeners();
+      await settle();
       for (final dark in [false, true]) {
         final end = dark ? '-escuro' : '';
         await settings.update(theme: dark ? ThemeMode.dark : ThemeMode.light);
