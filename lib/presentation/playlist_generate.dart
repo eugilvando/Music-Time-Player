@@ -321,10 +321,12 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
       }
       await generate();
     } catch (_) {
-      if (mounted) setState(() {
-        loading = false;
-        failed = true;
-      });
+      if (mounted) {
+        setState(() {
+          loading = false;
+          failed = true;
+        });
+      }
     }
   }
 
@@ -420,10 +422,12 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
       );
       touched = false;
     } catch (_) {
-      if (!cancelled()) setState(() {
-        loading = false;
-        failed = true;
-      });
+      if (!cancelled()) {
+        setState(() {
+          loading = false;
+          failed = true;
+        });
+      }
     }
   }
 
@@ -1310,10 +1314,12 @@ class _RedoDialogState extends State<_RedoDialog> {
       index = await widget.workshop.index();
       await generate();
     } catch (_) {
-      if (mounted) setState(() {
-        loading = false;
-        failed = true;
-      });
+      if (mounted) {
+        setState(() {
+          loading = false;
+          failed = true;
+        });
+      }
     }
   }
 
@@ -1352,10 +1358,12 @@ class _RedoDialogState extends State<_RedoDialog> {
         ),
       );
     } catch (_) {
-      if (!cancelled()) setState(() {
-        loading = false;
-        failed = true;
-      });
+      if (!cancelled()) {
+        setState(() {
+          loading = false;
+          failed = true;
+        });
+      }
     }
   }
 

@@ -291,13 +291,15 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   Future<void> create() async {
     final workshop = PlaylistWorkshop.shared;
     if (workshop == null) return createEmpty();
-    switch (await askPlaylistStart(context, canJoin: false)) {
+    final start = await askPlaylistStart(context, canJoin: false);
+    if (!mounted) return;
+    switch (start) {
       case PlaylistStart.empty:
         await createEmpty();
       case PlaylistStart.made:
-        if (mounted) await generate(workshop);
+        await generate(workshop);
       case PlaylistStart.automatic:
-        if (mounted && widget.settings != null) await openSmartPlaylists();
+        if (widget.settings != null) await openSmartPlaylists();
       case PlaylistStart.file:
         await importPlaylist();
       case PlaylistStart.join || null:
