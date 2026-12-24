@@ -193,6 +193,7 @@ void main() {
       folder = PlaylistFolder(
         store: store,
         folder: () => dir.path,
+        sendNew: () => true,
         shrinkCover: playlistCoverFrom,
       );
       final id = await store.makePlaylistOf('Praia', ['t1', 't2']);

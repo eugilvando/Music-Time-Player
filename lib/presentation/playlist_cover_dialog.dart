@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import '../library/artwork.dart' show maxArtworkBytes, validatedArtwork;
 import '../library/playlist_cover.dart';
 import '../persistence/library_store.dart';
 import '../persistence/playlist_songs.dart';
@@ -452,7 +453,10 @@ class _FolderPictureDialog extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 14),
               child: MtIcon(Icons.arrow_forward, size: 24),
             ),
-            side(after, made ? 'Gerada' : 'Nova'),
+            side(
+              after,
+              made ? uiFormat(context, 'Gerada', 'Generated') : 'Nova',
+            ),
           ],
         ),
       ),
@@ -698,7 +702,7 @@ class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
           keyPrefix: 'new.playlist.cover',
           value: kind,
           items: {
-            'made': ui(context, 'Gerada'),
+            'made': uiFormat(context, 'Gerada', 'Generated'),
             'four': ui(context, 'Quatro capas'),
             'picture': ui(context, 'Imagem'),
           },

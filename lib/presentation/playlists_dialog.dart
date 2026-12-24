@@ -115,6 +115,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   String view = 'compact', sort = 'name';
   bool descending = false, controlsExpanded = false;
   int coverRevision = 0;
+  final covers = PlaylistCovers.shared;
   int loadGeneration = 0;
   bool loading = true;
 
@@ -143,6 +144,13 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     }
   }
 
+  /// The app drew a cover by itself.
+  void coverDrawn() {
+    if (!mounted) return;
+    coverRevision++;
+    refresh();
+  }
+
   Future<void> openFolder() async {
     await showPlaylistFolder(
       context,
@@ -157,6 +165,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     super.initState();
     seen = widget.folder?.last;
     widget.folder?.addListener(folderChanged);
+    covers?.changes.addListener(coverDrawn);
     selected = widget.initialPlaylist;
     view =
         widget.settings?.visualChoice('playlists_view', 'compact') ?? 'compact';
@@ -1898,6 +1907,7 @@ spacing: 8,
   @override
   void dispose() {
     widget.folder?.removeListener(folderChanged);
+    covers?.changes.removeListener(coverDrawn);
     alphabetScroll.dispose();
     super.dispose();
   }

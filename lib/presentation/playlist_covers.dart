@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 import '../domain/track.dart';
 import '../library/playlist_cover.dart';
@@ -46,8 +46,11 @@ class PlaylistCovers {
   bool _running = false, _again = false, _closed = false;
   int _color = -1;
 
+  /// Changes with each one drawn by itself.
+  final changes = ValueNotifier(0);
+
   /// How many were drawn, for the tests.
-  int drawn = 0;
+  int get drawn => changes.value;
 
   void start() {
     store
@@ -190,7 +193,7 @@ class PlaylistCovers {
         made: made.encode(),
         onlyOver: before as String?,
       );
-      drawn++;
+      changes.value++;
     } finally {
       stuff.dispose();
     }
