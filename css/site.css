@@ -2340,6 +2340,80 @@ a:hover {
   background: #C9B8FF;
 }
 
+/* Álbum do dia, com as medidas do app */
+.gosto-caixa-9 {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  min-height: 0;
+  padding: 28px;
+}
+.gosto-caixa-9 .gosto-caixa-12 {
+  flex: none;
+  max-width: 100%;
+}
+.gosto-caixa-9 .gosto-nome-2 {
+  font-size: 44px;
+  line-height: 1;
+}
+.gosto-caixa-9 .gosto-caixa-10 {
+  align-self: center;
+  width: 100%;
+  max-width: 380px;
+  margin-top: 28px;
+  aspect-ratio: 1.4;
+}
+.gosto-caixa-9 .gosto-imagem-9 {
+  left: 2.7%;
+  top: 8.1%;
+  width: 59.9%;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+}
+.gosto-caixa-9 .gosto-caixa-11 {
+  left: 42.2%;
+  top: 9.75%;
+  width: 57.5%;
+  background:
+    repeating-radial-gradient(circle closest-side, transparent 0 3.2%, rgba(0, 0, 0, 0.5) 3.2% 3.6%),
+    conic-gradient(from 90deg, #101112 0%, #444649 19%, #111213 45%, #292B2D 73%, #101112 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+}
+.gosto-caixa-9 .gosto-caixa-11::after {
+  content: '';
+  position: absolute;
+  inset: 48%;
+  border-radius: 50%;
+  background: var(--fundo);
+  box-shadow: 0 0 0 1px #16140F;
+}
+.gosto-caixa-9 .gosto-imagem-8 {
+  left: 31%;
+  top: 31%;
+  width: 38%;
+  height: 38%;
+}
+@media (min-width: 1100px) {
+  .gosto-caixa-9 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(470px, 52%);
+    grid-template-rows: 1fr auto;
+    column-gap: 36px;
+    min-height: 500px;
+    padding: 44px;
+  }
+  .gosto-caixa-9 .gosto-nome-2 {
+    font-size: 60px;
+  }
+  .gosto-caixa-9 .gosto-caixa-10 {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    max-width: none;
+    margin: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
