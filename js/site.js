@@ -97,6 +97,21 @@
     one('[data-album-motivo]', card).textContent = next.why;
   });
 
+  // Destaques da 5.1.0: modelos de capa e playlist gerada
+  const show = (items, chosen) => items.forEach((item, index) => item.toggleAttribute('hidden', index !== chosen));
+  const covers = all('[data-capa-playlist]');
+  let cover = 0;
+  one('#outra-capa').addEventListener('click', () => {
+    cover = (cover + 1) % covers.length;
+    show(covers, cover);
+    show(all('[data-modelo]'), cover);
+  });
+  const bases = all('[data-base]');
+  bases.forEach((button, index) => button.addEventListener('click', () => {
+    press(bases, button);
+    show(all('[data-lista]'), index);
+  }));
+
   // Telas do app
   const screens = [
     ['biblioteca', text('Tudo o que você tem, numa página só.', 'Everything you have, on a single page.'), text('Página Biblioteca, com cards de músicas, álbuns, anos, gêneros e artistas', 'Library page, with cards for songs, albums, years, genres and artists')],
