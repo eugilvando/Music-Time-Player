@@ -31,7 +31,7 @@ typedef _Crossed = ({
 
 /// What a library answers for any period, made once for each copy of it.
 class _Names {
-  _Names(this.tracks) {
+  _Names(this.tracks, this.matcher) {
     for (final track in tracks) {
       for (final artist in {
         ...track.artistNames,
@@ -48,7 +48,7 @@ class _Names {
   }
   final List<Track> tracks;
   final artists = <String, List<String>>{}, albums = <String, List<String>>{};
-  late final matcher = LibraryMatcher(tracks);
+  final LibraryMatcher matcher;
 }
 
 final _names = Expando<_Names>();
@@ -58,12 +58,16 @@ _Crossed _cross(
   ({List<LastFmTrack> played, Set<String>? available}) question,
 ) {
   final available = question.available;
-  final names = available == null
-      ? _names[index] ??= _Names(index.tracks)
-      : _Names([
-          for (final track in index.tracks)
-            if (available.contains(track.id)) track,
-        ]);
+  final _Names names;
+  if (available == null) {
+    names = _names[index] ??= _Names(index.tracks, matcherOf(index));
+  } else {
+    final own = [
+      for (final track in index.tracks)
+        if (available.contains(track.id)) track,
+    ];
+    names = _Names(own, LibraryMatcher(own));
+  }
   return (
     matches: matchPlayed(question.played, names.matcher),
     artists: names.artists,

@@ -159,6 +159,7 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
               store: widget.store,
               catalog: widget.catalog,
               catalogRevision: widget.catalogRevision,
+              arrived: p.playHistory?.arrived ?? 0,
               availableOffline: widget.availableOffline,
               onPlay: widget.onPlay,
               onSaved: widget.onSaved,

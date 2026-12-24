@@ -296,7 +296,7 @@ class AlternativeInsights extends ListeningInsightsRepository {
     final library = catalog?.call();
     final named = library == null || library.isEmpty || events.isEmpty
         ? events
-        : await compute(playsWithLibraryNames, (events, List.of(library)));
+        : await namedByLibrary(events, library);
     request.check();
     final report = await compute(aggregateListening, (
       // The archive always has the whole period, so nothing is added up.

@@ -76,7 +76,11 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.onOpen,
     this.artistTemplates,
     this.year,
+    this.arrived = 0,
   });
+
+  /// Changes when plays of other players arrive.
+  final int arrived;
 
   /// The year open in place of the statistics; without it there are no years.
   final ValueNotifier<int?>? year;
@@ -174,6 +178,10 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       }
       profile = currentProfile;
       offline = currentOffline;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) load();
+      });
+    } else if (old.arrived != widget.arrived) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) load();
       });
