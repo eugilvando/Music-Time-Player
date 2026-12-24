@@ -95,13 +95,17 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
   }
   await store.removeLocalSource(base.sourcePath!);
   await store.addTracks(tracks);
+  for (final track in tracks.where((t) => t.trackNumber == 1)) {
+    await store.setFavorite(track.id, true);
+  }
   for (final track in tracks) {
     final a = int.parse(track.id.split(':')[1]), n = track.trackNumber!;
     if (a % 4 == 3 && n > 3) continue; // discos com faixas inéditas
+    if (const {1, 2, 12, 16, 18}.contains(a) && n > 0) continue; // discos nunca tocados
+    if (a == 13 && n > 1) continue;
     for (var play = 0; play < 1 + (12 - a).clamp(0, 6) ~/ 2; play++) {
       await store.recordHistory(track.id, now.subtract(Duration(days: play * 4 + n, hours: a)), const Duration(minutes: 3));
     }
-    if (n == 1) await store.setFavorite(track.id, true);
   }
   for (final (i, name) in (english
       ? ['Late night', 'Sunday', 'Road trip', 'Workout']
