@@ -13,6 +13,7 @@ import 'alphabet_scrollbar.dart';
 import 'rounded_select.dart';
 import 'catalog_filters_dialog.dart';
 import 'design_icon.dart';
+import 'mix_exclusions_panel.dart';
 import 'design_tokens.dart';
 import '../library/favorite_catalog.dart';
 import 'media_card_size.dart';
@@ -39,6 +40,7 @@ import 'package:flutter/services.dart';
 import '../domain/track.dart';
 import '../library/catalog.dart';
 import '../library/library_desk.dart';
+import '../library/mix_exclusions.dart';
 import '../library/home_catalog.dart';
 import '../library/artist_selection.dart';
 import '../library/catalog_query.dart';
@@ -550,7 +552,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         if (!mounted || !identical(target, index)) return;
         memory.derived[signatures[i]] = target.resolve(found);
       }
-      while (memory.derived.length > 16) {
+      while (memory.derived.length > 20) {
         memory.derived.remove(memory.derived.keys.first);
       }
     } catch (_) {
@@ -1457,6 +1459,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         listEquals(cachedIndex!.tracks, widget.tracks) &&
         setEquals(cachedIndex!.collectionFavorites, favorites) &&
         setEquals(cachedIndex!.favorites, widget.favorites) &&
+        setEquals(
+          cachedIndex!.outOfMixes,
+          MixExclusions.shared?.ids ?? const {},
+        ) &&
         cachedIndex!.mergeArtists == mergeArtists &&
         cachedIndex!.mergeAlbums == mergeAlbums) {
       return cachedIndex!;
@@ -1473,6 +1479,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       collectionFavorites: favorites,
       mergeArtists: widget.settings.visualBool('merge_artists', fallback: true),
       mergeAlbums: widget.settings.visualBool('merge_albums', fallback: true),
+      outOfMixes: MixExclusions.shared?.ids ?? const {},
     );
   }
 
@@ -1569,8 +1576,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       activeDirection: activeDescending,
     );
     if (signature == filteredSignature) return cachedFiltered;
-    final saved = memory.derived[signature];
+    final saved = memory.derived.remove(signature);
     if (saved != null) {
+      // The one used last is the last one to go.
+      memory.derived[signature] = saved;
       catalogWorkGeneration++;
       pendingCatalogSignature = null;
       derivingCatalog = false;
@@ -1638,7 +1647,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             activeCatalogWork = job;
             final result = await job;
             memory.derived[signature] = result;
-            while (memory.derived.length > 16) {
+            while (memory.derived.length > 20) {
               memory.derived.remove(memory.derived.keys.first);
             }
             if (!mounted || request != catalogWorkGeneration) return;
@@ -1784,6 +1793,13 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         values,
       ).any(widget.settings.collectionFavorites.contains);
 
+  List<MixException> exclusionOf(String? collection, List<Track> values) => [
+    if (collection?.startsWith('artist:') ?? false)
+      MixException.artist(collection!.substring(7))
+    else if (values.isNotEmpty && (collection?.startsWith('album:') ?? false))
+      MixException.album(values.first),
+  ];
+
   Widget actions(
     List<Track> values, {
     String? collection,
@@ -1802,6 +1818,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         await widget.settings.favoriteCollection(
           collection,
           aliases: collectionAliases(collection, values),
+        );
+      } else if (action == 'mix_exclusion') {
+        await MixExclusions.shared?.onToggle?.call(
+          exclusionOf(collection, values),
         );
       } else {
         await batch(action, values);
@@ -1859,6 +1879,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         value: 'offline',
         child: UiText('Disponibilizar offline'),
       ),
+      if (MixExclusions.shared != null &&
+          exclusionOf(collection, values).isNotEmpty)
+        mixExclusionItem(exclusionOf(collection, values)),
       PopupMenuItem(
         value: values.every((t) => t.libraryHidden) ? 'unhide' : 'hide',
         child: UiText(

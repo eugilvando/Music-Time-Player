@@ -68,6 +68,29 @@ class AlternativeInsights extends ListeningInsightsRepository {
     super.retryAutomaticRefresh(user, period);
   }
 
+  /// Makes the report of the period shown first before anyone opens the page.
+  /// Only of what is on this computer.
+  Future<void> warm() async {
+    final days = int.tryParse(selectedPeriod);
+    if (!onThisComputer || days == null || selectedFrom != null) return;
+    const user = 'Music Time';
+    final now = DateTime.now();
+    final key = '$selectedPeriod:zone:${now.timeZoneOffset.inMinutes}';
+    if (!beginAutomaticRefresh(user, key)) return;
+    try {
+      await load(
+        user: user,
+        period: key,
+        from: DateTime(now.year, now.month, now.day - days + 1).toUtc(),
+        until: now.toUtc(),
+        request: ListeningRequest(),
+      );
+    } catch (_) {
+      // The page makes it when it opens.
+      retryAutomaticRefresh(user, key);
+    }
+  }
+
   /// Brings the plays of a period to the archive.
   Future<void> readPeriod(
     String user,

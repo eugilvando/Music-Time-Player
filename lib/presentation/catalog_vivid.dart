@@ -1825,6 +1825,12 @@ extension VividCatalog on CatalogBrowserState {
               await widget.onAction('refresh', []);
               await refresh();
             }
+          } else if (action == 'mix_exclusion') {
+            await MixExclusions.shared?.onToggle?.call([
+              artist
+                  ? MixException.artist(original.name)
+                  : MixException.album(values.first),
+            ]);
           } else if (action == 'artist_mix' ||
               action == 'artist_radio') {
             await widget.onArtistSelection?.call(
@@ -1900,6 +1906,12 @@ extension VividCatalog on CatalogBrowserState {
               value: 'merge',
               child: UiText('Mesclar'),
             ),
+          if (MixExclusions.shared != null && values.isNotEmpty && (artist || album))
+            mixExclusionItem([
+              artist
+                  ? MixException.artist(original.name)
+                  : MixException.album(values.first),
+            ]),
           PopupMenuItem(
             value: values.every((t) => t.libraryHidden)
                 ? 'unhide'

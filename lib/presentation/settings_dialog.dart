@@ -26,6 +26,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../application/update_check.dart' show UpdateWatch;
+import '../library/mix_exclusions.dart';
+import 'mix_exclusions_panel.dart';
 import 'source_health_panel.dart';
 import 'whats_new.dart';
 
@@ -150,6 +152,7 @@ class SettingsPage extends StatefulWidget {
       'Passagem entre faixas',
       'Play contínuo',
       'Mixes e rádios',
+      'Fora dos mixes e rádios',
       'Timer para dormir',
       'Estabilidade do áudio',
     ],
@@ -208,6 +211,7 @@ class SettingsPage extends StatefulWidget {
         'artwork cover background blur gradient capa fundo desfoque degradê cores colors intensidade',
     'Letras': 'lyrics font scroll spacing letras rolagem espaçamento apresentação',
     'Mixes e rádios': 'mix radio rádio artist artista seleção selection',
+    'Fora dos mixes e rádios': 'mix radio rádio exclude block bloquear excluir não usar esconder leave out',
     'Estabilidade do áudio':
         'stutter engasgo cortes dropout buffer travando falhas áudio audio',
     'Igualar o volume':
@@ -1378,6 +1382,13 @@ class _SettingsPageState extends State<SettingsPage> {
             key: sectionKeys.putIfAbsent('Mixes e rádios', () => GlobalKey()),
             child: ArtistSelectionSettings(settings: widget.settings),
           ),
+          if (MixExclusions.shared case final exclusions?)
+            subsection('Fora dos mixes e rádios', [
+              MixExclusionsPanel(
+                exclusions: exclusions,
+                artistPhotos: widget.settings.visualBool('artist_photos'),
+              ),
+            ]),
           if (widget.controller != null)
             subsection('Timer para dormir', [
               UiText(

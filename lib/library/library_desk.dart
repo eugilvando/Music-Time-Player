@@ -152,6 +152,7 @@ class LibraryDesk {
         index.collectionFavorites,
         index.mergeArtists,
         index.mergeAlbums,
+        index.outOfMixes,
       );
     }
     yield question.job;
@@ -270,8 +271,9 @@ class _Marks {
     this.collections,
     this.mergeArtists,
     this.mergeAlbums,
+    this.out,
   );
-  final Set<String> favorites, offline, collections;
+  final Set<String> favorites, offline, collections, out;
   final bool mergeArtists, mergeAlbums;
 }
 
@@ -300,7 +302,7 @@ void _work((SendPort, Duration) start) {
   var tracks = <Track>[];
   var stats = <String, Map<String, Object?>>{};
   var sources = <String, List<Map<String, Object?>>>{};
-  var marks = const _Marks({}, {}, {}, false, false);
+  var marks = const _Marks({}, {}, {}, false, false, {});
   // Keeps what was worked out for the songs between questions.
   CatalogIndex? index;
   Timer? rest;
@@ -329,6 +331,7 @@ void _work((SendPort, Duration) start) {
         if (!setEquals(marks.favorites, message.favorites) ||
             !setEquals(marks.offline, message.offline) ||
             !setEquals(marks.collections, message.collections) ||
+            !setEquals(marks.out, message.out) ||
             marks.mergeArtists != message.mergeArtists ||
             marks.mergeAlbums != message.mergeAlbums) {
           index = null;
@@ -345,6 +348,7 @@ void _work((SendPort, Duration) start) {
             collectionFavorites: marks.collections,
             mergeArtists: marks.mergeArtists,
             mergeAlbums: marks.mergeAlbums,
+            outOfMixes: marks.out,
           );
           answers.send(_Answer(message.run(own)));
         } catch (error, stack) {

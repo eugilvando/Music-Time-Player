@@ -126,3 +126,8 @@ test/update_5_1_test.dart
 test/source_health_5_1_test.dart
 test/library_desk_test.dart
 test/history_5_1_test.dart
+test/playlist_maker_test.dart
+test/mix_exclusions_test.dart
+test/playlist_songs_test.dart
+test/playlist_generate_test.dart
+test/playlist_editor_test.dart

@@ -40,7 +40,13 @@ import 'package:path/path.dart' as path;
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import '../application/playlist_workshop.dart';
+import '../library/playlist_maker.dart';
 import '../persistence/library_store.dart';
+import '../persistence/playlist_songs.dart';
+import 'mix_artist_picker.dart';
+import 'playlist_editor.dart';
+import 'playlist_generate.dart';
 import '../settings/app_settings.dart';
 import '../library/artwork.dart';
 import 'smart_playlists_dialog.dart';
@@ -284,6 +290,55 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   );
 
   Future<void> create() async {
+    final workshop = PlaylistWorkshop.shared;
+    if (workshop == null) return createEmpty();
+    final start = await askPlaylistStart(
+      context,
+      canJoin: playlists.length > 1,
+    );
+    if (!mounted) return;
+    switch (start) {
+      case PlaylistStart.empty:
+        await createEmpty();
+      case PlaylistStart.made:
+        await generate(workshop);
+      case PlaylistStart.automatic:
+        if (widget.settings != null) await openSmartPlaylists();
+      case PlaylistStart.file:
+        await importPlaylist();
+      case PlaylistStart.join:
+        await joinSeveral(const {});
+      case null:
+        break;
+    }
+  }
+
+  Future<void> joinSeveral(Set<int> ids) async {
+    final covers = coversOf(context);
+    final id = await showJoinPlaylists(
+      context,
+      store: widget.store,
+      lists: sortedPlaylists,
+      first: ids,
+      picture: (id) => covers(
+        artwork(playlists.firstWhere((p) => p['id'] == id), plain: true),
+      ),
+      onDelete: deleteSeveral,
+    );
+    if (id == null || !mounted) return;
+    setState(() {
+      picked = {};
+      selected = id;
+    });
+    widget.onChanged?.call();
+    await refresh();
+  }
+
+  /// The open playlist is being edited.
+  bool editing = false;
+
+  Future<void> createEmpty() async {
+    if (!mounted) return;
     final value = await name('Criar playlist');
     if (value != null && mounted) {
       await run(() async {
@@ -292,46 +347,134 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     }
   }
 
-  Future<void> append() async {
-    final id = selected;
-    if (id == null) return;
-    final track = await showDialog<Track>(
-      context: context,
-      builder: (context) => MtDialog(
-        title: const UiText('Adicionar música'),
-        content: SizedBox(
-          width: 480,
-          height: 360,
-          child: widget.tracks.isEmpty
-              ? const Center(
-                  child: UiText('Adicione músicas em Configurações primeiro.'),
-                )
-              : ListView.builder(
-                  padding: dockPadding(context),
-                  itemCount: widget.tracks.length,
-                  itemBuilder: (context, index) => ItemActionRegion(
-                    child: ListTile(
-                      tileColor: index.isOdd
-                          ? Theme.of(context).colorScheme.onSurface
-                                .withValues(alpha: .035)
-                          : null,
-                      title: Text(widget.tracks[index].title),
-                      subtitle: Text(widget.tracks[index].artist),
-                      onTap: () => Navigator.pop(context, widget.tracks[index]),
-                    ),
-                  ),
-                ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const UiText('Cancelar'),
+  Future<void> generate(PlaylistWorkshop workshop) async {
+    final id = await showGeneratePlaylist(
+      context,
+      workshop: workshop,
+      onPlay: widget.onPlayNamed == null
+          ? null
+          : (tracks, name) => widget.onPlayNamed!(tracks, 0, name),
+    );
+    if (id == null || !mounted) return;
+    selected = id;
+    widget.onChanged?.call();
+    await refresh();
+  }
+
+  /// How each playlist was made; the ones of before say it in their names.
+  Future<List<RedoItem>> remade(Iterable<int> ids) async {
+    final workshop = PlaylistWorkshop.shared;
+    if (workshop == null) return const [];
+    final recipes = await widget.store.playlistRecipes();
+    CatalogIndex? index;
+    final result = <RedoItem>[];
+    for (final id in ids) {
+      final list = playlists.where((p) => p['id'] == id).firstOrNull;
+      if (list == null) continue;
+      final name = list['name'] as String;
+      var recipe = recipes[id];
+      if (recipe == null) {
+        index ??= await workshop.index();
+        recipe = recipeFromName(
+          name,
+          index,
+          count: list['track_count'] as int? ?? 50,
+        );
+      }
+      if (recipe != null) result.add((id: id, name: name, recipe: recipe));
+    }
+    return result;
+  }
+
+  /// Makes the open playlist again. When nothing says how it was made, the
+  /// person tells it.
+  Future<void> redo() async {
+    final id = selected, workshop = PlaylistWorkshop.shared;
+    if (id == null || workshop == null) return;
+    final name = opened['name'] as String? ?? '';
+    var recipe = (await remade([id])).firstOrNull?.recipe;
+    if (!mounted) return;
+    if (recipe == null) {
+      final names = <String, String>{};
+      for (final track in queue) {
+        for (final artist in track.mainArtists) {
+          names.putIfAbsent(artistNameKey(artist), () => artist);
+        }
+      }
+      final artist = await pickMixArtist(context, names.values.toList());
+      if (artist == null || !mounted) return;
+      recipe = PlaylistRecipe(
+        from: MadeFrom.artist,
+        values: [artist],
+        radio: names.length > 1,
+        count: queue.length.clamp(PlaylistRecipe.smallest, 500),
+      );
+    }
+    if (await showRedoPlaylist(
+          context,
+          workshop: workshop,
+          id: id,
+          name: name,
+          recipe: recipe,
+        ) &&
+        mounted) {
+      widget.onChanged?.call();
+      await refresh();
+    }
+  }
+
+  Future<void> redoSeveral(Set<int> ids) async {
+    final workshop = PlaylistWorkshop.shared;
+    if (workshop == null) return;
+    final items = await remade(ids);
+    if (!mounted) return;
+    final covers = coversOf(context);
+    if (items.isEmpty) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        Notice(
+          content: const UiText(
+            'Nenhuma das selecionadas é um mix ou uma rádio.',
           ),
-        ],
+        ),
+      );
+      return;
+    }
+    if (await showRedoSeveral(
+          context,
+          workshop: workshop,
+          items: items,
+          picture: (id) => covers(
+            artwork(playlists.firstWhere((p) => p['id'] == id), plain: true),
+          ),
+        ) &&
+        mounted) {
+      setState(() => picked = {});
+      widget.onChanged?.call();
+      await refresh();
+    }
+  }
+
+  Future<void> append() async {
+    final id = selected, workshop = PlaylistWorkshop.shared;
+    if (id == null || workshop == null) return;
+    final covers = coversOf(context);
+    final more = await showDialog<List<Track>>(
+      context: context,
+      builder: (_) => covers(
+        AddSongsDialog(
+          workshop: workshop,
+          name: opened['name'] as String? ?? '',
+          here: queue,
+          playlist: id,
+        ),
       ),
     );
-    if (track != null && mounted) {
-      await run(() => widget.store.appendToPlaylist(id, track.id));
+    if (more != null && more.isNotEmpty && mounted) {
+      await run(
+        () => widget.store.appendTracksToPlaylist(id, [
+          for (final track in more) track.id,
+        ]),
+      );
     }
   }
 
@@ -604,6 +747,20 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             onPressed: () => favorite(false),
           ),
         ],
+        if (PlaylistWorkshop.shared != null)
+          (
+            id: 'join',
+            icon: Icons.call_merge,
+            label: 'Juntar',
+            onPressed: () => joinSeveral({...chosen}),
+          ),
+        if (PlaylistWorkshop.shared != null)
+          (
+            id: 'redo',
+            icon: Icons.autorenew,
+            label: 'Refazer',
+            onPressed: () => redoSeveral({...chosen}),
+          ),
         (
           id: 'delete',
           icon: Icons.delete_outline,
@@ -739,6 +896,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   }
 
   void openPlaylist(int id) {
+    editing = false;
     setState(() {
       picked.clear();
       selected = id;
@@ -1201,6 +1359,31 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
  ],
  );
     }
+    if (editing && !loading) {
+      return PlaylistEditor(
+        key: ValueKey('playlist.editor.$selected'),
+        store: widget.store,
+        id: selected!,
+        name: opened['name'] as String? ?? '',
+        rows: occurrences,
+        tracks: queue,
+        stats: stats,
+        picture: artwork(opened, fallback: queue.firstOrNull),
+        onRedo: PlaylistWorkshop.shared == null
+            ? null
+            : () {
+                setState(() => editing = false);
+                redo();
+              },
+        onDone: (changed) {
+          setState(() => editing = false);
+          if (changed) {
+            widget.onChanged?.call();
+            refresh();
+          }
+        },
+      );
+    }
     return PlaylistPendingItems(
       store: widget.store,
       id: selected!,
@@ -1378,6 +1561,12 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                 icon: const MtIcon(Icons.queue_music, size: 20),
               ),
             if (selected != null) favoriteButton(selected!),
+            IconButton(
+              key: const ValueKey('playlist.edit'),
+              tooltip: ui(context, 'Editar playlist'),
+              onPressed: busy ? null : () => setState(() => editing = true),
+              icon: const MtIcon(Icons.edit, size: 20),
+            ),
       PopupMenuButton<String>(
         key: const ValueKey('playlist.actions'),
         tooltip: ui(context, 'Ações da playlist'),
@@ -1386,6 +1575,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           switch (value) {
             case 'append':
               append();
+            case 'edit':
+              setState(() => editing = true);
+            case 'redo':
+              redo();
             case 'offline':
               widget.onOffline?.call('playlist:$selected', queue);
             case 'rename':
@@ -1423,8 +1616,17 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             ),
           const PopupMenuItem(
             value: 'append',
-            child: UiText('Adicionar música'),
+            child: UiText('Adicionar músicas'),
           ),
+          const PopupMenuItem(
+            value: 'edit',
+            child: UiText('Editar playlist'),
+          ),
+          if (PlaylistWorkshop.shared != null && queue.isNotEmpty)
+            const PopupMenuItem(
+              value: 'redo',
+              child: UiText('Refazer playlist'),
+            ),
           if (widget.onOffline != null)
             PopupMenuItem(
               value: 'offline',

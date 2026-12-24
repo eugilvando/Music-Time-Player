@@ -7,6 +7,7 @@ import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import '../persistence/scrobble_archive.dart';
 import 'catalog.dart';
+import 'mix_exclusions.dart';
 import 'local_metadata.dart' show albumKey, compareAlbumTracks;
 import 'scrobble_match.dart';
 
@@ -459,7 +460,7 @@ Future<DiscoverResult> loadDiscover(
   final date = now ?? DateTime.now();
   final (local, online) = await readPlays(store);
   final (weekLocal, weekOnline) = await readPlays(store, week: date);
-  return compute(prepareDiscover, (
+  return compute(_discover, ((
     tracks: [
       for (final track in tracks)
         if (!track.libraryHidden) track,
@@ -471,7 +472,7 @@ Future<DiscoverResult> loadDiscover(
     now: date,
     weekLocal: weekLocal,
     weekOnline: weekOnline,
-  ));
+  ), MixExclusions.shared?.ids ?? const <String>{}));
 }
 
 Map<String, TrackPlays> _plays(
@@ -518,7 +519,15 @@ Map<String, TrackPlays> _plays(
   return result;
 }
 
-DiscoverResult prepareDiscover(DiscoverInput input) {
+DiscoverResult _discover((DiscoverInput, Set<String>) work) =>
+    prepareDiscover(work.$1, out: work.$2);
+
+/// Songs of [out] count in the numbers, but are not suggested.
+DiscoverResult prepareDiscover(
+  DiscoverInput input, {
+  Set<String> out = const {},
+}) {
+  bool suggests(Track track) => !out.contains(track.id);
   final plays = _plays(input.tracks, input.local, input.online);
   final random = math.Random(input.seed);
   bool heard(Track track) => (plays[track.id]?.count ?? 0) > 0;
@@ -568,7 +577,9 @@ DiscoverResult prepareDiscover(DiscoverInput input) {
       if (tracks.length >= 4) tracks,
   ];
   final artwork = whole.where((tracks) => tracks.any((t) => t.hasArtwork));
-  final candidates = (artwork.isEmpty ? whole : artwork).toList();
+  final candidates = (artwork.isEmpty ? whole : artwork)
+      .where((tracks) => tracks.any(suggests))
+      .toList();
   final untouched = candidates.where((tracks) => !tracks.any(heard)).toList();
   final barely = candidates
       .where(
@@ -690,7 +701,7 @@ DiscoverResult prepareDiscover(DiscoverInput input) {
   // An hour of songs never played, few of the same artist.
   final fresh = <String>[], perArtist = <String, int>{};
   var time = Duration.zero;
-  for (final track in input.tracks.where((t) => !heard(t)).toList()
+  for (final track in input.tracks.where((t) => !heard(t) && suggests(t)).toList()
     ..shuffle(random)) {
     if (time >= const Duration(minutes: 60)) break;
     final artist = artistNameKey(track.mainArtist);
@@ -730,7 +741,8 @@ DiscoverResult prepareDiscover(DiscoverInput input) {
     for (final entry in artistTracks.entries)
       if (!various.contains(entry.key))
         if (entry.value.where(heard).length case final known
-            when entry.value.length >= 5 && known <= entry.value.length * .35)
+            when entry.value.any(suggests) &&
+                entry.value.length >= 5 && known <= entry.value.length * .35)
           entry.key: DiscoverArtist(
             artistNames[entry.key]!,
             entry.value.length,
@@ -748,7 +760,7 @@ DiscoverResult prepareDiscover(DiscoverInput input) {
   // A discography already begun: some albums known, others never opened.
   final started = <(String, List<List<Track>>)>[];
   for (final entry in artistTracks.entries) {
-    if (various.contains(entry.key)) continue;
+    if (various.contains(entry.key) || !entry.value.any(suggests)) continue;
     final own = <String, List<Track>>{};
     for (final track in entry.value) {
       if (track.album.trim().isEmpty) continue;

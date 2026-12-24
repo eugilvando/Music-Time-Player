@@ -72,6 +72,16 @@ class InsightArtistTemplates {
   static String _trackKey(LastFmTrack t) =>
       '${matchKey(t.artist)}\u0000${matchKey(t.title)}';
 
+  /// Only the titles of the ranking of an artist, the first ones first.
+  Future<List<String>> topTitles(String artist, {bool offline = false}) async =>
+      [
+        for (final track in mergeSources(
+          await artistRankings(artist, offline: offline),
+          _trackKey,
+        ).take(200))
+          if (artistNameKey(track.artist) == artistNameKey(artist)) track.title,
+      ];
+
   Future<ArtistRankedTracks> rankedArtist(
     String artist,
     List<Track> eligible,
