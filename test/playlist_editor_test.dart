@@ -74,6 +74,8 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final rows = (await tester.runAsync(() => store.playlistOccurrences(id)))!;
+    // Another visit, and not the same page.
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

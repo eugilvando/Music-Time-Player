@@ -21,7 +21,7 @@ List<Track> songs(int count) => [
       album: 'Album ${i % 10}.${i ~/ 50}',
       genre: 'Rock',
       genres: const ['Rock'],
-      year: 1990 + i % 20,
+      year: 1990 + i ~/ 50,
     ),
 ];
 
