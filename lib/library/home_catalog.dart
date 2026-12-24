@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import '../domain/track.dart';
 import 'catalog.dart';
 import 'artist_selection.dart';
@@ -44,6 +46,55 @@ typedef HomeData = ({
 
 HomeData prepareSelectedHome((HomeWork, Set<String>) request) =>
     prepareHome(request.$1, sections: request.$2);
+
+typedef _Group = (String, String, Uint32List);
+
+/// [HomeData] with the places of the songs in the list of the library.
+typedef HomePlaces = ({
+  Map<String, Uint32List> lists,
+  Map<String, Uint32List> mixes,
+  List<(String, _Group)> explore,
+  Map<String, List<_Group>> collections,
+});
+
+HomePlaces prepareHomePlaces((HomeWork, Set<String>) request) {
+  final data = prepareSelectedHome(request);
+  final places = Map<Track, int>.identity(), byId = <String, int>{};
+  for (final (i, track) in request.$1.index.tracks.indexed) {
+    places[track] = byId[track.id] = i;
+  }
+  Uint32List put(List<Track> tracks) => Uint32List.fromList([
+    for (final track in tracks) ?(places[track] ?? byId[track.id]),
+  ]);
+  _Group group(CatalogGroup g) => (g.id, g.name, put(g.tracks));
+  return (
+    lists: data.lists.map((name, tracks) => MapEntry(name, put(tracks))),
+    mixes: data.mixes.map((name, tracks) => MapEntry(name, put(tracks))),
+    explore: [for (final (type, g) in data.explore) (type, group(g))],
+    collections: data.collections.map(
+      (name, groups) => MapEntry(name, [for (final g in groups) group(g)]),
+    ),
+  );
+}
+
+/// Works out Home in another isolate and answers with the app's own songs:
+/// before, a second copy of the whole library came back with it.
+Future<HomeData> homeInBackground(HomeWork work, Set<String> sections) async {
+  final own = List.of(work.index.tracks);
+  final found = await compute(prepareHomePlaces, (work, sections));
+  List<Track> take(Uint32List places) => [for (final i in places) own[i]];
+  CatalogGroup group(_Group g) => CatalogGroup(g.$1, g.$2, take(g.$3));
+  final collections = found.collections.map(
+    (name, groups) => MapEntry(name, [for (final g in groups) group(g)]),
+  );
+  return (
+    lists: found.lists.map((name, places) => MapEntry(name, take(places))),
+    mixes: found.mixes.map((name, places) => MapEntry(name, take(places))),
+    explore: [for (final (type, g) in found.explore) (type, group(g))],
+    albums: collections['favorite_albums']!,
+    collections: collections,
+  );
+}
 
 HomeData prepareHome(
   HomeWork work, {

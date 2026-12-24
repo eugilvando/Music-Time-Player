@@ -52,6 +52,71 @@ void main() {
     expect(result.mixes, isEmpty);
   });
 
+  test('Home worked out in the background keeps the songs of the app', () async {
+    final songs = [
+      for (var i = 0; i < 600; i++)
+        Track(
+          id: 'h$i',
+          title: 'Song $i',
+          artist: 'Artist ${i % 40}',
+          album: 'Album ${i ~/ 10}',
+          albumArtist: i % 3 == 0 ? 'Owner ${i % 7}' : null,
+          addedAt: DateTime(2026).add(Duration(minutes: i)),
+        ),
+    ];
+    final HomeWork work = (
+      index: CatalogIndex(
+        tracks: songs,
+        favorites: {'h3', 'h9'},
+        offline: {},
+        stats: {
+          for (var i = 0; i < 100; i++)
+            'h$i': {
+              'play_count': i,
+              'last_played': DateTime(2026, 2).add(Duration(hours: i)).toIso8601String(),
+            },
+        },
+        sources: {},
+        collectionFavorites: {'artist:Artist 3', 'artist:Owner 2'},
+      ),
+      tracks: songs,
+      quick: 'all',
+      limit: 20,
+      lastfm: true,
+    );
+    final sections = homeSectionLabels.keys.toSet();
+    final here = prepareSelectedHome((work, sections));
+    final there = await homeInBackground(work, sections);
+    List<String> ids(List<Track> tracks) => [for (final t in tracks) t.id];
+    expect(there.lists.keys, here.lists.keys);
+    for (final name in here.lists.keys) {
+      expect(ids(there.lists[name]!), ids(here.lists[name]!), reason: name);
+    }
+    expect(there.collections.keys, here.collections.keys);
+    for (final name in here.collections.keys) {
+      final mine = here.collections[name]!, other = there.collections[name]!;
+      // The ones to discover are drawn.
+      final drawn = name.startsWith('discover');
+      expect(
+        other.map((g) => '${g.id} ${g.name} ${ids(g.tracks)}'),
+        (drawn ? unorderedEquals : orderedEquals)(
+          mine.map((g) => '${g.id} ${g.name} ${ids(g.tracks)}'),
+        ),
+        reason: name,
+      );
+    }
+    expect(there.mixes.keys, hasLength(here.mixes.length));
+    final own = Set<Track>.identity()..addAll(songs);
+    for (final tracks in [
+      ...there.lists.values,
+      ...there.mixes.values,
+      for (final groups in there.collections.values)
+        for (final group in groups) group.tracks,
+    ]) {
+      expect(tracks.every(own.contains), isTrue);
+    }
+  });
+
   testWidgets('Large Home shows usable content on its first frame', (
     tester,
   ) async {

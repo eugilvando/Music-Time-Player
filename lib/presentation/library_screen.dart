@@ -29,7 +29,7 @@ import 'top_nav.dart' show TopBarGlass;
 import '../lyrics/lyrics_view.dart';
 import 'exit_confirmation.dart';
 import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
-import '../library/home_catalog.dart' show HomeWork, prepareSelectedHome;
+import '../library/home_catalog.dart' show HomeWork, homeInBackground;
 import 'home_mix_picker.dart' show MixOrder, orderedHomeMixes;
 import 'global_library_search.dart';
 import 'media_indicators.dart';
@@ -2715,13 +2715,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         limit: settings.visualNumber('home_mix_size', 20).round(),
         lastfm: topMixes != null,
       );
-      final data = await compute(prepareSelectedHome, (work, {'mixes'}));
-      final own = {for (final track in values) track.id: track};
-      // The app's own tracks: the copies of the other isolate are let go.
-      mixes = {
-        for (final entry in data.mixes.entries)
-          entry.key: [for (final track in entry.value) ?own[track.id]],
-      };
+      mixes = (await homeInBackground(work, {'mixes'})).mixes;
       kept[discoverMixesKey(now)] = (
         lists: const {},
         mixes: mixes,

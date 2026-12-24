@@ -1842,7 +1842,7 @@ class _HomePageState extends State<HomePage> {
             if (!mounted || request != homeGeneration) return;
             final sections = homeSectionsShown(widget.settings).toSet();
             Future<HomeData> prepare() =>
-                compute(prepareSelectedHome, (work, sections));
+                homeInBackground(work, sections);
             final shared = widget.jobs;
             job = shared == null
                 ? prepare()

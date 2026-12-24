@@ -521,8 +521,8 @@ class PlayHistory extends ChangeNotifier {
     );
   }
 
-  /// In parts, so nothing else waits long for the database. Each part is one
-  /// statement: with one for each play, a history of years took a minute.
+  /// In parts, so nothing else waits long for the database. With a statement
+  /// for each play, a history of years took a minute.
   Future<void> _apply(OutsideChange change) async {
     const part = 2000;
     void check() {
@@ -549,26 +549,13 @@ class PlayHistory extends ChangeNotifier {
         ],
       );
     }
-    for (var i = 0; i < change.added.length; i += part) {
+    // Few closings: on a slow disk each one takes longer than its plays.
+    const together = 20000;
+    for (var i = 0; i < change.added.length; i += together) {
       check();
-      final plays = jsonEncode([
-        for (final play in change.added.skip(i).take(part))
-          [
-            play.id,
-            play.at,
-            DateTime.fromMillisecondsSinceEpoch(
-              play.at * 1000,
-              isUtc: true,
-            ).toIso8601String(),
-            play.listened,
-            play.title,
-            play.artist,
-            play.album,
-          ],
-      ]);
       await db.transaction((txn) async {
-        // The trigger counts one play at a time, which takes ten times the
-        // rest. A big part is counted at once, in the same transaction.
+        // The trigger counts one play at a time. Many are counted at once, in
+        // the same transaction.
         final trigger = change.added.length < 200
             ? null
             : (await txn.rawQuery(
@@ -583,11 +570,30 @@ class PlayHistory extends ChangeNotifier {
         if (trigger != null) {
           await txn.execute('DROP TRIGGER outside_stats_insert');
         }
-        await txn.rawInsert(
-          'INSERT OR IGNORE INTO outside_plays(track_id,at,started_at,listened_ms,title,artist,album)'
-          r" SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),json_extract(value,'$[6]') FROM json_each(?)",
-          [plays],
-        );
+        final these = change.added.skip(i).take(together).toList();
+        for (var j = 0; j < these.length; j += part) {
+          await txn.rawInsert(
+            'INSERT OR IGNORE INTO outside_plays(track_id,at,started_at,listened_ms,title,artist,album)'
+            r" SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),json_extract(value,'$[6]') FROM json_each(?)",
+            [
+              jsonEncode([
+                for (final play in these.skip(j).take(part))
+                  [
+                    play.id,
+                    play.at,
+                    DateTime.fromMillisecondsSinceEpoch(
+                      play.at * 1000,
+                      isUtc: true,
+                    ).toIso8601String(),
+                    play.listened,
+                    play.title,
+                    play.artist,
+                    play.album,
+                  ],
+              ]),
+            ],
+          );
+        }
         if (trigger != null) {
           await txn.rawInsert(
             "INSERT INTO track_stats(track_id,play_count,last_played) SELECT track_id,COUNT(*),MAX(started_at) FROM outside_plays WHERE rowid>? AND track_id<>'' GROUP BY track_id"
