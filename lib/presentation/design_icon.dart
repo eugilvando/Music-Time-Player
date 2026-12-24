@@ -45,6 +45,34 @@ class MtIcon extends Icon {
   });
 
   static final symbols = <IconData, IconData>{
+    Icons.autorenew: const IconData(
+      0xe028,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.block: const IconData(
+      0xe033,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.call_merge: const IconData(
+      0xe0b3,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.cloud_off: const IconData(
+      0xe2c1,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.content_copy: const IconData(
+      0xe14d,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.push_pin: const IconData(
+      0xe6aa,
+      fontFamily: 'Material Symbols Rounded',
+    ),
+    Icons.sort: const IconData(
+      0xe164,
+      fontFamily: 'Material Symbols Rounded',
+    ),
     Icons.add: const IconData(0xe145, fontFamily: 'Material Symbols Rounded'),
     Icons.bar_chart: const IconData(
       0xe26b,

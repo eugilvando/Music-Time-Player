@@ -10,6 +10,13 @@ final iconCatalog = <IconData, (String, String)>{
   Icons.arrow_forward: ('arrow-right', 'arrow-right'),
   Icons.arrow_upward: ('arrow-up', 'arrow-up'),
   Icons.auto_awesome: ('stars', 'sparkle'),
+  Icons.autorenew: ('refresh', 'arrows-clockwise'),
+  Icons.block: ('forbidden-circle', 'prohibit'),
+  Icons.call_merge: ('git-merge', 'git-merge'),
+  Icons.cloud_off: ('cloud-off', 'cloud-slash'),
+  Icons.content_copy: ('copy', 'copy'),
+  Icons.push_pin: ('pin', 'push-pin'),
+  Icons.sort: ('sort', 'sort-ascending'),
   Icons.backup_outlined: ('cloud-upload', 'cloud-arrow-up'),
   Icons.bar_chart: ('chart-2', 'chart-bar'),
   Icons.cached: ('refresh', 'arrows-clockwise'),
@@ -128,6 +135,9 @@ final iconCatalog = <IconData, (String, String)>{
 /// into boxes and triangles (a menu, an ✕ or a + inside a square), so both
 /// styles use the line version.
 final lineOnly = <IconData>{
+  Icons.autorenew,
+  Icons.call_merge,
+  Icons.sort,
   Icons.all_inclusive,
   Icons.undo,
   Icons.add,
