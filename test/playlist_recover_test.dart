@@ -91,7 +91,7 @@ void main() {
     await to.addTracks(songs);
     await from.makePlaylistOf('Made', [
       songs.first.id,
-    ], recipe: recipeFromName('Mix de Band'));
+    ], recipe: const PlaylistRecipe(from: MadeFrom.artist, values: ['Band']));
     await from.database.execute(MixExclusions.table);
     await from.database.insert('mix_exclusions', {
       'kind': 'artist',
