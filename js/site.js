@@ -123,8 +123,8 @@
 
   // Tocando agora: o disco sai da capa ao tocar e volta ao pausar. É só visual, sem som.
   const vinyl = one('[data-vinil]');
-  const length = 252;
-  let second = 84;
+  const length = 120;
+  let second = 48;
   let clock = 0;
   const setPlaying = (playing) => {
     vinyl.dataset.vinil = playing ? 'tocando' : 'pausado';

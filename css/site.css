@@ -346,9 +346,9 @@ a:hover {
 }
 .vinil .capa {
   position: absolute;
-  left: 5.71%;
-  top: 25.06%;
-  width: 28.125%;
+  left: 6.31%;
+  top: 27.82%;
+  width: 28.78%;
   aspect-ratio: 1;
   border-radius: 1.4cqw;
   box-shadow: 0 1.1cqw 3.4cqw rgba(0, 0, 0, 0.35);
@@ -358,9 +358,9 @@ a:hover {
 }
 .disco {
   position: absolute;
-  left: 24.27%;
-  top: 25.96%;
-  width: 27%;
+  left: 25.29%;
+  top: 28.73%;
+  width: 27.64%;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -378,7 +378,7 @@ a:hover {
   width: 4%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #F2A53A;
+  background: #D78200;
   box-shadow: 0 0 0 1px #16140F;
 }
 .disco img {
@@ -393,16 +393,16 @@ a:hover {
 }
 .vinil-botao {
   position: absolute;
-  left: 28.194%;
-  top: 92.11%;
-  width: 3.056%;
+  left: 32.08%;
+  top: 92.13%;
+  width: 3.17%;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #F2A53A;
+  background: #FF5B4A;
   color: var(--tinta-base);
   cursor: pointer;
 }
@@ -411,10 +411,10 @@ a:hover {
 }
 .vinil-tempo {
   position: absolute;
-  right: 52.18%;
-  top: 94.556%;
+  right: 55.83%;
+  top: 94.67%;
   transform: translateY(-50%);
-  color: #F4F0E8;
+  color: var(--tinta-base);
   font-size: 0.868cqw;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -422,13 +422,20 @@ a:hover {
 }
 .vinil-trilho {
   position: absolute;
-  left: 49.142%;
-  top: 94.222%;
-  width: 12.885%;
-  height: 0.667%;
+  left: 45.06%;
+  top: 94.31%;
+  width: 18.5%;
+  height: 0.71%;
+}
+[lang="en"] .vinil-botao {
+  left: 30.03%;
+}
+[lang="en"] .vinil-tempo {
+  right: 57.89%;
 }
 [lang="en"] .vinil-trilho {
-  width: 11.096%;
+  left: 42.94%;
+  width: 18.83%;
 }
 .vinil-trilho span {
   position: relative;
@@ -436,17 +443,17 @@ a:hover {
   width: 33.3%;
   height: 100%;
   border-radius: 1cqw;
-  background: #F2A53A;
+  background: #FF5B4A;
 }
 .vinil-trilho span::after {
   content: '';
   position: absolute;
-  right: -0.417cqw;
+  right: -0.5cqw;
   top: 50%;
-  width: 0.833cqw;
-  height: 0.833cqw;
+  width: 1cqw;
+  height: 1cqw;
   border-radius: 50%;
-  background: #F2A53A;
+  background: #FF5B4A;
   transform: translateY(-50%);
 }
 /* Pausado, o disco volta para dentro da capa */
@@ -1852,8 +1859,11 @@ a:hover {
   background: var(--tinta-base);
   color: #FFFFFF;
 }
+[data-tema-pagina="escuro"] .vinil-tempo {
+  color: #F4F0E8;
+}
 [data-tema-pagina="escuro"] .disco::after {
-  background: #2B0F0B;
+  background: #271700;
 }
 [data-tema-pagina="escuro"] .bloco:not(.cheio) {
   background: #5E564A;
