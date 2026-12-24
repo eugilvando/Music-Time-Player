@@ -271,8 +271,8 @@ void main() {
       user: 'me', from: DateTime(2025, 12), until: DateTime(2026, 12, 3), previousFrom: DateTime(2024, 12),
       updatedAt: now, nextPage: 1, totalPages: 1, complete: true, scrobbles: 5000, previousScrobbles: 0,
       tracks: const [],
-      artists: [for (final a in artists) ListeningRank(a, a, 90, null)],
-      albums: [for (final (i, a) in albums.indexed) ListeningRank(a, artists[i], 60, null)],
+      artists: [for (final a in artists) ListeningRank(a, a, '', 90)],
+      albums: [for (final (i, a) in albums.indexed) ListeningRank(a, artists[i], a, 60)],
       days: {
         for (final (i, n) in [612, 540, 705, 820, 930, 760, 688, 1010, 884, 1120, 1088].indexed)
           '2026-${'${i + 1}'.padLeft(2, '0')}-02': n,
