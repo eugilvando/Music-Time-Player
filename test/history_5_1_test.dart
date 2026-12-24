@@ -145,6 +145,8 @@ void main() {
               if (i % 80 != seed && random.nextInt(12) != 0) track,
           ];
           await store.addTracks(library);
+          // Taking songs out of the list alone does not tell the store.
+          await store.database.execute('UPDATE catalog_version SET n=n+1');
         }
         more(3);
         await read(start);
