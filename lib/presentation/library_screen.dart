@@ -3689,7 +3689,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                         fallback: false,
                                                       ))
                                                     offlineMark(
-                                                      constraints.maxWidth >=
+                                                      MediaQuery.sizeOf(
+                                                            context,
+                                                          ).width >=
                                                           1240,
                                                     ),
                                                   if (widget.topTrailing !=
