@@ -2223,14 +2223,16 @@ a:hover {
 }
 .recursos {
   --traco: #D9D2C4;
-  font-size: 16px;
+  border-bottom: 1px solid var(--traco);
+}
+.recursos details {
+  border-top: 1px solid var(--traco);
 }
 .recursos summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  min-height: 60px;
+  min-height: 68px;
   list-style: none;
   cursor: pointer;
 }
@@ -2238,7 +2240,16 @@ a:hover {
   display: none;
 }
 .recursos summary span {
+  margin-left: auto;
+  font-size: 16px;
   opacity: 0.72;
+}
+.recursos summary svg {
+  flex: none;
+  transition: transform 0.2s ease-out;
+}
+.recursos [open] > summary svg {
+  transform: rotate(180deg);
 }
 .recursos h3 {
   margin: 0;
@@ -2249,14 +2260,23 @@ a:hover {
   letter-spacing: -0.02em;
 }
 .recursos ul {
+  columns: 3 280px;
+  column-gap: 40px;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 8px 0 24px;
+  font-size: 16px;
 }
 .recursos li {
-  padding: 9px 0;
-  border-top: 1px solid var(--traco);
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px;
   line-height: 1.4;
+  break-inside: avoid;
+}
+.recursos li > svg {
+  flex: none;
+  margin-top: 1px;
 }
 .novo {
   display: inline-block;
@@ -2270,34 +2290,17 @@ a:hover {
   line-height: 20px;
   vertical-align: 1px;
 }
-@media (max-width: 699px) {
-  .recursos {
-    border-bottom: 1px solid var(--traco);
+@media (min-width: 900px) {
+  .recursos summary {
+    min-height: 80px;
   }
-  .recursos details {
-    border-top: 1px solid var(--traco);
-  }
-  .recursos ul {
-    padding-bottom: 20px;
+  .recursos h3 {
+    font-size: 28px;
   }
 }
-@media (min-width: 700px) {
-  .recursos {
-    columns: 3 300px;
-    column-gap: 48px;
-  }
-  .recursos details {
-    break-inside: avoid;
-    padding-bottom: 48px;
-  }
-  .recursos summary {
-    min-height: 0;
-    padding-bottom: 14px;
-    cursor: auto;
-    pointer-events: none;
-  }
-  .recursos summary span {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .recursos summary svg {
+    transition: none;
   }
 }
 [data-tema-pagina="escuro"] .d-arquivos {
