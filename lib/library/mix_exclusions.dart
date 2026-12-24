@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import 'catalog.dart';
+import 'local_metadata.dart';
 import 'library_desk.dart';
 
 /// Something that the app no longer chooses by itself.
