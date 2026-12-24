@@ -124,3 +124,5 @@ test/past_queues_5_0_1_test.dart
 test/update_check_test.dart
 test/update_5_1_test.dart
 test/source_health_5_1_test.dart
+test/library_desk_test.dart
+test/history_5_1_test.dart

@@ -76,7 +76,11 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.onOpen,
     this.artistTemplates,
     this.year,
+    this.arrived = 0,
   });
+
+  /// Changes when plays of other players arrive.
+  final int arrived;
 
   /// The year open in place of the statistics; without it there are no years.
   final ValueNotifier<int?>? year;
@@ -177,6 +181,10 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) load();
       });
+    } else if (old.arrived != widget.arrived) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) load();
+      });
     } else if (old.catalogRevision != widget.catalogRevision && data != null) {
       final report = data!;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -212,12 +220,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     final kept = available == null ? _known.remove(known) : null;
     final ListeningCatalogMatches crossed =
         kept ??
-        await compute(resolveListeningCatalog, (
-          report,
-          widget.catalog
-              .where((t) => available == null || available.contains(t.id))
-              .toList(),
-        ));
+        await crossListening(report, widget.catalog, available: available);
     if (available == null) {
       _known[known] = crossed;
       while (_known.length > 3) {

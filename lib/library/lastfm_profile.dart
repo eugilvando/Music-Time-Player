@@ -5,12 +5,16 @@ import 'scrobble_match.dart';
 
 PlaylistImportReport matchLastFmProfile(
   (List<LastFmTrack>, List<Track>) input,
+) => matchPlayed(input.$1, LibraryMatcher(input.$2));
+
+PlaylistImportReport matchPlayed(
+  List<LastFmTrack> played,
+  LibraryMatcher matcher,
 ) {
-  final matcher = LibraryMatcher(input.$2);
   return PlaylistImportReport([
-    for (var i = 0; i < input.$1.length; i++)
+    for (var i = 0; i < played.length; i++)
       (() {
-        final remote = input.$1[i];
+        final remote = played[i];
         final matches = matcher.find(remote);
         return PlaylistImportEntry(
           i + 1,

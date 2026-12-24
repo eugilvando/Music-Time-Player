@@ -3,8 +3,10 @@ import '../infrastructure/lastfm.dart';
 import 'catalog.dart';
 import 'local_metadata.dart';
 import 'lastfm_profile.dart';
+import 'library_desk.dart';
 import 'listening_insights.dart';
 import 'm3u8.dart';
+import 'scrobble_match.dart';
 
 typedef ListeningSelectionWork = ({
   ListeningReport report,
@@ -21,35 +23,81 @@ class ListeningCatalogMatches {
   final Map<String, List<String>> artists, albums;
 }
 
-ListeningCatalogMatches resolveListeningCatalog(
-  (ListeningReport, List<Track>) input,
-) {
-  final artists = <String, List<String>>{}, albums = <String, List<String>>{};
-  final byId = <String, Track>{};
-  for (final track in input.$2) {
-    byId[track.id] = track;
-    for (final artist in {
-      ...track.artistNames,
-      ...track.albumArtistNames,
-      track.artist,
-      track.mainArtist,
-    }) {
-      artists.putIfAbsent(searchKey(artist), () => []).add(track.id);
-      albums
-          .putIfAbsent(listeningTrackKey(artist, track.album), () => [])
-          .add(track.id);
+typedef _Crossed = ({
+  PlaylistImportReport matches,
+  Map<String, List<String>> artists,
+  Map<String, List<String>> albums,
+});
+
+/// What a library answers for any period, made once for each copy of it.
+class _Names {
+  _Names(this.tracks, this.matcher) {
+    for (final track in tracks) {
+      for (final artist in {
+        ...track.artistNames,
+        ...track.albumArtistNames,
+        track.artist,
+        track.mainArtist,
+      }) {
+        artists.putIfAbsent(searchKey(artist), () => []).add(track.id);
+        albums
+            .putIfAbsent(listeningTrackKey(artist, track.album), () => [])
+            .add(track.id);
+      }
     }
   }
+  final List<Track> tracks;
+  final artists = <String, List<String>>{}, albums = <String, List<String>>{};
+  final LibraryMatcher matcher;
+}
+
+final _names = Expando<_Names>();
+
+_Crossed _cross(
+  CatalogIndex index,
+  ({List<LastFmTrack> played, Set<String>? available}) question,
+) {
+  final available = question.available;
+  final _Names names;
+  if (available == null) {
+    names = _names[index] ??= _Names(index.tracks, matcherOf(index));
+  } else {
+    final own = [
+      for (final track in index.tracks)
+        if (available.contains(track.id)) track,
+    ];
+    names = _Names(own, LibraryMatcher(own));
+  }
+  return (
+    matches: matchPlayed(question.played, names.matcher),
+    artists: names.artists,
+    albums: names.albums,
+  );
+}
+
+/// The songs of [catalog] behind the rankings of [report], worked out away
+/// from the interface. With [available], only among those.
+Future<ListeningCatalogMatches> crossListening(
+  ListeningReport report,
+  List<Track> catalog, {
+  Set<String>? available,
+  LibraryDesk? desk,
+}) async {
+  final own = List.of(catalog);
+  final found = await (desk ?? LibraryDesk.shared).askTracks(own, _cross, (
+    played: [
+      for (final r in report.tracks) LastFmTrack(r.title, r.artist, r.album, null),
+    ],
+    available: available,
+  ));
   return ListeningCatalogMatches(
-    matchLastFmProfile((
-      input.$1.tracks
-          .map((r) => LastFmTrack(r.title, r.artist, r.album, null))
-          .toList(),
-      input.$2,
-    )),
-    byId,
-    artists,
-    albums,
+    found.matches,
+    {
+      for (final track in own)
+        if (available == null || available.contains(track.id)) track.id: track,
+    },
+    found.artists,
+    found.albums,
   );
 }
 

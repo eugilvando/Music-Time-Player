@@ -2,6 +2,7 @@ import '../domain/track.dart';
 import '../infrastructure/lastfm.dart';
 import '../persistence/scrobble_archive.dart';
 import 'catalog.dart';
+import 'library_desk.dart';
 
 final _brackets = RegExp(r'\s*[\(\[\{]([^\)\]\}]*)[\)\]\}]');
 final _featuring = RegExp(
@@ -101,6 +102,11 @@ Set<String> artistKeys(Iterable<String> names) {
         if (part.trim().length > 1) plain(part),
   }..remove('');
 }
+
+/// The matcher of a library, made once for each copy of it.
+LibraryMatcher matcherOf(CatalogIndex index) =>
+    _matchers[index] ??= LibraryMatcher(index.tracks);
+final _matchers = Expando<LibraryMatcher>();
 
 /// Finds plays reported by other players in the library. The exact name wins;
 /// after it come titles without edition notes ("Remastered 2011", "feat. X"),
@@ -228,45 +234,86 @@ class LibraryMatcher {
   }
 }
 
+typedef LibraryName = (String, String, String, String);
+
+String _playKey(LastFmTrack play) =>
+    '${play.artist}\u0000${play.title}\u0000${play.album}\u0000${play is Scrobble ? play.duration.inSeconds : 0}';
+
+LibraryName? _libraryName(LibraryMatcher matcher, LastFmTrack play) {
+  final found = matcher.find(play);
+  if (found.isEmpty) return null;
+  final track = found.first;
+  final sent = matchKey(play.artist);
+  return (
+    track.title,
+    track.artistNames.firstWhere(
+      (name) => matchKey(name) == sent,
+      orElse: () => track.artistNames.first,
+    ),
+    // Copies in several albums: trust the album that was reported.
+    found.length > 1 && play.album.trim().isNotEmpty ? play.album : track.album,
+    track.mainArtist,
+  );
+}
+
+List<LibraryName?> _libraryNames(CatalogIndex index, List<LastFmTrack> plays) =>
+    [for (final play in plays) _libraryName(matcherOf(index), play)];
+
+List<LastFmTrack> _renamed(
+  List<LastFmTrack> plays,
+  LibraryName? Function(LastFmTrack play) nameOf,
+) => [
+  for (final play in plays)
+    if (nameOf(play) case (
+      final title,
+      final artist,
+      final album,
+      final credit,
+    ))
+      LastFmTrack(title, artist, album, play.playedAt, credit: credit)
+    else
+      play,
+];
+
 /// Plays under the names used in the library, so variations of a title count
 /// as one song. What is not in the library keeps the names it came with.
 List<LastFmTrack> playsWithLibraryNames(
   (List<LastFmTrack>, List<Track>) input,
 ) {
   final matcher = LibraryMatcher(input.$2);
-  final known = <String, (String, String, String, String)?>{};
-  return [
-    for (final play in input.$1)
-      () {
-        final key =
-            '${play.artist}\u0000${play.title}\u0000${play.album}\u0000${play is Scrobble ? play.duration.inSeconds : 0}';
-        final names = known.putIfAbsent(key, () {
-          final found = matcher.find(play);
-          if (found.isEmpty) return null;
-          final track = found.first;
-          final sent = matchKey(play.artist);
-          return (
-            track.title,
-            track.artistNames.firstWhere(
-              (name) => matchKey(name) == sent,
-              orElse: () => track.artistNames.first,
-            ),
-            // Copies in several albums: trust the album that was reported.
-            found.length > 1 && play.album.trim().isNotEmpty
-                ? play.album
-                : track.album,
-            track.mainArtist,
-          );
-        });
-        return names == null
-            ? play
-            : LastFmTrack(
-                names.$1,
-                names.$2,
-                names.$3,
-                play.playedAt,
-                credit: names.$4,
-              );
-      }(),
-  ];
+  final known = <String, LibraryName?>{};
+  return _renamed(
+    input.$1,
+    (play) =>
+        known.putIfAbsent(_playKey(play), () => _libraryName(matcher, play)),
+  );
+}
+
+/// The same away from the interface: only one play of each name goes there.
+Future<List<LastFmTrack>> namedByLibrary(
+  List<LastFmTrack> plays,
+  List<Track> library, {
+  LibraryDesk? desk,
+}) async {
+  final wanted = <String, LastFmTrack>{};
+  final keys = [for (final play in plays) _playKey(play)];
+  for (final (i, key) in keys.indexed) {
+    wanted.putIfAbsent(key, () => plays[i]);
+  }
+  final names = <String, LibraryName?>{};
+  final order = wanted.keys.toList(), own = List.of(library);
+  const part = 1500;
+  for (var i = 0; i < order.length; i += part) {
+    final these = order.skip(i).take(part).toList();
+    final found = await (desk ?? LibraryDesk.shared).askTracks(
+      own,
+      _libraryNames,
+      [for (final key in these) wanted[key]!],
+    );
+    for (final (n, key) in these.indexed) {
+      names[key] = found[n];
+    }
+  }
+  var at = 0;
+  return _renamed(plays, (_) => names[keys[at++]]);
 }

@@ -209,7 +209,7 @@ void main() {
       ),
     );
     await waitForCatalog(tester, () => !key.currentState!.refreshing);
-    for (var i = 0; i < 40 && !memory.derived.keys.any((k) => k.contains('|artists|')); i++) {
+    for (var i = 0; i < 40 && !memory.derived.keys.any((k) => k.contains('|genres|')); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );

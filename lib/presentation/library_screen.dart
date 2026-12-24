@@ -772,24 +772,38 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Timer? historyTimer;
   bool historyFollowed = false;
 
-  /// The history of the services is read while the app is open, starting
-  /// after the library is on the screen.
+  /// The history of the services is read once, after the library is on the
+  /// screen, and when the statistics are opened. What plays here is counted by
+  /// itself.
   void followHistory() {
     if (widget.validation || widget.designPreview) return;
     if (historyFollowed) {
       // The library changed: plays may belong to other songs now.
-      if (!playHistory.working) unawaited(playHistory.update());
+      historyTimer?.cancel();
+      // After the lists are drawn, and once for several changes in a row.
+      historyTimer = Timer(
+        const Duration(seconds: 10),
+        () => unawaited(
+          playHistory.asked == null
+              ? playHistory.update()
+              : playHistory.libraryChanged(),
+        ),
+      );
       return;
     }
     historyFollowed = true;
     providers.playHistory = playHistory;
-    historyTimer = Timer(const Duration(seconds: 6), () {
-      unawaited(playHistory.update());
-      historyTimer = Timer.periodic(
-        const Duration(minutes: 15),
-        (_) => unawaited(playHistory.update()),
-      );
-    });
+    BackgroundMode.instance.addListener(historyWakes);
+    historyTimer = Timer(
+      const Duration(seconds: 6),
+      () => unawaited(playHistory.update()),
+    );
+  }
+
+  /// The window is back from the tray.
+  void historyWakes() {
+    if (!mounted || BackgroundMode.instance.active) return;
+    unawaited(playHistory.wake());
   }
 
   Widget? cachedLibraryPage;
@@ -2695,6 +2709,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     backupTimer?.cancel();
     discoverTimer?.cancel();
     historyTimer?.cancel();
+    if (historyFollowed) {
+      BackgroundMode.instance.removeListener(historyWakes);
+    }
     updateTimer?.cancel();
     healthTimer?.cancel();
     health
@@ -2955,6 +2972,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void didUpdateWidget(covariant LibraryScreen old) {
     super.didUpdateWidget(old);
+    if (historyFollowed &&
+        widget.section == AppSection.insights &&
+        old.section != AppSection.insights) {
+      unawaited(playHistory.visit());
+    }
     if (widget.section != AppSection.settings) {
       settingsDestination = null;
       settingsSection = '';
