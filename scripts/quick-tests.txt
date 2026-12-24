@@ -133,3 +133,4 @@ test/playlist_generate_test.dart
 test/playlist_editor_test.dart
 test/playlist_recover_test.dart
 test/month_5_1_test.dart
+test/playlist_cover_test.dart

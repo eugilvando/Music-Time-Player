@@ -81,6 +81,7 @@ extension PlaylistSongs on LibraryStore {
       if (recipe != null) await _setRecipe(txn, id, recipe);
       return id;
     });
+    await playlistMade?.call(id);
     playlistsVersion.value++;
     return id;
   }

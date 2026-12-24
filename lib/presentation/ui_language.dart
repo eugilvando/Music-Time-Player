@@ -1398,6 +1398,38 @@ const englishLabels = <String, String>{
   'Definir regras':
       'Set the rules',
   'O mês em música': 'The month in music',
+  'Gerar capa':
+      'Generate cover',
+  'Não foi possível trocar a capa.':
+      'Could not change the cover.',
+  'Capa da playlist':
+      'Playlist cover',
+  'Modelo':
+      'Model',
+  'Cor':
+      'Color',
+  'Outra':
+      'Another',
+  'Número de músicas':
+      'Number of songs',
+  'Usar uma imagem':
+      'Use a picture',
+  'Salvar PNG':
+      'Save PNG',
+  'Usar esta capa':
+      'Use this cover',
+  'Trocar a imagem da pasta?':
+      'Replace the picture in the folder?',
+  'Na pasta':
+      'In the folder',
+  'Quatro capas':
+      'Four covers',
+  'Imagem':
+      'Picture',
+  'Editar':
+      'Edit',
+  'Não foi possível salvar a imagem.':
+      'Could not save the image.',
   'Fora dos mixes e rádios': 'Out of mixes and radios',
   'Não usar em mixes e rádios': 'Do not use in mixes and radios',
   'Voltar a usar em mixes e rádios': 'Use in mixes and radios again',

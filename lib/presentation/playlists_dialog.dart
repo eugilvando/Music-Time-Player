@@ -48,6 +48,8 @@ import '../persistence/playlist_songs.dart';
 import 'mix_artist_picker.dart';
 import 'playlist_editor.dart';
 import 'playlist_automatic.dart';
+import 'playlist_cover_dialog.dart';
+import 'playlist_covers.dart';
 import 'playlist_generate.dart';
 import 'playlist_recover.dart';
 import '../settings/app_settings.dart';
@@ -342,6 +344,18 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
 
   Future<void> createEmpty() async {
     if (!mounted) return;
+    if (PlaylistCovers.shared case final covers?) {
+      final id = await showNewPlaylist(
+        context,
+        covers: covers,
+        store: widget.store,
+      );
+      if (id == null || !mounted) return;
+      selected = id;
+      widget.onChanged?.call();
+      await refresh();
+      return;
+    }
     final value = await name('Criar playlist');
     if (value != null && mounted) {
       await run(() async {
@@ -437,6 +451,29 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       await refresh();
     } catch (_) {
       if (mounted) recoverFailed(context);
+    }
+  }
+
+  Future<void> makeCover() async {
+    final id = selected, covers = PlaylistCovers.shared;
+    if (id == null || covers == null) return;
+    try {
+      final changed = await showPlaylistCover(
+        context,
+        covers: covers,
+        id: id,
+        name: opened['name'] as String? ?? '',
+      );
+      if (!changed || !mounted) return;
+      coverRevision++;
+      await refresh();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        Notice.error(
+          content: const UiText('Não foi possível trocar a capa.'),
+        ),
+      );
     }
   }
 
@@ -1651,6 +1688,8 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
               run(() => widget.folder!.send(selected!));
             case 'cover':
               chooseCover();
+            case 'make_cover':
+              makeCover();
             case 'remove_cover':
               run(() async {
                 await widget.store.setPlaylistCover(
@@ -1666,6 +1705,11 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             value: 'cover',
             child: UiText('Escolher capa da playlist'),
           ),
+          if (PlaylistCovers.shared != null)
+            const PopupMenuItem(
+              value: 'make_cover',
+              child: UiText('Gerar capa'),
+            ),
           if (playlists
                   .where((p) => p['id'] == selected)
                   .firstOrNull?['has_cover'] ==

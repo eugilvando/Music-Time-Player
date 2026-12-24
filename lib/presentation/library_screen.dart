@@ -33,6 +33,8 @@ import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
 import '../application/playlist_workshop.dart';
 import '../library/mix_exclusions.dart';
 import 'playlist_generate.dart' show savePlaylist;
+import 'playlist_covers.dart';
+import 'playlist_cover_dialog.dart';
 import 'playlist_recover.dart';
 import 'mix_exclusions_panel.dart';
 import '../library/home_catalog.dart' show HomeWork, homeInBackground;
@@ -605,6 +607,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
     catalog: () => tracks,
   );
 
+  late final playlistCovers = PlaylistCovers(
+    store: widget.store,
+    library: () => tracks,
+    face: (artist) => ArtistPhotos.instance.photo(
+      artist,
+      cachedOnly: !widget.settings.visualBool('artist_photos'),
+    ),
+    songs: (count) => widget.settings.language == 'en'
+        ? '$count ${count == 1 ? 'song' : 'songs'}'
+        : '$count ${count == 1 ? 'música' : 'músicas'}',
+    folder: () => folderChoice.folder == null ? null : playlistFolder,
+    ready: () =>
+        mounted && !loading && !importingBackup && tracks.isNotEmpty,
+  );
+
   /// The month that ended, on Home for some days.
   late final homeMonth = HomeMonth(
     preferences: widget.settings.preferences,
@@ -972,6 +989,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (mounted) setState(markCatalogDirty);
       },
     );
+    PlaylistCovers.shared = playlistCovers..start();
     autoBackup = AutoBackup(
       store: widget.store,
       preferences: widget.settings.preferences,
@@ -2894,6 +2912,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _openedTimer?.cancel();
     if (historyFollowed) playHistory.dispose();
     homeMonth.dispose();
+    playlistCovers.close();
     autoBackup.dispose();
     IncomingFiles.instance.onOpen = null;
     leveling.dispose();
@@ -3515,6 +3534,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<bool> saveSelection(List<Track> values) async {
+    if (PlaylistCovers.shared case final covers?) {
+      return await showNewPlaylist(
+            context,
+            covers: covers,
+            store: widget.store,
+            tracks: values,
+          ) !=
+          null;
+    }
     final input = TextEditingController();
     final name = await showDialog<String>(
       context: context,

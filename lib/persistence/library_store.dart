@@ -13,6 +13,7 @@ import '../library/catalog_query.dart';
 import '../library/artwork.dart';
 import '../library/m3u8.dart';
 import '../library/playlist_reference.dart';
+import 'playlist_songs.dart';
 
 class SavedPlayback {
   const SavedPlayback(
@@ -1373,23 +1374,65 @@ END''';
   Future<Uint8List?> playlistCover(int id) =>
       _picture('SELECT cover FROM playlists WHERE id=?', id);
 
-  Future<void> setPlaylistCover(int id, Uint8List? cover) async {
+  /// Told of each playlist made in the app; not of the imported ones.
+  Future<void> Function(int id)? playlistMade;
+
+  /// [made] says how the app drew the cover. Without it the picture is of the
+  /// person, and the app never changes it. With [onlyOver] nothing is done
+  /// when the cover is not that one anymore.
+  Future<void> setPlaylistCover(
+    int id,
+    Uint8List? cover, {
+    String? made,
+    String? onlyOver,
+  }) async {
     if (cover != null && validatedArtwork(cover) == null) {
       throw const FormatException('Use uma imagem PNG ou JPEG de até 4 MB.');
     }
-    final count = await database.update(
-      'playlists',
-      {'cover': cover},
-      where: 'id=?',
-      whereArgs: [id],
-    );
+    await database.execute(playlistNotesTable);
+    final count = await database.transaction((txn) async {
+      if (onlyOver != null) {
+        final now = await txn.query(
+          'playlist_notes',
+          columns: ['cover'],
+          where: 'playlist_id=?',
+          whereArgs: [id],
+        );
+        if (now.firstOrNull?['cover'] != onlyOver) return null;
+      }
+      final count = await txn.update(
+        'playlists',
+        {'cover': cover},
+        where: 'id=?',
+        whereArgs: [id],
+      );
+      if (count != 1) return count;
+      if (made == null) {
+        await txn.rawUpdate(
+          'UPDATE playlist_notes SET cover=NULL WHERE playlist_id=?',
+          [id],
+        );
+      } else {
+        await txn.rawInsert(
+          'INSERT INTO playlist_notes(playlist_id,cover) VALUES(?,?) ON CONFLICT(playlist_id) DO UPDATE SET cover=excluded.cover',
+          [id, made],
+        );
+      }
+      return count;
+    });
+    if (count == null) return;
     if (count != 1) throw StateError('Playlist não encontrada');
     playlistsVersion.value++;
   }
 
   Future<int> createPlaylist(String name) {
     if (name.trim().isEmpty) throw ArgumentError('Nome obrigatório');
-    final created = database.insert('playlists', {'name': name.trim()});
+    final created = database.insert('playlists', {'name': name.trim()}).then((
+      id,
+    ) async {
+      await playlistMade?.call(id);
+      return id;
+    });
     // Whoever follows the playlists waits before reading them.
     playlistsVersion.value++;
     return created;
