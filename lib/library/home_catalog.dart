@@ -219,6 +219,9 @@ HomeData prepareHome(
         artistNameKey(key.substring(7)) == artistNameKey(g.name),
   );
   bool unheard(CatalogGroup g) => g.tracks.every((t) => index.plays(t) == 0);
+  bool suggests(CatalogGroup g) =>
+      index.outOfMixes.isEmpty ||
+      g.tracks.any((t) => !index.outOfMixes.contains(t.id));
   List<CatalogGroup> recentGroups(List<CatalogGroup> groups) =>
       index.sortGroups(
         groups.where((g) => g.tracks.any((t) => t.addedAt != null)).toList(),
@@ -261,10 +264,10 @@ HomeData prepareHome(
         (wanted('favorite_album_artists') || wanted('favorite_artists'))
         ? albumArtists.where(artistFavorite).toList()
         : <CatalogGroup>[],
-    'discover_albums': albums.where(unheard).toList()..shuffle(random),
-    'discover_artists': artists.where(unheard).toList()..shuffle(random),
+    'discover_albums': albums.where(suggests).where(unheard).toList()..shuffle(random),
+    'discover_artists': artists.where(suggests).where(unheard).toList()..shuffle(random),
     'discover_album_artists': wanted('discover_artists')
-        ? (albumArtists.where(unheard).toList()..shuffle(random))
+        ? (albumArtists.where(suggests).where(unheard).toList()..shuffle(random))
         : <CatalogGroup>[],
     'recent_artists': wanted('recent_artists')
         ? recentGroups(artists)
@@ -281,9 +284,16 @@ HomeData prepareHome(
       true,
     ),
   };
-  List<Track> mix(List<Track> tracks) => index.mix(tracks, work.limit, random);
-  final suggested = needsMixes && artists.isNotEmpty
-      ? suggestedMixArtists(index, values).first
+  // What the app chooses by itself leaves out what the person asked to.
+  bool wantedInMixes(Track t) => !index.outOfMixes.contains(t.id);
+  List<Track> usable(List<Track> tracks) => index.outOfMixes.isEmpty
+      ? tracks
+      : tracks.where(wantedInMixes).toList();
+  final chosen = usable(values);
+  List<Track> mix(List<Track> tracks) =>
+      index.mix(usable(tracks), work.limit, random);
+  final suggested = needsMixes && chosen.isNotEmpty && artists.isNotEmpty
+      ? suggestedMixArtists(index, chosen).firstOrNull
       : null;
   final mixes = !needsMixes
       ? <String, List<Track>>{}
@@ -302,14 +312,14 @@ HomeData prepareHome(
           for (final g in groups['genres']!.take(4))
             'Mix · ${g.name}': mix(g.tracks),
           if (groups['decades']!.isNotEmpty) 'Mixes por década': mix(values),
-          if (groups['artists']!.isNotEmpty)
+          if (suggested != null)
             'Artist mix · $suggested': artistSelection(
-              values,
-              suggested!,
+              chosen,
+              suggested,
               count: 40,
             ),
-          if (groups['artists']!.isNotEmpty) 'Artist radio · $suggested': [],
-          ...homeRadios(index, values, history, work.limit, random),
+          if (suggested != null) 'Artist radio · $suggested': [],
+          ...homeRadios(index, chosen, usable(history), work.limit, random),
         };
   return (
     lists: {

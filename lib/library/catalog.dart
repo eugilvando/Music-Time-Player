@@ -236,8 +236,12 @@ class CatalogIndex {
     this.collectionFavorites = const {},
     this.mergeArtists = false,
     this.mergeAlbums = false,
+    this.outOfMixes = const {},
   });
   final List<Track> tracks;
+
+  /// Songs that the app does not choose for mixes and suggestions.
+  final Set<String> outOfMixes;
   final Set<String> favorites, offline, collectionFavorites;
   final Map<String, Map<String, Object?>> stats;
   final Map<String, List<Map<String, Object?>>> sources;

@@ -29,6 +29,8 @@ import 'top_nav.dart' show TopBarGlass;
 import '../lyrics/lyrics_view.dart';
 import 'exit_confirmation.dart';
 import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
+import '../library/mix_exclusions.dart';
+import 'mix_exclusions_panel.dart';
 import '../library/home_catalog.dart' show HomeWork, homeInBackground;
 import 'home_mix_picker.dart' show MixOrder, orderedHomeMixes;
 import 'global_library_search.dart';
@@ -527,12 +529,57 @@ class _LibraryScreenState extends State<LibraryScreen> {
   );
 
   /// The library without what cannot play now, for what the app chooses.
-  List<Track> get mixTracks => health.outages.isEmpty
-      ? List.of(tracks)
-      : [
-          for (final track in tracks)
-            if (!health.unavailable(track)) track,
-        ];
+  /// With [artist], for a mix of that artist.
+  List<Track> mixTracksOf([String? artist]) {
+    final out = artist == null
+        ? mixExclusions.ids
+        : mixExclusions.besides(tracks, artist);
+    return health.outages.isEmpty && out.isEmpty
+        ? List.of(tracks)
+        : [
+            for (final track in tracks)
+              if (!out.contains(track.id) && !health.unavailable(track)) track,
+          ];
+  }
+
+  List<Track> get mixTracks => mixTracksOf();
+
+  /// What the person does not want in mixes, radios and suggestions.
+  late final mixExclusions = MixExclusions(widget.store, () => tracks);
+
+  void exclusionsChanged() {
+    if (!mounted) return;
+    catalogMemory.homeMixes.clear();
+    catalogMemory.home.clear();
+    setState(() => catalogRevision++);
+  }
+
+  /// Out of the mixes, or back to them.
+  Future<void> toggleExclusion(List<MixException> items) async {
+    if (items.isEmpty) return;
+    if (items.every(mixExclusions.has)) {
+      await mixExclusions.remove(items);
+      return;
+    }
+    await mixExclusions.add(items);
+    if (!mounted) return;
+    final one = items.length == 1 ? items.single.name : '';
+    Undo.offer(
+      ScaffoldMessenger.maybeOf(context),
+      one.isNotEmpty
+          ? uiFormat(
+              context,
+              '$one fica fora dos mixes e rádios.',
+              '$one stays out of mixes and radios.',
+            )
+          : uiFormat(
+              context,
+              '${items.length} músicas ficam fora dos mixes e rádios.',
+              '${items.length} songs stay out of mixes and radios.',
+            ),
+      () => mixExclusions.remove(items),
+    );
+  }
 
   late final PrefetchScheduler prefetch;
   List<int>? savedLayout;
@@ -920,6 +967,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       coverLoader: coverCache.load,
     );
     controller.addListener(cachePlayback);
+    MixExclusions.shared = mixExclusions
+      ..onToggle = toggleExclusion
+      ..addListener(exclusionsChanged);
     pastQueues = PastQueues(widget.store.database, controller, () => tracks)
       ..onKept = offerPastQueue
       ..onSave = save
@@ -1411,6 +1461,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           unawaited(windows?.log('files_opened_${paths.length}'));
           openedFiles(paths);
         };
+        unawaited(
+          (mixExclusions.items.isEmpty
+                  ? mixExclusions.load()
+                  : mixExclusions.libraryChanged())
+              .catchError((Object _) {}),
+        );
         prepareDiscoverAhead();
         followHistory();
         followUpdates();
@@ -1958,6 +2014,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
           if (queueIndex != null)
             item('remove', Icons.delete_outline, 'Remover da fila'),
           item(
+            'mix_exclusion',
+            Icons.block,
+            mixExclusionLabel([MixException.song(track)]),
+          ),
+          item(
             track.libraryHidden ? 'unhide' : 'hide',
             track.libraryHidden ? Icons.visibility : Icons.visibility_off,
             track.libraryHidden
@@ -1980,6 +2041,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
           await startItemMix([track]);
         case 'radio':
           await startItemMix([track], radio: true);
+        case 'mix_exclusion':
+          await toggleExclusion([MixException.song(track)]);
         case 'hide':
         case 'unhide':
           await widget.store.setLibraryHidden([track.id], action == 'hide');
@@ -2070,6 +2133,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 'offline': 'Disponibilizar offline',
                 if (track.localPath != null) 'reveal': 'Mostrar na pasta',
                 'details': 'Detalhes da faixa',
+                'mix_exclusion': mixExclusionLabel([MixException.song(track)]),
                 (track.libraryHidden ? 'unhide' : 'hide'): track.libraryHidden
                     ? 'Reexibir na biblioteca'
                     : 'Ocultar da biblioteca',
@@ -2709,6 +2773,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     backupTimer?.cancel();
     discoverTimer?.cancel();
     historyTimer?.cancel();
+    if (identical(MixExclusions.shared, mixExclusions)) {
+      MixExclusions.shared = null;
+    }
+    mixExclusions.dispose();
     if (historyFollowed) {
       BackgroundMode.instance.removeListener(historyWakes);
     }
@@ -3158,7 +3226,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final offline = await availableOffline();
     final only = widget.settings.visualBool('offline_only', fallback: false);
     final eligible = eligibleArtistTracks(
-      mixTracks,
+      mixTracksOf(artist),
       offline,
       offlineOnly: only,
     );
