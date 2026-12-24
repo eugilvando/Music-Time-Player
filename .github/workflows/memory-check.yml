@@ -1,49 +1,90 @@
-# Memory, CPU and frames with a fictional library of 28,000 tracks: fails when
-# they grow again. The runner has no graphics card, so absolute values are
-# higher than on a real computer; the limits only compare versions.
+# Compares 5.0.0 with this version on the same machine, in turns.
 name: Memory check
 on:
-  workflow_dispatch:
   push:
-    branches: ['prerelease/**', 'measure/**']
+    branches: ['measure/**']
 permissions:
   contents: read
 jobs:
   measure:
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: new
+      - uses: actions/checkout@v4
+        with:
+          ref: v5.0.0
+          path: old
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.7'
           channel: stable
           cache: true
-      - run: flutter pub get --enforce-lockfile
       - name: Restore audio runtime
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/restore-audio-runtime.ps1
-      - run: flutter build windows --profile -t tool/memory_check.dart
-      - run: pip install numpy pillow && python scripts/memory-fixture.py D:/probe
+        run: ./new/scripts/restore-audio-runtime.ps1
+      - name: Build both
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item new/tool/memory_check.dart old/tool/memory_check.dart -Force
+          Copy-Item new/tool/baseline/memory_new.dart.txt old/tool/memory_new.dart -Force
+          Copy-Item new/tool/cpu.dart old/tool/cpu.dart -Force
+          foreach ($v in 'new','old') {
+            Push-Location $v
+            flutter pub get --enforce-lockfile
+            flutter build windows --profile -t tool/memory_check.dart
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Pop-Location
+          }
+          pip install numpy pillow
+          python new/scripts/memory-fixture.py D:/probe
       - name: Measure
         shell: pwsh
         run: |
-          $exe = (Get-ChildItem build/windows/x64/runner/Profile/*.exe | Select-Object -First 1).FullName
-          $log = 'D:/probe/log.txt'
+          $profileDir = Join-Path ([IO.Path]::GetTempPath()) 'music_time_validation_profile'
           $env:MUSIC_TIME_NULL_AUDIO = '1'
-          $env:MEMORY_CHECK_LOG = $log
-          $env:MEMORY_CHECK_SEED = 'D:/probe/covers'
-          $p = Start-Process $exe -ArgumentList '--validation-profile' -PassThru
-          if (-not $p.WaitForExit(400000)) { $p.Kill(); throw 'Seeding did not finish' }
-          Remove-Item Env:MEMORY_CHECK_SEED
-          $p = Start-Process $exe -ArgumentList @('--validation-profile','--smoke-audio=D:/probe/song.wav') -PassThru
-          for ($i = 0; $i -lt 120; $i++) {
-            Start-Sleep 5
-            if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
-            if ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED') { break }
+          $env:MEMORY_CHECK_WAV = 'D:/probe/song.wav'
+          function Exe($v) { (Get-ChildItem "$v/build/windows/x64/runner/Profile/*.exe" | Select-Object -First 1).FullName }
+          function Clean($from) {
+            Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
+            if ($from) { Copy-Item $from $profileDir -Recurse }
+            Get-ChildItem $env:APPDATA -Recurse -Filter shared_preferences.json -ErrorAction SilentlyContinue | Remove-Item -Force
           }
-          if (-not $p.HasExited) { $p.Kill() }
-          Get-Content $log
-          if ((Get-Content $log | Select-Object -Last 1) -ne 'PASSED') { exit 1 }
+          function Run($v, $name, $minutes) {
+            $log = "D:/probe/$name.txt"; $env:MEMORY_CHECK_LOG = $log
+            $p = Start-Process (Exe $v) -ArgumentList @('--validation-profile','--smoke-audio=D:/probe/song.wav') -PassThru
+            for ($i = 0; $i -lt $minutes * 12; $i++) {
+              Start-Sleep 5
+              if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
+              if ((Test-Path $log) -and ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED')) { break }
+            }
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+            "##### $name"; Get-Content $log
+          }
+          Clean $null
+          $env:MEMORY_CHECK_LOG = 'D:/probe/seed.txt'
+          $env:MEMORY_CHECK_SEED = 'D:/probe/covers'
+          $p = Start-Process (Exe 'old') -ArgumentList '--validation-profile' -PassThru
+          if (-not $p.WaitForExit(900000)) { $p.Kill(); throw 'Seeding did not finish' }
+          Remove-Item Env:MEMORY_CHECK_SEED
+          Copy-Item $profileDir D:/probe/s0 -Recurse
+          $env:MEMORY_CHECK_ONLY = 'start'
+          Clean 'D:/probe/s0'; Run 'old' 'old-warm' 4; Copy-Item $profileDir D:/probe/sold -Recurse
+          Clean 'D:/probe/s0'; Run 'new' 'new-upgrade' 6; Copy-Item $profileDir D:/probe/snew -Recurse
+          Clean 'D:/probe/snew'; Run 'old' 'old-after-new' 6
+          Remove-Item Env:MEMORY_CHECK_ONLY
+          foreach ($n in 1..3) {
+            Clean 'D:/probe/sold'; Run 'old' "old-$n" 14
+            Clean 'D:/probe/snew'; Run 'new' "new-$n" 18
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measures
+          path: D:/probe/*.txt

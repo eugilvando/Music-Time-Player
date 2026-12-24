@@ -1,0 +1,3 @@
+// 5.0.0 has none of it.
+Future<void> checkNew(dynamic library) async {}
+Future<void> profileNew(dynamic library) async {}
