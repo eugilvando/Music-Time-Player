@@ -2301,6 +2301,35 @@ a:hover {
   --traco: var(--linha);
 }
 
+/* Pesquisa de opinião */
+.pesquisa {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  margin-top: 12px;
+  padding: 0 26px;
+  border-radius: 26px;
+  background: #14110F;
+  color: #FFFFFF;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pesquisa:hover {
+  background: #5B3FC4;
+  color: #FFFFFF;
+}
+.pesquisa-outra {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+[data-tema-pagina="escuro"] .pesquisa {
+  background: var(--claro);
+  color: #14110F;
+}
+[data-tema-pagina="escuro"] .pesquisa:hover {
+  background: #C9B8FF;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
