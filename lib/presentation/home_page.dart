@@ -37,6 +37,7 @@ import 'past_queues_view.dart';
 import 'first_run_guide.dart';
 import 'home_editor.dart';
 import 'home_tiles.dart';
+import '../sources/source_health.dart';
 import 'home_month.dart';
 import 'made_for_you.dart';
 import 'vivid.dart';
@@ -1933,6 +1934,10 @@ class _HomePageState extends State<HomePage> {
         recent = derivedLists['recent']!,
         history = derivedLists['history']!,
         popular = derivedLists['popular']!;
+    // What cannot be played now stays out of the mixes.
+    final health = SourceHealth.shared?.outages.isEmpty ?? true
+        ? null
+        : SourceHealth.shared;
     final visibleIds = values.map((t) => t.id).toSet();
     final sections = homeSectionsShown(widget.settings);
     return ListView(
@@ -2101,7 +2106,9 @@ class _HomePageState extends State<HomePage> {
                               .map(
                                 (entry) => MapEntry(entry.key, [
                                   for (final track in entry.value)
-                                    if (visibleIds.contains(track.id)) track,
+                                    if (visibleIds.contains(track.id) &&
+                                        !(health?.unavailable(track) ?? false))
+                                      track,
                                 ]),
                               )
                               .where(

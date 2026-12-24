@@ -32,6 +32,7 @@ import 'exit_confirmation.dart';
 import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
 import '../application/playlist_workshop.dart';
 import '../library/mix_exclusions.dart';
+import '../library/offline_shelf.dart';
 import 'playlist_generate.dart' show savePlaylist;
 import 'playlist_covers.dart';
 import 'playlist_cover_dialog.dart';
@@ -622,6 +623,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
         mounted && !loading && !importingBackup && tracks.isNotEmpty,
   );
 
+  /// What the offline mode leaves in the pages and in the suggestions.
+  late final shelf = OfflineShelf(availableOffline)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
+  List<Track> get shownTracks => shelf.over(tracks);
+
   /// The month that ended, on Home for some days.
   late final homeMonth = HomeMonth(
     preferences: widget.settings.preferences,
@@ -1123,6 +1131,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       }
       // The open page updates itself; the next one checks when it opens.
       catalogMemory.availabilityDirty = true;
+      unawaited(shelf.refresh());
     });
   }
 
@@ -1185,6 +1194,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
     final offline = widget.settings.visualBool('offline_only', fallback: false);
     downloads.offlineOnly = offline;
+    shelf.turn(offline);
     // Turned off by hand, or no longer wanted.
     if (autoOffline.active) unawaited(autoOffline.update());
     mediaCache.configure(
@@ -2388,7 +2398,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> play(List<Track> values, int index, {String? title}) async {
     // The player reads the picture by itself, without holding the sound.
-    await controller.playQueue(List<Track>.of(values), index, title: title);
+    var songs = List<Track>.of(values);
+    if (shelf.here case final here? when index < songs.length) {
+      // The song that was asked for stays, and says why it does not play.
+      final first = songs[index];
+      songs = [
+        for (final (i, track) in values.indexed)
+          if (i == index || here.contains(track.id)) track,
+      ];
+      index = songs.indexWhere((track) => identical(track, first));
+    }
+    await controller.playQueue(songs, index, title: title);
     await save();
   }
 
@@ -2644,6 +2664,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     discoverPrepared = true;
     discoverTimer = Timer(const Duration(seconds: 12), () async {
       if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
+      if (downloads.offlineOnly) return;
       try {
         await warmDiscover(
           widget.store,
@@ -2913,6 +2934,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (historyFollowed) playHistory.dispose();
     homeMonth.dispose();
     playlistCovers.close();
+    shelf.dispose();
     autoBackup.dispose();
     IncomingFiles.instance.onOpen = null;
     leveling.dispose();
@@ -3014,13 +3036,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   final sectionQueries = <AppSection, String>{};
 
-  List<Track> searchTracks() => downloads.offlineOnly
-      ? tracks
-            .where(
-              (t) => !t.libraryHidden && catalogMemory.offline.contains(t.id),
-            )
-            .toList()
-      : tracks.where((t) => !t.libraryHidden).toList();
+  List<Track> searchTracks() =>
+      shownTracks.where((t) => !t.libraryHidden).toList();
 
   /// The top bar moves the window when dragged on its empty parts. A plain
   /// pan detector (no double tap) so the buttons in it answer at once.
@@ -3317,8 +3334,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
       kept.clear();
       catalogMemory.home.clear();
     }
+    final here = shelf.here;
     var mixes = kept.entries
-        .where((e) => e.key.contains(day) && e.value.mixes.isNotEmpty)
+        .where(
+          (e) =>
+              e.key.contains(day) &&
+              e.value.mixes.isNotEmpty &&
+              // The ones of before the offline mode have other songs.
+              (here == null ||
+                  e.value.mixes.values.every(
+                    (list) => list.every((track) => here.contains(track.id)),
+                  )),
+        )
         .firstOrNull
         ?.value
         .mixes;
@@ -3360,7 +3387,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<List<Track>> Function(String)? get topMixes =>
-      ownTopMixes(downloads.remote, widget.store, tracks);
+      ownTopMixes(downloads.remote, widget.store, shownTracks);
 
   Future<void> openArtistSelection(
     String artist,
@@ -4070,7 +4097,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                   in await widget
                                                                       .store
                                                                       .history())
-                                                                widget.store
+                                                                if (shelf.here?.contains(row['id']) ?? true)
+                                                                  widget.store
                                                                     .trackFromRow(
                                                                       row,
                                                                     ),
@@ -4091,7 +4119,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             },
                                                             settings:
                                                                 widget.settings,
-                                                            tracks: tracks,
+                                                            tracks: shownTracks,
                                                             favorites:
                                                                 favorites,
                                                             onNavigate: widget
@@ -4187,6 +4215,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                           ),
                                                         AppSection.playlists =>
                                                           PlaylistsPage(
+                                                            offlineIds: shelf.here,
                                                             folder:
                                                                 playlistFolder,
                                                             key: ValueKey(
@@ -4274,7 +4303,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                         AppSection.discover =>
                                                           DiscoverPage(
                                                             store: widget.store,
-                                                            tracks: tracks,
+                                                            tracks: shownTracks,
                                                             revision:
                                                                 libraryRevision,
                                                             loading: loading,

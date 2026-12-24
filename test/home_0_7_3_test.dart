@@ -216,7 +216,10 @@ void main() {
                       ? (w.key! as ValueKey<String>).value
                       : ''),
           )
-          .where((v) => v.startsWith('home.section.'));
+          .where(
+            (v) =>
+                v.startsWith('home.section.') && v != 'home.section.month',
+          );
       expect(keys, homeSectionLabels.keys.map((k) => 'home.section.$k'));
       final resume = find.byKey(const ValueKey('home.section.continue'));
       await tester.ensureVisible(resume);

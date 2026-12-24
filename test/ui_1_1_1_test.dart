@@ -382,6 +382,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('queue.save-playlist')));
       await tester.pump(const Duration(milliseconds: 300));
+      // The cover is drawn before the window opens.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.enterText(
         find.descendant(
           of: find.byType(AlertDialog),
@@ -389,7 +395,7 @@ void main() {
         ),
         'Saved queue',
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.tap(find.byKey(const ValueKey('new.playlist.create')));
       await drainCatalog(tester);
       await tester.runAsync(() async {
         final lists = await store.playlists();

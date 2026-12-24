@@ -61,6 +61,7 @@ class PlaylistsPage extends StatefulWidget {
     super.key,
     required this.store,
     required this.tracks,
+    this.offlineIds,
     required this.onPlay,
     this.onPlayNamed,
     this.onOffline,
@@ -82,6 +83,9 @@ class PlaylistsPage extends StatefulWidget {
 
   /// Tells which playlist is open.
   final ValueChanged<int?>? onOpened;
+
+  /// In the offline mode, the songs that can be shown.
+  final Set<String>? offlineIds;
 
   /// Play, queue and favorites for several songs at once.
   final Future<void> Function(String action, List<Track> tracks)? onAction;
@@ -179,12 +183,36 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
   @override
   void didUpdateWidget(covariant PlaylistsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.offlineIds, widget.offlineIds)) refresh();
     if (oldWidget.closed != widget.closed && selected != null) {
       selected = null;
     } else if (oldWidget.initialPlaylist != widget.initialPlaylist) {
       selected = widget.initialPlaylist;
       refresh();
     }
+  }
+
+  /// The playlists with something to play now, and how much. Empty ones, just
+  /// created, stay too.
+  Future<List<Map<String, Object?>>> _playable(
+    List<Map<String, Object?>> lists,
+    Set<String> here,
+    int? open,
+  ) async {
+    final counts = <Object?, int>{};
+    for (final row in await widget.store.database.rawQuery(
+      'SELECT playlist_id,track_id FROM playlist_entries WHERE track_id IS NOT NULL',
+    )) {
+      if (!here.contains(row['track_id'])) continue;
+      counts.update(row['playlist_id'], (n) => n + 1, ifAbsent: () => 1);
+    }
+    return [
+      for (final list in lists)
+        if (counts.containsKey(list['id']) ||
+            list['track_count'] == 0 ||
+            list['id'] == open)
+          {...list, 'track_count': counts[list['id']] ?? 0},
+    ];
   }
 
   Future<void> refresh() async {
@@ -202,7 +230,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       // What was shown last time, until the check below finishes.
       if (playlists.isEmpty) {
         playlists =
-            reads.peek<List<Map<String, Object?>>>('playlists') ?? playlists;
+            (widget.offlineIds == null
+                ? reads.peek<List<Map<String, Object?>>>('playlists')
+                : null) ??
+            playlists;
       }
       if (known != null) {
         entries = known.$1;
@@ -213,6 +244,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     });
     try {
       final lists = await reads.read('playlists', widget.store.playlists);
+      final here = widget.offlineIds;
+      final shown = here == null
+          ? lists
+          : await _playable(lists, here, playlistId);
       final linked = widget.folder?.folder() == null
           ? const <int, String>{}
           : await widget.folder!.linked();
@@ -235,7 +270,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       if (mounted && generation == loadGeneration) {
         setState(() {
           if (playlistId != null && !exists) selected = null;
-          playlists = lists;
+          playlists = shown;
           files = linked;
           entries = rows;
           stats = heard;
@@ -286,7 +321,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     builder: (_) => coversOf(context)(SmartPlaylistsDialog(
       store: widget.store,
       settings: widget.settings!,
-      tracks: widget.tracks,
+      tracks: offered,
       onShuffle: widget.onShuffle,
       onPlay: (name, tracks) {
         final named = widget.onPlayNamed;
@@ -422,7 +457,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     if (!mounted) return;
     if (recipe == null) {
       final names = <String, String>{};
-      for (final track in queue) {
+      for (final track in playlistQueue) {
         for (final artist in track.mainArtists) {
           names.putIfAbsent(artistNameKey(artist), () => artist);
         }
@@ -433,7 +468,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         from: MadeFrom.artist,
         values: [artist],
         radio: names.length > 1,
-        count: queue.length.clamp(PlaylistRecipe.smallest, 500),
+        count: playlistQueue.length.clamp(PlaylistRecipe.smallest, 500),
       );
     }
     if (await showRedoPlaylist(
@@ -491,7 +526,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       context,
       settings: widget.settings!,
       store: widget.store,
-      tracks: widget.tracks,
+      tracks: offered,
     );
     if (!mounted) return;
     switch (chosen) {
@@ -547,7 +582,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         AddSongsDialog(
           workshop: workshop,
           name: opened['name'] as String? ?? '',
-          here: queue,
+          here: playlistQueue,
           playlist: id,
         ),
       ),
@@ -884,7 +919,29 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     });
   }
 
-  List<Track> get queue => playlistQueue;
+  List<Track> get queue => switch (widget.offlineIds) {
+    null => playlistQueue,
+    final here => [
+      for (final track in playlistQueue)
+        if (here.contains(track.id)) track,
+    ],
+  };
+  List<Map<String, Object?>> get shownRows => switch (widget.offlineIds) {
+    null => occurrences,
+    final here => [
+      for (final row in occurrences)
+        if (here.contains(row['track_id'])) row,
+    ],
+  };
+
+  /// The library, or what of it is shown.
+  List<Track> get offered => switch (widget.offlineIds) {
+    null => widget.tracks,
+    final here => [
+      for (final track in widget.tracks)
+        if (here.contains(track.id)) track,
+    ],
+  };
 
   Future<void> chooseCover() => run(() async {
     final id = selected;
@@ -1134,7 +1191,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
           key: shelfKey,
           store: widget.store,
           settings: widget.settings!,
-          tracks: widget.tracks,
+          tracks: offered,
           onPlay: (name, tracks) {
             final named = widget.onPlayNamed;
             if (named != null) {
@@ -1449,7 +1506,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         id: selected!,
         name: opened['name'] as String? ?? '',
         rows: occurrences,
-        tracks: queue,
+        tracks: playlistQueue,
         stats: stats,
         picture: artwork(opened, fallback: queue.firstOrNull),
         onRedo: PlaylistWorkshop.shared == null
@@ -1470,7 +1527,8 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     return PlaylistPendingItems(
       store: widget.store,
       id: selected!,
-      rows: occurrences,
+      rows: shownRows,
+      every: occurrences,
       queue: queue,
       busy: busy,
       onChanged: run,
@@ -1559,7 +1617,9 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     final heard = queue
         .where((t) => (stats[t.id]?['play_count'] as int? ?? 0) > 0)
         .length;
-    final pending = occurrences.length - queue.length;
+    final pending = widget.offlineIds == null
+        ? occurrences.length - queue.length
+        : 0;
     final health = SourceHealth.shared;
     final ready = health == null || health.outages.isEmpty
         ? queue

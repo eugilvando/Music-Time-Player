@@ -36,6 +36,7 @@ final library = [
       title: 'Song $i',
       artist: 'Artist ${i % 4}',
       album: 'Album ${i % 5}',
+      coverAvailable: true,
       duration: Duration(seconds: 60 + i * 9),
     ),
 ];

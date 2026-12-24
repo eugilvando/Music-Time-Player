@@ -258,7 +258,7 @@ void main() {
       for (var i = 0; i < 90; i++) {
         batch.insert('history', {
           'track_id': 't${i % 12}',
-          'started_at': DateTime(2026, 11, 1 + i % 30, 12, i % 60)
+          'started_at': DateTime(2026, 11, 1 + i % 30, 12 + i ~/ 30, i % 60)
               .toUtc()
               .toIso8601String(),
           'listened_ms': 240000,
