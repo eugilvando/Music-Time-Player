@@ -1,0 +1,2 @@
+// 5.0.1 has none of it.
+Future<void> check51(dynamic library) async {}
