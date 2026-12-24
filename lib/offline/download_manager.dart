@@ -15,6 +15,7 @@ import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import 'media_cache.dart';
 import '../library/file_availability.dart';
+import '../sources/source_health.dart';
 
 class DownloadManager extends ChangeNotifier
     implements MediaSourceResolver, AuthenticatedMediaResolver {
@@ -40,6 +41,9 @@ class DownloadManager extends ChangeNotifier
   final Future<Directory> Function()? directory;
   final MediaCache? cache;
   bool offlineOnly = false;
+
+  /// Which sources answer. Without it every source is always asked.
+  SourceHealth? health;
   Future<Directory> dataDirectory() async {
     if (directory != null) return directory!();
     final support = await getApplicationSupportDirectory();
@@ -269,6 +273,8 @@ class DownloadManager extends ChangeNotifier
           if (_disposed || suspended || offlineOnly) break;
           if (row['status'] != 'pending') continue;
           final track = store.trackFromRow(row);
+          // Waits for its source, which starts this again when it returns.
+          if (health?.trackDown(track) ?? false) continue;
           final latest = await store.database.query(
             'downloads',
             columns: ['status'],
@@ -318,8 +324,10 @@ class DownloadManager extends ChangeNotifier
     IOSink? sink;
     try {
       if (track.localPath != null) {
-        if (!await File(track.localPath!).exists()) {
-          throw StateError('Arquivo ausente');
+        if (!await _there(track.localPath!)) {
+          throw shareOf(track.localPath!) == null
+              ? StateError('Arquivo ausente')
+              : const MediaSourceUnreachable();
         }
         if (_disposed ||
             suspended ||
@@ -361,6 +369,10 @@ class DownloadManager extends ChangeNotifier
           cancelled.contains(track.id)) {
         await response.stream.listen(null).cancel();
         throw const _Paused();
+      }
+      if (serverIsDown(response.statusCode)) {
+        await response.stream.listen(null).cancel();
+        throw const MediaSourceUnreachable();
       }
       if (response.statusCode != 200) throw StateError('Download indisponível');
       final total = response.contentLength;
@@ -439,7 +451,12 @@ class DownloadManager extends ChangeNotifier
         where: 'track_id=? AND status=?',
         whereArgs: [track.id, 'downloading'],
       );
-    } catch (_) {
+    } catch (error) {
+      if (cancelled.contains(track.id)) return;
+      if (await _unreachable(track, error)) {
+        await store.updateDownload(track.id, 'pending');
+        return;
+      }
       if (cancelled.contains(track.id)) return;
       await store.updateDownload(
         track.id,
@@ -454,17 +471,76 @@ class DownloadManager extends ChangeNotifier
     }
   }
 
+  /// How many downloads wait for each source that is down.
+  Future<Map<String, int>> waiting() async {
+    final result = <String, int>{};
+    final watch = health;
+    if (watch == null || watch.outages.isEmpty) return result;
+    for (final row in await store.downloadTasks(includeCovers: false)) {
+      if (row['status'] != 'pending') continue;
+      final key = sourceKeyOf(store.trackFromRow(row));
+      if (watch.down(key)) result[key!] = (result[key] ?? 0) + 1;
+    }
+    return result;
+  }
+
+  /// Whether [error] happened because the source of [track] does not answer.
+  Future<bool> _unreachable(Track track, Object error) async {
+    final watch = health, key = sourceKeyOf(track);
+    if (watch == null || key == null) return false;
+    if (!connectionFailure(error) &&
+        !(error is FileSystemException && _onNetwork(track, key))) {
+      return false;
+    }
+    return !await watch.confirm(key);
+  }
+
+  /// Folders of the network, added as a folder or as a source.
+  bool _onNetwork(Track track, String key) =>
+      key.startsWith('share:') || track.provider == 'smb';
+
+  /// A file of the network does not keep the app waiting for Windows.
+  Future<bool> _there(String file) => shareOf(file) == null
+      ? File(file).exists()
+      : File(file)
+            .exists()
+            .timeout(const Duration(seconds: 10), onTimeout: () => false);
+
+  /// The source of [track] stopped answering while it was opened or played.
+  Future<bool> lost(Track track) async {
+    final watch = health, key = sourceKeyOf(track);
+    if (watch == null || key == null || await hasCopy(track)) return false;
+    return !await watch.confirm(key);
+  }
+
+  /// A download or a file of the cache, ready without the source.
+  Future<bool> hasCopy(Track track) async {
+    final value = (await store.offlineFile(track.id))?['path'];
+    if (value is String &&
+        shareOf(value) == null &&
+        await File(value).exists()) {
+      return true;
+    }
+    return await cache?.valid(track) != null;
+  }
+
+  /// Whether [track] plays now, without asking its source.
+  Future<bool> playable(Track track) async =>
+      !(health?.trackDown(track) ?? false) || await hasCopy(track);
+
   @override
   Future<Uri> resolve(Track track) async {
     final file = await store.offlineFile(track.id);
     final value = file?['path'] as String?;
     if (value != null &&
-        await File(value).exists() &&
+        await _there(value) &&
         (!offlineOnly || fileHasLocalData(File(value)))) {
       return Uri.file(value);
     }
+    final waiting = health?.trackDown(track) ?? false;
     if (track.localPath != null &&
-        await File(track.localPath!).exists() &&
+        !waiting &&
+        await _there(track.localPath!) &&
         (!offlineOnly || fileHasLocalData(File(track.localPath!)))) {
       return Uri.file(track.localPath!);
     }
@@ -478,7 +554,23 @@ class DownloadManager extends ChangeNotifier
         'Esta faixa não está disponível offline. Desative o modo offline para acessar a nuvem.',
       );
     }
-    final result = await remote.resolve(track);
+    if (waiting) throw const MediaSourceUnreachable();
+    final Uri result;
+    try {
+      if (track.localPath != null && shareOf(track.localPath!) != null) {
+        throw const MediaSourceUnreachable();
+      }
+      result = await remote.resolve(track);
+    } catch (error) {
+      if (await _unreachable(track, error)) {
+        throw const MediaSourceUnreachable();
+      }
+      // The share answers: only the file is missing.
+      if (error is MediaSourceUnreachable) {
+        throw const MediaSourceFailure('Arquivo ausente');
+      }
+      rethrow;
+    }
     if (offlineOnly) {
       throw const MediaSourceFailure(
         'O modo offline está ativo. Escolha uma faixa disponível neste dispositivo.',

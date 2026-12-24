@@ -40,7 +40,12 @@ class OneDriveClient implements MediaSourceResolver {
     this.cancelled,
     this.wait,
     this.onThrottle,
+    this.reachable,
   });
+
+  /// Asked after a failure of connection: without a service there, the other
+  /// attempts would only wait.
+  final Future<bool> Function()? reachable;
   final bool Function()? cancelled;
 
   /// Told when Graph asks for a pause, so parallel work can wait too.
@@ -77,15 +82,15 @@ class OneDriveClient implements MediaSourceResolver {
             .then(http.Response.fromStream)
             .timeout(const Duration(seconds: 30));
       } on TimeoutException {
-        if (attempt == 4) rethrow;
+        if (attempt == 4 || await _gone()) rethrow;
         await pause(1 << attempt);
         continue;
       } on http.ClientException {
-        if (attempt == 4) rethrow;
+        if (attempt == 4 || await _gone()) rethrow;
         await pause(1 << attempt);
         continue;
       } on SocketException {
-        if (attempt == 4) rethrow;
+        if (attempt == 4 || await _gone()) rethrow;
         await pause(1 << attempt);
         continue;
       }
@@ -117,6 +122,9 @@ class OneDriveClient implements MediaSourceResolver {
     }
     throw const GraphException(503);
   }
+
+  Future<bool> _gone() async =>
+      reachable != null && !await reachable!();
 
   Future<void> pause(int seconds) async {
     if (wait != null) {

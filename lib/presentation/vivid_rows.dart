@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import '../sources/source_health.dart';
 import 'album_queue_drag.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
@@ -227,6 +228,18 @@ class SongLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final health = SourceHealth.shared;
+    if (health == null || sourceKeyOf(track) == null) return line(context);
+    return ListenableBuilder(
+      listenable: health,
+      builder: (context, _) => health.unavailable(track)
+          ? Opacity(opacity: .55, child: line(context, waiting: true))
+          : line(context),
+    );
+  }
+
+  /// [waiting]: the source of the song is down and there is no copy here.
+  Widget line(BuildContext context, {bool waiting = false}) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tone = accentTone(context);
@@ -255,7 +268,8 @@ class SongLine extends StatelessWidget {
       );
     }
 
-    final under =
+    final under = [
+      if (waiting) ui(context, 'Indisponível agora'),
         detail ??
         [
           if (!columns.artist) track.mainArtist,
@@ -263,7 +277,8 @@ class SongLine extends StatelessWidget {
               when guests.isNotEmpty)
             guests,
           if (!columns.album && !columns.wide && album.isNotEmpty) album,
-        ].join(' · ');
+        ].join(' · '),
+    ].where((text) => text.isNotEmpty).join(' · ');
     final row = Row(
       children: [
         Expanded(

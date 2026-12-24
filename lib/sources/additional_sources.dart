@@ -17,6 +17,7 @@ import 'sync_throttle.dart';
 import '../library/local_metadata.dart';
 import '../persistence/library_store.dart';
 import 'microsoft_auth.dart';
+import 'source_health.dart';
 
 const additionalSourceTypes = {
   'google': 'Google Drive',
@@ -196,6 +197,23 @@ class AdditionalSources extends ChangeNotifier
   final refreshes = <String, Future<String>>{};
   final _previous = <String, Map<String, Track>>{};
   bool disposed = false;
+
+  /// Which sources answer.
+  SourceHealth? health;
+  final _shares = SharePatience();
+
+  /// A light question to the server or to the shared folder. A refusal is an
+  /// answer too.
+  Future<bool> reach(SourceConnection s) async {
+    if (s.type == 'smb') return _shares.exists(s.address);
+    return answers(
+      client,
+      s.type == 'google'
+          ? Uri.https('www.googleapis.com', '/drive/v3/about')
+          : s.base,
+    );
+  }
+
   void changed() {
     if (!disposed) notifyListeners();
   }
@@ -340,6 +358,10 @@ class AdditionalSources extends ChangeNotifier
           await Future<void>.delayed(Duration(seconds: attempt + 1));
           continue;
         }
+      }
+      if (serverIsDown(response.statusCode)) {
+        await response.stream.listen(null).cancel();
+        throw const MediaSourceUnreachable();
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         await response.stream.listen(null).cancel();
@@ -766,6 +788,13 @@ class AdditionalSources extends ChangeNotifier
         'Turn off offline mode to sync sources.',
       );
     }
+    final key = 'source:${s.id}';
+    if ((health?.down(key) ?? false) && !await health!.check(key)) {
+      messages[s.id] = const MediaSourceUnreachable().message;
+      changed();
+      throw const MediaSourceUnreachable();
+    }
+    if (busy.contains(s.id)) return;
     busy.add(s.id);
     cancelled.remove(s.id);
     messages[s.id] = 'Connecting…';
@@ -828,6 +857,9 @@ class AdditionalSources extends ChangeNotifier
       messages[s.id] =
           '${seen.length} tracks · Updated ${DateTime.now().toLocal()}';
     } catch (error) {
+      if (connectionFailure(error) || error is FileSystemException) {
+        await health?.confirm(key);
+      }
       messages[s.id] = error is MediaSourceFailure ? error.message : 'Source unavailable. Check the address, account permissions and connection, then retry.';
       rethrow;
     } finally {
@@ -1198,7 +1230,11 @@ class AdditionalSources extends ChangeNotifier
 
   Stream<Track> smbTracks(SourceConnection s) async* {
     final root = Directory(s.address);
-    if (!await root.exists()) {
+    if (!await _shares.exists(
+      s.address,
+      limit: const Duration(seconds: 30),
+    )) {
+      await health?.confirm('source:${s.id}');
       throw const MediaSourceFailure(
         'Share unavailable. Open this UNC path in Windows and configure Windows Credential Manager, then retry.',
       );

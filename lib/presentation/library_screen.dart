@@ -40,7 +40,10 @@ import 'metadata_editor.dart';
 import 'playlist_picker.dart';
 import 'track_details.dart';
 import '../offline/media_cache.dart';
+import '../application/auto_offline.dart';
 import '../application/report_info.dart';
+import '../sources/source_health.dart';
+import 'source_health_panel.dart';
 import '../application/update_check.dart';
 import '../platform/background_mode.dart';
 import 'whats_new.dart';
@@ -317,6 +320,216 @@ class _LibraryScreenState extends State<LibraryScreen> {
       // The next check tries again; manual synchronization reports errors.
     }
   }
+  /// Which sources answer (5.1). One state for playing, downloading, keeping
+  /// the next songs and synchronizing.
+  late final SourceHealth health = SourceHealth((key) => providers.reach(key));
+  late final autoOffline = AutoOffline(
+    health,
+    widget.settings.preferences,
+    sources: () => providers.networkSources(localFolders),
+    internet: hasInternet,
+    enabled: () => widget.settings.visualBool('offline_auto'),
+    offline: () => widget.settings.visualBool('offline_only', fallback: false),
+    setOffline: (value) => widget.settings.updateVisual('offline_only', value),
+    onChanged: tellOffline,
+  );
+  List<String> localFolders = const [];
+  Timer? healthTimer;
+
+  void startHealth() {
+    if (widget.validation || widget.designPreview) return;
+    SourceHealth.shared = health;
+    providers.health = health;
+    downloads.health = health;
+    mediaCache.health = health;
+    controller
+      ..sourceLost = downloads.lost
+      ..playable = downloads.playable;
+    health
+      ..onDown = sourceDown
+      ..onUp = sourceUp
+      ..addListener(healthChanged);
+  }
+
+  /// The first question to each source, some seconds after opening. It also
+  /// ends an automatic offline mode left from before.
+  void askSources() {
+    if (!realApp || healthTimer != null) return;
+    healthTimer = Timer(const Duration(seconds: 5), () async {
+      try {
+        localFolders = [
+          for (final row in await widget.store.localSources())
+            row['id'] as String,
+        ];
+        if (!mounted || downloads.offlineOnly && !autoOffline.active) return;
+        await Future.wait([
+          for (final key in providers.networkSources(localFolders))
+            health.confirm(key),
+        ]);
+        if (mounted) await autoOffline.update();
+      } catch (_) {
+        // A failure of use asks again.
+      }
+    });
+  }
+
+  void healthChanged() {
+    if (mounted && !shutdownRequested) unawaited(autoOffline.update());
+  }
+
+  Future<void> sourceDown(String key) async {
+    // The copies say which songs still play.
+    health.keepCopies(await availableOffline(onlyUnavailable: true));
+    // Without any connection there is one notice, the one of the offline mode.
+    await autoOffline.update();
+    if (!mounted ||
+        shutdownRequested ||
+        autoOffline.active ||
+        !health.down(key) ||
+        BackgroundMode.instance.active ||
+        !widget.settings.visualBool('source_notices')) {
+      return;
+    }
+    final (name, _) = providers.sourceName(key);
+    final count = missingWithout(key, tracks, health.copies);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      Notice(
+        key: ValueKey('health.down.$key'),
+        tone: amberTone,
+        icon: Icons.cloud_off,
+        duration: const Duration(seconds: 8),
+        content: Text(
+          uiFormat(
+            context,
+            '$name fora do ar\n$count ${count == 1 ? 'música indisponível' : 'músicas indisponíveis'} até voltar.',
+            '$name is not available\n$count ${count == 1 ? 'song' : 'songs'} unavailable until it returns.',
+          ),
+        ),
+        action: 'Ver fontes',
+        onAction: () {
+          messenger.hideCurrentSnackBar();
+          openSettings(SettingsCategory.library, 'Disponibilidade das fontes');
+        },
+      ),
+    );
+  }
+
+  void sourceUp(String key) {
+    if (!mounted || shutdownRequested) return;
+    // What waited goes on by itself.
+    unawaited(downloads.process().catchError((Object _) {}));
+    prefetch.reset();
+    cachePlayback();
+    if (autoOffline.active ||
+        BackgroundMode.instance.active ||
+        !widget.settings.visualBool('source_notices')) {
+      return;
+    }
+    final (name, _) = providers.sourceName(key);
+    if (name.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      Notice(
+        key: ValueKey('health.up.$key'),
+        icon: Icons.cloud,
+        content: Text(
+          uiFormat(context, '$name voltou', '$name is available again'),
+        ),
+      ),
+    );
+  }
+
+  void tellOffline(bool on) {
+    if (!mounted || shutdownRequested) return;
+    if (!on) unawaited(downloads.process().catchError((Object _) {}));
+    if (BackgroundMode.instance.active) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      Notice(
+        key: ValueKey('health.offline.$on'),
+        tone: on ? amberTone : tealTone,
+        icon: on ? Icons.cloud_off : Icons.cloud,
+        duration: Duration(seconds: on ? 10 : 4),
+        content: Text(
+          on
+              ? uiFormat(
+                  context,
+                  'Sem conexão. Modo offline ligado\nDesliga sozinho quando a conexão voltar.',
+                  'No connection. Offline mode is on\nIt turns off by itself when the connection returns.',
+                )
+              : uiFormat(
+                  context,
+                  'Conexão de volta. Modo offline desligado',
+                  'Back online. Offline mode is off',
+                ),
+        ),
+        action: on ? 'Desligar' : null,
+        onAction: () {
+          messenger.hideCurrentSnackBar();
+          unawaited(widget.settings.updateVisual('offline_only', false));
+        },
+      ),
+    );
+  }
+
+  /// Any of these answering is enough.
+  static Future<bool> hasInternet() async {
+    for (final host in ['github.com', 'www.google.com', '1.1.1.1']) {
+      try {
+        final socket = await Socket.connect(
+          host,
+          443,
+          timeout: const Duration(seconds: 4),
+        );
+        socket.destroy();
+        return true;
+      } catch (_) {
+        // The next one.
+      }
+    }
+    return false;
+  }
+
+  /// Says that the offline mode is on; a press turns it off.
+  Widget offlineMark(bool roomy) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    child: Tooltip(
+      message: uiFormat(
+        context,
+        'Desligar o modo offline',
+        'Turn off the offline mode',
+      ),
+      child: FilledButton(
+        key: const ValueKey('health.offline.mark'),
+        style: FilledButton.styleFrom(
+          backgroundColor: amberTone.paper,
+          foregroundColor: amberTone.ink,
+          minimumSize: const Size(38, 38),
+          padding: EdgeInsets.symmetric(horizontal: roomy ? 14 : 9),
+          shape: const StadiumBorder(),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: () => widget.settings.updateVisual('offline_only', false),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            MtIcon(Icons.cloud_off, size: 18, color: amberTone.ink),
+            if (roomy) const UiText('Modo offline'),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// The library without what cannot play now, for what the app chooses.
+  List<Track> get mixTracks => health.outages.isEmpty
+      ? List.of(tracks)
+      : [
+          for (final track in tracks)
+            if (!health.unavailable(track)) track,
+        ];
+
   late final PrefetchScheduler prefetch;
   List<int>? savedLayout;
   String playbackConfiguration = '';
@@ -537,9 +750,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
         )
           (kind: 'local', available: true),
         for (final source in providers.microsoftSources)
-          if (source.microsoftConnected) (kind: 'onedrive', available: true),
+          if (source.microsoftConnected)
+            (kind: 'onedrive', available: !health.down('onedrive')),
         for (final source in providers.additional.connections)
-          (kind: source.type, available: source.connected),
+          (
+            kind: source.type,
+            available:
+                source.connected && !health.down('source:${source.id}'),
+          ),
       ],
       offline: downloads.offlineOnly,
       theme: theme,
@@ -707,6 +925,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ..onLevelTag = (track, gain, peak) =>
           unawaited(leveling.tagged(track, gain, peak));
     leveling.onMeasured = (id) => unawaited(controller.levelCurrent(id));
+    startHealth();
     configurePlayback();
     if (widget.nativeIntegration || Platform.isMacOS) {
       IncomingFiles.instance.listen();
@@ -862,7 +1081,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             return compute(
               prepareIntelligentQueue,
               IntelligentQueueWork(
-                List.of(tracks),
+                mixTracks,
                 recent,
                 automatic: automatic,
                 similar: similar.values.expand((v) => v).toSet(),
@@ -897,7 +1116,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 return compute(
                   prepareSmartFlow,
                   SmartFlowWork(
-                    List.of(tracks),
+                    mixTracks,
                     queue,
                     anchors,
                     mode: mode,
@@ -1175,6 +1394,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         prepareDiscoverAhead();
         followHistory();
         followUpdates();
+        askSources();
         unawaited(tellNews(firstUse: tracks.isEmpty));
       }
     }
@@ -2470,6 +2690,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     discoverTimer?.cancel();
     historyTimer?.cancel();
     updateTimer?.cancel();
+    healthTimer?.cancel();
+    health
+      ..onDown = null
+      ..onUp = null
+      ..removeListener(healthChanged);
+    if (identical(SourceHealth.shared, health)) SourceHealth.shared = null;
     if (_newsListener case final show?) {
       BackgroundMode.instance.removeListener(show);
     }
@@ -2500,6 +2726,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     controller.dispose();
     downloads.dispose();
     providers.dispose();
+    health.dispose();
     localSync.dispose();
     sideWidth.dispose();
     super.dispose();
@@ -2859,7 +3086,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final offline = await availableOffline();
       final only = settings.visualBool('offline_only', fallback: false);
       final values = [
-        for (final track in tracks)
+        for (final track in mixTracks)
           if (!track.libraryHidden && (!only || offline.contains(track.id)))
             track,
       ];
@@ -2903,7 +3130,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final offline = await availableOffline();
     final only = widget.settings.visualBool('offline_only', fallback: false);
     final eligible = eligibleArtistTracks(
-      List<Track>.of(tracks),
+      mixTracks,
       offline,
       offlineOnly: only,
     );
@@ -2932,7 +3159,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final available = await availableOffline();
       if (!mounted) return;
       final eligible = eligibleArtistTracks(
-        List<Track>.of(tracks),
+        mixTracks,
         available,
         offlineOnly: widget.settings.visualBool(
           'offline_only',
@@ -3450,6 +3677,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                   if (filteredSections
                                                       .contains(widget.section))
                                                     pageFilters(),
+                                                  if (widget.settings
+                                                      .visualBool(
+                                                        'offline_only',
+                                                        fallback: false,
+                                                      ))
+                                                    offlineMark(
+                                                      constraints.maxWidth >=
+                                                          1240,
+                                                    ),
                                                   if (widget.topTrailing !=
                                                       null)
                                                     widget.topTrailing!,

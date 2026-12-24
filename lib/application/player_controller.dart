@@ -503,10 +503,53 @@ class PlayerController extends ChangeNotifier {
   }
 
   void _showPlaybackError() {
+    // A song opened only to be ready does not make the queue go on.
+    final wanted = session != null;
     _settle();
     playing = false;
     error = 'Não foi possível reproduzir este arquivo.';
     _notify();
+    final track = current;
+    if (track != null && sourceLost != null) {
+      unawaited(_leaveLostSource(track, wanted));
+    }
+  }
+
+  /// Whether the source of a song that failed stopped answering, and whether a
+  /// song plays without asking its source.
+  Future<bool> Function(Track track)? sourceLost, playable;
+
+  /// How many songs of the queue are looked at after one without a source.
+  static const lostLimit = 200;
+
+  /// The song failed because its source is down: the queue goes on with the
+  /// next one that plays. It never goes around the whole library.
+  Future<void> _leaveLostSource(Track track, bool playing) async {
+    bool changed() => _disposed || opening || current?.id != track.id;
+    try {
+      if (!await sourceLost!(track) || changed()) return;
+      error = const MediaSourceUnreachable().message;
+      _notify();
+      if (!playing || playable == null) return;
+      final keys = List<int>.of(queueKeys), from = queueIndex;
+      for (var step = 1; step <= lostLimit && step < keys.length; step++) {
+        var index = from + step;
+        if (index >= keys.length) {
+          if (repeat != PlaybackRepeat.queue) return;
+          index -= keys.length;
+        }
+        if (!await playable!(queue[index])) {
+          if (changed() || !listEquals(keys, queueKeys)) return;
+          continue;
+        }
+        if (changed() || !listEquals(keys, queueKeys)) return;
+        queueIndex = index;
+        await open(queue[index]);
+        return;
+      }
+    } catch (_) {
+      // The message of the failure stays.
+    }
   }
 
   /// Only the sender and level are kept: message text may contain addresses.
@@ -1349,6 +1392,7 @@ class PlayerController extends ChangeNotifier {
     error = null;
     position = Duration.zero;
     duration = Duration.zero;
+    var failed = false;
     _notify();
     try {
       if (!_nativeConfigured && player.platform is NativePlayer) {
@@ -1380,12 +1424,17 @@ class PlayerController extends ChangeNotifier {
       unawaited(_reportLevel(player, track));
     } on MediaSourceFailure catch (failure) {
       error = failure.message;
+      failed = true;
     } catch (_) {
       error = 'Não foi possível abrir este arquivo.';
+      failed = true;
     } finally {
       opening = false;
       _updateClock();
       _notify();
+    }
+    if (failed && !_disposed && sourceLost != null) {
+      unawaited(_leaveLostSource(track, play));
     }
   }
 

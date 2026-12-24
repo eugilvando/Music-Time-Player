@@ -331,6 +331,9 @@ class AppData {
       'smart_play',
       'smart_flow',
       'offline_only',
+      // 5.1
+      'offline_auto',
+      'source_notices',
       'merge_artists',
       'merge_albums',
       'sidebar_collapsed',

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'design_icon.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
 import 'vivid_dialog.dart';

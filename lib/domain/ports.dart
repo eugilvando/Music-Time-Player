@@ -32,6 +32,13 @@ class MediaSourceFailure implements Exception {
   final String message;
 }
 
+/// The source did not answer: the song may play later, without any change.
+class MediaSourceUnreachable extends MediaSourceFailure {
+  const MediaSourceUnreachable([
+    super.message = 'A fonte desta música está fora do ar.',
+  ]);
+}
+
 abstract interface class ScrobbleSink {
   Future<void> nowPlaying(Track track);
   Future<void> submit(Track track, DateTime startedAt, Duration duration);

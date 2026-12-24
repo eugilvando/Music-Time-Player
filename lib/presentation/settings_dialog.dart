@@ -26,6 +26,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../application/update_check.dart' show UpdateWatch;
+import 'source_health_panel.dart';
 import 'whats_new.dart';
 
 import 'settings_card.dart';
@@ -154,6 +155,7 @@ class SettingsPage extends StatefulWidget {
     ],
     SettingsCategory.library: [
       'Fontes conectadas',
+      'Disponibilidade das fontes',
       'Sincronização automática',
       'Exibição da biblioteca',
       'Pasta de playlists',
@@ -246,6 +248,8 @@ class SettingsPage extends StatefulWidget {
     'Recomendações e histórico':
         'symfonium players history plays reproduções contagem juntar listenbrainz last.fm priority prioridade priorizar recommendations recomendações local offline',
     'ListenBrainz': 'token scrobble favorites favoritos import importar',
+    'Disponibilidade das fontes':
+        'server down offline network availability servidor fora do ar rede conexão modo offline automático aviso',
     'Pasta dos dados':
         'data folder database appdata roaming pasta banco dados abrir localizar',
     'Backup e restauração': 'export restore reset restart exportar restaurar redefinir começar novamente',
@@ -1465,6 +1469,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 shrinkWrap: true,
               ),
             ),
+          if (widget.providers?.health case final health?
+              when widget.downloads != null)
+            subsection('Disponibilidade das fontes', [
+              SourceHealthPanel(
+                health: health,
+                providers: widget.providers!,
+                downloads: widget.downloads!,
+                settings: widget.settings,
+                onOpenDownloads: widget.onOpenDownloads,
+              ),
+            ]),
           if (widget.providers != null)
             subsection('Sincronização automática', [
               choice('auto_sync_hours', 'Intervalo', {

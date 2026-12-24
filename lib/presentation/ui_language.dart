@@ -910,6 +910,21 @@ const englishLabels = <String, String>{
       'You are using the latest release available for this system.',
   'Nenhuma versão compatível encontrada.': 'No compatible release found.',
   'Informações copiadas.': 'Information copied.',
+  'A fonte desta música está fora do ar.':
+      'The source of this song is not available right now.',
+  'Indisponível agora': 'Not available now',
+  'Fora do ar': 'Not available',
+  'Verificar agora': 'Check now',
+  'Ver fontes': 'See sources',
+  'Desligar': 'Turn off',
+  'Disponibilidade das fontes': 'Availability of the sources',
+  'Modo offline automático': 'Automatic offline mode',
+  'Liga sem conexão e desliga quando ela volta.':
+      'Turns on without a connection and off when it returns.',
+  'Avisar quando uma fonte sair do ar ou voltar':
+      'Tell when a source stops answering or returns',
+  'Downloads em espera': 'Downloads waiting',
+  'Ver downloads': 'See downloads',
   'Não foi possível copiar as informações.':
       'The information could not be copied.',
   'Novidades da versão': "What's new",

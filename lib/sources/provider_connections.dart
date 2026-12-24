@@ -34,6 +34,7 @@ import '../library/lastfm_profile_index.dart';
 import '../library/lastfm_favorite_sync.dart';
 import 'microsoft_sources.dart';
 import 'additional_sources.dart';
+import 'source_health.dart';
 
 class ProviderConnections extends ChangeNotifier
     implements MediaSourceResolver, AuthenticatedMediaResolver {
@@ -419,7 +420,7 @@ class ProviderConnections extends ChangeNotifier
     final auth = microsoft;
     final identity = await auth.sessionIdentity();
     final tokens = MicrosoftSessionTokens(auth, identity);
-    final graph = OneDriveClient(client, tokens);
+    final graph = OneDriveClient(client, tokens, reachable: _graphThere);
     Map<String, dynamic> drive;
     if (!force && _driveSession == identity && _driveCache != null) {
       drive = _driveCache!;
@@ -961,7 +962,66 @@ class ProviderConnections extends ChangeNotifier
     );
   });
 
+  Future<bool> _graphThere() async =>
+      await microsoftAccountRoot.health?.confirm('onedrive') ?? true;
+
+  SourceHealth? _health;
+
+  /// Which sources answer, for everything that asks something of them.
+  SourceHealth? get health => _health;
+  set health(SourceHealth? value) {
+    _health = value;
+    _additional?.health = value;
+  }
+
+  final _shares = SharePatience();
+
+  /// A light question to the source named [key], as in [sourceKeyOf].
+  Future<bool> reach(String key) async {
+    if (key == 'onedrive') {
+      return answers(client, Uri.https('graph.microsoft.com', '/v1.0/'));
+    }
+    if (key.startsWith('share:')) return _shares.exists(key.substring(6));
+    final source = additional.connections
+        .where((s) => 'source:${s.id}' == key)
+        .firstOrNull;
+    // Removed or disconnected: there is nothing to wait for.
+    return source == null || !source.connected || await additional.reach(source);
+  }
+
+  /// The name of the source named [key] and what it is.
+  (String, String) sourceName(String key) {
+    if (key == 'onedrive') return (microsoftSourceLabel, 'OneDrive');
+    if (key.startsWith('share:')) return (key.substring(6), 'SMB');
+    final source = additional.connections
+        .where((s) => 'source:${s.id}' == key)
+        .firstOrNull;
+    return source == null
+        ? ('', '')
+        : (source.label, additionalSourceTypes[source.type] ?? source.type);
+  }
+
+  /// Every source that needs the network; [folders] are the local ones.
+  List<String> networkSources(Iterable<String> folders) => [
+    if (microsoftSources.any((s) => s.microsoftFolderSelected)) 'onedrive',
+    for (final source in additional.connections)
+      if (source.connected) 'source:${source.id}',
+    ...{
+      for (final folder in folders)
+        if (shareOf('$folder\\') case final share?) share,
+    },
+  ];
+
   Future<void> importMicrosoft() async {
+    if (busy) return;
+    final watch = microsoftAccountRoot.health;
+    if ((watch?.down('onedrive') ?? false) && !await watch!.check('onedrive')) {
+      error = const MediaSourceUnreachable().message;
+      errorStage = 'network';
+      errorCode = 'offline';
+      _notify();
+      return;
+    }
     if (busy) return;
     syncingMicrosoft = true;
     syncStatus = 'running';
@@ -983,6 +1043,7 @@ class ProviderConnections extends ChangeNotifier
         context.tokens,
         cancelled: () => cancelSync || _disposed,
         onThrottle: throttle.pause,
+        reachable: _graphThere,
       );
       final drive = context.drive;
       final driveId = drive['id'] as String;

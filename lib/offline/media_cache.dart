@@ -9,6 +9,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../sources/source_health.dart';
 import '../domain/track.dart';
 import '../domain/ports.dart';
 import '../application/playback_diagnostics.dart';
@@ -28,6 +29,9 @@ class MediaCache extends ChangeNotifier {
   final MediaSourceResolver remote;
   final http.Client client;
   final Future<Directory> Function()? directory;
+
+  /// Which sources answer.
+  SourceHealth? health;
   final DateTime Function() now;
   bool enabled = true, offlineOnly = false, _disposed = false;
   int maxBytes = 10 * 1000 * 1000 * 1000, prefetchCount = 5, _epoch = 0;
@@ -280,6 +284,8 @@ class MediaCache extends ChangeNotifier {
     _tail = _tail
         .then((_) async {
           if (_disposed || epoch != _epoch || !enabled || offlineOnly) return;
+          // Nothing is asked of a source that is down.
+          if (health?.trackDown(track) ?? false) return;
           if (await valid(track) != null) return;
           final permanent = await store.offlineFile(track.id);
           if (permanent?['path'] is String &&
@@ -356,6 +362,10 @@ class MediaCache extends ChangeNotifier {
         responseFuture,
         abort.future.then((_) => throw StateError('Cancelled')),
       ]);
+      if (serverIsDown(response.statusCode)) {
+        await response.stream.listen(null).cancel();
+        throw const MediaSourceUnreachable();
+      }
       final mime = response.headers['content-type'] ?? '';
       if (response.statusCode != 200 ||
           mime.startsWith('text/') ||
@@ -426,8 +436,15 @@ class MediaCache extends ChangeNotifier {
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       filesRevision++;
       promoted = null;
-    } catch (_) {
+    } catch (error) {
       /* Cache failure never prevents streaming or explicit downloads. */
+      final key = sourceKeyOf(track);
+      if (key != null &&
+          epoch == _epoch &&
+          (connectionFailure(error) ||
+              error is FileSystemException && track.provider == 'smb')) {
+        await health?.confirm(key);
+      }
     } finally {
       await reader?.cancel();
       if (identical(_reader, reader)) _reader = null;
