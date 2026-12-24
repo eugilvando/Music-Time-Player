@@ -401,6 +401,7 @@ Future<void> check() async {
     await measure('after everything', 10);
     await check51(library);
     await checkNew(library);
+    await checkPlays(library);
     write('PASSED');
   } catch (error, stack) {
     write('FAIL: $error\n$stack');

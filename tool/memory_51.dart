@@ -2,6 +2,8 @@
 import 'dart:async';
 
 import 'package:music_time/domain/track.dart';
+import 'package:music_time/library/play_history.dart';
+import 'package:music_time/persistence/scrobble_archive.dart';
 import 'package:music_time/offline/download_manager.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/navigation.dart';
@@ -58,4 +60,34 @@ Future<void> check51(dynamic library) async {
   SourceHealth.shared = null;
   health.dispose();
   await measure('after the source', 10);
+}
+
+/// Fifty plays more, after the hundred thousand of [checkNew].
+Future<void> checkPlays(dynamic library) async {
+  final store = library.widget.store as LibraryStore;
+  final tracks = List<Track>.of(library.tracks as List<Track>);
+  final history = PlayHistory(store, library: () => tracks, enabled: () => true);
+  await history.fold();
+  final archive = ScrobbleArchive(store.database);
+  final now = DateTime.now().toUtc();
+  final from = now.subtract(const Duration(hours: 40));
+  int at(DateTime time) => time.millisecondsSinceEpoch ~/ 1000;
+  final kept = await archive.plays('listenbrainz', 'probe', at(from), at(now));
+  await archive.save('listenbrainz', 'probe', (from: at(from), until: at(now)), [
+    ...kept,
+    for (var i = 0; i < 50; i++)
+      Scrobble(
+        'Música inventada número ${i * 311}',
+        'Artista Fictício ${i * 311 ~/ 36}',
+        'Álbum inventado ${i * 311 ~/ 12}',
+        from.add(Duration(minutes: 20 + i * 41)),
+        duration: const Duration(seconds: 200),
+      ),
+  ]);
+  await during('50 plays more', history.fold);
+  write('  ${history.worked}');
+  await store.database.execute('UPDATE catalog_version SET n=n+1');
+  await during('the library changed, the same names', history.fold);
+  write('  ${history.worked}');
+  history.dispose();
 }

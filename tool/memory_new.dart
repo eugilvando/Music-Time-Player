@@ -174,12 +174,22 @@ Future<void> seedOutside(LibraryStore store) async {
 }
 
 Future<void> profileNew(dynamic library) async {
+  for (final section in [
+    AppSection.home,
+    AppSection.artists,
+    AppSection.insights,
+    AppSection.favorites,
+  ]) {
+    await profile(section.name, () => visit(library, section, 'profiled'));
+    await wait(2);
+  }
   final store = library.widget.store as LibraryStore;
   final tracks = List<Track>.of(library.tracks as List<Track>);
-  final clock = Stopwatch()..start();
   await seedOutside(store);
-  write('seeded in ${clock.elapsedMilliseconds} ms');
   final history = PlayHistory(store, library: () => tracks, enabled: () => true);
-  await profile('100000 plays', () => during('put 100000 plays together', history.fold));
+  await during('put 100000 plays together', history.fold);
+  library.setState(() {});
+  await visit(library, AppSection.home, 'before');
+  await profile('insights with 140000 plays', () => visit(library, AppSection.insights, 'with 140000 plays'));
   history.dispose();
 }

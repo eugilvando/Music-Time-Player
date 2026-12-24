@@ -81,7 +81,11 @@ jobs:
           Clean 'D:/probe/s0'; Run 'new' 'new-upgrade' 6; Copy-Item $profileDir D:/probe/snew -Recurse
           Clean 'D:/probe/snew'; Run 'old' 'old-after-new' 6
           Remove-Item Env:MEMORY_CHECK_ONLY
-          foreach ($n in 1..3) {
+          $env:MEMORY_CHECK_ONLY = 'cpu'
+          Clean 'D:/probe/snew'; Run 'new' 'new-cpu' 10
+          Clean 'D:/probe/sold'; Run 'old' 'old-cpu' 10
+          Remove-Item Env:MEMORY_CHECK_ONLY
+          foreach ($n in 1..2) {
             Clean 'D:/probe/sold'; Run 'old' "old-$n" 22
             Clean 'D:/probe/snew'; Run 'new' "new-$n" 26
           }
