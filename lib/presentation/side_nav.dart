@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../application/update_check.dart' show UpdateWatch;
+import 'whats_new.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../settings/sidebar_layout.dart';
@@ -100,6 +103,7 @@ class SideNav extends StatelessWidget {
       required VoidCallback onTap,
       bool on = false,
       bool soft = false,
+      ValueNotifier<bool>? mark,
     }) {
       final color = on
           ? scheme.onPrimary
@@ -120,7 +124,12 @@ class SideNav extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 40),
               child: compact
-                  ? Center(child: MtIcon(icon, size: 21, color: color))
+                  ? Center(
+                      child: WaitingMark(
+                        waiting: mark,
+                        child: MtIcon(icon, size: 21, color: color),
+                      ),
+                    )
                   : Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -128,7 +137,10 @@ class SideNav extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          MtIcon(icon, size: 20, color: color),
+                          WaitingMark(
+                            waiting: mark,
+                            child: MtIcon(icon, size: 20, color: color),
+                          ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: UiText(
@@ -270,6 +282,7 @@ class SideNav extends StatelessWidget {
                 icon: AppSection.settings.icon,
                 label: AppSection.settings.label,
                 on: selected == AppSection.settings,
+                mark: UpdateWatch.waiting,
                 onTap: () => onSelect(AppSection.settings),
               ),
             ),

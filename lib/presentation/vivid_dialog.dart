@@ -320,6 +320,8 @@ class Notice extends SnackBar {
     IconData? actionIcon,
     Widget? picture,
     VoidCallback? onAction,
+    String? dismiss,
+    VoidCallback? onDismiss,
   }) : super(
          behavior: SnackBarBehavior.floating,
          backgroundColor: tone.paper,
@@ -353,6 +355,20 @@ class Notice extends SnackBar {
                  child: content,
                ),
              ),
+             if (dismiss != null) ...[
+               const SizedBox(width: 12),
+               TextButton(
+                 key: const ValueKey('notice.dismiss'),
+                 style: TextButton.styleFrom(
+                   foregroundColor: tone.ink,
+                   minimumSize: const Size(0, 40),
+                   padding: const EdgeInsets.symmetric(horizontal: 16),
+                   shape: const StadiumBorder(),
+                 ),
+                 onPressed: onDismiss,
+                 child: UiText(dismiss),
+               ),
+             ],
              if (action != null) ...[
                const SizedBox(width: 12),
                FilledButton(

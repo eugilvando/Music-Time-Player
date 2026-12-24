@@ -25,6 +25,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../application/update_check.dart' show UpdateWatch;
+import 'whats_new.dart';
+
 import 'settings_card.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
@@ -96,7 +99,12 @@ class SettingsPage extends StatefulWidget {
     this.onRestoreKept,
     this.initialCategory = SettingsCategory.appearance,
     this.initialSection = '',
+    this.updates,
+    this.report,
   });
+
+  final UpdateWatch? updates;
+  final Future<String> Function(String version)? report;
 
   /// The card to show first, by its title.
   final String initialSection;
@@ -241,7 +249,7 @@ class SettingsPage extends StatefulWidget {
     'Pasta dos dados':
         'data folder database appdata roaming pasta banco dados abrir localizar',
     'Backup e restauração': 'export restore reset restart exportar restaurar redefinir começar novamente',
-    'Sobre': 'about version versão update atualização licenças',
+    'Sobre': 'about version versão update atualização licenças pesquisa survey opinião relato report novidades news',
   };
 
   /// Sections whose category, name or keywords contain [query].
@@ -1567,7 +1575,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
         ]);
       case SettingsCategory.about:
-        return pageList([const MusicTimeAbout()]);
+        return pageList([
+          MusicTimeAbout(updates: widget.updates, report: widget.report),
+        ]);
     }
   }
 
@@ -1681,15 +1691,20 @@ class _SettingsPageState extends State<SettingsPage> {
                             padding: EdgeInsets.all(compact ? 6 : 9),
                             child: Row(
                               children: [
-                                ToneIcon(
-                                  item.icon,
-                                  item == category
-                                      ? Tone(
-                                          toneOf(item).ink,
-                                          toneOf(item).paper,
-                                          toneOf(item).ghost,
-                                        )
-                                      : toneOf(item),
+                                WaitingMark(
+                                  waiting: item == SettingsCategory.about
+                                      ? UpdateWatch.waiting
+                                      : null,
+                                  child: ToneIcon(
+                                    item.icon,
+                                    item == category
+                                        ? Tone(
+                                            toneOf(item).ink,
+                                            toneOf(item).paper,
+                                            toneOf(item).ghost,
+                                          )
+                                        : toneOf(item),
+                                  ),
                                 ),
                                 if (!compact) ...[
                                   const SizedBox(width: 14),

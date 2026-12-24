@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 const publicRepository = 'https://github.com/eugilvando/Music-Time-Player';
 
@@ -50,6 +52,9 @@ AppRelease? selectRelease(List<dynamic> releases, String platform) {
             ).hasMatch(name),
             'linux' =>
               name.endsWith('_amd64.deb') || name.endsWith('.AppImage'),
+            'macos' => RegExp(
+              r'^MusicTime-[\d.]+-macos-preview\.zip$',
+            ).hasMatch(name),
             _ => false,
           };
         })) {
@@ -102,5 +107,163 @@ Future<AppRelease?> checkForUpdate(
     return selectRelease(data, platform);
   } finally {
     if (client == null) connection.close();
+  }
+}
+
+enum UpdateAnswer { newer, latest, none, failed }
+
+/// Asks from time to time whether there is a new version. It only tells:
+/// downloading and installing stay in the hands of the person.
+class UpdateWatch extends ChangeNotifier {
+  UpdateWatch(
+    this.preferences, {
+    required this.platform,
+    required this.version,
+    this.search = checkForUpdate,
+    this.now = DateTime.now,
+  });
+
+  /// Null keeps everything in memory only.
+  final SharedPreferences? preferences;
+  final String platform;
+
+  /// The installed version.
+  final Future<String> Function() version;
+  final Future<AppRelease?> Function(String platform) search;
+  final DateTime Function() now;
+
+  static const periods = {
+    'day': Duration(days: 1),
+    'week': Duration(days: 7),
+    'month': Duration(days: 30),
+  };
+  static const periodKey = 'updates.period';
+  static const lastKey = 'updates.last';
+  static const toldKey = 'updates.told';
+  static const foundKey = 'updates.found';
+
+  /// Whether a version waits to be installed, for the mark over Settings.
+  static final waiting = ValueNotifier(false);
+
+  final _memory = <String, Object>{};
+  Object? _get(String key) => preferences?.get(key) ?? _memory[key];
+  Future<void> _set(String key, Object value) async {
+    _memory[key] = value;
+    switch (value) {
+      case final int number:
+        await preferences?.setInt(key, number);
+      case final String text:
+        await preferences?.setString(key, text);
+    }
+  }
+
+  bool checking = false, _disposed = false;
+
+  /// What the last check of this session, automatic or not, answered.
+  UpdateAnswer? answer;
+  AppRelease? found;
+
+  String get period {
+    final value = _get(periodKey);
+    return value == 'never' || periods.containsKey(value)
+        ? value! as String
+        : 'week';
+  }
+
+  Future<void> setPeriod(String value) async {
+    if (value != 'never' && !periods.containsKey(value)) return;
+    await _set(periodKey, value);
+    _changed();
+  }
+
+  DateTime? get last {
+    final value = _get(lastKey);
+    return value is int ? DateTime.fromMillisecondsSinceEpoch(value) : null;
+  }
+
+  /// The period passed. A clock that went back does not stop the checks.
+  bool get due {
+    final every = periods[period], before = last;
+    if (every == null) return false;
+    if (before == null) return true;
+    final passed = now().difference(before);
+    return passed.isNegative || passed >= every;
+  }
+
+  void _changed() {
+    if (_disposed) return;
+    waiting.value = found != null && period != 'never';
+    notifyListeners();
+  }
+
+  /// Recovers the version found before, unless it is already installed.
+  Future<void> restore() async {
+    final value = _get(foundKey);
+    if (value is! String || !value.contains(' ')) return;
+    final cut = value.indexOf(' ');
+    final name = value.substring(0, cut);
+    final page = Uri.tryParse(value.substring(cut + 1));
+    try {
+      if (page != null && compareVersions(name, await version()) > 0) {
+        found = AppRelease(name, page);
+      }
+    } catch (_) {
+      // An unknown version is not newer than any other.
+    }
+    _changed();
+  }
+
+  /// When the period passed. Returns the version to announce, once for each.
+  Future<AppRelease?> automatic({bool offline = false}) async {
+    if (offline || checking || !due) return null;
+    await check();
+    final release = found;
+    if (answer != UpdateAnswer.newer ||
+        release == null ||
+        _get(toldKey) == release.version) {
+      return null;
+    }
+    return release;
+  }
+
+  /// The person knows about [release]: it is not announced again.
+  Future<void> told(AppRelease release) => _set(toldKey, release.version);
+
+  Future<void> check() async {
+    if (checking) return;
+    checking = true;
+    answer = null;
+    _changed();
+    try {
+      final installed = await version();
+      final release = await search(platform);
+      if (release == null) {
+        answer = UpdateAnswer.none;
+        found = null;
+      } else if (compareVersions(release.version, installed) > 0) {
+        answer = UpdateAnswer.newer;
+        found = release;
+      } else {
+        answer = UpdateAnswer.latest;
+        found = null;
+      }
+      await _set(
+        foundKey,
+        found == null ? '' : '${found!.version} ${found!.page}',
+      );
+      await _set(lastKey, now().millisecondsSinceEpoch);
+    } catch (_) {
+      // Tried again later; what was found before is still true.
+      answer = UpdateAnswer.failed;
+    } finally {
+      checking = false;
+      _changed();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

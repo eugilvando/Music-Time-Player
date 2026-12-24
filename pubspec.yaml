@@ -1,7 +1,7 @@
 name: music_time
 description: Personal music player for local folders, network shares and media servers.
 publish_to: none
-version: 5.0.1+88
+version: 5.1.0+89
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:

@@ -40,7 +40,10 @@ import 'metadata_editor.dart';
 import 'playlist_picker.dart';
 import 'track_details.dart';
 import '../offline/media_cache.dart';
+import '../application/report_info.dart';
+import '../application/update_check.dart';
 import '../platform/background_mode.dart';
+import 'whats_new.dart';
 import '../platform/native_memory.dart';
 import '../lyrics/library_lyrics.dart';
 import '../library/intelligent_queue.dart';
@@ -391,6 +394,159 @@ class _LibraryScreenState extends State<LibraryScreen> {
   );
   String get lastfmUser =>
       (providers.preferences.getString('lastfm.profile_user') ?? '').trim();
+  /// Only tells that there is a new version (5.1).
+  late final updates = UpdateWatch(
+    widget.settings.preferences,
+    platform: Platform.operatingSystem,
+    version: () async => (await PackageInfo.fromPlatform()).version,
+  );
+  Timer? updateTimer;
+  bool get realApp =>
+      (widget.nativeIntegration || Platform.isMacOS) &&
+      !widget.validation &&
+      !widget.designPreview;
+
+  void followUpdates() {
+    if (!realApp || updateTimer != null) return;
+    unawaited(updates.restore());
+    updateTimer = Timer(const Duration(seconds: 25), () {
+      unawaited(checkUpdates());
+      updateTimer = Timer.periodic(
+        const Duration(minutes: 30),
+        (_) => unawaited(checkUpdates()),
+      );
+    });
+  }
+
+  Future<void> checkUpdates() async {
+    // Nobody would see the notice of a hidden window.
+    if (!mounted || shutdownRequested || BackgroundMode.instance.active) return;
+    final release = await updates.automatic(offline: downloads.offlineOnly);
+    if (release == null || !mounted || BackgroundMode.instance.active) return;
+    await updates.told(release);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      Notice(
+        key: const ValueKey('updates.notice'),
+        duration: const Duration(seconds: 15),
+        icon: Icons.download,
+        content: Text(
+          uiFormat(
+            context,
+            'O Music Time ${release.version} já está disponível',
+            'Music Time ${release.version} is available',
+          ),
+        ),
+        dismiss: 'Agora não',
+        onDismiss: messenger.hideCurrentSnackBar,
+        action: 'Ver versão',
+        onAction: () {
+          messenger.hideCurrentSnackBar();
+          unawaited(openAddress(release.page));
+        },
+      ),
+    );
+  }
+
+  Future<void> openAddress(Uri page) async {
+    try {
+      if (await openSystemBrowser(page)) return;
+    } catch (_) {
+      // Said below.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      Notice.error(
+        content: const UiText('Não foi possível abrir o navegador.'),
+      ),
+    );
+  }
+
+  /// The news of the version, once, when the window is in front of someone
+  /// who did not open the app only to play a file.
+  Future<void> tellNews({required bool firstUse}) async {
+    if (!realApp) return;
+    final preferences = widget.settings.preferences;
+    if (!await newsPending(preferences, firstUse: firstUse)) return;
+    void show() {
+      if (!mounted || shutdownRequested || BackgroundMode.instance.active) {
+        return;
+      }
+      BackgroundMode.instance.removeListener(show);
+      _newsListener = null;
+      unawaited(
+        showNews(
+          context,
+          preferences: preferences,
+          onNotes: () => openAddress(
+            Uri.parse('$publicRepository/releases/tag/v$newsVersion.0'),
+          ),
+        ),
+      );
+    }
+
+    if (!mounted || startedWithFiles) return;
+    if (startedHidden || BackgroundMode.instance.active) {
+      _newsListener = show;
+      BackgroundMode.instance.addListener(show);
+    } else {
+      show();
+    }
+  }
+
+  VoidCallback? _newsListener;
+  final startedHidden = WindowsIntegration.startHidden;
+  final startedWithFiles = IncomingFiles.instance.waiting;
+
+  String get uiLayoutName {
+    final side = widget.settings.visualBool(
+      'classic_navigation',
+      fallback: false,
+    );
+    return widget.settings.language == 'en'
+        ? (side ? 'side menu' : 'top menu')
+        : (side ? 'menu lateral' : 'menu no topo');
+  }
+
+  Future<String> reportText(String version) async {
+    final language = widget.settings.language;
+    final view = View.of(context);
+    final theme = Theme.of(context).brightness.name;
+    final size = MediaQuery.sizeOf(context);
+    Future<int> count(String from) async =>
+        (await widget.store.database.rawQuery(
+              'SELECT COUNT(*) AS n FROM $from',
+            )).single['n']
+            as int;
+    return reportInfo(
+      english: language == 'en',
+      version: version,
+      system: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+      window: (size.width.round(), size.height.round(), view.devicePixelRatio),
+      songs: tracks.length,
+      playlists: await count('playlists'),
+      plays: await count('all_plays'),
+      sources: [
+        for (
+          var i = await count(
+            "local_sources WHERE active=1 AND id<>'legacy'",
+          );
+          i > 0;
+          i--
+        )
+          (kind: 'local', available: true),
+        for (final source in providers.microsoftSources)
+          if (source.microsoftConnected) (kind: 'onedrive', available: true),
+        for (final source in providers.additional.connections)
+          (kind: source.type, available: source.connected),
+      ],
+      offline: downloads.offlineOnly,
+      theme: theme,
+      layout: uiLayoutName,
+    );
+  }
+
   Timer? historyTimer;
   bool historyFollowed = false;
 
@@ -1018,6 +1174,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         };
         prepareDiscoverAhead();
         followHistory();
+        followUpdates();
+        unawaited(tellNews(firstUse: tracks.isEmpty));
       }
     }
   }
@@ -2311,6 +2469,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     backupTimer?.cancel();
     discoverTimer?.cancel();
     historyTimer?.cancel();
+    updateTimer?.cancel();
+    if (_newsListener case final show?) {
+      BackgroundMode.instance.removeListener(show);
+    }
+    updates.dispose();
     _openedTimer?.cancel();
     if (historyFollowed) playHistory.dispose();
     autoBackup.dispose();
@@ -3760,6 +3923,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                 onChanged:
                                                                     reloadCatalog,
                                                               ),
+                                                          updates: updates,
+                                                          report: reportText,
                                                           trackCount:
                                                               tracks.length,
                                                           onAddFiles: addFiles,

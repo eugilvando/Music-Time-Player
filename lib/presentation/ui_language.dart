@@ -909,6 +909,22 @@ const englishLabels = <String, String>{
   'Você já usa a versão mais recente disponível para este sistema.':
       'You are using the latest release available for this system.',
   'Nenhuma versão compatível encontrada.': 'No compatible release found.',
+  'Informações copiadas.': 'Information copied.',
+  'Não foi possível copiar as informações.':
+      'The information could not be copied.',
+  'Novidades da versão': "What's new",
+  'Todas as notas': 'All notes',
+  'Verificar sozinho': 'Check by itself',
+  'Nunca': 'Never',
+  'Agora não': 'Not now',
+  'Todo mês': 'Every month',
+  'Sua opinião': 'Your opinion',
+  'Responder à pesquisa': 'Take the survey',
+  'Copiar informações para o relato': 'Copy information for a report',
+  'Escrever no GitHub': 'Write on GitHub',
+  'Ver versão': 'See version',
+  'As informações têm versão, sistema, tamanho da biblioteca e tipos de fonte. Sem nomes de músicas nem contas.':
+      'The information has the version, the system, the size of the library and the kinds of source. No song names or accounts.',
   'Consulta as releases públicas no GitHub. O download e a instalação são manuais.':
       'Checks public GitHub releases. Download and installation are manual.',
   'Verificar atualização': 'Check for updates',

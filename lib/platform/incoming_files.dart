@@ -60,6 +60,9 @@ class IncomingFiles extends ChangeNotifier {
   final _waiting = <String>[];
   bool _listening = false;
 
+  /// The app was opened by a file that did not play yet.
+  bool get waiting => _waiting.isNotEmpty;
+
   /// Physical pixels in Windows and Linux, logical ones in macOS.
   double Function() scale = () {
     final views = PlatformDispatcher.instance.views;

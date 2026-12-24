@@ -9,6 +9,9 @@ import 'ui_language.dart';
 
 import 'package:flutter/material.dart';
 
+import '../application/update_check.dart' show UpdateWatch;
+import 'whats_new.dart';
+
 import 'library_screen.dart';
 import 'navigation.dart';
 import 'side_nav.dart';
@@ -238,7 +241,10 @@ class _AppShellState extends State<AppShell> {
                                   key: const ValueKey('navigation.settings'),
                                   tooltip: ui(context, 'Configurações'),
                                   isSelected: selected == AppSection.settings,
-                                  icon: const MtIcon(Icons.settings),
+                                  icon: WaitingMark(
+                                    waiting: UpdateWatch.waiting,
+                                    child: const MtIcon(Icons.settings),
+                                  ),
                                   onPressed: () => open(AppSection.settings),
                                 )
                               : null,

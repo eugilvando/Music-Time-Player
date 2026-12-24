@@ -292,6 +292,82 @@ void main() {
     await tester.runAsync(store.close);
   });
 
+  // Without an album of the day the explored card is alone, and in a wide
+  // window it had no height (5.1).
+  for (final width in [420.0, 820.0, 1440.0]) {
+    for (final (name, songs, plays) in [
+      (
+        'everything heard',
+        library,
+        [for (final track in library) local(track.id)],
+      ),
+      (
+        'only loose songs',
+        [
+          for (var i = 0; i < 6; i++) ...album('Single $i', 'Ana', songs: 1),
+        ],
+        <PlayedTrack>[],
+      ),
+    ]) {
+      for (final brightness in Brightness.values) {
+        testWidgets('Discover opens with $name at $width, ${brightness.name}', (
+          tester,
+        ) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 1000);
+          addTearDown(tester.view.reset);
+          final store = (await tester.runAsync(
+            () => LibraryStore.open(':memory:'),
+          ))!;
+          final data = prepareDiscover((
+            tracks: songs,
+            local: plays,
+            online: const [],
+            favoriteArtists: const {},
+            seed: 7,
+            now: now,
+            weekLocal: const [],
+            weekOnline: const [],
+          ));
+          expect(data.albums, isEmpty);
+          store.remembered.put('discover', (DiscoverMemory.day(now), data));
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(brightness: brightness),
+              home: Scaffold(
+                body: DiscoverPage(
+                  store: store,
+                  tracks: songs,
+                  revision: 1,
+                  favoriteArtists: const {},
+                  similar: (_) async => const [],
+                  photos: false,
+                  now: now,
+                  onPlay: (_, _, _) async {},
+                  onAlbum: (_) {},
+                  onArtist: (_) {},
+                  onAction: (_, _) async {},
+                  mixes: ({fresh = false}) async => const {},
+                  topMix: (_) async => const [],
+                  onArtistRadio: (_) {},
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(seconds: 1));
+          expect(tester.takeException(), isNull);
+          final card = find.byKey(const ValueKey('discover.explored'));
+          expect(card, findsOneWidget);
+          final box = tester.getRect(card);
+          expect(box.height, greaterThan(80));
+          expect(box.top, lessThan(1000));
+          await tester.pumpWidget(const SizedBox());
+          await tester.runAsync(store.close);
+        });
+      }
+    }
+  }
+
   for (final width in [420.0, 820.0, 1440.0]) {
     testWidgets('every card of Discover plays or opens something at $width', (
       tester,

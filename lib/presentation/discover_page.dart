@@ -1446,12 +1446,16 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = width >= 1080;
-    final explored = _Explored(data: data, fill: wide);
     final album = data.albums.isEmpty
         ? null
         : data.albums[page.pick % data.albums.length];
     final track = album == null ? null : page.coverOf(album.tracks);
-    if (album == null || track == null) return explored;
+    // Alone it has the height of its content: only beside the album is there
+    // one to fill.
+    if (album == null || track == null) {
+      return _Explored(data: data, fill: false);
+    }
+    final explored = _Explored(data: data, fill: wide);
     final colors = Theme.of(context).colorScheme;
     final tone = page.pick == 0
         ? Tone(colors.primary, colors.onPrimary, colors.primary)

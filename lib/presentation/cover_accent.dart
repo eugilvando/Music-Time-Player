@@ -12,6 +12,10 @@ import '../settings/app_settings.dart';
 /// sepia): the manual accent is used instead.
 const coverAccentMinChroma = 24.0;
 
+/// How much of the cover a vivid detail has to take to give the accent when the
+/// rest is beige, brown or gray. Less than this is a dot or a small logo.
+const coverAccentMinShare = .02;
+
 /// Picks the accent of the album playing. The color is worked out once per
 /// album and kept, so tracks of the same album never flicker.
 class CoverAccent {
@@ -42,23 +46,39 @@ class CoverAccent {
     _album = album;
     final ticket = ++_ticket;
     int? color;
+    var read = true;
     if (_colors.containsKey(album)) {
       color = _colors[album];
     } else {
-      try {
-        var bytes = track.cover;
-        if (bytes == null && track.hasArtwork) bytes = await loadCover(track.id);
-        color = bytes == null ? null : await accentFromImage(bytes);
-      } catch (_) {
-        color = null;
+      var bytes = track.cover;
+      if (bytes == null && track.hasArtwork) {
+        try {
+          bytes = await loadCover(track.id);
+        } catch (_) {
+          // Counts as not read.
+        }
       }
-      _colors.remove(album);
-      _colors[album] = color;
-      while (_colors.length > 300) {
-        _colors.remove(_colors.keys.first);
+      read = bytes != null;
+      if (bytes != null) {
+        try {
+          color = await accentFromImage(bytes);
+        } catch (_) {
+          // Not an image: asking again would not change it.
+        }
+      }
+      if (read) {
+        _colors.remove(album);
+        _colors[album] = color;
+        while (_colors.length > 300) {
+          _colors.remove(_colors.keys.first);
+        }
       }
     }
-    if (ticket == _ticket) settings.receiveCoverAccent(color);
+    if (ticket != _ticket) return;
+    // A cover that could not be read yet is not a cover without color: the
+    // next change of the player or of the settings asks for it again.
+    if (!read) _album = null;
+    settings.receiveCoverAccent(color);
   }
 }
 
@@ -101,8 +121,44 @@ Future<int?> accentFromPixels(List<int> pixels) async {
     desired: 1,
     fallbackColorARGB: 0,
   );
-  if (ranked.isEmpty || ranked.first == 0) return null;
-  final seed = Hct.fromInt(ranked.first);
-  if (seed.chroma < coverAccentMinChroma) return null;
+  final first = ranked.isEmpty || ranked.first == 0
+      ? null
+      : Hct.fromInt(ranked.first);
+  final seed = first != null && first.chroma >= coverAccentMinChroma
+      ? first
+      : _vividDetail(quantized.colorToCount);
+  if (seed == null) return null;
   return Hct.from(seed.hue, math.max(seed.chroma, 64), 62).toInt();
+}
+
+/// The vivid color with most presence in a cover whose main color is weak.
+/// Neighboring hues count together, so a gradient is one color.
+Hct? _vividDetail(Map<int, int> counts) {
+  var total = 0;
+  final vivid = <(Hct, int)>[];
+  for (final MapEntry(key: color, value: count) in counts.entries) {
+    total += count;
+    final hct = Hct.fromInt(color);
+    // Close to black or white the hue is not what the eye sees.
+    if (hct.chroma >= coverAccentMinChroma && hct.tone >= 18 && hct.tone <= 94) {
+      vivid.add((hct, count));
+    }
+  }
+  Hct? best;
+  var most = 0.0;
+  for (final (hct, _) in vivid) {
+    var family = 0;
+    for (final (other, count) in vivid) {
+      final apart = (hct.hue - other.hue).abs();
+      if (math.min(apart, 360 - apart) <= 18) family += count;
+    }
+    final share = family / total;
+    if (share < coverAccentMinShare) continue;
+    final weight = share * hct.chroma;
+    if (weight > most) {
+      most = weight;
+      best = hct;
+    }
+  }
+  return best;
 }
