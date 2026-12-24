@@ -395,6 +395,7 @@ void main() {
         ),
         'Saved queue',
       );
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('new.playlist.create')));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.runAsync(
