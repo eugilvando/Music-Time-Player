@@ -1,8 +1,12 @@
-# Run manually from main, after the release was approved. It builds the three
-# packages and creates a DRAFT release; publishing it stays a manual action.
+# Run manually from main, after the release was approved, or by a branch named
+# final/<version>, to see the release before it reaches main. It builds the
+# three packages and creates a DRAFT release, which only the owner sees;
+# publishing it stays a manual action.
 name: Draft release
 on:
   workflow_dispatch:
+  push:
+    branches: ['final/**']
 permissions:
   contents: read
 jobs:
@@ -14,7 +18,7 @@ jobs:
     uses: ./.github/workflows/platform-previews.yml
   draft:
     needs: [windows, ubuntu, macos]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/final/')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
