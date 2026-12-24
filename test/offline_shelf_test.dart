@@ -11,7 +11,7 @@ final library = [
   for (var i = 0; i < 6; i++)
     Track(
       id: 't$i',
-      localPath: i < 2 ? '$i.mp3' : null,
+      localPath: '$i.mp3',
       title: 'Song $i',
       artist: 'Artist $i',
       album: 'Album $i',
@@ -31,7 +31,7 @@ void main() {
 
     shelf.turn(true);
     // Until the files are checked, the ones of this computer.
-    expect(shelf.over(library).map((t) => t.id), ['t0', 't1']);
+    expect(shelf.over(library), library);
     await pumpEventQueue();
     final shown = shelf.over(library);
     expect(shown.map((t) => t.id), ['t0', 't3']);

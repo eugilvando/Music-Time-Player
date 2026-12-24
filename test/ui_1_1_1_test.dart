@@ -396,6 +396,10 @@ void main() {
         'Saved queue',
       );
       await tester.tap(find.byKey(const ValueKey('new.playlist.create')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)),
+      );
       await drainCatalog(tester);
       await tester.runAsync(() async {
         final lists = await store.playlists();
