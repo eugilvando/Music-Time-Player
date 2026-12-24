@@ -121,6 +121,16 @@ void main() {
         (await store.database.rawQuery(sql)).first.values.first! as int;
     expect(await number('SELECT COUNT(*) FROM outside_plays'), 12000);
     expect(await number('SELECT SUM(play_count) FROM track_stats'), 9000);
+    // Counted at once, but as if one by one, and the trigger is there again.
+    const wrong =
+        "SELECT COUNT(*) FROM (SELECT track_id,play_count,last_played FROM track_stats EXCEPT SELECT track_id,COUNT(*),MAX(started_at) FROM all_plays GROUP BY track_id)";
+    expect(await number(wrong), 0);
+    expect(
+      await number(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name='outside_stats_insert'",
+      ),
+      1,
+    );
     expect(await history.fold(), isFalse);
     // The service forgot the plays of a month.
     final month = (
@@ -134,6 +144,7 @@ void main() {
     expect(await history.fold(), isTrue);
     expect(await number('SELECT COUNT(*) FROM outside_plays'), 12000 - 720);
     expect(await number('SELECT SUM(play_count) FROM track_stats'), 9000 - 540);
+    expect(await number(wrong), 0);
     on = false;
     await history.fold();
     expect(await number('SELECT COUNT(*) FROM outside_plays'), 0);
