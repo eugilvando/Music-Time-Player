@@ -3,10 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../library/catalog.dart' show searchKey;
+import '../domain/track.dart';
 import '../library/listening_insights.dart';
+import '../library/year_review.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
+import 'year_image.dart';
+import 'year_ring.dart';
 
 /// The plays of a report by week, month or year, the last one first.
 List<({String key, int plays})> reportPeriods(
@@ -98,7 +102,25 @@ class ListeningReports extends StatelessWidget {
     required this.onOpen,
     required this.onPlay,
     required this.onWiden,
+    this.open,
+    this.onOpenMonth,
+    this.monthOf,
+    this.faceOf,
+    this.onImage,
+    this.onPlayMonth,
   });
+
+  /// The month shown big ("2026-11"); the current one without it.
+  final String? open;
+  final ValueChanged<String>? onOpenMonth;
+
+  /// What is known of a month: the hours come from its plays.
+  final MonthReview? Function(String key)? monthOf;
+  final Track? Function(HeardPeriod period)? faceOf;
+
+  /// Of the month, with the color of its card.
+  final void Function(String key, Tone tone)? onImage;
+  final void Function(String key)? onPlayMonth;
   final ListeningReport report;
   final String group;
   final ValueChanged<String> onGroup;
@@ -201,8 +223,10 @@ class ListeningReports extends StatelessWidget {
       );
     }
 
+    final monthButtons = group == 'month' && onPlayMonth != null;
     Widget line(String kind, ListeningRank row, Tone tone) {
-      final play = onPlay(kind, row);
+      // The month has one button for everything.
+      final play = monthButtons ? null : onPlay(kind, row);
       return Row(
         children: [
           Expanded(
@@ -237,7 +261,11 @@ class ListeningReports extends StatelessWidget {
                         ),
                         Text(
                           kind == 'artists'
-                              ? t('Top artist', 'Artista mais ouvido')
+                              ? monthButtons
+                                    ? t('Artist of the month', 'Artista do mês')
+                                    : t('Top artist', 'Artista mais ouvido')
+                              : monthButtons
+                              ? t('Album of the month', 'Álbum do mês')
                               : t('Top album', 'Álbum mais ouvido'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -266,22 +294,47 @@ class ListeningReports extends StatelessWidget {
       ];
     }
 
-    final current = periods.first;
-    final previous = periods.length > 1 ? periods[1] : null;
+    final monthly = group == 'month';
+    final place = !monthly
+        ? 0
+        : math.max(0, periods.indexWhere((p) => p.key == open));
+    final current = periods[place];
+    final previous = periods.length > place + 1 ? periods[place + 1] : null;
     final last = report.until.toLocal().subtract(const Duration(seconds: 1));
     // Only a period that was read from its first day can be compared.
     final compared = previous != null && _whole(previous.key);
     // The current period is compared with the same part of the one before.
     final growth = !compared
         ? null
-        : _growth(previous.key, current.plays, last);
-    final going = DateTime.now().difference(last).inHours < 48;
-    final accent = accentTone(context);
+        : _growth(
+            previous.key,
+            current.plays,
+            place == 0 ? last : DateTime(2000, 1, 31),
+          );
+    final going = place == 0 && DateTime.now().difference(last).inHours < 48;
+    // Each month keeps its color, open or not.
+    Tone toneOf(int i) =>
+        i == 0 ? accentTone(context) : tones[(i - 1) % tones.length];
+    final accent = toneOf(place);
+    final review = monthly ? monthOf?.call(current.key) : null;
+    final past = place > 0 && review != null;
     final scale = letterGrowth(context);
     final hero = VividCard(
       tone: accent,
       radius: 40,
       art: [
+        if (past)
+          Positioned(
+            right: -46,
+            top: -46,
+            child: YearRing.of(
+              review,
+              size: 250,
+              tone: accent,
+              face: faceOf?.call(review),
+            ),
+          )
+        else
         Positioned(
           right: 2,
           bottom: -34,
@@ -310,20 +363,37 @@ class ListeningReports extends StatelessWidget {
                           '${name(current.key)}, so far',
                           '${name(current.key)}, até agora',
                         ),
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    color: accent.ink,
-                  ),
+                  style: past
+                      ? displayStyle(30, color: accent.ink)
+                      : TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: accent.ink,
+                        ),
                 ),
-                const SizedBox(height: 10),
-                BigNumber(thousands(context, current.plays), 96, accent.ink),
+                SizedBox(height: past ? 78 : 10),
+                BigNumber(
+                  past
+                      ? heardTime(context, review.listened)
+                      : thousands(context, current.plays),
+                  past ? 84 : 96,
+                  accent.ink,
+                ),
                 const SizedBox(height: 6),
                 Text(
-                  ui(
-                    context,
-                    current.plays == 1 ? 'reprodução' : 'reproduções',
-                  ),
+                  past
+                      ? heardSongs(context, review.plays)
+                      : [
+                          ui(
+                            context,
+                            current.plays == 1 ? 'reprodução' : 'reproduções',
+                          ),
+                          if (review != null)
+                            t(
+                              'in ${heardTime(context, review.listened)} of music',
+                              'em ${heardTime(context, review.listened)} de música',
+                            ),
+                        ].join(' '),
                   style: TextStyle(fontSize: 16, color: accent.ink),
                 ),
                 if (growth != null) ...[
@@ -354,16 +424,45 @@ class ListeningReports extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        t(
-                          'than the one before, up to the same day',
-                          'sobre o período anterior, até o mesmo dia',
-                        ),
+                        monthly
+                            ? place == 0
+                                  ? t(
+                                      'than ${name(previous.key)}, up to the same day',
+                                      'sobre ${name(previous.key).toLowerCase()}, até o mesmo dia',
+                                    )
+                                  : t(
+                                      'than ${name(previous.key)}',
+                                      'em relação a ${name(previous.key).toLowerCase()}',
+                                    )
+                            : t(
+                                'than the one before, up to the same day',
+                                'sobre o período anterior, até o mesmo dia',
+                              ),
                         style: TextStyle(fontSize: 14.5, color: accent.ink),
                       ),
                     ],
                   ),
                 ],
                 const Spacer(),
+                if (monthly && onPlayMonth != null)
+                  Row(
+                    spacing: 10,
+                    children: [
+                      Flexible(
+                        child: InkPill(
+                          key: const ValueKey('insights.month.play'),
+                          label: t('Play what you heard', 'Ouvir o que tocou'),
+                          onPressed: () => onPlayMonth!(current.key),
+                        ),
+                      ),
+                      ImageDot(
+                        key: const ValueKey('insights.month.image'),
+                        ink: accent.ink,
+                        onPressed: () => onImage?.call(current.key, accent),
+                      ),
+                    ],
+                  )
+                else
                 for (final (i, row) in lines(current.key, accent).indexed)
                   Padding(
                     padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
@@ -375,6 +474,7 @@ class ListeningReports extends StatelessWidget {
         ),
       ],
     );
+    final shownBars = periods.take(12).toList().reversed.toList();
     final chart = PaperPanel(
       padding: const EdgeInsets.fromLTRB(30, 26, 30, 24),
       child: Column(
@@ -390,14 +490,20 @@ class ListeningReports extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Expanded(
-            child: PeriodBars([
-              for (final p in periods.take(12).toList().reversed)
-                (
-                  label: short(p.key),
-                  value: p.plays,
-                  on: p.key == current.key,
-                ),
-            ]),
+            child: PeriodBars(
+              [
+                for (final p in shownBars)
+                  (
+                    label: short(p.key),
+                    value: p.plays,
+                    on: p.key == current.key,
+                  ),
+              ],
+              color: place == 0 ? null : accent.ghost,
+              onTap: monthly && onOpenMonth != null
+                  ? (i) => onOpenMonth!(shownBars[i].key)
+                  : null,
+            ),
           ),
         ],
       ),
@@ -446,7 +552,10 @@ class ListeningReports extends StatelessWidget {
           onTap: onOpen('artists', artists[c.key]!),
         ),
     ];
-    final before = periods.skip(1).take(48).toList();
+    final before = [
+      for (final (i, p) in periods.take(49).indexed)
+        if (i != place) (i: i, key: p.key, plays: p.plays),
+    ];
     return LayoutBuilder(
       builder: (context, box) {
         final wide = box.maxWidth >= 900;
@@ -543,18 +652,47 @@ class ListeningReports extends StatelessWidget {
               SectionTitle(
                 switch (group) {
                   'year' => t('Years before', 'Anos anteriores'),
-                  'month' => t('Months before', 'Meses anteriores'),
+                  'month' => place == 0
+                      ? t('Months before', 'Meses anteriores')
+                      : t('Other months', 'Outros meses'),
                   _ => t('Weeks before', 'Semanas anteriores'),
                 },
               ),
               grid(
                 [
-                  for (final (i, p) in before.indexed)
-                    if (tones[i % tones.length] case final tone)
+                  for (final p in before)
+                    if (toneOf(p.i) case final tone)
                       VividCard(
                         key: ValueKey('insights.period.card.${p.key}'),
                         tone: tone,
                         radius: 36,
+                        onTap: monthly && onOpenMonth != null
+                            ? () => onOpenMonth!(p.key)
+                            : null,
+                        action: monthly && onPlayMonth != null
+                            ? Positioned(
+                                right: 22,
+                                bottom: 22,
+                                child: Row(
+                                  spacing: 8,
+                                  children: [
+                                    ImageDot(
+                                      key: ValueKey(
+                                        'insights.month.image.${p.key}',
+                                      ),
+                                      ink: tone.ink,
+                                      onPressed: () =>
+                                          onImage?.call(p.key, tone),
+                                    ),
+                                    PlayDot(
+                                      tooltip: 'Reproduzir',
+                                      size: 44,
+                                      onPressed: () => onPlayMonth!(p.key),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : null,
                         art: [
                           Positioned(
                             right: 6,
@@ -586,6 +724,8 @@ class ListeningReports extends StatelessWidget {
                                   'reprodução',
                                   'reproduções',
                                 ),
+                                if (p.i == 0 && place > 0)
+                                  t('so far', 'até agora'),
                                 // Another year needs to be said.
                                 if (group == 'month' &&
                                     p.key.substring(0, 4) !=
@@ -596,7 +736,7 @@ class ListeningReports extends StatelessWidget {
                           ),
                           Positioned(
                             left: 24,
-                            right: 22,
+                            right: monthly && onPlayMonth != null ? 126 : 22,
                             bottom: 22,
                             child: Column(
                               spacing: 10,
@@ -650,7 +790,11 @@ class ListeningReports extends StatelessWidget {
 /// Bars with their value over them and their name below. The current one has
 /// the accent.
 class PeriodBars extends StatelessWidget {
-  const PeriodBars(this.values, {super.key});
+  const PeriodBars(this.values, {super.key, this.color, this.onTap});
+
+  /// Of the one that is on; the accent without it.
+  final Color? color;
+  final ValueChanged<int>? onTap;
   final List<({String label, int value, bool on})> values;
 
   @override
@@ -665,8 +809,10 @@ class PeriodBars extends StatelessWidget {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            for (final v in values)
-              SizedBox(
+            for (final (i, v) in values.indexed)
+              _tap(
+                i,
+                SizedBox(
                 width: slot,
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: roomy ? 6 : 2),
@@ -703,7 +849,7 @@ class PeriodBars extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: v.on
-                                        ? colors.primary
+                                        ? color ?? colors.primary
                                         : colors.onSurface.withValues(
                                             alpha: .16,
                                           ),
@@ -735,11 +881,24 @@ class PeriodBars extends StatelessWidget {
                   ),
                 ),
               ),
+              ),
           ],
         );
       },
     );
   }
+
+  Widget _tap(int i, Widget bar) => onTap == null
+      ? bar
+      : Semantics(
+          button: true,
+          child: InkWell(
+            key: ValueKey('insights.bar.$i'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => onTap!(i),
+            child: bar,
+          ),
+        );
 }
 
 class _Change extends StatelessWidget {

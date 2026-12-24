@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import '../library/year_review.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
 import 'ui_language.dart';
@@ -44,6 +45,10 @@ String yearDay(BuildContext context, DateTime at) => uiFormat(
   '${_english[at.month - 1]} ${at.day}',
 );
 
+/// "novembro", "November": from 1.
+String monthName(BuildContext context, int month) =>
+    uiFormat(context, _portuguese[month - 1], _english[month - 1]);
+
 String yearMonth(BuildContext context, int month) => uiFormat(
   context,
   '${_portuguese[month][0].toUpperCase()}${_portuguese[month].substring(1, 3)}',
@@ -71,7 +76,8 @@ String yearTime(Duration time) {
 }
 
 /// The record of the year: a ray for each month, as long as what was heard in
-/// it, around a cover.
+/// it, around a cover. With [days] it is the record of a month with so many
+/// days, and [months] has one time for each.
 class YearRing extends StatelessWidget {
   const YearRing({
     super.key,
@@ -80,7 +86,20 @@ class YearRing extends StatelessWidget {
     required this.tone,
     required this.face,
     this.letters = true,
+    this.days,
   });
+  YearRing.of(
+    HeardPeriod period, {
+    super.key,
+    required this.size,
+    required this.tone,
+    required this.face,
+    this.letters = true,
+  }) : months = period.parts,
+       days = period.month == null
+           ? null
+           : DateTime(period.year, period.month! + 1, 0).day;
+  final int? days;
   final double size;
   final List<Duration> months;
   final Tone tone;
@@ -95,7 +114,13 @@ class YearRing extends StatelessWidget {
     }
     return Semantics(
       image: true,
-      label: uiFormat(
+      label: days != null
+          ? uiFormat(
+              context,
+              'Horas ouvidas em cada dia, a maior no dia ${top + 1}',
+              'Hours heard in each day, the most on day ${top + 1}',
+            )
+          : uiFormat(
         context,
         'Horas ouvidas em cada mês, a maior em ${_portuguese[top]}',
         'Hours heard in each month, the most in ${_english[top]}',
@@ -106,6 +131,7 @@ class YearRing extends StatelessWidget {
           child: CustomPaint(
             painter: YearRingPainter(
               months: [for (final month in months) month.inSeconds],
+              days: days,
               paper: tone.ghost,
               ink: tone.ink,
               font: letters ? MtDesign.bodyFont : null,
@@ -135,7 +161,9 @@ class YearRingPainter extends CustomPainter {
     required this.paper,
     required this.ink,
     this.font,
+    this.days,
   });
+  final int? days;
   final List<int> months;
   final Color paper, ink;
 
@@ -148,10 +176,18 @@ class YearRingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final side = size.width, center = size.center(Offset.zero);
     final most = months.fold(0, math.max);
-    final from = side * .265, reach = side * .175, width = side * .052;
+    final days = this.days;
+    final from = side * (days == null ? .265 : .245);
+    final reach = side * .175, width = side * (days == null ? .052 : .021);
+    // The first day of each week, and the day with the most.
+    final top = months.indexOf(most);
+    bool named(int i) =>
+        days == null ||
+        most > 0 && i == top ||
+        i % 7 == 0 && (most == 0 || (i - top).abs() > 2);
     canvas.drawCircle(center, side * .49, Paint()..color = paper);
     for (var i = 0; i < months.length; i++) {
-      final angle = (i * 30 - 90) * math.pi / 180;
+      final angle = (i * 360 / (days ?? 12) - 90) * math.pi / 180;
       final way = Offset(math.cos(angle), math.sin(angle));
       final share = most == 0 ? 0.0 : months[i] / most;
       final end = from + reach * share;
@@ -169,11 +205,11 @@ class YearRingPainter extends CustomPainter {
                 : .8,
           ),
       );
-      if (font == null) continue;
+      if (font == null || !named(i)) continue;
       final letter = TextPainter(
         textDirection: TextDirection.ltr,
         text: TextSpan(
-          text: letters[i],
+          text: days == null ? letters[i] : '${i + 1}',
           style: TextStyle(
             fontFamily: font,
             fontSize: side * .034,
@@ -185,7 +221,9 @@ class YearRingPainter extends CustomPainter {
       )..layout();
       letter.paint(
         canvas,
-        center + way * (end + width) - Offset(letter.width, letter.height) / 2,
+        center +
+            way * (end + (days == null ? width : side * .036)) -
+            Offset(letter.width, letter.height) / 2,
       );
       letter.dispose();
     }
@@ -196,6 +234,8 @@ class YearRingPainter extends CustomPainter {
       old.paper != paper ||
       old.ink != ink ||
       old.font != font ||
+      old.days != days ||
+      old.months.length != months.length ||
       !_same(old.months, months);
 
   static bool _same(List<int> a, List<int> b) {

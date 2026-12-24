@@ -26,7 +26,11 @@ import 'home_tiles.dart';
 import 'ui_language.dart' show uiDecimal;
 import 'vivid.dart';
 import 'vivid_rows.dart';
+import 'vivid_dialog.dart';
+import 'year_image.dart';
 import 'year_page.dart';
+import '../library/year_review.dart';
+import '../library/year_reviews.dart';
 import '../library/insight_artist_templates.dart';
 
 String listeningCsvCell(String text) {
@@ -76,8 +80,12 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.onOpen,
     this.artistTemplates,
     this.year,
+    this.month,
     this.arrived = 0,
   });
+
+  /// The month to start with, taken once.
+  final ValueNotifier<String?>? month;
 
   /// Changes when plays of other players arrive.
   final int arrived;
@@ -159,6 +167,14 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         start: widget.repository.selectedFrom!,
         end: widget.repository.selectedUntil!,
       );
+    }
+    if (widget.month?.value case final month?) {
+      widget.month!.value = null;
+      openMonth = month;
+      tab = 'reports';
+      reportGroup = 'month';
+      if (period != 'all' || custom != null) period = '365';
+      custom = null;
     }
     data = widget.repository.peekCached(profile, cacheKey);
     if (data != null) dataKey = cacheKey;
@@ -1293,7 +1309,106 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         : '${dateText(at)}, $time';
   }
 
+  String? openMonth;
+  late final monthReviews = YearReviews(widget.repository);
+  final monthsRead = <String, MonthReview?>{};
+  final monthsAsked = <String>{};
+
+  (int, int) monthOf(String key) =>
+      (int.parse(key.substring(0, 4)), int.parse(key.substring(5, 7)));
+
+  String monthKey(String key) =>
+      '$key|$profile|${widget.catalogRevision}|${widget.arrived}';
+
+  /// What is on this computer about the month. The first time it is read
+  /// after the page is there.
+  MonthReview? knownMonth(String key) {
+    final known = monthKey(key);
+    if (monthsAsked.add(known)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        try {
+          final (year, month) = monthOf(key);
+          if (!mounted ||
+              !await monthReviews.monthComplete(profile, year, month) ||
+              !mounted) {
+            return;
+          }
+          final review = await monthReviews.readMonth(
+            profile,
+            year,
+            month,
+            widget.catalog,
+            revision: widget.catalogRevision,
+          );
+          if (mounted) setState(() => monthsRead[known] = review);
+        } catch (_) {
+          // The report is complete without the hours.
+        }
+      });
+    }
+    return monthsRead[known];
+  }
+
+  bool readingMonth = false;
+
+  /// The month asked for by a button, from the service when it is missing.
+  Future<void> withMonth(
+    String key,
+    Future<void> Function(MonthReview review) use,
+  ) async {
+    if (readingMonth) return;
+    readingMonth = true;
+    try {
+      final (year, month) = monthOf(key);
+      final user = profile;
+      if (!offline && !await monthReviews.monthComplete(user, year, month)) {
+        await monthReviews.updateMonth(user, year, month, ListeningRequest());
+      }
+      final review = await monthReviews.readMonth(
+        user,
+        year,
+        month,
+        widget.catalog,
+        revision: widget.catalogRevision,
+      );
+      if (!mounted) return;
+      if (review == null) throw StateError('empty');
+      await use(review);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        Notice.error(
+          content: Text(
+            t('Could not read this month.', 'Não foi possível ler este mês.'),
+          ),
+        ),
+      );
+    } finally {
+      readingMonth = false;
+    }
+  }
+
   Widget reports(ListeningReport report) => ListeningReports(
+    open: openMonth,
+    onOpenMonth: (key) => setState(() => openMonth = key),
+    monthOf: knownMonth,
+    faceOf: (review) => faceOfPeriod(review, widget.catalog),
+    onImage: (key, tone) => withMonth(
+      key,
+      (review) =>
+          savePeriodImage(context, review, widget.catalog, tone: tone),
+    ),
+    onPlayMonth: (key) => withMonth(key, (review) async {
+      final songs = songsOfPeriod(review, widget.catalog);
+      if (songs.isEmpty) throw StateError('empty');
+      await widget.onPlay(
+        songs,
+        0,
+        MaterialLocalizations.of(
+          context,
+        ).formatMonthYear(DateTime(review.year, review.month)),
+      );
+    }),
     report: report,
     group: reportGroup,
     onGroup: (value) => setState(() => reportGroup = value),

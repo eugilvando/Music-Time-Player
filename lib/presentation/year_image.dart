@@ -9,6 +9,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../domain/track.dart';
 import '../library/year_review.dart';
+import 'cover_scope.dart';
+import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
@@ -16,7 +18,7 @@ import 'vivid_dialog.dart';
 import 'vivid_rows.dart';
 import 'year_ring.dart';
 
-/// The year in one picture, drawn at the size it is saved with.
+/// A year or a month in one picture, drawn at the size it is saved with.
 class YearPoster extends StatelessWidget {
   const YearPoster({
     super.key,
@@ -29,7 +31,7 @@ class YearPoster extends StatelessWidget {
     this.artist = true,
     this.songs = true,
   });
-  final YearReview review;
+  final HeardPeriod review;
   final Map<String, Track> byId;
   final Track? face;
   final Tone tone;
@@ -60,7 +62,14 @@ class YearPoster extends StatelessWidget {
   );
 
   Widget _title(BuildContext context, double size) => Text(
-    uiFormat(context, 'Meu ano\nem música', 'My year\nin music'),
+    switch (review.month) {
+      null => uiFormat(context, 'Meu ano\nem música', 'My year\nin music'),
+      final month => uiFormat(
+        context,
+        'Meu ${monthName(context, month)}\nem música',
+        'My ${monthName(context, month)}\nin music',
+      ),
+    },
     style: displayStyle(size, color: tone.ink),
   );
 
@@ -88,14 +97,22 @@ class YearPoster extends StatelessWidget {
   );
 
   Widget _hours(BuildContext context, double size) =>
-      BigNumber('${thousands(context, review.hours)} h', size, tone.ink);
+      BigNumber(heardTime(context, review.listened), size, tone.ink);
+
+  Widget _plays(BuildContext context, double size) => Text(
+    heardSongs(context, review.plays),
+    maxLines: 1,
+    style: TextStyle(fontSize: size, fontWeight: FontWeight.w600),
+  );
 
   Widget _artist(BuildContext context, double size, CrossAxisAlignment side) =>
       Column(
         crossAxisAlignment: side,
         children: [
           Text(
-            uiFormat(context, 'Artista do ano', 'Artist of the year'),
+            review.month == null
+                ? uiFormat(context, 'Artista do ano', 'Artist of the year')
+                : uiFormat(context, 'Artista do mês', 'Artist of the month'),
             style: TextStyle(fontSize: size * .45),
           ),
           SizedBox(height: size * .16),
@@ -114,7 +131,9 @@ class YearPoster extends StatelessWidget {
   List<Widget> _tall(BuildContext context) {
     final low = hours || artist;
     // What is left out gives its room to the ring.
-    final ring = 800.0 + (low ? 0 : 60) + (songs ? 0 : 60);
+    final ring = (hours && songs ? 760.0 : 800.0) +
+        (low ? 0 : 60) +
+        (songs ? 0 : 60);
     final top = songs ? 300.0 : (low ? 380.0 : 470.0);
     return [
       Positioned(left: 72, top: 84, child: _title(context, 82)),
@@ -126,25 +145,31 @@ class YearPoster extends StatelessWidget {
       Positioned(
         left: (1080 - ring) / 2,
         top: top,
-        child: YearRing(
+        child: YearRing.of(
+          review,
           size: ring,
-          months: review.months,
           tone: tone,
           face: face,
         ),
       ),
-      if (hours)
+      if (hours) ...[
         Positioned(
           left: 68,
-          top: songs ? 1136 : 1360,
+          top: songs ? 1092 : 1330,
           width: artist ? 500 : 936,
-          child: _hours(context, 176),
+          child: _hours(context, 164),
         ),
-      if (artist)
+        Positioned(
+          left: 72,
+          top: songs ? 1264 : 1502,
+          child: _plays(context, 32),
+        ),
+      ],
+      if (artist && review.artists.isNotEmpty)
         Positioned(
           left: hours ? 590 : 72,
           right: 72,
-          top: songs ? 1160 : 1390,
+          top: songs ? 1124 : 1362,
           child: _artist(
             context,
             60,
@@ -203,9 +228,9 @@ class YearPoster extends StatelessWidget {
     Positioned(
       right: -64,
       top: 196,
-      child: YearRing(
+      child: YearRing.of(
+        review,
         size: 640,
-        months: review.months,
         tone: tone,
         face: face,
       ),
@@ -216,14 +241,16 @@ class YearPoster extends StatelessWidget {
       top: 64,
       child: Text('${review.year}', style: displayStyle(70, color: tone.ink)),
     ),
-    if (hours)
-      Positioned(left: 60, top: 256, width: 430, child: _hours(context, 150)),
-    if (artist)
+    if (hours) ...[
+      Positioned(left: 60, top: 240, width: 430, child: _hours(context, 150)),
+      Positioned(left: 64, top: 400, child: _plays(context, 29)),
+    ],
+    if (artist && review.artists.isNotEmpty)
       Positioned(
         left: 64,
-        top: hours ? 446 : 290,
+        top: hours ? 472 : 290,
         width: 420,
-        child: _artist(context, 54, CrossAxisAlignment.start),
+        child: _artist(context, 50, CrossAxisAlignment.start),
       ),
     if (songs)
       for (final (i, row) in review.tracks.take(5).indexed)
@@ -282,15 +309,145 @@ Future<Uint8List> pictureOf(GlobalKey key) async {
   }
 }
 
-/// Chooses how the picture of the year looks and saves it. True when saved.
+/// "69 h", or the minutes of a period that is still short.
+String heardTime(BuildContext context, Duration time) =>
+    time.inHours == 0 ? yearTime(time) : '${thousands(context, time.inHours)} h';
+
+/// "1.088 faixas ouvidas"
+String heardSongs(BuildContext context, int plays) => uiFormat(
+  context,
+  '${thousands(context, plays)} ${plays == 1 ? 'faixa ouvida' : 'faixas ouvidas'}',
+  '${thousands(context, plays)} ${plays == 1 ? 'song played' : 'songs played'}',
+);
+
+/// The songs of a period that are in the library, the most heard first.
+List<Track> songsOfPeriod(HeardPeriod period, List<Track> library) {
+  final order = <String, int>{
+    for (final (i, row) in period.tracks.indexed)
+      if (row.id.isNotEmpty) row.id: i,
+  };
+  return [
+    for (final track in library)
+      if (order.containsKey(track.id)) track,
+  ]..sort((a, b) => order[a.id]!.compareTo(order[b.id]!));
+}
+
+/// The song whose cover stands for a period: of the album heard the most.
+Track? faceOfPeriod(HeardPeriod period, List<Track> library) {
+  final wanted = [
+    for (final row in [...period.albums.take(1), ...period.tracks.take(3)])
+      if (row.id.isNotEmpty) row.id,
+  ];
+  Track? found;
+  var place = wanted.length;
+  for (final track in library) {
+    final at = wanted.indexOf(track.id);
+    if (at >= 0 && at < place) (found, place) = (track, at);
+    if (place == 0) break;
+  }
+  return found;
+}
+
+/// Opens the picture of a period, and tells when it was saved.
+Future<void> savePeriodImage(
+  BuildContext context,
+  HeardPeriod period,
+  List<Track> library, {
+  Tone? tone,
+}) async {
+  final scope = context.getInheritedWidgetOfExactType<CatalogCoverScope>();
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final done = uiFormat(context, 'Imagem salva', 'Image saved');
+  final shown = {
+    for (final row in period.tracks.take(5))
+      if (row.id.isNotEmpty) row.id,
+  };
+  final dialog = YearImageDialog(
+    review: period,
+    byId: {
+      for (final track in library)
+        if (shown.contains(track.id)) track.id: track,
+    },
+    face: faceOfPeriod(period, library),
+    tone: tone,
+  );
+  final saved = await showDialog<bool>(
+    context: context,
+    // The covers also inside the dialog, which opens over the page.
+    builder: (_) => scope == null
+        ? dialog
+        : CatalogCoverScope(
+            cache: scope.cache,
+            revision: scope.revision,
+            child: dialog,
+          ),
+  );
+  if (saved == true) messenger?.showSnackBar(Notice(content: Text(done)));
+}
+
+/// The dark button of a card, whatever the theme.
+class InkPill extends StatelessWidget {
+  const InkPill({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon = Icons.play_arrow,
+  });
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    style: FilledButton.styleFrom(
+      backgroundColor: mtInk,
+      foregroundColor: mtPaper,
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      shape: const StadiumBorder(),
+    ),
+    onPressed: onPressed,
+    icon: icon == null ? null : MtIcon(icon!, size: 18, color: mtPaper),
+    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+  );
+}
+
+/// Opens the picture of a card.
+class ImageDot extends StatelessWidget {
+  const ImageDot({
+    super.key,
+    required this.ink,
+    required this.onPressed,
+    this.size = 44,
+  });
+  final Color ink;
+  final double size;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => IconButton.outlined(
+    tooltip: uiFormat(context, 'Salvar imagem', 'Save image'),
+    style: IconButton.styleFrom(
+      foregroundColor: ink,
+      side: BorderSide(color: ink, width: 2),
+      minimumSize: Size.square(size),
+    ),
+    onPressed: onPressed,
+    icon: MtIcon(Icons.image_outlined, size: size * .45, color: ink),
+  );
+}
+
+/// Chooses how the picture of a year or of a month looks and saves it. True when saved.
 class YearImageDialog extends StatefulWidget {
   const YearImageDialog({
     super.key,
     required this.review,
     required this.byId,
     required this.face,
+    this.tone,
   });
-  final YearReview review;
+
+  /// The color it opens with, when it is one of the five.
+  final Tone? tone;
+  final HeardPeriod review;
   final Map<String, Track> byId;
   final Track? face;
   @override
@@ -301,7 +458,7 @@ class _YearImageDialogState extends State<YearImageDialog> {
   final poster = GlobalKey();
   bool tall = true, hours = true, artist = true, songs = true;
   bool saving = false, failed = false;
-  int color = 0;
+  int? picked;
 
   static const ink = Tone(mtInk, mtPaper, Color(0xff2b2820));
 
@@ -310,7 +467,14 @@ class _YearImageDialogState extends State<YearImageDialog> {
       saving = true;
       failed = false;
     });
-    final name = uiFormat(context, 'Meu ano em música', 'My year in music');
+    final name = switch (widget.review.month) {
+      null => uiFormat(context, 'Meu ano em música', 'My year in music'),
+      final month => uiFormat(
+        context,
+        'Meu ${monthName(context, month)} em música',
+        'My ${monthName(context, month)} in music',
+      ),
+    };
     try {
       final location = await getSaveLocation(
         suggestedName: '$name ${widget.review.year}.png',
@@ -365,6 +529,13 @@ class _YearImageDialogState extends State<YearImageDialog> {
       (tealTone, t('Verde', 'Green')),
       (ink, t('Preto', 'Black')),
     ];
+    final color =
+        picked ??
+        math.max(
+          0,
+          tones.indexWhere((tone) => tone.$1.paper == widget.tone?.paper),
+        );
+    final month = widget.review.month;
     final wide = screen.width >= 860;
     final high = wide
         ? math.max(220.0, math.min(576.0, screen.height - 300))
@@ -418,7 +589,7 @@ class _YearImageDialogState extends State<YearImageDialog> {
                   child: InkWell(
                     key: ValueKey('year.image.color.$i'),
                     customBorder: const CircleBorder(),
-                    onTap: () => setState(() => color = i),
+                    onTap: () => setState(() => picked = i),
                     child: Container(
                       width: 48,
                       height: 48,
@@ -448,21 +619,25 @@ class _YearImageDialogState extends State<YearImageDialog> {
         const SizedBox(height: 16),
         shown(
           'hours',
-          t('Horas ouvidas', 'Hours heard'),
+          t('Horas e faixas', 'Hours and songs'),
           hours,
           (value) => hours = value,
         ),
         const Divider(height: 1),
         shown(
           'artist',
-          t('Artista do ano', 'Artist of the year'),
+          month == null
+              ? t('Artista do ano', 'Artist of the year')
+              : t('Artista do mês', 'Artist of the month'),
           artist,
           (value) => artist = value,
         ),
         const Divider(height: 1),
         shown(
           'songs',
-          t('Músicas do ano', 'Songs of the year'),
+          month == null
+              ? t('Músicas do ano', 'Songs of the year')
+              : t('Músicas do mês', 'Songs of the month'),
           songs,
           (value) => songs = value,
         ),
@@ -482,6 +657,13 @@ class _YearImageDialogState extends State<YearImageDialog> {
     return MtDialog(
       tone: tealTone,
       title: Text(t('Salvar imagem', 'Save image')),
+      detail: Text(
+        month == null
+            ? '${widget.review.year}'
+            : MaterialLocalizations.of(context).formatMonthYear(
+                DateTime(widget.review.year, month),
+              ),
+      ),
       content: SizedBox(
         width: 780,
         child: SingleChildScrollView(

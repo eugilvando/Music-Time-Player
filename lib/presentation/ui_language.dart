@@ -1397,6 +1397,7 @@ const englishLabels = <String, String>{
       'Off, it becomes an ordinary playlist with the songs of today.',
   'Definir regras':
       'Set the rules',
+  'O mês em música': 'The month in music',
   'Fora dos mixes e rádios': 'Out of mixes and radios',
   'Não usar em mixes e rádios': 'Do not use in mixes and radios',
   'Voltar a usar em mixes e rádios': 'Use in mixes and radios again',

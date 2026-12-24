@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/track.dart';
 import '../persistence/scrobble_archive.dart';
 import 'alternative_insights.dart';
+import 'library_desk.dart';
 import 'listening_insights.dart';
 import 'year_review.dart';
 
@@ -56,7 +57,10 @@ class YearReviews {
 
   /// Whether everything of the year is on this computer. The latest days can
   /// always change, so they do not count.
-  Future<bool> complete(String user, int year) async {
+  Future<bool> complete(String user, int year) =>
+      _complete(user, DateTime(year), _end(year));
+
+  Future<bool> _complete(String user, DateTime from, DateTime until) async {
     if (local) return true;
     final edge = _seconds(
       now().subtract(ScrobbleArchive.unsettled + const Duration(days: 2)),
@@ -64,8 +68,8 @@ class YearReviews {
     final gaps = await archive.gaps(
       repository.source,
       user,
-      _seconds(DateTime(year)),
-      _seconds(_end(year)),
+      _seconds(from),
+      _seconds(until),
     );
     return gaps.every((gap) => gap.from >= edge);
   }
@@ -170,16 +174,85 @@ class YearReviews {
     return review;
   }
 
-  Future<YearReview?> _read(String user, int year, List<Track> library) async {
-    final from = DateTime(year - 1), until = _end(year);
-    final List<YearPlay> plays;
-    final Set<String> known;
+  /// The months that were put together last.
+  static final _months = <String, MonthReview?>{};
+
+  DateTime _monthEnd(int year, int month) {
+    final end = DateTime(year, month + 1), today = now();
+    return today.isBefore(end) ? today : end;
+  }
+
+  /// Whether everything of the month is on this computer.
+  Future<bool> monthComplete(String user, int year, int month) => _complete(
+    user,
+    DateTime(year, month),
+    _monthEnd(year, month),
+  );
+
+  /// Reads from the service what is missing of the month.
+  Future<void> updateMonth(
+    String user,
+    int year,
+    int month,
+    ListeningRequest request,
+  ) async {
+    if (local) return;
+    await fill(user, DateTime(year, month), _monthEnd(year, month), request);
+  }
+
+  /// The month with what is on this computer; null when nothing was heard.
+  Future<MonthReview?> readMonth(
+    String user,
+    int year,
+    int month,
+    List<Track> library, {
+    int revision = 0,
+    LibraryDesk? desk,
+  }) async {
+    final today = now(), store = repository.store;
+    final key = [
+      identityHashCode(store),
+      repository.source,
+      user,
+      year,
+      month,
+      revision,
+      library.length,
+      '${today.year}-${today.month}-${today.day}',
+      local ? store.historyVersion : await archive.size(repository.source),
+    ].join('|');
+    if (_months.containsKey(key)) return _months[key];
+    final plays = await _plays(
+      user,
+      DateTime(year, month),
+      _monthEnd(year, month),
+    );
+    final review = plays.isEmpty
+        ? null
+        : await (desk ?? LibraryDesk.shared).askTracks(library, reviewMonth, (
+            year: year,
+            month: month,
+            now: today,
+            plays: plays,
+          ));
+    _months[key] = review;
+    while (_months.length > 14) {
+      _months.remove(_months.keys.first);
+    }
+    return review;
+  }
+
+  Future<List<YearPlay>> _plays(
+    String user,
+    DateTime from,
+    DateTime until,
+  ) async {
     if (local) {
       final rows = await repository.store.database.rawQuery(
         '${AlternativeInsights.playsOf(repository.source, 'p.started_at>=? AND p.started_at<?')} ORDER BY p.started_at',
         [from.toUtc().toIso8601String(), until.toUtc().toIso8601String()],
       );
-      plays = [
+      return [
         for (final row in rows)
           if (DateTime.tryParse(row['started_at'] as String) case final at?)
             (
@@ -191,6 +264,30 @@ class YearReviews {
               id: row['id'] as String,
             ),
       ];
+    }
+    return [
+      for (final play in await archive.plays(
+        repository.source,
+        user,
+        _seconds(from),
+        _seconds(until),
+      ))
+        (
+          title: play.title,
+          artist: play.artist,
+          album: play.album,
+          at: play.playedAt!,
+          listened: play.duration,
+          id: '',
+        ),
+    ];
+  }
+
+  Future<YearReview?> _read(String user, int year, List<Track> library) async {
+    final from = DateTime(year - 1), until = _end(year);
+    final plays = await _plays(user, from, until);
+    final Set<String> known;
+    if (local) {
       final before = <String>{};
       final others = <String>{};
       for (final row in await repository.store.database.rawQuery(
@@ -209,22 +306,6 @@ class YearReviews {
           if (before.contains(track.id)) track.mainArtist,
       };
     } else {
-      plays = [
-        for (final play in await archive.plays(
-          repository.source,
-          user,
-          _seconds(from),
-          _seconds(until),
-        ))
-          (
-            title: play.title,
-            artist: play.artist,
-            album: play.album,
-            at: play.playedAt!,
-            listened: play.duration,
-            id: '',
-          ),
-      ];
       known = await archive.artistsBefore(
         repository.source,
         user,

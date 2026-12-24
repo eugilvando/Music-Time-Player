@@ -52,8 +52,129 @@ class YearRank {
 /// Without anything heard before the year, nothing can be called new.
 enum NewTo { nothing, yearBefore, ever }
 
+/// A year or a month, for the pictures and cards that serve both.
+abstract interface class HeardPeriod {
+  int get year;
+
+  /// From 1; null for a whole year.
+  int? get month;
+  int get plays;
+  Duration get listened;
+
+  /// Time heard in each month of the year or in each day of the month. The
+  /// days that did not come yet are not there.
+  List<Duration> get parts;
+  List<YearRank> get tracks;
+  List<YearRank> get artists;
+  List<YearRank> get albums;
+}
+
+/// What was heard in a month.
+class MonthReview implements HeardPeriod {
+  const MonthReview({
+    required this.year,
+    required this.month,
+    required this.plays,
+    required this.listened,
+    required this.parts,
+    required this.tracks,
+    required this.artists,
+    required this.albums,
+  });
+  @override
+  final int year, month, plays;
+  @override
+  final Duration listened;
+  @override
+  final List<Duration> parts;
+
+  /// The first ones of each ranking.
+  @override
+  final List<YearRank> tracks, artists, albums;
+
+  /// How many days the month has.
+  int get days => DateTime(year, month + 1, 0).day;
+
+  /// A month with less than this says little.
+  bool get enough => listened.inHours >= 5;
+}
+
+typedef MonthWork = ({int year, int month, DateTime now, List<YearPlay> plays});
+
+/// The month of [work], over the songs of a library.
+MonthReview? reviewMonth(CatalogIndex index, MonthWork work) {
+  final start = DateTime(work.year, work.month);
+  final end = DateTime(work.year, work.month + 1);
+  final today = work.now.toLocal();
+  final matcher = matcherOf(index);
+  final found = <String, Track?>{};
+  final parts = List.filled(
+    today.isBefore(end) ? today.day : DateTime(end.year, end.month, 0).day,
+    Duration.zero,
+  );
+  final tracks = <String, _Sum>{}, artists = <String, _Sum>{};
+  final albums = <String, _Sum>{};
+  var plays = 0, listened = Duration.zero;
+  for (final play in work.plays) {
+    final at = play.at.toLocal();
+    if (at.isBefore(start) || !at.isBefore(end) || at.day > parts.length) {
+      continue;
+    }
+    final track = play.id.isNotEmpty
+        ? index.byId[play.id]
+        : found.putIfAbsent(
+            '${play.artist}\u0000${play.title}\u0000${play.album}',
+            () => matcher
+                .find(
+                  Scrobble(
+                    play.title,
+                    play.artist,
+                    play.album,
+                    play.at,
+                    duration: play.listened,
+                  ),
+                )
+                .firstOrNull,
+          );
+    final time = play.listened > Duration.zero
+        ? play.listened
+        : track != null && track.duration > Duration.zero
+        ? track.duration
+        : _usual;
+    plays++;
+    listened += time;
+    parts[at.day - 1] += time;
+    final artist = track?.mainArtist ?? play.artist.trim();
+    final title = track?.title ?? play.title.trim();
+    final id = track?.id ?? '';
+    if (title.isEmpty || artist.isEmpty) continue;
+    tracks
+        .putIfAbsent(listeningTrackKey(artist, title), () => _Sum(title, artist))
+        .add(time, id);
+    artists
+        .putIfAbsent(searchKey(artist), () => _Sum(artist, artist))
+        .add(time, id);
+    final album = (track?.album ?? play.album).trim();
+    if (album.isEmpty) continue;
+    albums
+        .putIfAbsent(listeningTrackKey(artist, album), () => _Sum(album, artist))
+        .add(time, id);
+  }
+  if (plays == 0) return null;
+  return MonthReview(
+    year: work.year,
+    month: work.month,
+    plays: plays,
+    listened: listened,
+    parts: parts,
+    tracks: _sorted(tracks).take(300).toList(),
+    artists: _sorted(artists).take(5).toList(),
+    albums: _sorted(albums).take(5).toList(),
+  );
+}
+
 /// What was heard in a year.
-class YearReview {
+class YearReview implements HeardPeriod {
   const YearReview({
     required this.year,
     required this.from,
@@ -79,18 +200,27 @@ class YearReview {
     this.differentTracks = 0,
     this.differentArtists = 0,
   });
+  @override
   final int year;
+  @override
+  int? get month => null;
+  @override
+  List<Duration> get parts => months;
 
   /// The first and the last day with something played.
   final DateTime from, until;
+  @override
   final int plays;
-  final Duration listened, previous;
+  @override
+  final Duration listened;
+  final Duration previous;
 
   /// The service does not say how long each play was.
   final bool estimated;
 
   /// Twelve, from January.
   final List<Duration> months;
+  @override
   final List<YearRank> tracks, artists, albums;
 
   /// Artists heard for the first time, with the song heard the most of each.

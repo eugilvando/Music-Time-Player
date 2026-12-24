@@ -15,6 +15,7 @@ import '../library/artist_ranking.dart';
 import '../library/insight_artist_templates.dart';
 import '../platform/reveal_file.dart';
 import '../platform/output_equalizer.dart';
+import 'home_month.dart';
 import 'insights_sources_page.dart';
 import '../library/listening_insights.dart';
 import 'resizable_side_panel.dart';
@@ -604,6 +605,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
     catalog: () => tracks,
   );
 
+  /// The month that ended, on Home for some days.
+  late final homeMonth = HomeMonth(
+    preferences: widget.settings.preferences,
+    library: () => tracks,
+    revision: () => libraryRevision,
+    reviews: () {
+      final choice = insightsChoice(providers);
+      return (
+        YearReviews(insightSources.of(choice.source, listeningInsights)),
+        choice.user,
+      );
+    },
+    onOpen: (period) {
+      if (period.month case final month?) {
+        insightSources.year.value = null;
+        insightSources.month.value =
+            '${period.year}-${'$month'.padLeft(2, '0')}';
+      } else {
+        insightSources.year.value = period.year;
+      }
+      widget.onNavigate(AppSection.insights);
+    },
+  );
+
   /// What played here with what other players registered.
   late final playHistory = PlayHistory(
     widget.store,
@@ -657,6 +682,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         catalogRevision++;
         historyRevision++;
       });
+      homeMonth.check(soon: true);
     },
   );
   String get lastfmUser =>
@@ -983,6 +1009,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
     controller.addListener(cachePlayback);
     PlaylistWorkshop.shared = workshop..recover = recoverFromBackup;
+    HomeMonth.shared = homeMonth;
     MixExclusions.shared = mixExclusions
       ..onToggle = toggleExclusion
       ..addListener(exclusionsChanged);
@@ -2866,6 +2893,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     updates.dispose();
     _openedTimer?.cancel();
     if (historyFollowed) playHistory.dispose();
+    homeMonth.dispose();
     autoBackup.dispose();
     IncomingFiles.instance.onOpen = null;
     leveling.dispose();

@@ -65,6 +65,7 @@ void main() {
       'visual.home_numbers': false,
     });
     expect(homeSectionsShown(settings), [
+      'month',
       'history',
       'continue',
       'unfinished',
@@ -80,6 +81,7 @@ void main() {
     expect(homeSectionsShown(settings).last, 'quick_picks');
     await settings.updateVisual('home_unfinished', false);
     await settings.updateVisual('home_quick_picks', false);
+    await settings.updateVisual('home_month', false);
     expect(homeSectionsShown(settings), ['history', 'continue', 'mixes']);
     // Without Now listening it never showed, so it does not appear by itself.
     await settings.updateVisual('home_quick_picks', true);

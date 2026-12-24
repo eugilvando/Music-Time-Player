@@ -142,8 +142,19 @@ class _HomeEditorState extends State<HomeEditor> {
   };
 
   bool hasLook(String key) =>
-      !const {'continue', 'mixes', 'numbers', 'unfinished'}.contains(key);
-  bool hasCount(String key) => !const {'continue', 'numbers', 'unfinished'}.contains(key);
+      !const {
+        'continue',
+        'mixes',
+        'numbers',
+        'unfinished',
+        'month',
+      }.contains(key);
+  bool hasCount(String key) => !const {
+    'continue',
+    'numbers',
+    'unfinished',
+    'month',
+  }.contains(key);
 
   void setLook(String key, String mode) {
     Map<String, dynamic> modes;
@@ -162,7 +173,7 @@ class _HomeEditorState extends State<HomeEditor> {
   void show(String key, bool value, List<String> order, List<String> selected) {
     final next = List<String>.of(selected);
     value ? next.add(key) : next.remove(key);
-    if (const {'numbers', 'quick_picks', 'unfinished'}.contains(key)) {
+    if (const {'numbers', 'quick_picks', 'unfinished', 'month'}.contains(key)) {
       settings.updateVisual('home_$key', value);
     }
     settings.updateVisual('home_sections', order.where(next.contains).toList());

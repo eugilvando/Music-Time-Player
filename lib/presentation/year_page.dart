@@ -408,24 +408,8 @@ class _YearPageState extends State<YearPage> {
           child: child,
         );
 
-  Future<void> saveImage(_Shelf shelf) async {
-    final scope = context
-        .getInheritedWidgetOfExactType<CatalogCoverScope>();
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final done = t('Imagem salva', 'Image saved');
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => scoped(
-        scope,
-        YearImageDialog(
-          review: shelf.review,
-          byId: shelf.byId,
-          face: shelf.face,
-        ),
-      ),
-    );
-    if (saved == true) messenger?.showSnackBar(Notice(content: Text(done)));
-  }
+  Future<void> saveImage(_Shelf shelf) =>
+      savePeriodImage(context, shelf.review, widget.catalog);
 
   Future<void> createPlaylist(_Shelf shelf) async {
     final scope = context
