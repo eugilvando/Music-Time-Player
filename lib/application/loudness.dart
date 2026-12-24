@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -45,7 +46,19 @@ Future<Loudness?> measureLoudness(
   );
   StreamSubscription<bool>? ended;
   Timer? timer;
+  Directory? notes;
   try {
+    // Asking libmpv 0.37, the one of Ubuntu 24.04, for a measure that is not
+    // there yet, or not anymore, closes the app. There the filter writes them.
+    if (!Platform.isWindows) {
+      notes = await Directory.systemTemp.createTemp('music-time-level-');
+    }
+    final written = notes == null
+        ? ''
+        : [
+            for (final key in ['I', 'sample_peaks_ch0', 'sample_peaks_ch1'])
+              ',ametadata=mode=print:key=lavfi.r128.$key:file=${notes.path}/$key:direct=1',
+          ].join();
     final native = player.platform;
     if (native is! NativePlayer) return null;
     for (final (name, value) in [
@@ -58,7 +71,7 @@ Future<Loudness?> measureLoudness(
       ('demuxer-max-bytes', '${2 << 20}'),
       ('demuxer-max-back-bytes', '0'),
       ('volume', '100'),
-      ('af', '@level:lavfi=[ebur128=metadata=1:peak=sample]'),
+      ('af', '@level:lavfi=[ebur128=metadata=1:peak=sample$written]'),
     ]) {
       await native.setProperty(name, value);
     }
@@ -72,6 +85,7 @@ Future<Loudness?> measureLoudness(
     });
     Future<double?> read(String key) async {
       try {
+        if (notes != null) return await _lastNote(File('${notes.path}/$key'));
         return double.tryParse(
           await native.getProperty('af-metadata/level/by-key/lavfi.r128.$key'),
         );
@@ -81,21 +95,11 @@ Future<Loudness?> measureLoudness(
     }
 
     double? lufs;
-    var peak = 0.0, reading = false, sounded = false;
-    // Until some sound went through the filter there is nothing to read, and
-    // asking for it closes the app with the libmpv of Ubuntu 24.04 (0.37).
-    Future<bool> started() async {
-      if (sounded) return true;
-      // Kept at the end of the file, unlike the position of the sound card.
-      final at = double.tryParse(await native.getProperty('time-pos'));
-      return sounded = at != null && at >= .4;
-    }
-
+    var peak = 0.0, reading = false;
     Future<void> sample() async {
       if (reading) return;
       reading = true;
       try {
-        if (!await started()) return;
         lufs = await read('I') ?? lufs;
         for (final key in ['sample_peaks_ch0', 'sample_peaks_ch1']) {
           peak = math.max(peak, await read(key) ?? 0);
@@ -113,7 +117,8 @@ Future<Loudness?> measureLoudness(
           finish();
           return;
         }
-        unawaited(sample());
+        // The notes keep the last one: they are read at the end.
+        if (notes == null) unawaited(sample());
       },
     );
     await player.open(Media(Uri.file(path).toString()));
@@ -137,7 +142,24 @@ Future<Loudness?> measureLoudness(
     timer?.cancel();
     await ended?.cancel();
     await player.dispose();
+    try {
+      await notes?.delete(recursive: true);
+    } catch (_) {
+      // The system cleans its own temporary folder.
+    }
   }
+}
+
+/// The last value the filter wrote: `lavfi.r128.I=-19.9`.
+Future<double?> _lastNote(File file) async {
+  if (!await file.exists()) return null;
+  final length = await file.length();
+  final text = await file
+      .openRead(math.max(0, length - 400))
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .join();
+  final values = RegExp(r'=(-?[\d.]+)\s').allMatches(text);
+  return values.isEmpty ? null : double.tryParse(values.last[1]!);
 }
 
 /// "Equal volume": knows how loud each track is and measures, one at a time,
