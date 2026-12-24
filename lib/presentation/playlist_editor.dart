@@ -37,7 +37,7 @@ class DraftSong {
       row?['original_reference'] as String? ??
       '';
   String get detail => track == null
-      ? row?['import_artist'] as String? ?? ''
+      ? (row?['import_artist'] as String?) ?? ''
       : [track!.mainArtist, if (track!.album.isNotEmpty) track!.album].join(' · ');
 }
 
