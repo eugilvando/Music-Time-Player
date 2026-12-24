@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -123,6 +124,90 @@ OutsideChange outsidePlays(OutsideInput input) {
     ));
   }
   return (added: added, removed: left.toList());
+}
+
+/// [outsidePlays] away from the interface. A whole library and a history of
+/// years copied at once would hold it for a second: they go in parts.
+Future<OutsideChange> outsidePlaysInParts(OutsideInput input) async {
+  if (input.library.length + input.reported.length < 8000) {
+    return compute(outsidePlays, input);
+  }
+  final port = ReceivePort();
+  final worker = await Isolate.spawn(
+    _outsideWorker,
+    port.sendPort,
+    onError: port.sendPort,
+    onExit: port.sendPort,
+  );
+  final inbox = StreamIterator(port);
+  try {
+    await inbox.moveNext();
+    final to = inbox.current as SendPort;
+    Future<void> tell<T>(List<T> values) async {
+      const part = 1500;
+      for (var i = 0; i < values.length; i += part) {
+        to.send(values.sublist(i, math.min(i + part, values.length)));
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    await tell<Track>(input.library);
+    await tell<(String, int, String)>(input.local);
+    await tell<ReportedPlay>(input.reported);
+    await tell<String>(input.known.toList());
+    to.send(null);
+    final added = <OutsidePlay>[], removed = <String>[];
+    while (await inbox.moveNext()) {
+      switch (inbox.current) {
+        case final List<OutsidePlay> part:
+          added.addAll(part);
+        case final List<String> part:
+          removed.addAll(part);
+        case true:
+          return (added: added, removed: removed);
+        default:
+          throw StateError('The history could not be put together');
+      }
+    }
+    throw StateError('The history could not be put together');
+  } finally {
+    port.close();
+    worker.kill(priority: Isolate.immediate);
+  }
+}
+
+Future<void> _outsideWorker(SendPort home) async {
+  final port = ReceivePort();
+  home.send(port.sendPort);
+  final library = <Track>[];
+  final local = <(String, int, String)>[];
+  final reported = <ReportedPlay>[];
+  final known = <String>{};
+  await for (final part in port) {
+    if (part == null) break;
+    if (part is List<Track>) library.addAll(part);
+    if (part is List<(String, int, String)>) local.addAll(part);
+    if (part is List<ReportedPlay>) reported.addAll(part);
+    if (part is List<String>) known.addAll(part);
+  }
+  final change = outsidePlays((
+    library: library,
+    local: local,
+    reported: reported,
+    known: known,
+  ));
+  const part = 4000;
+  for (var i = 0; i < change.added.length; i += part) {
+    home.send(
+      change.added.sublist(i, math.min(i + part, change.added.length)),
+    );
+  }
+  for (var i = 0; i < change.removed.length; i += part) {
+    home.send(
+      change.removed.sublist(i, math.min(i + part, change.removed.length)),
+    );
+  }
+  home.send(true);
 }
 
 /// A service whose plays can be read.
@@ -309,7 +394,7 @@ class PlayHistory extends ChangeNotifier {
         // The library is not loaded yet: nothing would be recognized.
         final tracks = library();
         if (tracks.isEmpty) return false;
-        await _apply(await compute(outsidePlays, await _input(tracks, kept)));
+        await _apply(await outsidePlaysInParts(await _input(tracks, kept)));
       }
       await db.insert('outside_state', {
         'id': 1,
@@ -360,37 +445,79 @@ class PlayHistory extends ChangeNotifier {
   ) async {
     final db = store.database;
     final end = _second(now()) + 86400;
+    const part = 5000;
+
+    /// A table by the number of its rows, a part at a time.
+    Future<void> each(
+      String select,
+      String row,
+      void Function(Map<String, Object?>) take,
+    ) async {
+      var after = -1;
+      while (true) {
+        final rows = await db.rawQuery(
+          'SELECT $row AS place, $select AND $row>? ORDER BY $row LIMIT $part',
+          [after],
+        );
+        rows.forEach(take);
+        if (rows.length < part) return;
+        after = rows.last['place'] as int;
+      }
+    }
+
+    final local = <(String, int, String)>[];
+    await each(
+      'h.track_id,h.started_at,t.title FROM history h JOIN tracks t ON t.id=h.track_id WHERE 1',
+      'h.id',
+      (row) {
+        if (DateTime.tryParse('${row['started_at']}') case final at?) {
+          local.add((
+            row['track_id'] as String,
+            _second(at),
+            row['title'] as String,
+          ));
+        }
+      },
+    );
+    final reported = <ReportedPlay>[];
+    for (final row in kept) {
+      final source = row['source'] as String, user = row['user'] as String;
+      final span = (await db.rawQuery(
+        'SELECT MIN(at) AS first,MAX(at) AS last FROM scrobble_archive WHERE source=? AND user=? AND at>0 AND at<?',
+        [source, user, end],
+      )).first;
+      if (span['first'] == null) continue;
+      final last = span['last'] as int;
+      const season = 120 * 86400;
+      for (var at = span['first'] as int; at <= last; at += season) {
+        for (final play in await archive.plays(
+          source,
+          user,
+          at,
+          math.min(at + season, end),
+        )) {
+          reported.add((source: source, play: play));
+        }
+      }
+    }
+    final known = <String>{};
+    await each(
+      'track_id,at,artist,title FROM outside_plays WHERE 1',
+      'outside_plays.rowid',
+      (row) => known.add(
+        outsideKey(
+          row['track_id'] as String,
+          row['at'] as int,
+          row['artist'] as String,
+          row['title'] as String,
+        ),
+      ),
+    );
     return (
       library: List.of(tracks),
-      local: [
-        for (final row in await db.rawQuery(
-          'SELECT h.track_id,h.started_at,t.title FROM history h JOIN tracks t ON t.id=h.track_id',
-        ))
-          if (DateTime.tryParse('${row['started_at']}') case final at?)
-            (row['track_id'] as String, _second(at), row['title'] as String),
-      ],
-      reported: <ReportedPlay>[
-        for (final row in kept)
-          for (final play in await archive.plays(
-            row['source'] as String,
-            row['user'] as String,
-            1,
-            end,
-          ))
-            (source: row['source'] as String, play: play),
-      ],
-      known: {
-        for (final row in await db.query(
-          'outside_plays',
-          columns: ['track_id', 'at', 'artist', 'title'],
-        ))
-          outsideKey(
-            row['track_id'] as String,
-            row['at'] as int,
-            row['artist'] as String,
-            row['title'] as String,
-          ),
-      },
+      local: local,
+      reported: reported,
+      known: known,
     );
   }
 

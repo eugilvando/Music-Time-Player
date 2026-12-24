@@ -66,6 +66,81 @@ Future<LastFmClient> noApi() async => throw StateError('not used');
 void main() {
   int seconds(DateTime at) => at.millisecondsSinceEpoch ~/ 1000;
 
+  test('a history of years in parts is the same as at once', () async {
+    final many = [
+      for (var i = 0; i < 9000; i++)
+        Track(
+          id: 'big$i',
+          localPath: 'big$i.mp3',
+          title: 'Song $i',
+          artist: 'Artist ${i % 700}',
+          album: 'Album ${i ~/ 12}',
+          duration: const Duration(minutes: 3),
+        ),
+    ];
+    final start = today.subtract(const Duration(days: 900));
+    final plays = [
+      for (var i = 0; i < 12000; i++)
+        i % 4 == 0
+            ? told('Elsewhere $i', 'Nobody', start.add(Duration(hours: i)))
+            : told(
+                'Song ${i % 9000}',
+                'Artist ${i % 9000 % 700}',
+                start.add(Duration(hours: i)),
+              ),
+    ];
+    final input = (
+      library: many,
+      local: [
+        for (var i = 1; i < 2000; i += 2)
+          ('big$i', seconds(start.add(Duration(hours: i))) + 5, 'Song $i'),
+      ],
+      reported: [for (final play in plays) (source: 'listenbrainz', play: play)],
+      known: {for (var i = 0; i < 5000; i++) outsideKey('gone$i', i, '', '')},
+    );
+    final whole = outsidePlays(input);
+    final parts = await outsidePlaysInParts(input);
+    expect(parts.added, whole.added);
+    expect(parts.removed, whole.removed);
+    expect(whole.added.length, greaterThan(9000));
+    expect(whole.removed, hasLength(5000));
+
+    // And in the database: put, counted once, and taken out again.
+    final store = await LibraryStore.open(':memory:');
+    await store.addTracks(many);
+    await keep(store, plays);
+    var on = true;
+    final history = PlayHistory(
+      store,
+      library: () => many,
+      enabled: () => on,
+      now: () => today,
+    );
+    expect(await history.fold(), isTrue);
+    Future<int> number(String sql) async =>
+        (await store.database.rawQuery(sql)).first.values.first! as int;
+    expect(await number('SELECT COUNT(*) FROM outside_plays'), 12000);
+    expect(await number('SELECT SUM(play_count) FROM track_stats'), 9000);
+    expect(await history.fold(), isFalse);
+    // The service forgot the plays of a month.
+    final month = (
+      from: seconds(start),
+      until: seconds(start.add(const Duration(days: 30))),
+    );
+    await ScrobbleArchive(
+      store.database,
+      now: () => today,
+    ).save('listenbrainz', 'gil', month, const []);
+    expect(await history.fold(), isTrue);
+    expect(await number('SELECT COUNT(*) FROM outside_plays'), 12000 - 720);
+    expect(await number('SELECT SUM(play_count) FROM track_stats'), 9000 - 540);
+    on = false;
+    await history.fold();
+    expect(await number('SELECT COUNT(*) FROM outside_plays'), 0);
+    history.dispose();
+    await store.close();
+  });
+
   test('what played here and was also sent counts once', () {
     final at = DateTime.utc(2026, 12, 1, 10);
     final change = outsidePlays((
