@@ -653,8 +653,8 @@ class PlayHistory extends ChangeNotifier {
         'SELECT h.track_id,h.started_at,t.title FROM history h JOIN tracks t ON t.id=h.track_id WHERE h.started_at>=? AND h.started_at<?',
         [text(from - day), text(until + day)],
       )) {
-        if (DateTime.tryParse('${row['started_at']}') case final when?) {
-          final at = _second(when);
+        if (DateTime.tryParse('${row['started_at']}') case final heard?) {
+          final at = _second(heard);
           if (at < from - 2 * samePlaySeconds ||
               at > until + 2 * samePlaySeconds) {
             continue;
