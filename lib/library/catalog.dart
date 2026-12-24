@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:convert';
 
 import 'package:path/path.dart' as path;
@@ -75,52 +76,39 @@ CatalogResult prepareCatalog(CatalogWork work) {
   );
 }
 
-/// Lighter result of [prepareCatalog] for the background isolate: only IDs
-/// come back, and [CatalogIndex.resolve] maps them to the app's own tracks,
-/// so no second copy of the library is kept in memory.
-typedef CatalogIds = ({
-  List<String> tracks,
-  List<(String, String, List<String>)> groups,
+/// Lighter result of [prepareCatalog] for the background: the places of the
+/// songs in the library, which [CatalogIndex.resolve] turns into the app's own
+/// tracks, so no second copy of the library is kept in memory.
+typedef CatalogPlaces = ({
+  Uint32List tracks,
+  List<(String, String, Uint32List)> groups,
 });
 
-CatalogIds prepareCatalogIds(CatalogWork work) {
-  final result = prepareCatalog(work);
+typedef CatalogJob = ({
+  CatalogFilters filters,
+  String text,
+  String sort,
+  bool descending,
+  String category,
+});
+
+/// One list of the library, for the [LibraryDesk].
+CatalogPlaces placeCatalog(CatalogIndex index, CatalogJob job) {
+  final result = prepareCatalog((
+    index: index,
+    filters: job.filters,
+    text: job.text,
+    sort: job.sort,
+    descending: job.descending,
+    category: job.category,
+  ));
   return (
-    tracks: [for (final t in result.tracks) t.id],
+    tracks: index.placesOf(result.tracks),
     groups: [
-      for (final g in result.groups)
-        (g.id, g.name, [for (final t in g.tracks) t.id]),
+      for (final g in result.groups) (g.id, g.name, index.placesOf(g.tracks)),
     ],
   );
 }
-
-/// Several lists prepared in one isolate, so the library is copied once.
-List<CatalogIds> prepareCatalogsIds(
-  ({
-    CatalogIndex index,
-    List<
-      ({
-        CatalogFilters filters,
-        String text,
-        String sort,
-        bool descending,
-        String category,
-      })
-    >
-    jobs,
-  })
-  work,
-) => [
-  for (final job in work.jobs)
-    prepareCatalogIds((
-      index: work.index,
-      filters: job.filters,
-      text: job.text,
-      sort: job.sort,
-      descending: job.descending,
-      category: job.category,
-    )),
-];
 
 String artistNameKey(String value) =>
     value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
@@ -284,20 +272,34 @@ class CatalogIndex {
 
   late final byId = {for (final t in tracks) t.id: t};
 
+  late final _places = () {
+    final result = Map<Track, int>.identity();
+    for (final (i, track) in tracks.indexed) {
+      result[track] = i;
+    }
+    return result;
+  }();
+  late final _placesById = {for (final (i, t) in tracks.indexed) t.id: i};
+
+  /// Where each of [songs] is in [tracks]; the ones of elsewhere are left out.
+  Uint32List placesOf(Iterable<Track> songs) => Uint32List.fromList([
+    for (final track in songs) ?(_places[track] ?? _placesById[track.id]),
+  ]);
+
   /// Tracks and groups of a background result, with this index's tracks.
-  CatalogResult resolve(CatalogIds ids) => (
-    tracks: [
-      for (final id in ids.tracks)
-        if (byId[id] case final track?) track,
-    ],
-    groups: [
-      for (final (id, name, members) in ids.groups)
-        CatalogGroup(id, name, [
-          for (final member in members)
-            if (byId[member] case final track?) track,
-        ]),
-    ],
-  );
+  CatalogResult resolve(CatalogPlaces found) {
+    List<Track> take(Uint32List places) => [
+      for (final i in places)
+        if (i < tracks.length) tracks[i],
+    ];
+    return (
+      tracks: take(found.tracks),
+      groups: [
+        for (final (id, name, members) in found.groups)
+          CatalogGroup(id, name, take(members)),
+      ],
+    );
+  }
 
   late final favoriteAlbumKeys = canonicalAlbumFavorites(
     tracks,

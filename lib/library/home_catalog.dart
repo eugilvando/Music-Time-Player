@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/track.dart';
 import 'catalog.dart';
+import 'library_desk.dart';
 import 'artist_selection.dart';
 import 'local_metadata.dart';
 
@@ -58,19 +59,34 @@ typedef HomePlaces = ({
   Map<String, List<_Group>> collections,
 });
 
-HomePlaces prepareHomePlaces((HomeWork, Set<String>) request) {
-  final data = prepareSelectedHome(request);
-  final places = Map<Track, int>.identity(), byId = <String, int>{};
-  for (final (i, track) in request.$1.index.tracks.indexed) {
-    places[track] = byId[track.id] = i;
-  }
-  Uint32List put(List<Track> tracks) => Uint32List.fromList([
-    for (final track in tracks) ?(places[track] ?? byId[track.id]),
-  ]);
-  _Group group(CatalogGroup g) => (g.id, g.name, put(g.tracks));
+typedef _HomeJob = ({
+  Uint32List? tracks,
+  String quick,
+  int limit,
+  bool lastfm,
+  Set<String> sections,
+});
+
+HomePlaces _placeHome(CatalogIndex index, _HomeJob job) {
+  final songs = job.tracks;
+  final data = prepareSelectedHome((
+    (
+      index: index,
+      tracks: songs == null
+          ? index.tracks
+          : [for (final i in songs) index.tracks[i]],
+      quick: job.quick,
+      limit: job.limit,
+      lastfm: job.lastfm,
+    ),
+    job.sections,
+  ));
+  _Group group(CatalogGroup g) => (g.id, g.name, index.placesOf(g.tracks));
+  Map<String, Uint32List> put(Map<String, List<Track>> lists) =>
+      lists.map((name, tracks) => MapEntry(name, index.placesOf(tracks)));
   return (
-    lists: data.lists.map((name, tracks) => MapEntry(name, put(tracks))),
-    mixes: data.mixes.map((name, tracks) => MapEntry(name, put(tracks))),
+    lists: put(data.lists),
+    mixes: put(data.mixes),
     explore: [for (final (type, g) in data.explore) (type, group(g))],
     collections: data.collections.map(
       (name, groups) => MapEntry(name, [for (final g in groups) group(g)]),
@@ -78,11 +94,21 @@ HomePlaces prepareHomePlaces((HomeWork, Set<String>) request) {
   );
 }
 
-/// Works out Home in another isolate and answers with the app's own songs:
-/// before, a second copy of the whole library came back with it.
-Future<HomeData> homeInBackground(HomeWork work, Set<String> sections) async {
-  final own = List.of(work.index.tracks);
-  final found = await compute(prepareHomePlaces, (work, sections));
+/// Works out Home away from the interface and answers with the app's own
+/// songs: before, a second copy of the whole library came back with it.
+Future<HomeData> homeInBackground(
+  HomeWork work,
+  Set<String> sections, {
+  LibraryDesk? desk,
+}) async {
+  final index = work.index, own = List.of(index.tracks);
+  final found = await (desk ?? LibraryDesk.shared).ask(index, _placeHome, (
+    tracks: listEquals(work.tracks, own) ? null : index.placesOf(work.tracks),
+    quick: work.quick,
+    limit: work.limit,
+    lastfm: work.lastfm,
+    sections: sections,
+  ));
   List<Track> take(Uint32List places) => [for (final i in places) own[i]];
   CatalogGroup group(_Group g) => CatalogGroup(g.$1, g.$2, take(g.$3));
   final collections = found.collections.map(

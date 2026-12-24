@@ -1,0 +1,359 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:isolate';
+
+import 'package:flutter/foundation.dart';
+
+import '../domain/track.dart';
+import 'catalog.dart';
+
+/// Where the lists of the library are worked out, away from the interface.
+///
+/// Before, each list copied the whole library to an isolate of its own, and
+/// the interface waited for the copy. Here the library goes once, in small
+/// parts, and stays for the next questions. After some time without any the
+/// copy is thrown away, so that at rest nothing more is kept.
+class LibraryDesk {
+  LibraryDesk({this.patience = const Duration(seconds: 20)});
+
+  /// The one of the app.
+  static final shared = LibraryDesk();
+
+  /// How long the copy waits for another question.
+  final Duration patience;
+
+  /// Songs in each part: a few milliseconds of the interface.
+  static const _share = 500;
+
+  final _waiting = Queue<_Question>();
+  _Question? _current;
+  Iterator<Object>? _parts;
+  Isolate? _worker;
+  SendPort? _port;
+  RawReceivePort? _answers;
+
+  // What the worker already has.
+  List<Track>? _tracks;
+  Map<String, Map<String, Object?>>? _stats;
+  Map<String, List<Map<String, Object?>>>? _sources;
+
+  /// How many times songs were sent, for the tests.
+  @visibleForTesting
+  int copies = 0;
+
+  @visibleForTesting
+  bool get awake => _worker != null;
+
+  /// [work] over [index], in the worker. [work] has to be a function of its
+  /// own, without anything of the interface.
+  Future<R> ask<Q, R>(
+    CatalogIndex index,
+    R Function(CatalogIndex index, Q question) work,
+    Q question,
+  ) => _ask(index, true, work, question);
+
+  /// The same for a question that only needs the songs.
+  Future<R> askTracks<Q, R>(
+    List<Track> tracks,
+    R Function(CatalogIndex index, Q question) work,
+    Q question,
+  ) => _ask(
+    CatalogIndex(
+      tracks: tracks,
+      favorites: const {},
+      offline: const {},
+      stats: const {},
+      sources: const {},
+    ),
+    false,
+    work,
+    question,
+  );
+
+  Future<R> _ask<Q, R>(
+    CatalogIndex index,
+    bool whole,
+    R Function(CatalogIndex index, Q question) work,
+    Q question,
+  ) {
+    final asked = _Question<R>(index, whole, _Job<Q, R>(work, question));
+    _waiting.add(asked);
+    _next();
+    return asked.answer.future;
+  }
+
+  void _next() {
+    if (_current != null || _waiting.isEmpty) return;
+    final question = _current = _waiting.removeFirst();
+    _parts = _pack(question).iterator;
+    if (_port != null) return _send();
+    if (_worker != null) return;
+    final answers = _answers = RawReceivePort(null, 'library desk');
+    answers.handler = (Object? message) {
+      // A late word of a worker already gone.
+      if (identical(answers, _answers)) _hear(message);
+    };
+    Isolate.spawn(
+      _work,
+      (answers.sendPort, patience),
+      onExit: answers.sendPort,
+      debugName: 'library',
+    ).then(
+      (worker) {
+        if (identical(answers, _answers)) {
+          _worker = worker;
+        } else {
+          worker.kill(priority: Isolate.immediate);
+        }
+      },
+      onError: (Object error, StackTrace stack) {
+        if (identical(answers, _answers)) _gone(error, stack);
+      },
+    );
+  }
+
+  /// The parts are made one at a time, as the worker takes them.
+  Iterable<Object> _pack(_Question<Object?> question) sync* {
+    final index = question.index;
+    if (!_same(_tracks, index.tracks)) {
+      copies++;
+      final tracks = _tracks = List.of(index.tracks);
+      yield const _Clear('tracks');
+      for (var i = 0; i < tracks.length; i += _share) {
+        yield _Songs(tracks.sublist(i, _end(i, tracks.length)));
+      }
+    }
+    if (question.whole && !identical(_stats, index.stats)) {
+      _stats = index.stats;
+      final rows = index.stats.entries.toList();
+      yield const _Clear('stats');
+      for (var i = 0; i < rows.length; i += _share) {
+        yield _Stats([
+          for (final row in rows.getRange(i, _end(i, rows.length)))
+            (row.key, row.value),
+        ]);
+      }
+    }
+    if (question.whole && !identical(_sources, index.sources)) {
+      _sources = index.sources;
+      final rows = index.sources.entries.toList();
+      yield const _Clear('sources');
+      for (var i = 0; i < rows.length; i += _share) {
+        yield _Sources([
+          for (final row in rows.getRange(i, _end(i, rows.length)))
+            (row.key, row.value),
+        ]);
+      }
+    }
+    if (question.whole) {
+      yield _Marks(
+        index.favorites,
+        index.offline,
+        index.collectionFavorites,
+        index.mergeArtists,
+        index.mergeAlbums,
+      );
+    }
+    yield question.job;
+  }
+
+  static int _end(int from, int length) =>
+      from + _share < length ? from + _share : length;
+
+  static bool _same(List<Track>? a, List<Track> b) {
+    if (a == null || a.length != b.length) return false;
+    for (var i = 0; i < b.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
+
+  void _send() {
+    try {
+      final parts = _parts;
+      if (parts != null && parts.moveNext()) _port!.send(parts.current);
+    } catch (error, stack) {
+      // Something that cannot go to another isolate.
+      _gone(error, stack);
+    }
+  }
+
+  void _hear(Object? message) {
+    switch (message) {
+      case SendPort():
+        _port = message;
+        _send();
+      case _Taken():
+        _send();
+      case _Answer(:final value):
+        final question = _current!;
+        _current = _parts = null;
+        question.finish(value);
+        _next();
+      case _Failure(:final error, :final stack):
+        final question = _current!;
+        _current = _parts = null;
+        question.answer.completeError(RemoteError(error, stack));
+        _next();
+      case _Idle():
+        if (_current == null) _forget();
+      case null:
+        _gone(StateError('The library worker ended'), StackTrace.current);
+    }
+  }
+
+  void _forget() {
+    // Also when the name of the worker did not arrive yet.
+    _port?.send(null);
+    _worker?.kill(priority: Isolate.immediate);
+    _answers?.close();
+    _worker = _port = _answers = null;
+    _tracks = _stats = _sources = null;
+  }
+
+  void _gone(Object error, StackTrace stack) {
+    _forget();
+    final question = _current;
+    _current = _parts = null;
+    question?.answer.completeError(error, stack);
+    _next();
+  }
+
+  /// Ends the worker, with what it was doing.
+  void close() {
+    _waiting.clear();
+    _current = _parts = null;
+    _forget();
+  }
+}
+
+class _Question<R> {
+  _Question(this.index, this.whole, this.job);
+  final CatalogIndex index;
+  final bool whole;
+  final _Job<Object?, R> job;
+  final answer = Completer<R>();
+  void finish(Object? value) => answer.complete(value as R);
+}
+
+class _Job<Q, R> {
+  const _Job(this.work, this.question);
+  final R Function(CatalogIndex index, Q question) work;
+  final Q question;
+  R run(CatalogIndex index) => work(index, question);
+}
+
+class _Clear {
+  const _Clear(this.what);
+  final String what;
+}
+
+class _Songs {
+  const _Songs(this.tracks);
+  final List<Track> tracks;
+}
+
+class _Stats {
+  const _Stats(this.rows);
+  final List<(String, Map<String, Object?>)> rows;
+}
+
+class _Sources {
+  const _Sources(this.rows);
+  final List<(String, List<Map<String, Object?>>)> rows;
+}
+
+class _Marks {
+  const _Marks(
+    this.favorites,
+    this.offline,
+    this.collections,
+    this.mergeArtists,
+    this.mergeAlbums,
+  );
+  final Set<String> favorites, offline, collections;
+  final bool mergeArtists, mergeAlbums;
+}
+
+class _Taken {
+  const _Taken();
+}
+
+class _Idle {
+  const _Idle();
+}
+
+class _Answer {
+  const _Answer(this.value);
+  final Object? value;
+}
+
+class _Failure {
+  const _Failure(this.error, this.stack);
+  final String error, stack;
+}
+
+/// The other side.
+void _work((SendPort, Duration) start) {
+  final (answers, patience) = start;
+  final port = ReceivePort();
+  var tracks = <Track>[];
+  var stats = <String, Map<String, Object?>>{};
+  var sources = <String, List<Map<String, Object?>>>{};
+  var marks = const _Marks({}, {}, {}, false, false);
+  // Keeps what was worked out for the songs between questions.
+  CatalogIndex? index;
+  Timer? rest;
+  port.listen((message) {
+    rest?.cancel();
+    switch (message) {
+      case null:
+        port.close();
+        return;
+      case _Clear(:final what):
+        index = null;
+        if (what == 'tracks') tracks = [];
+        if (what == 'stats') stats = {};
+        if (what == 'sources') sources = {};
+      case _Songs(tracks: final more):
+        tracks.addAll(more);
+      case _Stats(:final rows):
+        for (final (id, row) in rows) {
+          stats[id] = row;
+        }
+      case _Sources(:final rows):
+        for (final (id, row) in rows) {
+          sources[id] = row;
+        }
+      case _Marks():
+        if (!setEquals(marks.favorites, message.favorites) ||
+            !setEquals(marks.offline, message.offline) ||
+            !setEquals(marks.collections, message.collections) ||
+            marks.mergeArtists != message.mergeArtists ||
+            marks.mergeAlbums != message.mergeAlbums) {
+          index = null;
+          marks = message;
+        }
+      case _Job():
+        try {
+          final own = index ??= CatalogIndex(
+            tracks: tracks,
+            favorites: marks.favorites,
+            offline: marks.offline,
+            stats: stats,
+            sources: sources,
+            collectionFavorites: marks.collections,
+            mergeArtists: marks.mergeArtists,
+            mergeAlbums: marks.mergeAlbums,
+          );
+          answers.send(_Answer(message.run(own)));
+        } catch (error, stack) {
+          answers.send(_Failure('$error', '$stack'));
+        }
+        rest = Timer(patience, () => answers.send(const _Idle()));
+        return;
+    }
+    answers.send(const _Taken());
+  });
+  answers.send(port.sendPort);
+}

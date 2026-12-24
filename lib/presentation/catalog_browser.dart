@@ -38,6 +38,7 @@ import 'package:flutter/services.dart';
 
 import '../domain/track.dart';
 import '../library/catalog.dart';
+import '../library/library_desk.dart';
 import '../library/home_catalog.dart';
 import '../library/artist_selection.dart';
 import '../library/catalog_query.dart';
@@ -519,16 +520,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (BackgroundMode.instance.active) return;
     final lists = ['artists', 'albumArtists', 'albums', 'genres'];
     final signatures = <String>[];
-    final jobs =
-        <
-          ({
-            CatalogFilters filters,
-            String text,
-            String sort,
-            bool descending,
-            String category,
-          })
-        >[];
+    final jobs = <CatalogJob>[];
     for (final list in lists) {
       final (listSort, listDescending) = savedSort(list);
       final listFilters = savedFilters(list);
@@ -553,13 +545,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (jobs.isEmpty) return;
     final target = index;
     try {
-      final results = await compute(prepareCatalogsIds, (
-        index: target,
-        jobs: jobs,
-      ));
-      if (!mounted || !identical(target, index)) return;
-      for (var i = 0; i < results.length; i++) {
-        memory.derived[signatures[i]] = target.resolve(results[i]);
+      for (final (i, job) in jobs.indexed) {
+        final found = await LibraryDesk.shared.ask(target, placeCatalog, job);
+        if (!mounted || !identical(target, index)) return;
+        memory.derived[signatures[i]] = target.resolve(found);
       }
       while (memory.derived.length > 16) {
         memory.derived.remove(memory.derived.keys.first);
@@ -1632,7 +1621,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               signature,
               () {
                 final target = work.index;
-                return compute(prepareCatalogIds, work)
+                return LibraryDesk.shared
+                    .ask(target, placeCatalog, (
+                      filters: work.filters,
+                      text: work.text,
+                      sort: work.sort,
+                      descending: work.descending,
+                      category: work.category,
+                    ))
                     .then(target.resolve)
                     .whenComplete(() {
                       memory.derivedJobs.remove(signature);

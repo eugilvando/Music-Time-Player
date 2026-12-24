@@ -212,12 +212,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     final kept = available == null ? _known.remove(known) : null;
     final ListeningCatalogMatches crossed =
         kept ??
-        await compute(resolveListeningCatalog, (
-          report,
-          widget.catalog
-              .where((t) => available == null || available.contains(t.id))
-              .toList(),
-        ));
+        await crossListening(report, widget.catalog, available: available);
     if (available == null) {
       _known[known] = crossed;
       while (_known.length > 3) {
