@@ -427,12 +427,12 @@ class ListeningReports extends StatelessWidget {
                         monthly
                             ? place == 0
                                   ? t(
-                                      'than ${name(previous.key)}, up to the same day',
-                                      'sobre ${name(previous.key).toLowerCase()}, até o mesmo dia',
+                                      'than ${name(previous!.key)}, up to the same day',
+                                      'sobre ${name(previous!.key).toLowerCase()}, até o mesmo dia',
                                     )
                                   : t(
-                                      'than ${name(previous.key)}',
-                                      'em relação a ${name(previous.key).toLowerCase()}',
+                                      'than ${name(previous!.key)}',
+                                      'em relação a ${name(previous!.key).toLowerCase()}',
                                     )
                             : t(
                                 'than the one before, up to the same day',
