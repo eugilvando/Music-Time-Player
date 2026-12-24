@@ -250,8 +250,16 @@ class CatalogIndex {
       ? value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase()
       : value;
   int plays(Track track) => stats[track.id]?['play_count'] as int? ?? 0;
-  DateTime? lastPlayed(Track track) =>
-      DateTime.tryParse(stats[track.id]?['last_played'] as String? ?? '');
+  /// Read from its text once: ordering a library by it asks thousands of times.
+  final _last = <String, DateTime?>{};
+  DateTime? lastPlayed(Track track) {
+    final row = stats[track.id];
+    if (row == null) return null;
+    return _last.putIfAbsent(
+      track.id,
+      () => DateTime.tryParse(row['last_played'] as String? ?? ''),
+    );
+  }
   List<String> sourceIds(Track t) => t.provider == 'local'
       ? (sources[t.id]?.map((s) => s['id'] as String).toList() ?? ['local'])
       : [t.provider, ...?sources[t.id]?.map((s) => s['id'] as String)];

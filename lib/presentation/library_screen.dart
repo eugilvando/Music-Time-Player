@@ -843,10 +843,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
     historyFollowed = true;
     providers.playHistory = playHistory;
     BackgroundMode.instance.addListener(historyWakes);
-    historyTimer = Timer(
-      const Duration(seconds: 6),
-      () => unawaited(playHistory.update()),
-    );
+    historyTimer = Timer(const Duration(seconds: 6), () async {
+      await playHistory.update();
+      if (!mounted || shutdownRequested) return;
+      // After Home and Discover, with nothing else going on.
+      historyTimer = Timer(const Duration(seconds: 14), () {
+        if (!mounted || shutdownRequested || BackgroundMode.instance.active) {
+          return;
+        }
+        unawaited(
+          (providers.unifiedHistory && playHistory.plays > 0
+                  ? insightSources.all
+                  : insightSources.local)
+              .warm(),
+        );
+      });
+    });
   }
 
   /// The window is back from the tray.

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
+import 'package:music_time/library/alternative_insights.dart';
 import 'package:music_time/library/library_desk.dart';
 import 'package:music_time/library/play_history.dart';
 import 'package:music_time/library/scrobble_match.dart';
@@ -305,6 +306,30 @@ void main() {
         (here[i].title, here[i].artist, here[i].album, here[i].credit, here[i].playedAt),
       );
     }
+  });
+
+  test('the first report is ready before the page opens', () async {
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    await store.addTracks(songs(5));
+    await store.recordHistory(
+      's1',
+      DateTime.now().subtract(const Duration(days: 1)),
+      const Duration(minutes: 3),
+    );
+    final insights = AlternativeInsights(
+      store,
+      () async => throw StateError('not used'),
+      source: 'all',
+    );
+    await insights.warm();
+    final zone = DateTime.now().timeZoneOffset.inMinutes;
+    final report = insights.peekCached('Music Time', '30:zone:$zone');
+    expect(report?.scrobbles, 1);
+    // The page has nothing left to do until something plays.
+    expect(insights.beginAutomaticRefresh('Music Time', '30:zone:$zone'), isFalse);
+    await store.recordHistory('s2', DateTime.now(), const Duration(minutes: 3));
+    expect(insights.beginAutomaticRefresh('Music Time', '30:zone:$zone'), isTrue);
   });
 
   test('50 new plays among 100,000 take little', () async {

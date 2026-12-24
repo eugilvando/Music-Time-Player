@@ -552,7 +552,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         if (!mounted || !identical(target, index)) return;
         memory.derived[signatures[i]] = target.resolve(found);
       }
-      while (memory.derived.length > 16) {
+      while (memory.derived.length > 20) {
         memory.derived.remove(memory.derived.keys.first);
       }
     } catch (_) {
@@ -1576,8 +1576,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       activeDirection: activeDescending,
     );
     if (signature == filteredSignature) return cachedFiltered;
-    final saved = memory.derived[signature];
+    final saved = memory.derived.remove(signature);
     if (saved != null) {
+      // The one used last is the last one to go.
+      memory.derived[signature] = saved;
       catalogWorkGeneration++;
       pendingCatalogSignature = null;
       derivingCatalog = false;
@@ -1645,7 +1647,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             activeCatalogWork = job;
             final result = await job;
             memory.derived[signature] = result;
-            while (memory.derived.length > 16) {
+            while (memory.derived.length > 20) {
               memory.derived.remove(memory.derived.keys.first);
             }
             if (!mounted || request != catalogWorkGeneration) return;
