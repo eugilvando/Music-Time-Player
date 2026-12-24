@@ -29,7 +29,9 @@ import 'top_nav.dart' show TopBarGlass;
 import '../lyrics/lyrics_view.dart';
 import 'exit_confirmation.dart';
 import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
+import '../application/playlist_workshop.dart';
 import '../library/mix_exclusions.dart';
+import 'playlist_generate.dart' show savePlaylist;
 import 'mix_exclusions_panel.dart';
 import '../library/home_catalog.dart' show HomeWork, homeInBackground;
 import 'home_mix_picker.dart' show MixOrder, orderedHomeMixes;
@@ -967,6 +969,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       coverLoader: coverCache.load,
     );
     controller.addListener(cachePlayback);
+    PlaylistWorkshop.shared = workshop;
     MixExclusions.shared = mixExclusions
       ..onToggle = toggleExclusion
       ..addListener(exclusionsChanged);
@@ -2775,6 +2778,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     historyTimer?.cancel();
     if (identical(MixExclusions.shared, mixExclusions)) {
       MixExclusions.shared = null;
+      PlaylistWorkshop.shared = null;
     }
     mixExclusions.dispose();
     if (historyFollowed) {
@@ -3129,6 +3133,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   bool startingItemMix = false;
+  late final workshop = PlaylistWorkshop(
+    store: widget.store,
+    library: () => tracks,
+    favorites: () => favorites,
+    templates: artistRankings,
+    similarity: artistSimilarity,
+    offline: () => widget.settings.visualBool('offline_only', fallback: false),
+    unusable: () async {
+      final only = widget.settings.visualBool('offline_only', fallback: false);
+      if (!only && health.outages.isEmpty) {
+        return {
+          for (final track in tracks)
+            if (!track.available) track.id,
+        };
+      }
+      final here = await availableOffline();
+      return {
+        for (final track in tracks)
+          if (!here.contains(track.id) &&
+              (only || !track.available || health.trackDown(track)))
+            track.id,
+      };
+    },
+  );
+
   late final artistRankings = InsightArtistTemplates(
     widget.store,
     providers.lastfm,
@@ -3420,8 +3449,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
     Future<void>.delayed(const Duration(seconds: 1), input.dispose);
     if (name != null) {
-      await widget.store.importPlaylist(name, values.map((t) => t.id).toList());
-      return true;
+      if (!mounted) return false;
+      return await savePlaylist(context, widget.store, name, [
+            for (final track in values) track.id,
+          ]) !=
+          null;
     }
     return false;
   }
