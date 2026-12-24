@@ -1,0 +1,473 @@
+
+::group::✅ Passing tests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: a history of years in parts is the same as at once
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: what played here and was also sent counts once
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: only the difference is written
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: every count of the library follows the whole history
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: a play told before it ended is not counted twice
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: the old history arrives year by year and goes on after a failure
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: statistics and the year with everything together
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: a report is made again only when something played
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: everything together opens the list of sources
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/play_history_5_0_1_test.dart: the history shows what played in another player
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_review_test.dart: a year counts hours, months, days and rankings
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_review_test.dart: an artist is new only when there is something from before
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_review_test.dart: without a length the one of the library counts
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_review_test.dart: sources local plays come from the history, without a limit
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_review_test.dart: sources a play sent to both services counts once
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_review_test.dart: sources Last.fm plays are read once and kept
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_page_5_0_1_test.dart: the year fits every window and makes a playlist
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_test.dart: pagination preserves repeated scrobbles, bounds and previous period
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_test.dart: page budget is explicit and continuation resumes without double counting
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_test.dart: cancelled reading does not commit partial results
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_test.dart: malformed pagination and a changed history do not replace valid cache
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_test.dart: invalid dated rows are visible as gaps; now playing is not an error
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_test.dart: selection is conservative, bounded and rediscovery needs complete coverage
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_test.dart: CSV escapes metadata and marks incomplete coverage
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/year_page_5_0_1_test.dart: the picture has the size it says
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: Insights is immediately after History in sidebar navigation
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: what other players reported also counts as heard, once
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: the album of the day was never played and is the same all day
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: the map counts each genre and decade
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: loved albums come back after a year without them
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: a discography is offered when part of it is known
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: albums almost finished and the week in other years
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: the page of the day is kept until the library or the day changes
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: a menu organized before gets Discover next to the library
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: Insights cached dashboard and reports work in en at 480.0
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: Insights cached dashboard and reports work in en at 1440.0
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: Insights cached dashboard and reports work in pt at 480.0
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: Insights cached dashboard and reports work in pt at 1440.0
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: playlist preview saves matched IDs only and never starts playback
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: playlist dialog stays usable at small width and Play now does not save
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/listening_insights_widget_test.dart: capture implemented Listening Insights dashboard
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: matching with the library edition notes, guests and punctuation do not matter
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: matching with the library artists listed in another way
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: matching with the library another recording needs the album or the duration
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: matching with the library copies of one recording resolve to the oldest album
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: matching with the library names recognized by the service are a second chance
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: matching with the library variations of a title count as one song
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: ListenBrainz reads everything alone, once, and then only what is new
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: recent days are read again, because plays can arrive late
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: catalog version only changes with the library
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobbles_4_2_test.dart: remembered reads answer from memory while the version is the same
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: the grid of mixes always closes two rows
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: every card of Discover plays or opens something at 420.0
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+::endgroup::
+::group::✅ Passing tests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: local similarity works without credentials or HTTP, era alone is insufficient
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: read policy blocks Last.fm queries but preserves signed scrobbles
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: ListenBrainz keeps offline listens account-bound and deduplicated across restart
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: connection does not enable uploads and token stays out of preferences
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: unauthorized submission is retained for reconnect instead of discarded
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: every card of Discover plays or opens something at 820.0
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/discover_4_2_test.dart: every card of Discover plays or opens something at 1440.0
+Warning database has been locked for 0:00:10.000000. Make sure you always use the transaction object for database operations during a transaction
+::endgroup::
+::group::✅ Passing tests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: MusicBrainz caches identity and genres without modifying tracks
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: local cache is invalidated after metadata edits and playlist changes
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: MusicBrainz refuses ambiguous artists and caches the negative result
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: integration panels fit a narrow window and do not send anything on open
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: pasted token prefix and invisible whitespace are normalized
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: invalid token reports a safe actionable message and never saves a session
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: rate limits are shown separately from invalid tokens
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: ListenBrainz insights aggregate the selected and previous periods and isolate caches
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: local insights use local playback history without any HTTP
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: Insights selector excludes disconnected providers and always offers local data
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/brainz_integrations_test.dart: playing now never includes timestamp
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: album artist first it stands for the track and the others are guests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: album artist first empty shows the artist of the track
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: album artist first "&" and "/" are part of a name
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: album artist first a compilation shows who performs
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: album artist first the filter finds the artist of the album and the guest
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: album artist first the most played of the year is the artist of the album
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: equal volume loud goes down, quiet goes up without distorting
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: equal volume the album is measured as one
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: equal volume measures what plays, once, and keeps it
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: undo a deleted playlist comes back as it was
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: undo a removed song goes back to its place
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/smart_playlist_3_2_test.dart: rules combine with and or
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/smart_playlist_3_2_test.dart: flags, counts and dates
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/smart_playlist_3_2_test.dart: an unfinished rule never selects the whole library
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/smart_playlist_3_2_test.dart: saved lists survive a round trip and damaged entries
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: undo the notice has a button and leaves after a while
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: files from outside they play without entering the library
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: files from outside a folder brings its songs in order
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: files from outside a playlist plays what the library and the computer have
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: files from outside songs opened before the library is ready wait for it
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: files from outside each side of the window does one thing
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: with the system Windows: opens with it, in the tray, and stops
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: with the system Windows: each kind of file has its name and its icon
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: with the system Linux and macOS: a file of the user
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/update_5_0_1_test.dart: the wave used by the audio tests is what it says
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: pending OneDrive references keep drive-root meaning when exported elsewhere
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: batch import continues after bad and unreadable files; all pending is valid
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: pending occurrences persist, manual linking keeps ordinal; retry rejects ambiguity
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: retry after synchronization links every exact repeated occurrence
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: SQLite 15 migration preserves occurrence IDs, favorites, history and queue
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: schema17 backup roundtrip retains pending metadata and deliberate repeats
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: export rebases missing relative refs and preserves resolved Unicode and cloud IDs
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: local special characters stay literal; signed URLs are never persisted or exported
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/bar_styles_5_0_1_test.dart: there are ten bars to choose from
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: resolving the last pending item hides repair controls and restores all tracks
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/playlist_pending_test.dart: pending item list skips unresolved occurrences when playing and shows warning
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/bar_styles_5_0_1_test.dart: every bar fits narrow and wide windows, on one line
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/bar_styles_5_0_1_test.dart: the size of the texts has its own controls
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/bar_styles_5_0_1_test.dart: the classic cover is slightly turned and keeps its place
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/scrobblers_5_0_1_test.dart: each service says how it is doing, and can be stopped
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/app_data_test.dart: backup restaura catálogo, capa, repetições e preferências sem credenciais
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/app_data_test.dart: backup incompatível ou com referência ausente reverte catálogo e preferências
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/app_data_test.dart: reset na inicialização limpa app e cofre sem apagar originais ou outros segredos
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_0_test.dart: backup accepts every preference added in 4.0
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: a preference that is not understood does not stop the backup
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: the plays read from the services come back with the history
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: equal playlists are not repeated and different ones keep both
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: a backup from before the conversion finds the new files
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_archive_test.dart: selected library restore retains source relationships and paused queue position
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: the summary says what is inside before restoring
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_archive_test.dart: selective archive imports repeated playlist entries without replacing catalog
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: pictures of artists travel with the covers
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: automatic backups follow the calendar and keep the newest
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_4_3_test.dart: the panel makes a backup and offers to restore it
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_file_test.dart: Smart Flow preferences export and restore in legacy format
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_file_test.dart: streamed images and preferences round trip encrypted=false
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_archive_test.dart: credentials require encryption and authenticate password, header and payload
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_archive_test.dart: legacy JSON and metadata-only archives remain readable
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/catalog_query_test.dart: migração v7 reconstrói índice sem perder catálogo ou favoritos
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/catalog_query_test.dart: páginas SQL têm ordem estável, busca literal e capas sob demanda
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/library_store_test.dart: catálogo, ordem e posição sobrevivem ao fechamento do banco
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/library_store_test.dart: falha de integridade não destrói a fila anterior
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/library_store_test.dart: importação inválida é revertida integralmente
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/source_removal_test.dart: removing a source deletes exclusive tracks and preserves overlapping sources and playlist repair references
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/source_removal_test.dart: removal aborts before deleting metadata when managed audio cleanup fails
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/source_removal_test.dart: source removal deletes managed permanent audio and cache while preserving originals
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/source_removal_test.dart: removing a source with hundreds of cached and downloaded tracks clears everything in batch
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/source_removal_test.dart: disconnected additional sources can be removed and do not return after restart
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/source_removal_test.dart: Google folder navigation paginates and selection preserves source identity
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/source_removal_test.dart: OneDrive CID case changes preserve routing and scan track identity
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home grid renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home compact_grid renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home compact_cards_grid renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home detailed renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home compact renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home compact_cards_list renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home carousel renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home carousel_small renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home carousel_compact renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home carousel_3 renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Home carousel_5 renders tracks, mixes and collections with actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Collection compact cards share a model and every album view shows numbers
+Shell: [W][00431.019937] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client-rt.conf: No such file or directory
+Shell: [E][00431.020029] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client-rt.conf: No such file or directory
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_2_test.dart: Lyrics leave most of the page to the words and preserve layout at 150 percent
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_test.dart: Every new source form is usable in English without connecting
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_test.dart: OneDrive status and setup instructions use the selected language
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_test.dart: Home has one artist selector and one period selector across decades
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_test.dart: Artist mix selects an artist; Home stays scrollable while customizing
+
+Warning: A call to tap() with finder "Found 1 widget with text "Artist mix": [
+  Text("Artist mix", inherit: true, color: Color(alpha: 1.0000, red: 0.9490, green: 0.9294, blue: 1.0000, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 44.0, weight: 800, letterSpacing: -1.1, height: 1.0x, overflow: ellipsis, maxLines: 2, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+]" derived an Offset (Offset(590.0, 379.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#ab5f8 relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#9212c@Offset(183.3, 79.0), RenderSemanticsAnnotations#1c428@Offset(183.3, 79.0), RenderMouseRegion#1f12e@Offset(183.3, 79.0), RenderSemanticsAnnotations#8bd54@Offset(183.3, 79.0), _RenderInkFeatures#89a61@Offset(183.3, 79.0), RenderCustomPaint#9a8bd@Offset(183.3, 79.0), RenderClipPath#a0a12@Offset(183.3, 79.0), RenderStack#bc489@Offset(183.3, 79.0), _RenderInkFeatures#8d29c@Offset(183.3, 79.0), RenderCustomPaint#caaaa@Offset(183.3, 79.0), RenderPhysicalShape#bfeb4@Offset(183.3, 79.0), RenderSemanticsAnnotations#325b0@Offset(183.3, 79.0), _RenderLayoutBuilder#b708c@Offset(183.3, 79.0), RenderStack#ef8ca@Offset(590.0, 79.0), RenderConstrainedBox#12f46@Offset(590.0, 79.0), RenderAnimatedOpacity#ac8c9@Offset(590.0, 79.0), RenderStack#44084@Offset(590.0, 79.0), RenderFlex#8226d@Offset(590.0, 171.0), _RenderLayoutBuilder#4abd4@Offset(590.0, 171.0), RenderPadding#7a935@Offset(590.0, 195.0), RenderRepaintBoundary#c0ff0@Offset(590.0, 195.0), RenderIndexedSemantics#34cf0@Offset(590.0, 195.0), RenderSliverList@(mainAxis: 379.0, crossAxis: 590.0), RenderSliverPadding@(mainAxis: 379.0, crossAxis: 590.0), RenderViewport#31296@Offset(590.0, 379.0), RenderIgnorePointer#5cfdf@Offset(590.0, 379.0), RenderSemanticsAnnotations#62c41@Offset(590.0, 379.0), RenderPointerListener#d499b@Offset(590.0, 379.0), RenderSemanticsGestureHandler#4eda6@Offset(590.0, 379.0), RenderPointerListener#60184@Offset(590.0, 379.0), _RenderScrollSemantics#b0cbb@Offset(590.0, 379.0), RenderClipRect#63efa@Offset(590.0, 379.0), RenderCustomMultiChildLayoutBox#1b68e@Offset(590.0, 379.0), _RenderInkFeatures#420b9@Offset(590.0, 379.0), RenderPhysicalModel#00089@Offset(590.0, 379.0), RenderSemanticsAnnotations#b29e9@Offset(590.0, 379.0), RenderRepaintBoundary#203aa@Offset(590.0, 379.0), RenderIgnorePointer#1aa0d@Offset(590.0, 379.0), RenderAnimatedOpacity#da8d8@Offset(590.0, 379.0), RenderAnimatedOpacity#f3184@Offset(590.0, 379.0), _RenderColoredBox#f4e2d@Offset(590.0, 379.0), RenderAnimatedOpacity#b8496@Offset(590.0, 379.0), RenderIgnorePointer#e4122@Offset(590.0, 379.0), RenderAnimatedOpacity#51939@Offset(590.0, 379.0), RenderRepaintBoundary#83d5a@Offset(590.0, 379.0), RenderSemanticsAnnotations#db37e@Offset(590.0, 379.0), RenderOffstage#1883a@Offset(590.0, 379.0), RenderSemanticsAnnotations#86460@Offset(590.0, 379.0), _RenderTheater#4cd83@Offset(590.0, 379.0), RenderAbsorbPointer#afb8a@Offset(590.0, 379.0), RenderPointerListener#71969@Offset(590.0, 379.0), RenderSemanticsAnnotations#6b54f@Offset(590.0, 379.0), RenderCustomPaint#8c6f5@Offset(590.0, 379.0), RenderSemanticsAnnotations#57606@Offset(590.0, 379.0), RenderSemanticsAnnotations#81910@Offset(590.0, 379.0), RenderSemanticsAnnotations#357be@Offset(590.0, 379.0), RenderTapRegionSurface#de930@Offset(590.0, 379.0), RenderSemanticsAnnotations#10649@Offset(590.0, 379.0), RenderSemanticsAnnotations#fe190@Offset(590.0, 379.0), HitTestEntry<HitTestTarget>#20753(_ReusableRenderView#6bc93), HitTestEntry<HitTestTarget>#f6ebc(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_test.dart:184:20)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+::endgroup::
+::group::✅ Passing tests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_test.dart: Information summaries keep four cards in each row at desktop widths
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_0_7_3_test.dart: Home migration applies requested order once and backup preserves it
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_0_7_3_test.dart: collection sections use actual favorites, additions and listening counts
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_0_7_3_test.dart: all twelve sections remain in order with the compact Figma resume card
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_0_7_3_test.dart: playlist favorite is persistent; Home playback filters unavailable tracks and keeps repetitions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_file_test.dart: streamed images and preferences round trip encrypted=true
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/multiple_artists_test.dart: requested separators split artists and album artists without duplicates
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/multiple_artists_test.dart: shared song appears under each artist, recent artists and SQL filter after upgrade
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/session_cache_test.dart: Disabled Home collections are not prepared; lightweight result preserves filters
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/session_cache_test.dart: Home worked out in the background keeps the songs of the app
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/session_cache_test.dart: Large Home shows usable content on its first frame
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/session_cache_test.dart: Catalog shell opens unfiltered Home without a full catalog sort
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/session_cache_test.dart: Favorites snapshot survives navigation and invalidates after a favorite changes
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/session_cache_test.dart: Category artwork fits small thumbnails and long names at enlarged text
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/catalog_background_test.dart: consulta nova descarta resposta antiga e a UI responde durante agrupamento
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/catalog_background_test.dart: 30 mil faixas: agrupamento em isolate deixa eventos principais avançarem
+Fixture 30 mil: agrupamento isolado 508ms, 462 eventos principais.
+::endgroup::
+media_kit: NativeReferenceHolder: Allocated 94747779534032
+::group::✅ Passing tests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart: Home card sizes belong to their section and survive backup
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart: Playlist favorite belongs to the cover and never its collage thumbnails
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart: Named playback survives save and backup while older backups remain valid
+Shell: [W][00450.772123] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client-rt.conf: No such file or directory
+Shell: [E][00450.772209] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client-rt.conf: No such file or directory
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart: With the side menu the queue is below the bar and the player floats beside the menu
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart: Now Playing stays centered in short and narrow windows
+Shell: [W][00456.774632] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client-rt.conf: No such file or directory
+Shell: [E][00456.774676] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client-rt.conf: No such file or directory
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart: Playlist play, individual rows and shuffle carry the playlist title
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart: Artist mix labels the queue with the selected artist
+
+Warning: A call to tap() with finder "Found 1 widget with text "Artist mix": [
+  Text("Artist mix", inherit: true, color: Color(alpha: 1.0000, red: 0.1804, green: 0.1137, blue: 0.0078, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 28.0, weight: 800, letterSpacing: -0.5, height: 1.0x, overflow: ellipsis, maxLines: 3, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+]" derived an Offset (Offset(924.5, 357.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#3655b relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#a97ee@Offset(111.1, 57.0), RenderSemanticsAnnotations#9b5f0@Offset(111.1, 57.0), RenderMouseRegion#8d8c9@Offset(111.1, 57.0), RenderSemanticsAnnotations#79595@Offset(111.1, 57.0), _RenderInkFeatures#7085b@Offset(111.1, 57.0), RenderCustomPaint#376ad@Offset(111.1, 57.0), RenderClipPath#9a74a@Offset(111.1, 57.0), RenderStack#c6494@Offset(111.1, 57.0), _RenderInkFeatures#c8bc1@Offset(111.1, 57.0), RenderCustomPaint#f0eff@Offset(111.1, 57.0), RenderPhysicalShape#2aef2@Offset(111.1, 57.0), RenderSemanticsAnnotations#316db@Offset(111.1, 57.0), _RenderLayoutBuilder#d296b@Offset(111.1, 57.0), RenderStack#b30f8@Offset(924.5, 57.0), RenderConstrainedBox#2ac65@Offset(924.5, 57.0), RenderAnimatedOpacity#93a86@Offset(924.5, 57.0), RenderStack#64c6f@Offset(924.5, 57.0), RenderFlex#9bf8a@Offset(924.5, 149.0), _RenderLayoutBuilder#f23b1@Offset(924.5, 149.0), RenderPadding#da7ad@Offset(924.5, 173.0), RenderRepaintBoundary#8b638@Offset(924.5, 173.0), RenderIndexedSemantics#d0eb9@Offset(924.5, 173.0), RenderSliverList@(mainAxis: 357.0, crossAxis: 924.4666666666667), RenderSliverPadding@(mainAxis: 357.0, crossAxis: 924.4666666666667), RenderViewport#d196b@Offset(924.5, 357.0), RenderIgnorePointer#e40bf@Offset(924.5, 357.0), RenderSemanticsAnnotations#302d4@Offset(924.5, 357.0), RenderPointerListener#0a6a0@Offset(924.5, 357.0), RenderSemanticsGestureHandler#26524@Offset(924.5, 357.0), RenderPointerListener#bafde@Offset(924.5, 357.0), _RenderScrollSemantics#05ee8@Offset(924.5, 357.0), RenderClipRect#dab20@Offset(924.5, 357.0), RenderCustomMultiChildLayoutBox#57e1d@Offset(924.5, 357.0), _RenderInkFeatures#85c15@Offset(924.5, 357.0), RenderPhysicalModel#79a2d@Offset(924.5, 357.0), RenderSemanticsAnnotations#dde9b@Offset(924.5, 357.0), RenderRepaintBoundary#061e6@Offset(924.5, 357.0), RenderIgnorePointer#2f573@Offset(924.5, 357.0), RenderAnimatedOpacity#60c3b@Offset(924.5, 357.0), RenderAnimatedOpacity#d3a67@Offset(924.5, 357.0), _RenderColoredBox#02387@Offset(924.5, 357.0), RenderAnimatedOpacity#c369f@Offset(924.5, 357.0), RenderIgnorePointer#680dc@Offset(924.5, 357.0), RenderAnimatedOpacity#c81bc@Offset(924.5, 357.0), RenderRepaintBoundary#e376b@Offset(924.5, 357.0), RenderSemanticsAnnotations#d5bee@Offset(924.5, 357.0), RenderOffstage#80086@Offset(924.5, 357.0), RenderSemanticsAnnotations#65cd5@Offset(924.5, 357.0), _RenderTheater#69600@Offset(924.5, 357.0), RenderAbsorbPointer#f4016@Offset(924.5, 357.0), RenderPointerListener#0c27e@Offset(924.5, 357.0), RenderSemanticsAnnotations#d085d@Offset(924.5, 357.0), RenderCustomPaint#8e67b@Offset(924.5, 357.0), RenderSemanticsAnnotations#de901@Offset(924.5, 357.0), RenderSemanticsAnnotations#a5a91@Offset(924.5, 357.0), RenderSemanticsAnnotations#214de@Offset(924.5, 357.0), RenderTapRegionSurface#5d225@Offset(924.5, 357.0), RenderSemanticsAnnotations#691a4@Offset(924.5, 357.0), RenderSemanticsAnnotations#8a591@Offset(924.5, 357.0), HitTestEntry<HitTestTarget>#d6db8(_ReusableRenderView#be476), HitTestEntry<HitTestTarget>#acad0(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_1_test.dart:548:18)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+::endgroup::
+::group::✅ Passing tests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_file_test.dart: cover backup larger than 128 MB restores without aggregate decoding
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_file_test.dart: failed export preserves existing destination and removes partial file
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_file_test.dart: playlist-only and legacy inline covers survive selective restore
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/backup_file_test.dart: changed artwork after verification rolls back restore
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_layout_test.dart: home See all precedes carousel arrows on the same header row
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/design_3_1_test.dart: sidebar groups cover every item in the default order
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/design_3_1_test.dart: a custom sidebar order is shown without group headings
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/design_3_1_test.dart: only an untouched home order follows the new default
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_layout_test.dart: modelos de mixes ligam, desligam e persistem de forma independente
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_layout_test.dart: grade compacta mostra mais cards por linha que a grade normal
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_layout_test.dart: carrossel navega horizontalmente com as setas
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_layout_test.dart: modos por seção persistem independentemente
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/design_3_1_test.dart: Ctrl+F focuses the search field
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_cache_test.dart: Home reuses its exact snapshot on revisit with an equivalent recreated index
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_cache_test.dart: Home keeps cached content during background refresh and replaces it only on completion
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_cache_test.dart: Home never reuses hidden tracks or a different filter scope
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart: início grande prepara mixes sem bloquear a interação
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart: seções antigas migram favoritos sem reativar seções desabilitadas
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_quick_picks_4_3_test.dart: quick picks are the last albums heard, in album order
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_quick_picks_4_3_test.dart: an earlier order gets quick picks after Now listening
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart: mix toca direto, opções salvam tamanho e artista pede seletor
+
+Warning: A call to tap() with finder "Found 1 widget with text "Mix pessoal": [
+  Text("Mix pessoal", inherit: true, color: Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 44.0, weight: 800, letterSpacing: -1.1, height: 1.0x, overflow: ellipsis, maxLines: 2, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+]" derived an Offset (Offset(185.0, 481.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#338a2 relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#1df3d@Offset(185.0, 79.0), RenderSemanticsAnnotations#2a70c@Offset(185.0, 79.0), RenderMouseRegion#08439@Offset(185.0, 79.0), RenderSemanticsAnnotations#d2266@Offset(185.0, 79.0), _RenderInkFeatures#d8e2f@Offset(185.0, 79.0), RenderCustomPaint#92e41@Offset(185.0, 79.0), RenderClipPath#db773@Offset(185.0, 79.0), RenderStack#a6edc@Offset(185.0, 79.0), _RenderInkFeatures#df66e@Offset(185.0, 79.0), RenderCustomPaint#6c9a7@Offset(185.0, 79.0), RenderPhysicalShape#cc0f9@Offset(185.0, 79.0), RenderSemanticsAnnotations#0d4e4@Offset(185.0, 79.0), _RenderLayoutBuilder#59e24@Offset(185.0, 79.0), RenderStack#a324c@Offset(185.0, 79.0), RenderConstrainedBox#e6c30@Offset(185.0, 79.0), RenderAnimatedOpacity#5b69d@Offset(185.0, 79.0), RenderStack#b30f4@Offset(185.0, 79.0), RenderFlex#8ad12@Offset(185.0, 210.0), _RenderLayoutBuilder#2b5ba@Offset(185.0, 210.0), RenderPadding#69a65@Offset(185.0, 234.0), RenderRepaintBoundary#02698@Offset(185.0, 234.0), RenderIndexedSemantics#28fb2@Offset(185.0, 234.0), RenderSliverList@(mainAxis: 481.0, crossAxis: 185.0), RenderSliverPadding@(mainAxis: 481.0, crossAxis: 185.0), RenderViewport#a5832@Offset(185.0, 481.0), RenderIgnorePointer#62374@Offset(185.0, 481.0), RenderSemanticsAnnotations#a2340@Offset(185.0, 481.0), RenderPointerListener#cd253@Offset(185.0, 481.0), RenderSemanticsGestureHandler#715ce@Offset(185.0, 481.0), RenderPointerListener#a35ca@Offset(185.0, 481.0), _RenderScrollSemantics#d6814@Offset(185.0, 481.0), RenderClipRect#aad0c@Offset(185.0, 481.0), RenderCustomMultiChildLayoutBox#86d5c@Offset(185.0, 481.0), _RenderInkFeatures#75d6a@Offset(185.0, 481.0), RenderPhysicalModel#d6fc2@Offset(185.0, 481.0), RenderSemanticsAnnotations#b30fd@Offset(185.0, 481.0), RenderRepaintBoundary#9b857@Offset(185.0, 481.0), RenderIgnorePointer#8cbaa@Offset(185.0, 481.0), RenderAnimatedOpacity#67bc5@Offset(185.0, 481.0), RenderAnimatedOpacity#5a9da@Offset(185.0, 481.0), _RenderColoredBox#7894d@Offset(185.0, 481.0), RenderAnimatedOpacity#8153b@Offset(185.0, 481.0), RenderIgnorePointer#86a49@Offset(185.0, 481.0), RenderAnimatedOpacity#2d0f4@Offset(185.0, 481.0), RenderRepaintBoundary#4320d@Offset(185.0, 481.0), RenderSemanticsAnnotations#6306c@Offset(185.0, 481.0), RenderOffstage#5217c@Offset(185.0, 481.0), RenderSemanticsAnnotations#c0a6f@Offset(185.0, 481.0), _RenderTheater#b1c63@Offset(185.0, 481.0), RenderAbsorbPointer#91e6e@Offset(185.0, 481.0), RenderPointerListener#5973d@Offset(185.0, 481.0), RenderSemanticsAnnotations#cbca5@Offset(185.0, 481.0), RenderCustomPaint#d3ba1@Offset(185.0, 481.0), RenderSemanticsAnnotations#4fbf8@Offset(185.0, 481.0), RenderSemanticsAnnotations#4f34b@Offset(185.0, 481.0), RenderSemanticsAnnotations#4257b@Offset(185.0, 481.0), RenderTapRegionSurface#b014d@Offset(185.0, 481.0), RenderSemanticsAnnotations#bc454@Offset(185.0, 481.0), RenderSemanticsAnnotations#d67a9@Offset(185.0, 481.0), HitTestEntry<HitTestTarget>#7e7f4(_ReusableRenderView#f883f), HitTestEntry<HitTestTarget>#65105(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart:145:18)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+
+Warning: A call to tap() with finder "Found 1 widget with text "Mix pessoal": [
+  Text("Mix pessoal", inherit: true, color: Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 44.0, weight: 800, letterSpacing: -1.1, height: 1.0x, overflow: ellipsis, maxLines: 2, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+]" derived an Offset (Offset(185.0, 525.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#22798 relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#1eaa7@Offset(185.0, 79.0), RenderSemanticsAnnotations#fbd75@Offset(185.0, 79.0), RenderMouseRegion#bc499@Offset(185.0, 79.0), RenderSemanticsAnnotations#f64a4@Offset(185.0, 79.0), _RenderInkFeatures#19158@Offset(185.0, 79.0), RenderCustomPaint#fbe86@Offset(185.0, 79.0), RenderClipPath#3feae@Offset(185.0, 79.0), RenderStack#31c91@Offset(185.0, 79.0), _RenderInkFeatures#06755@Offset(185.0, 79.0), RenderCustomPaint#e3849@Offset(185.0, 79.0), RenderPhysicalShape#9735e@Offset(185.0, 79.0), RenderSemanticsAnnotations#58c51@Offset(185.0, 79.0), _RenderLayoutBuilder#d7a2f@Offset(185.0, 79.0), RenderStack#1b070@Offset(185.0, 79.0), RenderConstrainedBox#f902d@Offset(185.0, 79.0), RenderAnimatedOpacity#e26e9@Offset(185.0, 79.0), RenderStack#8010d@Offset(185.0, 79.0), RenderFlex#0cf35@Offset(185.0, 210.0), _RenderLayoutBuilder#a5dfc@Offset(185.0, 210.0), RenderPadding#657a6@Offset(185.0, 234.0), RenderRepaintBoundary#229c9@Offset(185.0, 234.0), RenderIndexedSemantics#85b32@Offset(185.0, 234.0), RenderSliverList@(mainAxis: 525.0, crossAxis: 185.0), RenderSliverPadding@(mainAxis: 525.0, crossAxis: 185.0), RenderViewport#a5832@Offset(185.0, 525.0), RenderIgnorePointer#62374@Offset(185.0, 525.0), RenderSemanticsAnnotations#a2340@Offset(185.0, 525.0), RenderPointerListener#cd253@Offset(185.0, 525.0), RenderSemanticsGestureHandler#715ce@Offset(185.0, 525.0), RenderPointerListener#a35ca@Offset(185.0, 525.0), _RenderScrollSemantics#d6814@Offset(185.0, 525.0), RenderClipRect#aad0c@Offset(185.0, 525.0), RenderCustomMultiChildLayoutBox#86d5c@Offset(185.0, 525.0), _RenderInkFeatures#75d6a@Offset(185.0, 525.0), RenderPhysicalModel#d6fc2@Offset(185.0, 525.0), RenderSemanticsAnnotations#b30fd@Offset(185.0, 525.0), RenderRepaintBoundary#9b857@Offset(185.0, 525.0), RenderIgnorePointer#8cbaa@Offset(185.0, 525.0), RenderAnimatedOpacity#67bc5@Offset(185.0, 525.0), RenderAnimatedOpacity#5a9da@Offset(185.0, 525.0), _RenderColoredBox#7894d@Offset(185.0, 525.0), RenderAnimatedOpacity#8153b@Offset(185.0, 525.0), RenderIgnorePointer#86a49@Offset(185.0, 525.0), RenderAnimatedOpacity#2d0f4@Offset(185.0, 525.0), RenderRepaintBoundary#4320d@Offset(185.0, 525.0), RenderSemanticsAnnotations#6306c@Offset(185.0, 525.0), RenderOffstage#5217c@Offset(185.0, 525.0), RenderSemanticsAnnotations#c0a6f@Offset(185.0, 525.0), _RenderTheater#b1c63@Offset(185.0, 525.0), RenderAbsorbPointer#91e6e@Offset(185.0, 525.0), RenderPointerListener#5973d@Offset(185.0, 525.0), RenderSemanticsAnnotations#cbca5@Offset(185.0, 525.0), RenderCustomPaint#d3ba1@Offset(185.0, 525.0), RenderSemanticsAnnotations#4fbf8@Offset(185.0, 525.0), RenderSemanticsAnnotations#4f34b@Offset(185.0, 525.0), RenderSemanticsAnnotations#4257b@Offset(185.0, 525.0), RenderTapRegionSurface#b014d@Offset(185.0, 525.0), RenderSemanticsAnnotations#bc454@Offset(185.0, 525.0), RenderSemanticsAnnotations#d67a9@Offset(185.0, 525.0), HitTestEntry<HitTestTarget>#ee00a(_ReusableRenderView#f883f), HitTestEntry<HitTestTarget>#2c41d(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart:165:18)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+
+Warning: A call to tap() with finder "Found 1 widget with text "Artist mix": [
+  Text("Artist mix", inherit: true, color: Color(alpha: 1.0000, red: 0.9490, green: 0.9294, blue: 1.0000, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 28.0, weight: 800, letterSpacing: -0.5, height: 1.0x, overflow: ellipsis, maxLines: 3, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+]" derived an Offset (Offset(521.9, 503.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#71409 relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#ca789@Offset(111.9, 57.0), RenderSemanticsAnnotations#9a59d@Offset(111.9, 57.0), RenderMouseRegion#d68a9@Offset(111.9, 57.0), RenderSemanticsAnnotations#6c6bf@Offset(111.9, 57.0), _RenderInkFeatures#25d9a@Offset(111.9, 57.0), RenderCustomPaint#42979@Offset(111.9, 57.0), RenderClipPath#9d6b3@Offset(111.9, 57.0), RenderStack#7ab17@Offset(111.9, 57.0), _RenderInkFeatures#0f6f8@Offset(111.9, 57.0), RenderCustomPaint#b94c7@Offset(111.9, 57.0), RenderPhysicalShape#7e854@Offset(111.9, 57.0), RenderSemanticsAnnotations#2acf7@Offset(111.9, 57.0), _RenderLayoutBuilder#5fb98@Offset(111.9, 57.0), RenderStack#1b070@Offset(521.9, 57.0), RenderConstrainedBox#f902d@Offset(521.9, 57.0), RenderAnimatedOpacity#e26e9@Offset(521.9, 57.0), RenderStack#8010d@Offset(521.9, 57.0), RenderFlex#0cf35@Offset(521.9, 188.0), _RenderLayoutBuilder#a5dfc@Offset(521.9, 188.0), RenderPadding#657a6@Offset(521.9, 212.0), RenderRepaintBoundary#229c9@Offset(521.9, 212.0), RenderIndexedSemantics#85b32@Offset(521.9, 212.0), RenderSliverList@(mainAxis: 503.0, crossAxis: 521.85), RenderSliverPadding@(mainAxis: 503.0, crossAxis: 521.85), RenderViewport#a5832@Offset(521.9, 503.0), RenderIgnorePointer#62374@Offset(521.9, 503.0), RenderSemanticsAnnotations#a2340@Offset(521.9, 503.0), RenderPointerListener#cd253@Offset(521.9, 503.0), RenderSemanticsGestureHandler#715ce@Offset(521.9, 503.0), RenderPointerListener#a35ca@Offset(521.9, 503.0), _RenderScrollSemantics#d6814@Offset(521.9, 503.0), RenderClipRect#aad0c@Offset(521.9, 503.0), RenderCustomMultiChildLayoutBox#86d5c@Offset(521.9, 503.0), _RenderInkFeatures#75d6a@Offset(521.9, 503.0), RenderPhysicalModel#d6fc2@Offset(521.9, 503.0), RenderSemanticsAnnotations#b30fd@Offset(521.9, 503.0), RenderRepaintBoundary#9b857@Offset(521.9, 503.0), RenderIgnorePointer#8cbaa@Offset(521.9, 503.0), RenderAnimatedOpacity#67bc5@Offset(521.9, 503.0), RenderAnimatedOpacity#5a9da@Offset(521.9, 503.0), _RenderColoredBox#7894d@Offset(521.9, 503.0), RenderAnimatedOpacity#8153b@Offset(521.9, 503.0), RenderIgnorePointer#86a49@Offset(521.9, 503.0), RenderAnimatedOpacity#2d0f4@Offset(521.9, 503.0), RenderRepaintBoundary#4320d@Offset(521.9, 503.0), RenderSemanticsAnnotations#6306c@Offset(521.9, 503.0), RenderOffstage#5217c@Offset(521.9, 503.0), RenderSemanticsAnnotations#c0a6f@Offset(521.9, 503.0), _RenderTheater#b1c63@Offset(521.9, 503.0), RenderAbsorbPointer#91e6e@Offset(521.9, 503.0), RenderPointerListener#5973d@Offset(521.9, 503.0), RenderSemanticsAnnotations#cbca5@Offset(521.9, 503.0), RenderCustomPaint#d3ba1@Offset(521.9, 503.0), RenderSemanticsAnnotations#4fbf8@Offset(521.9, 503.0), RenderSemanticsAnnotations#4f34b@Offset(521.9, 503.0), RenderSemanticsAnnotations#4257b@Offset(521.9, 503.0), RenderTapRegionSurface#b014d@Offset(521.9, 503.0), RenderSemanticsAnnotations#bc454@Offset(521.9, 503.0), RenderSemanticsAnnotations#d67a9@Offset(521.9, 503.0), HitTestEntry<HitTestTarget>#c409e(_ReusableRenderView#f883f), HitTestEntry<HitTestTarget>#e5891(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart:168:18)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+::endgroup::
+::group::✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart: gênero e período selecionam antes de tocar; Last.fm respeita visibilidade
+
+Warning: A call to tap() with finder "Found 1 widget with text "Mix Pop": [
+  Text("Mix Pop", inherit: true, color: Color(alpha: 1.0000, red: 0.9490, green: 0.9294, blue: 1.0000, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 28.0, weight: 800, letterSpacing: -0.5, height: 1.0x, overflow: ellipsis, maxLines: 3, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+]" derived an Offset (Offset(517.8, 396.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#3b7fc relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#566a2@Offset(111.1, 57.0), RenderSemanticsAnnotations#ada8b@Offset(111.1, 57.0), RenderMouseRegion#542e4@Offset(111.1, 57.0), RenderSemanticsAnnotations#994c3@Offset(111.1, 57.0), _RenderInkFeatures#67e76@Offset(111.1, 57.0), RenderCustomPaint#206dd@Offset(111.1, 57.0), RenderClipPath#49029@Offset(111.1, 57.0), RenderStack#7becd@Offset(111.1, 57.0), _RenderInkFeatures#9769f@Offset(111.1, 57.0), RenderCustomPaint#75bc9@Offset(111.1, 57.0), RenderPhysicalShape#a81e4@Offset(111.1, 57.0), RenderSemanticsAnnotations#05894@Offset(111.1, 57.0), _RenderLayoutBuilder#7f9f1@Offset(111.1, 57.0), RenderStack#b46c1@Offset(517.8, 57.0), RenderConstrainedBox#aaa95@Offset(517.8, 57.0), RenderAnimatedOpacity#db790@Offset(517.8, 57.0), RenderStack#df3eb@Offset(517.8, 57.0), RenderFlex#56291@Offset(517.8, 188.0), _RenderLayoutBuilder#0b251@Offset(517.8, 188.0), RenderPadding#4335f@Offset(517.8, 212.0), RenderRepaintBoundary#d95d8@Offset(517.8, 212.0), RenderIndexedSemantics#c9d37@Offset(517.8, 212.0), RenderSliverList@(mainAxis: 396.0, crossAxis: 517.8000000000001), RenderSliverPadding@(mainAxis: 396.0, crossAxis: 517.8000000000001), RenderViewport#e4a6e@Offset(517.8, 396.0), RenderIgnorePointer#8def1@Offset(517.8, 396.0), RenderSemanticsAnnotations#9bb03@Offset(517.8, 396.0), RenderPointerListener#8394c@Offset(517.8, 396.0), RenderSemanticsGestureHandler#f3a63@Offset(517.8, 396.0), RenderPointerListener#ddd69@Offset(517.8, 396.0), _RenderScrollSemantics#2eb88@Offset(517.8, 396.0), RenderClipRect#5c6a8@Offset(517.8, 396.0), RenderCustomMultiChildLayoutBox#57baa@Offset(517.8, 396.0), _RenderInkFeatures#c627f@Offset(517.8, 396.0), RenderPhysicalModel#8b594@Offset(517.8, 396.0), RenderSemanticsAnnotations#d0e23@Offset(517.8, 396.0), RenderRepaintBoundary#677fc@Offset(517.8, 396.0), RenderIgnorePointer#19513@Offset(517.8, 396.0), RenderAnimatedOpacity#5e49b@Offset(517.8, 396.0), RenderAnimatedOpacity#30786@Offset(517.8, 396.0), _RenderColoredBox#78655@Offset(517.8, 396.0), RenderAnimatedOpacity#7fea6@Offset(517.8, 396.0), RenderIgnorePointer#1f5e5@Offset(517.8, 396.0), RenderAnimatedOpacity#1a9f4@Offset(517.8, 396.0), RenderRepaintBoundary#528d4@Offset(517.8, 396.0), RenderSemanticsAnnotations#0c1b7@Offset(517.8, 396.0), RenderOffstage#5f9d0@Offset(517.8, 396.0), RenderSemanticsAnnotations#656df@Offset(517.8, 396.0), _RenderTheater#81fd7@Offset(517.8, 396.0), RenderAbsorbPointer#ef0d5@Offset(517.8, 396.0), RenderPointerListener#3d559@Offset(517.8, 396.0), RenderSemanticsAnnotations#26e46@Offset(517.8, 396.0), RenderCustomPaint#a0293@Offset(517.8, 396.0), RenderSemanticsAnnotations#052e4@Offset(517.8, 396.0), RenderSemanticsAnnotations#ab606@Offset(517.8, 396.0), RenderSemanticsAnnotations#44dbf@Offset(517.8, 396.0), RenderTapRegionSurface#3b75d@Offset(517.8, 396.0), RenderSemanticsAnnotations#12031@Offset(517.8, 396.0), RenderSemanticsAnnotations#d40f9@Offset(517.8, 396.0), HitTestEntry<HitTestTarget>#626e8(_ReusableRenderView#f883f), HitTestEntry<HitTestTarget>#2da0c(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart:221:20)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+
+Warning: A call to tap() with finder "Found 1 widget with text "Mixes por década": [
+  Text("Mixes por década", inherit: true, color: Color(alpha: 1.0000, red: 0.9176, green: 0.9843, blue: 0.9647, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 28.0, weight: 800, letterSpacing: -0.5, height: 1.0x, overflow: ellipsis, maxLines: 3, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery, _ScrollableScope]),
+]" derived an Offset (Offset(924.5, 670.5)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#10e51 relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#6fec8@Offset(111.1, 71.5), RenderSemanticsAnnotations#a23e8@Offset(111.1, 71.5), RenderMouseRegion#a44e8@Offset(111.1, 71.5), RenderSemanticsAnnotations#28f44@Offset(111.1, 71.5), _RenderInkFeatures#d0dd4@Offset(111.1, 71.5), RenderCustomPaint#d1b46@Offset(111.1, 71.5), RenderClipPath#ef6af@Offset(111.1, 71.5), RenderStack#9ad95@Offset(111.1, 71.5), _RenderInkFeatures#3880d@Offset(111.1, 71.5), RenderCustomPaint#d6c38@Offset(111.1, 71.5), RenderPhysicalShape#e5dc2@Offset(111.1, 71.5), RenderSemanticsAnnotations#8d87d@Offset(111.1, 71.5), _RenderLayoutBuilder#a876a@Offset(111.1, 71.5), RenderStack#b46c1@Offset(924.5, 331.5), RenderConstrainedBox#aaa95@Offset(924.5, 331.5), RenderAnimatedOpacity#db790@Offset(924.5, 331.5), RenderStack#df3eb@Offset(924.5, 331.5), RenderFlex#56291@Offset(924.5, 462.5), _RenderLayoutBuilder#0b251@Offset(924.5, 462.5), RenderPadding#4335f@Offset(924.5, 486.5), RenderRepaintBoundary#d95d8@Offset(924.5, 486.5), RenderIndexedSemantics#c9d37@Offset(924.5, 486.5), RenderSliverList@(mainAxis: 670.5, crossAxis: 924.4666666666667), RenderSliverPadding@(mainAxis: 670.5, crossAxis: 924.4666666666667), RenderViewport#e4a6e@Offset(924.5, 670.5), RenderIgnorePointer#8def1@Offset(924.5, 670.5), RenderSemanticsAnnotations#9bb03@Offset(924.5, 670.5), RenderPointerListener#8394c@Offset(924.5, 670.5), RenderSemanticsGestureHandler#f3a63@Offset(924.5, 670.5), RenderPointerListener#ddd69@Offset(924.5, 670.5), _RenderScrollSemantics#2eb88@Offset(924.5, 670.5), RenderClipRect#5c6a8@Offset(924.5, 670.5), RenderCustomMultiChildLayoutBox#57baa@Offset(924.5, 670.5), _RenderInkFeatures#c627f@Offset(924.5, 670.5), RenderPhysicalModel#8b594@Offset(924.5, 670.5), RenderSemanticsAnnotations#d0e23@Offset(924.5, 670.5), RenderRepaintBoundary#677fc@Offset(924.5, 670.5), RenderIgnorePointer#19513@Offset(924.5, 670.5), RenderAnimatedOpacity#5e49b@Offset(924.5, 670.5), RenderAnimatedOpacity#30786@Offset(924.5, 670.5), _RenderColoredBox#78655@Offset(924.5, 670.5), RenderAnimatedOpacity#7fea6@Offset(924.5, 670.5), RenderIgnorePointer#1f5e5@Offset(924.5, 670.5), RenderAnimatedOpacity#1a9f4@Offset(924.5, 670.5), RenderRepaintBoundary#528d4@Offset(924.5, 670.5), RenderSemanticsAnnotations#0c1b7@Offset(924.5, 670.5), RenderOffstage#5f9d0@Offset(924.5, 670.5), RenderSemanticsAnnotations#656df@Offset(924.5, 670.5), _RenderTheater#81fd7@Offset(924.5, 670.5), RenderAbsorbPointer#ef0d5@Offset(924.5, 670.5), RenderPointerListener#3d559@Offset(924.5, 670.5), RenderSemanticsAnnotations#26e46@Offset(924.5, 670.5), RenderCustomPaint#a0293@Offset(924.5, 670.5), RenderSemanticsAnnotations#052e4@Offset(924.5, 670.5), RenderSemanticsAnnotations#ab606@Offset(924.5, 670.5), RenderSemanticsAnnotations#44dbf@Offset(924.5, 670.5), RenderTapRegionSurface#3b75d@Offset(924.5, 670.5), RenderSemanticsAnnotations#12031@Offset(924.5, 670.5), RenderSemanticsAnnotations#d40f9@Offset(924.5, 670.5), HitTestEntry<HitTestTarget>#a399d(_ReusableRenderView#f883f), HitTestEntry<HitTestTarget>#f9484(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart:234:20)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+
+Warning: A call to tap() with finder "Found 1 widget with text "Suas mais ouvidas": [
+  Text("Suas mais ouvidas", inherit: true, color: Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace: ColorSpace.sRGB), family: Bricolage Grotesque, size: 33.4, weight: 800, letterSpacing: -1.1, height: 1.0x, overflow: ellipsis, maxLines: 2, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery, _ScrollableScope]),
+]" derived an Offset (Offset(183.3, 407.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#277af relayoutBoundary=up3
+The hit test result at that offset is: HitTestResult(RenderPointerListener#14df4@Offset(183.3, 68.0), RenderSemanticsAnnotations#4ee54@Offset(183.3, 68.0), RenderMouseRegion#cdef3@Offset(183.3, 68.0), RenderSemanticsAnnotations#64139@Offset(183.3, 68.0), _RenderInkFeatures#4c21f@Offset(183.3, 68.0), RenderCustomPaint#d820c@Offset(183.3, 68.0), RenderClipPath#37d9d@Offset(183.3, 68.0), RenderStack#ea1b2@Offset(183.3, 68.0), _RenderInkFeatures#cb6e2@Offset(183.3, 68.0), RenderCustomPaint#b74e3@Offset(183.3, 68.0), RenderPhysicalShape#ce98f@Offset(183.3, 68.0), RenderSemanticsAnnotations#c3b8a@Offset(183.3, 68.0), _RenderLayoutBuilder#467ba@Offset(183.3, 68.0), RenderStack#b46c1@Offset(183.3, 68.0), RenderConstrainedBox#aaa95@Offset(183.3, 68.0), RenderAnimatedOpacity#db790@Offset(183.3, 68.0), RenderStack#df3eb@Offset(183.3, 68.0), RenderFlex#56291@Offset(183.3, 199.0), _RenderLayoutBuilder#0b251@Offset(183.3, 199.0), RenderPadding#4335f@Offset(183.3, 223.0), RenderRepaintBoundary#d95d8@Offset(183.3, 223.0), RenderIndexedSemantics#c9d37@Offset(183.3, 223.0), RenderSliverList@(mainAxis: 407.0, crossAxis: 183.33333333333334), RenderSliverPadding@(mainAxis: 407.0, crossAxis: 183.33333333333334), RenderViewport#e4a6e@Offset(183.3, 407.0), RenderIgnorePointer#8def1@Offset(183.3, 407.0), RenderSemanticsAnnotations#9bb03@Offset(183.3, 407.0), RenderPointerListener#8394c@Offset(183.3, 407.0), RenderSemanticsGestureHandler#f3a63@Offset(183.3, 407.0), RenderPointerListener#ddd69@Offset(183.3, 407.0), _RenderScrollSemantics#2eb88@Offset(183.3, 407.0), RenderClipRect#5c6a8@Offset(183.3, 407.0), RenderCustomMultiChildLayoutBox#57baa@Offset(183.3, 407.0), _RenderInkFeatures#c627f@Offset(183.3, 407.0), RenderPhysicalModel#8b594@Offset(183.3, 407.0), RenderSemanticsAnnotations#d0e23@Offset(183.3, 407.0), RenderRepaintBoundary#677fc@Offset(183.3, 407.0), RenderIgnorePointer#19513@Offset(183.3, 407.0), RenderAnimatedOpacity#5e49b@Offset(183.3, 407.0), RenderAnimatedOpacity#30786@Offset(183.3, 407.0), _RenderColoredBox#78655@Offset(183.3, 407.0), RenderAnimatedOpacity#7fea6@Offset(183.3, 407.0), RenderIgnorePointer#1f5e5@Offset(183.3, 407.0), RenderAnimatedOpacity#1a9f4@Offset(183.3, 407.0), RenderRepaintBoundary#528d4@Offset(183.3, 407.0), RenderSemanticsAnnotations#0c1b7@Offset(183.3, 407.0), RenderOffstage#5f9d0@Offset(183.3, 407.0), RenderSemanticsAnnotations#656df@Offset(183.3, 407.0), _RenderTheater#81fd7@Offset(183.3, 407.0), RenderAbsorbPointer#ef0d5@Offset(183.3, 407.0), RenderPointerListener#3d559@Offset(183.3, 407.0), RenderSemanticsAnnotations#26e46@Offset(183.3, 407.0), RenderCustomPaint#a0293@Offset(183.3, 407.0), RenderSemanticsAnnotations#052e4@Offset(183.3, 407.0), RenderSemanticsAnnotations#ab606@Offset(183.3, 407.0), RenderSemanticsAnnotations#44dbf@Offset(183.3, 407.0), RenderTapRegionSurface#3b75d@Offset(183.3, 407.0), RenderSemanticsAnnotations#12031@Offset(183.3, 407.0), RenderSemanticsAnnotations#d40f9@Offset(183.3, 407.0), HitTestEntry<HitTestTarget>#f8a1c(_ReusableRenderView#f883f), HitTestEntry<HitTestTarget>#fe22a(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart:241:20)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+::endgroup::
+::group::✅ Passing tests
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_behavior_test.dart: álbum favorito e faixa favorita ficam separados
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/home_quick_picks_4_3_test.dart: quick picks change place, style and visibility
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_4_test.dart: startup uses the saved Portuguese preference while loading
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_4_test.dart: Home navigation does not start playback, and filters have the requested order
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_4_test.dart: playlist collage uses the first four occurrences and custom artwork takes priority
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_4_test.dart: detailed rows fill available width without horizontal scrolling
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_0_7_4_test.dart: interface labels translate both ways without changing metadata
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/artist_selection_ui_test.dart: Home exposes artist mix and radio by default and artist cards share these actions
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/artist_selection_ui_test.dart: mix preview adapts to a narrow window and 200 percent text
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/artist_selection_ui_test.dart: mix preview reports real count, regenerates and plays a named snapshot
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/artist_selection_ui_test.dart: radio without local similars previews the automatic seed mix fallback
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/artist_selection_ui_test.dart: mix size controls validate bounds, persist and restore, without losing focus
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_test.dart: ten settings categories including About and subpages retain preferences and searchable lyrics destinations
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_test.dart: favorites tabs show only the independently favorited entity type
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_test.dart: appearance and now playing resets preserve unrelated settings
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_test.dart: favorite indexes and SQL keep artist album and track favorites independent
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_test.dart: artist portrait stays circular inside a wide card and favorite uses accent
+✅ /home/runner/work/Music-Time-Player/Music-Time-Player/test/ui_1_1_test.dart: Compact cards keep a square cover as tall as they are
+::endgroup::
+
+🎉 221 tests passed.
