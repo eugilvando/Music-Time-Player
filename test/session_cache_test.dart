@@ -60,7 +60,7 @@ void main() {
           title: 'Song $i',
           artist: 'Artist ${i % 40}',
           album: 'Album ${i ~/ 10}',
-          albumArtist: i % 3 == 0 ? 'Owner ${i % 7}' : null,
+          albumArtist: i % 3 == 0 ? 'Owner ${i % 7}' : '',
           addedAt: DateTime(2026).add(Duration(minutes: i)),
         ),
     ];
