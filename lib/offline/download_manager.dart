@@ -269,12 +269,21 @@ class DownloadManager extends ChangeNotifier
     try {
       do {
         _processRequested = false;
+        var waited = 0;
         for (final row in await store.downloadTasks(includeCovers: false)) {
           if (_disposed || suspended || offlineOnly) break;
           if (row['status'] != 'pending') continue;
-          final track = store.trackFromRow(row);
           // Waits for its source, which starts this again when it returns.
-          if (health?.trackDown(track) ?? false) continue;
+          if (health case final watch? when watch.outages.isNotEmpty) {
+            if (watch.down(
+              sourceKeyOfRow(row, () => store.trackFromRow(row)),
+            )) {
+              // Thousands of them do not hold the interface.
+              if (++waited % 100 == 0) await _breathe();
+              continue;
+            }
+          }
+          final track = store.trackFromRow(row);
           final latest = await store.database.query(
             'downloads',
             columns: ['status'],
@@ -471,14 +480,18 @@ class DownloadManager extends ChangeNotifier
     }
   }
 
+  static Future<void> _breathe() => Future<void>.delayed(Duration.zero);
+
   /// How many downloads wait for each source that is down.
   Future<Map<String, int>> waiting() async {
     final result = <String, int>{};
     final watch = health;
     if (watch == null || watch.outages.isEmpty) return result;
+    var read = 0;
     for (final row in await store.downloadTasks(includeCovers: false)) {
       if (row['status'] != 'pending') continue;
-      final key = sourceKeyOf(store.trackFromRow(row));
+      if (++read % 100 == 0) await _breathe();
+      final key = sourceKeyOfRow(row, () => store.trackFromRow(row));
       if (watch.down(key)) result[key!] = (result[key] ?? 0) + 1;
     }
     return result;

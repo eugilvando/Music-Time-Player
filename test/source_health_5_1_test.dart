@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,6 +92,44 @@ void main() {
       await tester.pump(const Duration(hours: 1));
       expect(times.length, before, reason: 'nothing to wait for');
       health.dispose();
+    });
+
+    test('a source that comes and goes is told once and not asked more', () async {
+      var now = DateTime(2026, 12, 24, 9), there = false;
+      final health = SourceHealth((_) async => there, now: () => now);
+      addTearDown(health.dispose);
+      const key = 'source:home';
+      final told = <String>[];
+      health
+        ..onDown = ((k) {
+          if (health.steady(k)) told.add('down');
+        })
+        ..onUp = ((k) {
+          if (health.steady(k)) told.add('up');
+        });
+      final waits = <Duration>[];
+      for (var i = 0; i < 6; i++) {
+        there = false;
+        await health.confirm(key);
+        waits.add(health.outage(key)!.next!.difference(now));
+        now = now.add(const Duration(seconds: 40));
+        there = true;
+        await health.check(key);
+        now = now.add(const Duration(seconds: 40));
+      }
+      expect(told, ['down', 'up']);
+      // It does not start over at 30 seconds each time.
+      expect(waits.first, const Duration(seconds: 30));
+      expect(waits.last, const Duration(minutes: 15));
+      // After some time in peace it is an ordinary outage again.
+      now = now.add(const Duration(hours: 1));
+      there = false;
+      await health.confirm(key);
+      expect(told, ['down', 'up', 'down']);
+      expect(
+        health.outage(key)!.next!.difference(now),
+        const Duration(seconds: 30),
+      );
     });
 
     test('keys: a local file has none, a shared folder has its share', () {
@@ -243,6 +282,51 @@ void main() {
       );
       expect(states.single, {'status': 'complete', 'n': 500});
     }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('5,000 waiting songs do not hold the interface', () async {
+      final songs = [for (var i = 0; i < 5000; i++) cloud('$i')];
+      await store.addTracks(songs);
+      await store.selectOffline('album:all', songs);
+      final downloads = manager();
+      addTearDown(downloads.dispose);
+      there = false;
+      await health.confirm('source:home');
+      final clock = Stopwatch()..start();
+      var done = false, worst = 0;
+      Future<void> watch() async {
+        while (!done) {
+          final before = clock.elapsedMilliseconds;
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+          worst = math.max(worst, clock.elapsedMilliseconds - before);
+        }
+      }
+
+      final watching = watch();
+      for (var i = 0; i < 3; i++) {
+        await downloads.process();
+      }
+      final took = clock.elapsedMilliseconds;
+      done = true;
+      await watching;
+      debugPrint('3 passes over 5000 waiting: $took ms, held $worst ms');
+      expect(requests, isEmpty);
+      // A debug build in a shared machine: the limit is loose on purpose.
+      expect(worst, lessThan(400));
+    });
+
+    test('looking up the source of 100,000 local songs is quick', () {
+      const song = Track(
+        id: 'a',
+        title: 'T',
+        artist: 'A',
+        localPath: r'C:\Users\ana\Music\Rock\Album\01 Song.flac',
+      );
+      final clock = Stopwatch()..start();
+      for (var i = 0; i < 100000; i++) {
+        if (sourceKeyOf(song) != null) fail('local');
+      }
+      expect(clock.elapsedMilliseconds, lessThan(500));
+    });
 
     test('another source goes on meanwhile', () async {
       final songs = [

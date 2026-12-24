@@ -41,7 +41,7 @@ class _SourceHealthPanelState extends State<SourceHealthPanel> {
   void initState() {
     super.initState();
     widget.health.addListener(refresh);
-    widget.downloads.addListener(refresh);
+    widget.downloads.addListener(later);
     clock = Timer.periodic(const Duration(seconds: 20), (_) {
       if (mounted && widget.health.outages.isNotEmpty) setState(() {});
     });
@@ -52,8 +52,20 @@ class _SourceHealthPanelState extends State<SourceHealthPanel> {
   void dispose() {
     clock?.cancel();
     widget.health.removeListener(refresh);
-    widget.downloads.removeListener(refresh);
+    delay?.cancel();
+    widget.downloads.removeListener(later);
     super.dispose();
+  }
+
+  /// Downloads tell their progress twice a second: it is not worth counting
+  /// everything that waits each time.
+  Timer? delay;
+  void later() {
+    if (widget.health.outages.isEmpty && waiting.isEmpty) return;
+    delay ??= Timer(const Duration(seconds: 2), () {
+      delay = null;
+      if (mounted) unawaited(refresh());
+    });
   }
 
   int _ticket = 0;

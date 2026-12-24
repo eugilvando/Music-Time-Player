@@ -15,6 +15,7 @@ class SourceOutage {
   final DateTime since;
   DateTime? next;
   bool checking = false;
+
   int step = 0;
 }
 
@@ -50,6 +51,13 @@ Future<bool> answers(
   }
 }
 
+/// [sourceKeyOf] of a row of the database, without reading its metadata when
+/// the name of the row already says it.
+String? sourceKeyOfRow(Map<String, Object?> row, Track Function() read) =>
+    (row['id'] as String? ?? '').startsWith('onedrive:')
+    ? 'onedrive'
+    : sourceKeyOf(read());
+
 /// The source that has to be reachable to play [track], or null for a file of
 /// this computer.
 String? sourceKeyOf(Track track) {
@@ -61,8 +69,15 @@ String? sourceKeyOf(Track track) {
   };
 }
 
+bool _slash(String text, int at) {
+  final unit = text.codeUnitAt(at);
+  return unit == 0x5c || unit == 0x2f;
+}
+
 /// `\\server\share` of a file in a folder of the network.
 String? shareOf(String file) {
+  // Almost every file is of this computer: decided by its first letters.
+  if (file.length < 5 || !_slash(file, 0) || !_slash(file, 1)) return null;
   final value = file.replaceAll('/', r'\');
   if (!value.startsWith(r'\\') || value.startsWith(r'\\?\')) return null;
   final parts = value.substring(2).split(r'\');
@@ -96,6 +111,26 @@ class SourceHealth extends ChangeNotifier {
 
   void Function(String key)? onDown, onUp;
 
+  /// Every answer, also the ones that change nothing.
+  void Function()? onAnswer;
+
+  /// The longest time between checks. Without any network a check ends at
+  /// once and costs nothing, so the return is noticed sooner.
+  Duration? longest;
+
+  /// A source that comes and goes does not start over each time: the checks
+  /// stay apart and [steady] says whether it is worth telling.
+  static const settled = Duration(minutes: 5);
+  final _returns = <String, ({DateTime at, int step})>{};
+  bool _unsteady(String key) {
+    final last = _returns[key];
+    return last != null && now().difference(last.at).abs() < settled;
+  }
+
+  /// False for a source that dropped again right after it returned.
+  bool steady(String key) => !_quiet.contains(key);
+  final _quiet = <String>{};
+
   /// The one of the open app, for the rows of songs.
   static SourceHealth? shared;
 
@@ -116,7 +151,7 @@ class SourceHealth extends ChangeNotifier {
   bool trackDown(Track track) =>
       _outages.isNotEmpty && down(sourceKeyOf(track));
   SourceOutage? outage(String key) => _outages[key];
-  Set<String> get outages => _outages.keys.toSet();
+  Iterable<String> get outages => _outages.keys;
 
   /// After a failure: whether the source is there after all. The error was
   /// then of the file, and not of the source.
@@ -148,15 +183,22 @@ class SourceHealth extends ChangeNotifier {
     }
     if (_disposed) return there;
     if (there) {
-      if (_outages.remove(key) != null) {
-        _changed();
-        onUp?.call(key);
-      }
+      _back(key);
+      onAnswer?.call();
       return true;
     }
     final fresh = !_outages.containsKey(key);
-    final outage = _outages.putIfAbsent(key, () => SourceOutage(now()));
-    final wait = waits[outage.step.clamp(0, waits.length - 1)];
+    if (fresh) {
+      _unsteady(key) ? _quiet.add(key) : _quiet.remove(key);
+    }
+    final outage = _outages.putIfAbsent(
+      key,
+      () => _unsteady(key)
+          ? (SourceOutage(now())..step = _returns[key]!.step)
+          : SourceOutage(now()),
+    );
+    var wait = waits[outage.step.clamp(0, waits.length - 1)];
+    if (longest case final limit? when wait > limit) wait = limit;
     outage
       ..checking = false
       ..step = outage.step + 1
@@ -164,7 +206,16 @@ class SourceHealth extends ChangeNotifier {
     _timers[key] = Timer(wait, () => unawaited(check(key)));
     _changed();
     if (fresh) onDown?.call(key);
+    onAnswer?.call();
     return false;
+  }
+
+  void _back(String key) {
+    final outage = _outages.remove(key);
+    if (outage == null) return;
+    _returns[key] = (at: now(), step: outage.step);
+    _changed();
+    onUp?.call(key);
   }
 
   /// The source was removed or disconnected: nothing to wait for.
@@ -176,10 +227,8 @@ class SourceHealth extends ChangeNotifier {
   /// Something came from it: no need to ask.
   void succeeded(String? key) {
     if (!down(key)) return;
-    _timers.remove(key)?.cancel();
-    _outages.remove(key);
-    _changed();
-    onUp?.call(key!);
+    _timers.remove(key!)?.cancel();
+    _back(key);
   }
 
   void _changed() {

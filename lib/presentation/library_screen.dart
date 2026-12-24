@@ -348,7 +348,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     health
       ..onDown = sourceDown
       ..onUp = sourceUp
-      ..addListener(healthChanged);
+      ..onAnswer = healthAnswered;
   }
 
   /// The first question to each source, some seconds after opening. It also
@@ -362,6 +362,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             row['id'] as String,
         ];
         if (!mounted || downloads.offlineOnly && !autoOffline.active) return;
+        if (autoOffline.active) health.longest = const Duration(minutes: 1);
         await Future.wait([
           for (final key in providers.networkSources(localFolders))
             health.confirm(key),
@@ -373,7 +374,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     });
   }
 
-  void healthChanged() {
+  void healthAnswered() {
     if (mounted && !shutdownRequested) unawaited(autoOffline.update());
   }
 
@@ -386,6 +387,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         shutdownRequested ||
         autoOffline.active ||
         !health.down(key) ||
+        !health.steady(key) ||
         BackgroundMode.instance.active ||
         !widget.settings.visualBool('source_notices')) {
       return;
@@ -422,6 +424,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     prefetch.reset();
     cachePlayback();
     if (autoOffline.active ||
+        !health.steady(key) ||
         BackgroundMode.instance.active ||
         !widget.settings.visualBool('source_notices')) {
       return;
@@ -440,6 +443,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   void tellOffline(bool on) {
+    health.longest = on ? const Duration(minutes: 1) : null;
     if (!mounted || shutdownRequested) return;
     if (!on) unawaited(downloads.process().catchError((Object _) {}));
     if (BackgroundMode.instance.active) return;
@@ -1056,6 +1060,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
     final offline = widget.settings.visualBool('offline_only', fallback: false);
     downloads.offlineOnly = offline;
+    // Turned off by hand, or no longer wanted.
+    if (autoOffline.active) unawaited(autoOffline.update());
     mediaCache.configure(
       enabled:
           widget.settings.visualBool('cache_enabled', fallback: true) &&
@@ -2694,7 +2700,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     health
       ..onDown = null
       ..onUp = null
-      ..removeListener(healthChanged);
+      ..onAnswer = null;
     if (identical(SourceHealth.shared, health)) SourceHealth.shared = null;
     if (_newsListener case final show?) {
       BackgroundMode.instance.removeListener(show);
