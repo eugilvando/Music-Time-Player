@@ -2283,12 +2283,16 @@ a:hover {
   margin-left: 4px;
   padding: 0 9px;
   border-radius: 10px;
-  background: #FF5B4A;
-  color: #14110F;
+  background: #1F5FE0;
+  color: #FFFFFF;
   font-size: 13px;
   font-weight: 600;
   line-height: 20px;
   vertical-align: 1px;
+}
+[data-tema-pagina="escuro"] .novo {
+  background: #8DB8FF;
+  color: #14110F;
 }
 @media (min-width: 900px) {
   .recursos summary {
