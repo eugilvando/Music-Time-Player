@@ -6,9 +6,9 @@
   font-display: swap;
 }
 @font-face {
-  font-family: 'Inter';
-  src: url(../fonts/inter.woff2) format('woff2');
-  font-weight: 100 900;
+  font-family: 'Manrope';
+  src: url(../fonts/manrope.woff2) format('woff2');
+  font-weight: 200 800;
   font-display: swap;
 }
 
@@ -17,7 +17,7 @@
   --tinta-base: #14110F;
   --papel: #F4F0E8;
   --titulo: 'Bricolage Grotesque', sans-serif;
-  --texto: Inter, system-ui, sans-serif;
+  --texto: Manrope, system-ui, sans-serif;
 }
 
 html {
