@@ -174,6 +174,16 @@
     invite.hidden = true;
   });
 
+  // Lista de recursos: no celular, um grupo aberto por vez já basta para começar; no computador, tudo à vista
+  const groups = all('.recursos details');
+  const narrow = window.matchMedia('(max-width: 699px)');
+  const arrange = () => groups.forEach((group, index) => {
+    group.open = !narrow.matches || index === 0;
+    one('summary', group).tabIndex = narrow.matches ? 0 : -1;
+  });
+  narrow.addEventListener('change', arrange);
+  arrange();
+
   function read(key) {
     try { return localStorage.getItem(key); } catch { return null; }
   }
