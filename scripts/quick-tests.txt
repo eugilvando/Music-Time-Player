@@ -128,3 +128,4 @@ test/library_desk_test.dart
 test/history_5_1_test.dart
 test/playlist_maker_test.dart
 test/mix_exclusions_test.dart
+test/playlist_songs_test.dart
