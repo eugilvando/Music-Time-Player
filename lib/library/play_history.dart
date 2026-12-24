@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -393,9 +394,10 @@ class PlayHistory extends ChangeNotifier {
     );
   }
 
-  /// In parts, so nothing else waits long for the database.
+  /// In parts, so nothing else waits long for the database. Each part is one
+  /// statement: with one for each play, a history of years took a minute.
   Future<void> _apply(OutsideChange change) async {
-    const part = 4000;
+    const part = 2000;
     void check() {
       if (_disposed || !ready()) throw ListeningCancelled();
     }
@@ -403,35 +405,46 @@ class PlayHistory extends ChangeNotifier {
     final db = store.database;
     for (var i = 0; i < change.removed.length; i += part) {
       check();
-      final batch = db.batch();
-      for (final key in change.removed.skip(i).take(part)) {
-        final [at, id, artist, title] = key.split('\u0000');
-        batch.delete(
-          'outside_plays',
-          where: 'at=? AND track_id=? AND artist=? AND title=?',
-          whereArgs: [int.parse(at), id, artist, title],
-        );
-      }
-      await batch.commit(noResult: true);
+      await db.rawDelete(
+        'DELETE FROM outside_plays WHERE rowid IN (SELECT o.rowid FROM json_each(?) j CROSS JOIN outside_plays o'
+        r" WHERE o.at=json_extract(j.value,'$[0]') AND o.track_id=json_extract(j.value,'$[1]') AND o.artist=json_extract(j.value,'$[2]') AND o.title=json_extract(j.value,'$[3]'))",
+        [
+          jsonEncode([
+            for (final key in change.removed.skip(i).take(part))
+              if (key.split('\u0000') case [
+                final at,
+                final id,
+                final artist,
+                final title,
+              ])
+                [int.parse(at), id, artist, title],
+          ]),
+        ],
+      );
     }
     for (var i = 0; i < change.added.length; i += part) {
       check();
-      final batch = db.batch();
-      for (final play in change.added.skip(i).take(part)) {
-        batch.insert('outside_plays', {
-          'track_id': play.id,
-          'at': play.at,
-          'started_at': DateTime.fromMillisecondsSinceEpoch(
-            play.at * 1000,
-            isUtc: true,
-          ).toIso8601String(),
-          'listened_ms': play.listened,
-          'title': play.title,
-          'artist': play.artist,
-          'album': play.album,
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
-      }
-      await batch.commit(noResult: true);
+      await db.rawInsert(
+        'INSERT OR IGNORE INTO outside_plays(track_id,at,started_at,listened_ms,title,artist,album)'
+        r" SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),json_extract(value,'$[6]') FROM json_each(?)",
+        [
+          jsonEncode([
+            for (final play in change.added.skip(i).take(part))
+              [
+                play.id,
+                play.at,
+                DateTime.fromMillisecondsSinceEpoch(
+                  play.at * 1000,
+                  isUtc: true,
+                ).toIso8601String(),
+                play.listened,
+                play.title,
+                play.artist,
+                play.album,
+              ],
+          ]),
+        ],
+      );
     }
   }
 
