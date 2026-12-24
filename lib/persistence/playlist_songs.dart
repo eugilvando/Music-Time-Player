@@ -5,7 +5,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../library/playlist_maker.dart';
 import 'library_store.dart';
 
-const _notes =
+/// How each playlist was made; it goes away with the playlist.
+const playlistNotesTable =
     'CREATE TABLE IF NOT EXISTS playlist_notes(playlist_id INTEGER PRIMARY KEY REFERENCES playlists(id) ON DELETE CASCADE,recipe TEXT,cover TEXT)';
 
 /// A place of a playlist: a song of the library, or [row] as it was, for what
@@ -15,7 +16,7 @@ typedef PlaylistPlace = ({String? id, Map<String, Object?>? row});
 /// The songs of a playlist changed at once, and how each one was made.
 extension PlaylistSongs on LibraryStore {
   Future<Map<int, PlaylistRecipe>> playlistRecipes() async {
-    await database.execute(_notes);
+    await database.execute(playlistNotesTable);
     return {
       for (final row in await database.query(
         'playlist_notes',
@@ -73,7 +74,7 @@ extension PlaylistSongs on LibraryStore {
     PlaylistRecipe? recipe,
   }) async {
     if (name.trim().isEmpty) throw ArgumentError('Nome obrigatório');
-    await database.execute(_notes);
+    await database.execute(playlistNotesTable);
     final id = await database.transaction((txn) async {
       final id = await txn.insert('playlists', {'name': name.trim()});
       await _fill(txn, id, [for (final song in ids) (id: song, row: null)]);
@@ -91,7 +92,7 @@ extension PlaylistSongs on LibraryStore {
     Map<int, List<PlaylistPlace>> songs, {
     Map<int, PlaylistRecipe?> recipes = const {},
   }) async {
-    await database.execute(_notes);
+    await database.execute(playlistNotesTable);
     final before = await copyPlaylists(songs.keys);
     final notes = await database.rawQuery(
       'SELECT * FROM playlist_notes WHERE playlist_id IN (SELECT value FROM json_each(?))',

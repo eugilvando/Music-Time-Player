@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'vivid_dialog.dart';
 import 'dart:io';
 
@@ -7,7 +8,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../persistence/auto_backup.dart';
 import '../persistence/backup_archive.dart';
+import '../application/playlist_workshop.dart';
 import 'design_icon.dart';
+import 'playlist_recover.dart';
 import 'design_tokens.dart';
 import 'settings_controls.dart';
 import 'storage_settings.dart' show storageSize;
@@ -234,6 +237,22 @@ class _BackupPanelState extends State<BackupPanel> {
                     ],
                   ),
                 ),
+                if (PlaylistWorkshop.shared?.recover case final recover?)
+                  IconButton(
+                    key: ValueKey('backup.recover.${item.file.path}'),
+                    tooltip: ui(context, 'Recuperar uma playlist'),
+                    onPressed: backup.running
+                        ? null
+                        : () => unawaited(
+                            recover(context, file: item.file).catchError((
+                              Object _,
+                            ) {
+                              if (context.mounted) recoverFailed(context);
+                              return false;
+                            }),
+                          ),
+                    icon: const MtIcon(Icons.queue_music, size: 20),
+                  ),
                 if (widget.onRestore != null)
                   TextButton(
                     onPressed: backup.running

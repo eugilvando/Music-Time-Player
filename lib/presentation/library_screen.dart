@@ -32,6 +32,7 @@ import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
 import '../application/playlist_workshop.dart';
 import '../library/mix_exclusions.dart';
 import 'playlist_generate.dart' show savePlaylist;
+import 'playlist_recover.dart';
 import 'mix_exclusions_panel.dart';
 import '../library/home_catalog.dart' show HomeWork, homeInBackground;
 import 'home_mix_picker.dart' show MixOrder, orderedHomeMixes;
@@ -981,7 +982,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       coverLoader: coverCache.load,
     );
     controller.addListener(cachePlayback);
-    PlaylistWorkshop.shared = workshop;
+    PlaylistWorkshop.shared = workshop..recover = recoverFromBackup;
     MixExclusions.shared = mixExclusions
       ..onToggle = toggleExclusion
       ..addListener(exclusionsChanged);
@@ -1705,6 +1706,61 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await restoreFrom(File(file.path));
   }
 
+  Future<bool> recoverFromBackup(
+    BuildContext context, {
+    File? file,
+    String? name,
+  }) async {
+    var input = file;
+    DateTime? at;
+    final kept = await autoBackup.kept();
+    input ??= kept.firstOrNull?.file;
+    if (input == null) {
+      final chosen = await openFile(
+        acceptedTypeGroups: [
+          const XTypeGroup(
+            label: 'Backup Music Time',
+            extensions: ['json', 'mtbackup'],
+          ),
+        ],
+      );
+      if (chosen == null) return false;
+      input = File(chosen.path);
+    }
+    for (final backup in kept) {
+      if (backup.file.path == input.path) at = backup.at;
+    }
+    at ??= await input.lastModified();
+    String? password;
+    if (await BackupFile.encrypted(input)) {
+      if (!context.mounted) return false;
+      final options = await showBackupOptions(context, passwordOnly: true);
+      if (options == null) return false;
+      password = options.password;
+    }
+    if (!context.mounted) return false;
+    final source = input;
+    final lists = await runBackupProgress(context, (progress) async {
+      final archive = await BackupFile.read(
+        source,
+        password: password,
+        onProgress: progress,
+      );
+      progress('Comparando as playlists…');
+      return BackupArchive.playlistsIn(widget.store, archive);
+    });
+    if (!context.mounted) return false;
+    final changed = await showRecoverPlaylist(
+      context,
+      store: widget.store,
+      lists: lists,
+      at: at,
+      name: name,
+    );
+    if (changed && mounted) setState(() => catalogRevision++);
+    return changed;
+  }
+
   Future<void> restoreFrom(File input) async {
     String? password;
     if (await BackupFile.encrypted(input)) {
@@ -1767,6 +1823,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       widget.settings.refreshFromPreferences();
       favorites = await widget.store.favoriteIds();
       await reloadCatalog();
+      await MixExclusions.shared?.load();
       if (options.sections.contains('queue')) {
         await load(registerSources: false);
       }

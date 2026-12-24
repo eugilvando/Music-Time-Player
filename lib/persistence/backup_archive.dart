@@ -15,6 +15,8 @@ import '../sources/additional_sources.dart'
 import '../sources/microsoft_sources.dart';
 import 'app_data.dart';
 import 'library_store.dart';
+import '../library/mix_exclusions.dart';
+import 'playlist_songs.dart';
 import 'scrobble_archive.dart';
 
 const backupSections = <String, String>{
@@ -42,6 +44,9 @@ class RestoreReport {
   /// Preferences of another version that this one does not understand.
   int skippedPreferences = 0;
 }
+
+/// A playlist of a backup. What is not in the library goes with its names.
+typedef SavedPlaylist = ({String name, List<PlaylistPlace> places});
 
 /// Content of an archive, shown before anything is restored.
 class BackupSummary {
@@ -284,6 +289,22 @@ class BackupArchive {
             ],
           };
         }
+      }
+      // What the person left out of the mixes, and how the playlists were made.
+      for (final (section, name, table, columns) in [
+        ('favorites', 'mix_exclusions', 'mix_exclusions', _exclusions),
+        ('playlists', 'playlist_recipes', 'playlist_notes', _recipes),
+      ]) {
+        if (!sections.contains(section)) continue;
+        final known = await txn.rawQuery(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+          [table],
+        );
+        if (known.isEmpty) continue;
+        extras[name] = [
+          for (final row in await txn.query(table, columns: columns))
+            if (row.values.every((value) => value != null)) row,
+        ];
       }
       return collect(txn);
     }
@@ -854,6 +875,29 @@ class BackupArchive {
             table == 'history' ? done.plays++ : done.favorites++;
           }
         }
+        if (sections.contains('favorites') &&
+            extras['mix_exclusions'] is List) {
+          await txn.execute(MixExclusions.table);
+          for (final row in extras['mix_exclusions'] as List) {
+            if (row is! Map || !_exclusions.every(row.containsKey)) continue;
+            await txn.insert('mix_exclusions', {
+              for (final column in _exclusions) column: row[column],
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
+          }
+        }
+        if (sections.contains('playlists') &&
+            extras['playlist_recipes'] is List) {
+          await txn.execute(playlistNotesTable);
+          for (final row in extras['playlist_recipes'] as List) {
+            if (row is! Map || row['recipe'] is! String) continue;
+            final id = playlistMap[row['playlist_id']];
+            if (id == null) continue;
+            await txn.rawInsert(
+              'INSERT INTO playlist_notes(playlist_id,recipe) VALUES(?,?) ON CONFLICT(playlist_id) DO UPDATE SET recipe=COALESCE(recipe,excluded.recipe)',
+              [id, row['recipe']],
+            );
+          }
+        }
         if (sections.contains('history')) {
           done.scrobbles = await _restorePlays(txn, extras);
         }
@@ -1048,6 +1092,96 @@ class BackupArchive {
   }
 
   /// The song itself, whatever file it is in.
+  static const _exclusions = ['kind', 'key', 'name', 'detail', 'at'];
+  static const _recipes = ['playlist_id', 'recipe'];
+
+  /// The playlists of a backup with the songs of this library, without
+  /// restoring anything.
+  static Future<List<SavedPlaylist>> playlistsIn(
+    LibraryStore store,
+    Map<String, dynamic> archive,
+  ) async {
+    final tables = (archive['document'] as Map)['tables'] as Map;
+    final entries = <int, List<Map>>{};
+    final used = <String>{};
+    for (final entry in tables['playlist_entries'] as List? ?? const []) {
+      (entries[(entry as Map)['playlist_id'] as int] ??= []).add(entry);
+      if (entry['track_id'] case final String id) used.add(id);
+    }
+    final ids = <String>{}, byIdentity = <String, List<String>>{};
+    final bySong = <String, List<String>>{};
+    var read = 0;
+    for (final row in await store.database.query(
+      'tracks',
+      columns: ['id', 'title', 'artist', 'album', 'path', 'metadata'],
+    )) {
+      if (++read % 250 == 0) await Future<void>.delayed(Duration.zero);
+      final track = store.trackFromRow(row);
+      ids.add(track.id);
+      (byIdentity[_identity(track)] ??= []).add(track.id);
+      (bySong[_song(track)] ??= []).add(track.id);
+    }
+    final songs = <String, (Map, String?)>{};
+    for (final row in tables['tracks'] as List? ?? const []) {
+      if (!used.contains((row as Map)['id'])) continue;
+      if (++read % 250 == 0) await Future<void>.delayed(Duration.zero);
+      final track = store.trackFromRow({
+        for (final key in ['id', 'title', 'artist', 'album', 'path', 'metadata'])
+          key: row[key],
+      });
+      // The same choices of a whole restoration.
+      final matches = byIdentity[_identity(track)] ?? const <String>[];
+      songs[track.id] = (
+        row,
+        matches.contains(track.id)
+            ? track.id
+            : matches.length == 1
+            ? matches.single
+            : switch (bySong[_song(track)]) {
+                [final only] when matches.isEmpty => only,
+                _ => null,
+              },
+      );
+    }
+    return [
+      for (final list in tables['playlists'] as List? ?? const [])
+        if (list is Map)
+          (
+            name: '${list['name']}',
+            places: [
+              for (final entry
+                  in [...?entries[list['id']]]..sort(
+                    (a, b) =>
+                        (a['ordinal'] as int).compareTo(b['ordinal'] as int),
+                  ))
+                if (songs[entry['track_id']] case (_, final String id))
+                  (id: id, row: null)
+                else
+                  (
+                    id: null,
+                    row: {
+                      'original_reference':
+                          entry['original_reference'] ??
+                          songs[entry['track_id']]?.$1['path'] ??
+                          entry['track_id'] ??
+                          'unresolved',
+                      'reference_base': entry['reference_base'],
+                      'reference_drive': entry['reference_drive'],
+                      'import_title':
+                          entry['import_title'] ??
+                          songs[entry['track_id']]?.$1['title'],
+                      'import_artist':
+                          entry['import_artist'] ??
+                          songs[entry['track_id']]?.$1['artist'],
+                      'import_duration': entry['import_duration'],
+                      'resolution_reason': 'Track not found in this library',
+                    },
+                  ),
+            ],
+          ),
+    ];
+  }
+
   static String _song(Track track) => [
     track.artist,
     track.album,

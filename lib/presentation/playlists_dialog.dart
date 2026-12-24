@@ -42,11 +42,14 @@ import 'package:flutter/material.dart';
 import '../domain/track.dart';
 import '../application/playlist_workshop.dart';
 import '../library/playlist_maker.dart';
+import '../sources/source_health.dart';
 import '../persistence/library_store.dart';
 import '../persistence/playlist_songs.dart';
 import 'mix_artist_picker.dart';
 import 'playlist_editor.dart';
+import 'playlist_automatic.dart';
 import 'playlist_generate.dart';
+import 'playlist_recover.dart';
 import '../settings/app_settings.dart';
 import '../library/artwork.dart';
 import 'smart_playlists_dialog.dart';
@@ -303,7 +306,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       case PlaylistStart.made:
         await generate(workshop);
       case PlaylistStart.automatic:
-        if (widget.settings != null) await openSmartPlaylists();
+        if (widget.settings != null) await automatic();
       case PlaylistStart.file:
         await importPlaylist();
       case PlaylistStart.join:
@@ -420,6 +423,40 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         mounted) {
       widget.onChanged?.call();
       await refresh();
+    }
+  }
+
+  Future<void> recover() async {
+    try {
+      final changed = await PlaylistWorkshop.shared?.recover?.call(
+        context,
+        name: opened['name'] as String?,
+      );
+      if (changed != true || !mounted) return;
+      widget.onChanged?.call();
+      await refresh();
+    } catch (_) {
+      if (mounted) recoverFailed(context);
+    }
+  }
+
+  Future<void> automatic() async {
+    final chosen = await showAutomaticPlaylist(
+      context,
+      settings: widget.settings!,
+      store: widget.store,
+      tracks: widget.tracks,
+    );
+    if (!mounted) return;
+    switch (chosen) {
+      case AutomaticRules():
+        await openSmartPlaylists();
+      case AutomaticSaved(:final id):
+        if (id != null) selected = id;
+        widget.onChanged?.call();
+        await refresh();
+      case null:
+        break;
     }
   }
 
@@ -1477,6 +1514,11 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         .where((t) => (stats[t.id]?['play_count'] as int? ?? 0) > 0)
         .length;
     final pending = occurrences.length - queue.length;
+    final health = SourceHealth.shared;
+    final ready = health == null || health.outages.isEmpty
+        ? queue
+        : queue.where((t) => !health.unavailable(t)).toList();
+    final away = queue.length - ready.length;
     final tone = toneFor(context, name);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1527,6 +1569,16 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                   key: const ValueKey('playlist.file'),
                 ),
               ),
+            if (away > 0)
+              Text(
+                uiFormat(
+                  context,
+                  '${ready.length} ${ready.length == 1 ? 'disponível' : 'disponíveis'} agora',
+                  '${ready.length} available now',
+                ),
+                key: const ValueKey('playlist.available'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
             if (pending > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -1560,6 +1612,12 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                     : () => widget.onQueue!(queue),
                 icon: const MtIcon(Icons.queue_music, size: 20),
               ),
+            if (away > 0 && away < queue.length)
+              OutlinedButton(
+                key: const ValueKey('playlist.play.available'),
+                onPressed: busy ? null : () => playPlaylist(ready, 0),
+                child: const UiText('Reproduzir as disponíveis'),
+              ),
             if (selected != null) favoriteButton(selected!),
             IconButton(
               key: const ValueKey('playlist.edit'),
@@ -1577,6 +1635,8 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
               append();
             case 'edit':
               setState(() => editing = true);
+            case 'recover':
+              recover();
             case 'redo':
               redo();
             case 'offline':
@@ -1642,6 +1702,11 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             const PopupMenuItem(
               value: 'folder',
               child: UiText('Salvar na pasta de playlists'),
+            ),
+          if (PlaylistWorkshop.shared?.recover != null)
+            const PopupMenuItem(
+              value: 'recover',
+              child: UiText('Recuperar do backup'),
             ),
           const PopupMenuItem(
             value: 'export',
