@@ -412,10 +412,20 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        title,
-                        style: displayStyle(wide ? 54 : 46, color: tone.ink),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            title,
+                            style: displayStyle(
+                              wide ? 54 : 46,
+                              color: tone.ink,
+                            ),
+                          ),
+                        ),
                       ),
+                      const SizedBox(height: 12),
                       buttons,
                     ],
                   ),
