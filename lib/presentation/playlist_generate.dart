@@ -37,8 +37,9 @@ Future<PlaylistStart?> askPlaylistStart(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LayoutBuilder(
-            builder: (context, box) {
+          // A window asks for its height before it is laid out.
+          Builder(
+            builder: (context) {
               final cards = [
                 _StartCard(
                   key: const ValueKey('playlist.start.empty'),
@@ -65,7 +66,7 @@ Future<PlaylistStart?> askPlaylistStart(
                   onTap: () => Navigator.pop(context, PlaylistStart.automatic),
                 ),
               ];
-              if (box.maxWidth < 620) {
+              if (MediaQuery.sizeOf(context).width < 760) {
                 return Column(
                   children: [
                     for (final card in cards)

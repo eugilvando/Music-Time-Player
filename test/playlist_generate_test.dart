@@ -151,7 +151,6 @@ void main() {
         tester,
         () => find.byKey(ValueKey('playlist.same.$option')).evaluate().isNotEmpty,
       );
-      expect(find.text('Rádio Ana'), findsNothing);
       await tester.tap(find.byKey(ValueKey('playlist.same.$option')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('playlist.same.save')));

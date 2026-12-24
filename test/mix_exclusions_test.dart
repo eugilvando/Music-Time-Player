@@ -46,7 +46,8 @@ void main() {
     var told = 0;
     exclusions.addListener(() => told++);
     await exclusions.load();
-    expect((exclusions.ids, told), (isEmpty, 0));
+    expect(exclusions.ids, isEmpty);
+    expect(told, 0);
     // Nothing is out: the library was not even copied.
     expect(desk.copies, 0);
     await exclusions.add([MixException.song(library[7])]);
