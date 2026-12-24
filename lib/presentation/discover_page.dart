@@ -143,7 +143,8 @@ class _DiscoverPageState extends State<DiscoverPage>
   int record = 0, draws = 0;
   (String, int)? selected;
   DiscoverAlbum? blind;
-  static const _madeRead = 'discover.made';
+  String get _madeRead =>
+      offlineOnly ? 'discover.made.offline' : 'discover.made';
   Map<String, List<Track>> made = const {};
   int madeRequest = 0;
   bool automatic = false;
@@ -159,7 +160,11 @@ class _DiscoverPageState extends State<DiscoverPage>
   };
 
   DateTime get now => widget.now ?? DateTime.now();
-  DiscoverMemory get memory => DiscoverMemory(widget.store);
+  DiscoverMemory get memory =>
+      DiscoverMemory(widget.store, offline: offlineOnly);
+
+  bool get offlineOnly =>
+      widget.settings?.visualBool('offline_only', fallback: false) ?? false;
 
   @override
   void initState() {

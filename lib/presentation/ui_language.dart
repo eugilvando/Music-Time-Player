@@ -1357,6 +1357,79 @@ const englishLabels = <String, String>{
   'repetida': 'repeated',
   'repetidas': 'repeated',
   'Editar playlist': 'Edit playlist',
+  'Recuperar uma playlist':
+      'Recover a playlist',
+  'Recuperar do backup':
+      'Recover from the backup',
+  'Não foi possível ler as playlists do backup.':
+      'Could not read the playlists of the backup.',
+  'Como outra':
+      'As another',
+  'Recuperar':
+      'Recover',
+  'Excluída':
+      'Deleted',
+  'Igual':
+      'Equal',
+  'Comparando as playlists…':
+      'Comparing the playlists…',
+  'Reproduzir as disponíveis':
+      'Play the available ones',
+  'Playlist automática':
+      'Automatic playlist',
+  'As 50 mais ouvidas':
+      'The 50 most played',
+  'Os últimos 30 dias':
+      'The last 30 days',
+  'Em ordem aleatória':
+      'In random order',
+  'Sem tocar há 6 meses':
+      'Not played for 6 months',
+  'Ainda sem reprodução':
+      'Not played yet',
+  'Regras próprias':
+      'Your own rules',
+  'Gênero, ano, reproduções e mais':
+      'Genre, year, plays and more',
+  'Atualizar sozinha':
+      'Update by itself',
+  'Desligado, vira uma playlist comum com as músicas de hoje.':
+      'Off, it becomes an ordinary playlist with the songs of today.',
+  'Definir regras':
+      'Set the rules',
+  'O mês em música': 'The month in music',
+  'Gerar capa':
+      'Generate cover',
+  'Não foi possível trocar a capa.':
+      'Could not change the cover.',
+  'Capa da playlist':
+      'Playlist cover',
+  'Modelo':
+      'Model',
+  'Cor':
+      'Color',
+  'Outra':
+      'Another',
+  'Número de músicas':
+      'Number of songs',
+  'Usar uma imagem':
+      'Use a picture',
+  'Salvar PNG':
+      'Save PNG',
+  'Usar esta capa':
+      'Use this cover',
+  'Trocar a imagem da pasta?':
+      'Replace the picture in the folder?',
+  'Na pasta':
+      'In the folder',
+  'Quatro capas':
+      'Four covers',
+  'Imagem':
+      'Picture',
+  'Editar':
+      'Edit',
+  'Não foi possível salvar a imagem.':
+      'Could not save the image.',
   'Fora dos mixes e rádios': 'Out of mixes and radios',
   'Não usar em mixes e rádios': 'Do not use in mixes and radios',
   'Voltar a usar em mixes e rádios': 'Use in mixes and radios again',

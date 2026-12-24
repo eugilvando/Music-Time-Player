@@ -24,6 +24,37 @@ Map<String, String> availableInsightSources({
   'local': 'Local',
 };
 
+/// Where the statistics start: the source and its user.
+({String source, String user, Map<String, String> available}) insightsChoice(
+  ProviderConnections p, [
+  String? selected,
+]) {
+  final available = availableInsightSources(
+    lastfm:
+        p.lastfmConnected &&
+        (p.preferences.getBool('lastfm.recommendations') ?? true),
+    listenbrainz: p.listenBrainz.user.isNotEmpty,
+    together: p.unifiedHistory && (p.playHistory?.plays ?? 0) > 0,
+  );
+  final preferred = p.dataPriority.name;
+  final source = available.containsKey(selected)
+      ? selected!
+      : available.containsKey('all')
+      ? 'all'
+      : available.containsKey(preferred)
+      ? preferred
+      : available.keys.first;
+  return (
+    source: source,
+    user: source == 'local' || source == 'all'
+        ? 'Music Time'
+        : source == 'lastfm'
+        ? (p.preferences.getString('lastfm.profile_user') ?? '').trim()
+        : p.listenBrainz.user,
+    available: available,
+  );
+}
+
 class InsightsSourceRepositories {
   InsightsSourceRepositories(this.store, this.providers, {this.catalog});
   final List<Track> Function()? catalog;
@@ -32,6 +63,19 @@ class InsightsSourceRepositories {
 
   /// The year open over the statistics, when there is one.
   final year = ValueNotifier<int?>(null);
+
+  /// The month the reports open with ("2026-11"), asked from Home.
+  final month = ValueNotifier<String?>(null);
+
+  ListeningInsightsRepository of(
+    String source,
+    ListeningInsightsRepository lastfm,
+  ) => switch (source) {
+    'local' => local,
+    'all' => all,
+    'lastfm' => lastfm,
+    _ => brainz,
+  };
   Future<LastFmClient> localApi() async => LastFmClient(
     providers.client,
     apiKey: '',
@@ -105,35 +149,8 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
     animation: widget.providers,
     builder: (context, _) {
       final p = widget.providers;
-      final lastUser = (p.preferences.getString('lastfm.profile_user') ?? '')
-          .trim();
-      final available = availableInsightSources(
-        lastfm:
-            p.lastfmConnected &&
-            (p.preferences.getBool('lastfm.recommendations') ?? true),
-        listenbrainz: p.listenBrainz.user.isNotEmpty,
-        together: p.unifiedHistory && (p.playHistory?.plays ?? 0) > 0,
-      );
-      final preferred = p.dataPriority.name;
-      final source = available.containsKey(selected)
-          ? selected!
-          : available.containsKey('all')
-          ? 'all'
-          : available.containsKey(preferred)
-          ? preferred
-          : available.keys.first;
-      final user = source == 'local' || source == 'all'
-          ? 'Music Time'
-          : source == 'lastfm'
-          ? lastUser
-          : p.listenBrainz.user;
-      final repository = source == 'local'
-          ? widget.sources.local
-          : source == 'all'
-          ? widget.sources.all
-          : source == 'lastfm'
-          ? widget.repository
-          : widget.sources.brainz;
+      final (:source, :user, :available) = insightsChoice(p, selected);
+      final repository = widget.sources.of(source, widget.repository);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -141,6 +158,7 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
             child: ListeningInsightsPage(
               key: ValueKey('$source:$user'),
               year: widget.sources.year,
+              month: widget.sources.month,
               repository: repository,
               artistTemplates: InsightArtistTemplates(
                 widget.store,

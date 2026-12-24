@@ -858,7 +858,14 @@ class PlaylistFolder extends ChangeNotifier {
           if (await file.length() > 30 * 1024 * 1024) {
             throw const FormatException('Picture too large');
           }
-          final cover = await shrinkCover!(await file.readAsBytes());
+          final bytes = await file.readAsBytes();
+          // The one the app wrote, with another date.
+          if (row['cover_ours'] == 1 &&
+              listEquals(bytes, await store.playlistCover(list.id))) {
+            await keep(picture.stamp, list.cover, true);
+            continue;
+          }
+          final cover = await shrinkCover!(bytes);
           if (cover == null) throw const FormatException('Invalid picture');
           await store.setPlaylistCover(list.id, cover);
           await keep(picture.stamp, await _coverMark(list.id), false);
@@ -866,9 +873,12 @@ class PlaylistFolder extends ChangeNotifier {
         } else if (mine &&
             list.cover.isNotEmpty &&
             (picture == null || row['cover_ours'] == 1)) {
-          final target = File(picture?.path ?? p.join(path, '$base.png'));
+          final target = File(p.join(path, '$base.png'));
           final bytes = await store.playlistCover(list.id);
           await target.writeAsBytes(bytes!, flush: true);
+          if (picture != null && !p.equals(picture.path, target.path)) {
+            await File(picture.path).delete();
+          }
           final stat = await target.stat();
           await keep(
             '${stat.size}|${stat.modified.millisecondsSinceEpoch}',
@@ -888,6 +898,46 @@ class PlaylistFolder extends ChangeNotifier {
         if (picture != null) await keep(picture.stamp, list.cover, false);
       }
     }
+  }
+
+  Future<(File, String)?> _pictureOf(int id) async {
+    final row = (await store.database.query(
+      'playlist_files',
+      where: 'playlist_id=?',
+      whereArgs: [id],
+      limit: 1,
+    )).firstOrNull;
+    if (row == null || row['cover_ours'] == 1) return null;
+    final base = p.withoutExtension(row['path'] as String);
+    for (final type in ['png', 'jpg', 'jpeg', 'webp']) {
+      final file = File('$base.$type');
+      final stat = await file.stat();
+      if (stat.type == FileSystemEntityType.file) {
+        return (file, '${stat.size}|${stat.modified.millisecondsSinceEpoch}');
+      }
+    }
+    return null;
+  }
+
+  /// The picture the person put beside the file of a playlist.
+  Future<Uint8List?> ownPicture(int id) async {
+    try {
+      return await (await _pictureOf(id))?.$1.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The person let the app write over that picture.
+  Future<void> takePicture(int id) async {
+    final found = await _pictureOf(id);
+    if (found == null) return;
+    await store.database.update(
+      'playlist_files',
+      {'cover_ours': 1, 'cover_stamp': found.$2},
+      where: 'playlist_id=?',
+      whereArgs: [id],
+    );
   }
 
   Future<String> _coverMark(int id) async =>

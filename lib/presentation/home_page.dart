@@ -37,6 +37,8 @@ import 'past_queues_view.dart';
 import 'first_run_guide.dart';
 import 'home_editor.dart';
 import 'home_tiles.dart';
+import '../sources/source_health.dart';
+import 'home_month.dart';
 import 'made_for_you.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
@@ -73,7 +75,11 @@ const homeSections = {
   'numbers': 'Esta semana em números',
 };
 /// Sections of 5.0.1, which the lists saved before do not name.
-const newHomeSections = {'unfinished': 'Continuar ouvindo'};
+const newHomeSections = {
+  'unfinished': 'Continuar ouvindo',
+  // Of 5.1: only in the first days of a month.
+  'month': 'O mês em música',
+};
 final allHomeSections = {
   ...legacyHomeSections,
   ...homeSections,
@@ -109,6 +115,11 @@ List<String> _savedHomeSections(AppSettings settings) {
 /// 4.3 do not name "Quick picks", which always followed "Now listening".
 List<String> homeSectionsShown(AppSettings settings) {
   final values = selectedHomeSections(settings);
+  if (!settings.visualBool('home_month', fallback: true)) {
+    values.remove('month');
+  } else if (!values.contains('month')) {
+    values.insert(0, 'month');
+  }
   if (!settings.visualBool('home_unfinished', fallback: true)) {
     values.remove('unfinished');
   } else if (!values.contains('unfinished')) {
@@ -1923,6 +1934,10 @@ class _HomePageState extends State<HomePage> {
         recent = derivedLists['recent']!,
         history = derivedLists['history']!,
         popular = derivedLists['popular']!;
+    // What cannot be played now stays out of the mixes.
+    final health = SourceHealth.shared?.outages.isEmpty ?? true
+        ? null
+        : SourceHealth.shared;
     final visibleIds = values.map((t) => t.id).toSet();
     final sections = homeSectionsShown(widget.settings);
     return ListView(
@@ -2061,6 +2076,14 @@ class _HomePageState extends State<HomePage> {
                         )
                 : key == 'continue'
                 ? keepListening(values)
+                : key == 'month'
+                ? HomeMonthCard(
+                    key: const ValueKey('home.section.month'),
+                    top: sectionSpacing,
+                    library: widget.tracks,
+                    photos: widget.settings.visualBool('artist_photos'),
+                    onPlay: widget.onPlayNamed,
+                  )
                 : key == 'unfinished'
                 ? HomePastQueues(
                     title: allHomeSections[key]!,
@@ -2083,7 +2106,9 @@ class _HomePageState extends State<HomePage> {
                               .map(
                                 (entry) => MapEntry(entry.key, [
                                   for (final track in entry.value)
-                                    if (visibleIds.contains(track.id)) track,
+                                    if (visibleIds.contains(track.id) &&
+                                        !(health?.unavailable(track) ?? false))
+                                      track,
                                 ]),
                               )
                               .where(

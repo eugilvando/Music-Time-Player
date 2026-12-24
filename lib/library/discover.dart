@@ -292,9 +292,13 @@ class DiscoverResult {
 /// The page of the day, kept between openings of the app, so it is worked
 /// out once a day and shows at once in all the others.
 class DiscoverMemory {
-  const DiscoverMemory(this.store);
+  const DiscoverMemory(this.store, {this.offline = false});
+
+  /// The page of the offline mode has other songs: it stays only in memory,
+  /// and the one of the day comes back after it.
+  final bool offline;
   final LibraryStore store;
-  static const _read = 'discover';
+  String get _read => offline ? 'discover.offline' : 'discover';
 
   static String day(DateTime now) => '${now.year}-${now.month}-${now.day}';
 
@@ -315,6 +319,7 @@ class DiscoverMemory {
         (value.total - songs).abs() <= math.max(20, songs * .03);
     final known = peek(now);
     if (known != null) return fits(known) ? known : null;
+    if (offline) return null;
     try {
       await _table();
       final row = (await store.database.query('discover_page')).firstOrNull;
@@ -332,6 +337,7 @@ class DiscoverMemory {
 
   Future<void> save(DateTime now, DiscoverResult value) async {
     store.remembered.put(_read, (day(now), value));
+    if (offline) return;
     await _table();
     await store.database.rawInsert(
       'INSERT OR REPLACE INTO discover_page(id,day,body) VALUES(1,?,?)',

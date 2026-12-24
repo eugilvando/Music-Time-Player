@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 
 import '../domain/track.dart';
 import '../library/artist_similarity.dart';
@@ -45,6 +47,11 @@ class PlaylistWorkshop {
   /// Songs that cannot play now.
   final Future<Set<String>> Function() unusable;
   final LibraryDesk desk;
+
+  /// Set by the app: brings one playlist back from a backup, the last one
+  /// when no [file] is given. True when something changed.
+  Future<bool> Function(BuildContext context, {File? file, String? name})?
+  recover;
 
   /// The one of the open app.
   static PlaylistWorkshop? shared;

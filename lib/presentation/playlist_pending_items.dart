@@ -28,6 +28,7 @@ class PlaylistPendingItems extends StatefulWidget {
     required this.store,
     required this.id,
     required this.rows,
+    this.every,
     required this.queue,
     required this.busy,
     required this.onChanged,
@@ -39,6 +40,9 @@ class PlaylistPendingItems extends StatefulWidget {
     this.favorite,
     this.onAppend,
   });
+
+  /// The whole playlist, when [rows] is only what is shown of it.
+  final List<Map<String, Object?>>? every;
 
   /// Over the list, scrolling with it.
   final Widget? header;
@@ -175,9 +179,19 @@ class _PlaylistPendingItemsState extends State<PlaylistPendingItems> {
     Future<void> move(int from, int to) async {
       if (widget.busy) return;
       final ids = values.map((r) => r['id'] as int).toList();
+      final shown = ids.toSet();
       ids.insert(to, ids.removeAt(from));
+      // The ones that are not on the screen stay where they are.
+      final next = ids.iterator;
+      final order = [
+        for (final row in widget.every ?? widget.rows)
+          if (shown.contains(row['id']) && next.moveNext())
+            next.current
+          else
+            row['id'] as int,
+      ];
       await widget.onChanged(
-        () => widget.store.reorderPlaylist(widget.id, ids),
+        () => widget.store.reorderPlaylist(widget.id, order),
       );
     }
 

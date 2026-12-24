@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.0.1"><b>Baixar a 5.0.1</b></a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.1.0"><b>Baixar a 5.1.0</b></a> ·
   <a href="https://eugilvando.github.io/Music-Time-Player/">Site</a> ·
-  <a href="docs/releases/release-5.0.1.md">Novidades (inglês)</a> ·
+  <a href="docs/releases/release-5.1.0.md">Novidades (inglês)</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -53,8 +53,8 @@
 - **Biblioteca:** músicas, álbuns, artistas, gêneros, anos e pastas, com busca, filtros e edição de metadados que não altera os seus arquivos.
 - **Descobrir:** álbum do dia, disco às cegas, uma hora inédita, mapa dos seus gêneros por década, favoritos esquecidos e discografias incompletas.
 - **Reprodução:** fila, as últimas filas para retomar, fila inteligente e Smart Flow, faixas emendadas sem pausa ou com crossfade, volume igual por faixa ou álbum, equalizador de 5 bandas com pré-amplificação e perfis para caixas, importação AutoEQ, um perfil por saída de áudio e timer para dormir.
-- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, pasta sincronizada com o celular (OneDrive e Symfonium) com capas, playlists automáticas, mix de artista, rádios feitas com a sua biblioteca (gênero, década, faixa, álbum, favoritas e descoberta) e playlists da sua escuta (mais ouvidas, em alta, novidades do período, álbuns do período, lado B e outras).
-- **Offline:** downloads, cache automático e modo somente offline.
+- **Playlists:** manuais e inteligentes por regras, importação e exportação M3U8, pasta sincronizada com o celular (OneDrive e Symfonium) com capas, playlists automáticas, playlists geradas que podem ser editadas, juntadas e refeitas, uma capa desenhada para cada uma, mix de artista, rádios feitas com a sua biblioteca (gênero, década, faixa, álbum, favoritas e descoberta) e playlists da sua escuta (mais ouvidas, em alta, novidades do período, álbuns do período, lado B e outras).
+- **Offline:** downloads, cache automático e um modo offline que mostra só o que toca sem conexão e liga sozinho.
 - **Letras:** locais, embutidas e online, com rolagem sincronizada.
 - **Extras:** estatísticas, *Seu ano em música*, um só histórico com o que você ouviu em outros apps, números da semana e da biblioteca, Last.fm, ListenBrainz, MusicBrainz, saúde da biblioteca com exportação CSV e backups automáticos ou seletivos.
 - **Desktop:** músicas e playlists arrastadas para a janela ou abertas com o app, iniciar com o sistema, controles de mídia do sistema, bandeja, atalhos de teclado (`F1`), atalhos globais no Windows e mini player no Windows e no Linux.
@@ -64,9 +64,9 @@
 
 | Sistema | Pacote | Observações |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-5.0.1.exe` | Plataforma principal. |
-| Ubuntu 24.04 amd64 | `music-time-preview_5.0.1-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel e Apple Silicon) | `MusicTime-5.0.1-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-5.1.0.exe` | Plataforma principal. |
+| Ubuntu 24.04 amd64 | `music-time-preview_5.1.0-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel e Apple Silicon) | `MusicTime-5.1.0-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
@@ -78,7 +78,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 5.0.1 foi validada no GitHub Actions e em pré-releases no Windows. A pasta de playlists foi testada em um computador Windows real, com OneDrive. Nem todas as telas, aparelhos e contas de nuvem foram.
+- A 5.1.0 foi validada no GitHub Actions e em pré-releases no Windows. A pasta de playlists foi testada em um computador Windows real, com OneDrive. Nem todas as telas, aparelhos e contas de nuvem foram.
 - Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.
