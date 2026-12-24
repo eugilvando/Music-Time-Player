@@ -25,7 +25,7 @@ jobs:
           echo '/tmp/core.%e.%p' | sudo tee /proc/sys/kernel/core_pattern
           ulimit -c unlimited
           export MUSIC_TIME_LIBMPV=$(ls /usr/lib/x86_64-linux-gnu/libmpv.so.2)
-          for n in 1 2 3 4 5 6; do
+          for n in 1 2 3 4; do
             flutter test --no-pub -r expanded test/gapless_5_0_1_test.dart > /tmp/out.txt 2>&1
-            echo "RESULT $n exit $? cores $(ls /tmp/core* 2>/dev/null | wc -l)"; grep -v "pw.conf\|media_kit" /tmp/out.txt | tail -8
+            echo "RESULT $n exit $? cores $(ls /tmp/core* 2>/dev/null | wc -l)"; grep -v "pw.conf\|media_kit" /tmp/out.txt | grep -v '^ *$' | tail -14
           done

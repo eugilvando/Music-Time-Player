@@ -86,7 +86,8 @@ Future<Loudness?> measureLoudness(
     // asking for it closes the app with the libmpv of Ubuntu 24.04 (0.37).
     Future<bool> started() async {
       if (sounded) return true;
-      final at = double.tryParse(await native.getProperty('audio-pts'));
+      // Kept at the end of the file, unlike the position of the sound card.
+      final at = double.tryParse(await native.getProperty('time-pos'));
       return sounded = at != null && at >= .4;
     }
 
