@@ -21,6 +21,18 @@ Optional Last.fm requests can send the configured user profile and track/artist/
 
 Offline mode prevents new remote audio resolution/transfers and restricts playback to available files. It is a playback/availability control, not a general-purpose firewall or a promise to block every unrelated network operation in the process.
 
+## New versions, survey and reports (5.1.0)
+
+Once a week, unless you choose another period or *Never* in **About**, the app reads the public list of versions of this project on GitHub to tell you that there is a new one. Nothing about you or your library is sent, and nothing is downloaded. It is not done in the offline mode.
+
+The survey opens a form of Google in your browser; the app sends nothing to it. *Copy information for a report* puts in the clipboard the version, the system, the size of the window and of the library, and the kinds of sources, without names of songs, folders, addresses or accounts.
+
+While a server does not answer, the app asks it again with a single short question, from thirty seconds to fifteen minutes apart.
+
+## Playlists and covers (5.1.0)
+
+To generate a mix or a radio, the names of the artists may be sent to the recommendation services you turned on, as before; the answers are kept for some days. In the offline mode only what is kept is used. Covers and pictures of the month are drawn on this computer. A cover is written beside the playlist only if you use the folder of playlists. What you left out of mixes, and how each playlist was made, stay in the local database and go in the backups.
+
 ## Catalog changes and deletion
 
 Editing metadata, merging catalog entities, hiding a source and removing playlist occurrences do not rewrite, rename or delete original music. Removing managed downloads/cache is different from deleting original files. Reset and restore are explicit maintenance operations with confirmations; read their dialog carefully.
@@ -47,7 +59,7 @@ Statistics stores bounded derived reports by Last.fm profile and period in the l
 
 ## One history (5.0.1)
 
-With a ListenBrainz account connected, or a Last.fm Pro one, Music Time reads the plays of that account, from the first to the newest, every fifteen minutes while it is open, and keeps them in the local database. They are matched with the library on this computer and join the history, the counts and Discover. Nothing about the library is sent for this, and nothing is changed in the services. It stops with *Include what other players played* off, with *Use local data only* or offline; turning it off takes those plays out of the counts.
+With a ListenBrainz account connected, or a Last.fm Pro one, Music Time reads the plays of that account, from the newest to the first, and keeps them in the local database. They are matched with the library on this computer and join the history, the counts and Discover. Nothing about the library is sent for this, and nothing is changed in the services. It stops with *Include what other players played* off, with *Use local data only* or offline; turning it off takes those plays out of the counts. Since 5.1.0 this happens when the app opens and when Statistics opens after more than fifteen minutes, and not while the app is in use; the first reading of a long history goes on with pauses.
 
 ## Artist playlist templates — 2.4.0
 

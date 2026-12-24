@@ -66,6 +66,7 @@ class HomeMonth extends ChangeNotifier {
     if (_disposed) return;
     final period = homePeriod(now());
     if (period == null || preferences.getString(hiddenKey) == nameOf(period)) {
+      _done = null;
       if (shown != null) {
         shown = null;
         // Home may be in the middle of a frame.
