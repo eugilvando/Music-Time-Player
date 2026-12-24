@@ -216,7 +216,7 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
     String t(String pt, String en) => uiFormat(context, pt, en);
     final month = period.month;
     final tone = month == null ? accentTone(context) : violetTone;
-    final wide = width >= 1000, narrow = width < 640;
+    final wide = width >= 1160, narrow = width < 640;
     final title = month == null
         ? t('Seu ${period.year}\nem música', 'Your ${period.year}\nin music')
         : t(
@@ -365,6 +365,8 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
                 ? -60
                 : wide
                 ? 72
+                : width >= 860
+                ? 24
                 : -110,
             top: narrow ? -54 : -60 + 136 * (scale - 1),
             child: YearRing.of(
@@ -425,6 +427,20 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
                           ),
                         ),
                       ),
+                      if (!wide)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            '$time · $heard',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: tone.ink,
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 12),
                       buttons,
                     ],

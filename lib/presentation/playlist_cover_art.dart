@@ -337,6 +337,26 @@ class PlaylistCoverPainter extends CustomPainter {
     bool bottom = false,
     double height = .92,
   }) {
+    // Each word by itself: the paragraph would break one that does not fit.
+    final words = name.trim().split(RegExp(r'\s+'));
+    bool whole(double size) => words.every((word) {
+      final painter = TextPainter(
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        text: TextSpan(
+          text: word,
+          style: TextStyle(
+            fontFamily: MtDesign.headingFont,
+            fontWeight: FontWeight.w800,
+            fontSize: size,
+            letterSpacing: -size * .05,
+          ),
+        ),
+      )..layout();
+      final fits = painter.width <= width - 2;
+      painter.dispose();
+      return fits;
+    });
     TextPainter? title;
     if (style.name && name.trim().isNotEmpty) {
       for (var size = most; ; size -= 6) {
@@ -357,10 +377,7 @@ class PlaylistCoverPainter extends CustomPainter {
             ),
           ),
         )..layout(maxWidth: width);
-        if (size <= 44 ||
-            title.height <= tall && title.minIntrinsicWidth <= width) {
-          break;
-        }
+        if (size <= 44 || title.height <= tall && whole(size)) break;
       }
     }
     TextPainter? number;

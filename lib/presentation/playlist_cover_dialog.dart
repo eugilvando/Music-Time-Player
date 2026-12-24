@@ -256,7 +256,7 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
       children: [
         heading('Modelo'),
         Wrap(
-          spacing: 10,
+          spacing: 6,
           runSpacing: 10,
           children: [
             for (final model in CoverModel.values)
@@ -272,8 +272,8 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
                     child: Column(
                       children: [
                         Container(
-                          width: 78,
-                          height: 78,
+                          width: 70,
+                          height: 70,
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(18),
@@ -303,7 +303,7 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
         const SizedBox(height: 20),
         heading('Cor'),
         Wrap(
-          spacing: 6,
+          spacing: 2,
           runSpacing: 6,
           children: [
             for (final (i, tone) in coverTones.indexed)
@@ -318,8 +318,8 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
                     customBorder: const CircleBorder(),
                     onTap: () => setState(() => style = style.copy(color: i)),
                     child: Container(
-                      width: 48,
-                      height: 48,
+                      width: 44,
+                      height: 44,
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
