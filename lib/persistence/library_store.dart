@@ -1988,35 +1988,6 @@ END''';
     };
   }
 
-  /// Tracks whose file is not available, with where they came from.
-  Future<List<UnavailableTrack>> unavailableTracks({int limit = 500}) async {
-    final rows = await database.rawQuery(
-      r"""
-      SELECT id, title, artist, album,
-        COALESCE(json_extract(metadata,'$.sourceProvider'),'local') AS provider,
-        COALESCE(json_extract(metadata,'$.sourcePath'),path) AS location,
-        COALESCE(json_extract(metadata,'$.catalogExcluded'),0) AS excluded
-      FROM tracks
-      WHERE json_extract(metadata,'$.available')=0
-      ORDER BY artist, album, title
-      LIMIT ?
-    """,
-      [limit],
-    );
-    return [
-      for (final row in rows)
-        UnavailableTrack(
-          id: row['id'] as String,
-          title: row['title'] as String,
-          artist: row['artist'] as String,
-          album: row['album'] as String,
-          provider: '${row['provider']}',
-          location: '${row['location']}',
-          excluded: row['excluded'] == 1,
-        ),
-    ];
-  }
-
   /// Offline copies that belong to files that left the catalog: removed from
   /// their source or replaced by a converted file.
   Future<List<StaleOfflineFile>> staleOfflineFiles() async {
@@ -2390,8 +2361,10 @@ END''';
   }
 
   /// Tracks left out of a conversion review: excluded from the catalog, and
-  /// the ones whose data already moved to a replacement.
-  Future<({Set<String> excluded, Set<String> linked})> conversionState() async {
+  /// the ones whose data already moved to a replacement. [archived] are the
+  /// ones kept from a source that left the app: nothing is wrong with them.
+  Future<({Set<String> excluded, Set<String> linked, Set<String> archived})>
+  conversionState() async {
     Future<Set<String>> ids(String condition) async =>
         (await database.rawQuery('SELECT id FROM tracks WHERE $condition'))
             .map((row) => row['id'] as String)
@@ -2399,6 +2372,9 @@ END''';
     return (
       excluded: await ids(r"json_extract(metadata,'$.catalogExcluded')=1"),
       linked: await ids(r"json_extract(metadata,'$.relinkedTo') IS NOT NULL"),
+      archived: await ids(
+        "json_extract(metadata,'\$.catalogExcluded')=1 AND CASE WHEN json_extract(metadata,'\$.driveId') IS NULL THEN id NOT IN (SELECT track_id FROM local_source_tracks) ELSE NOT EXISTS(SELECT 1 FROM cloud_sources s WHERE ${cloudAccountMatch('s.account', "json_extract(metadata,'\$.driveId')")} AND (json_extract(metadata,'\$.sourcePath')=s.folder OR substr(json_extract(metadata,'\$.sourcePath'),1,length(s.folder)+1)=s.folder||'/')) END",
+      ),
     );
   }
 
@@ -2407,8 +2383,12 @@ END''';
       database.execute('VACUUM INTO ?', [target]);
 
   /// Moves plays, favorites, playlists, the queue and manual edits from each
-  /// key to its value, in one transaction. Audio files are not touched.
-  Future<void> relinkTracks(Map<String, String> replacements) async {
+  /// key to its value, in one transaction. Audio files are not touched. With
+  /// [hidePrevious], the keys leave the library in the same transaction.
+  Future<void> relinkTracks(
+    Map<String, String> replacements, {
+    bool hidePrevious = false,
+  }) async {
     await database.transaction((txn) async {
       final tables = (await txn.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table'",
@@ -2470,6 +2450,7 @@ END''';
           after['duration'] = before['duration'] ?? 0;
         }
         before['relinkedTo'] = to;
+        if (hidePrevious) before['libraryHidden'] = true;
         final keepCover = next['cover'] != null || next['cover_hash'] != null;
         final updated = <String, Object?>{
           'metadata': jsonEncode(after),
@@ -2576,27 +2557,6 @@ class StaleOfflineFile {
   final String id, title;
   final int cacheBytes, downloadBytes;
   final bool cached, downloaded;
-}
-
-class UnavailableTrack {
-  const UnavailableTrack({
-    required this.id,
-    required this.title,
-    required this.artist,
-    required this.album,
-    required this.provider,
-    required this.location,
-    required this.excluded,
-  });
-  final String id;
-  final String title;
-  final String artist;
-  final String album;
-  final String provider;
-  final String location;
-
-  /// True when the sync found the file missing at the source.
-  final bool excluded;
 }
 
 class RepairSource {

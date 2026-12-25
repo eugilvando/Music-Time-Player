@@ -79,19 +79,6 @@ void main() {
     await store.rebuildCatalogIndex();
   });
 
-  test('lists the unavailable tracks with their source', () async {
-    final folder = await Directory.systemTemp.createTemp('music-time-gone');
-    final store = await LibraryStore.open('${folder.path}/library.db');
-    addTearDown(() async {
-      await store.close();
-      await folder.delete(recursive: true);
-    });
-    await store.addTracks([cloud('a', 'a.mp3'), cloud('b', 'b.mp3', available: false)]);
-    final gone = await store.unavailableTracks();
-    expect(gone.map((track) => track.id), ['b']);
-    expect(gone.single.provider, 'onedrive');
-  });
-
   test('a full sync request clears the checkpoints and keeps the tracks', () async {
     final folder = await Directory.systemTemp.createTemp('music-time-full');
     final store = await LibraryStore.open('${folder.path}/library.db');

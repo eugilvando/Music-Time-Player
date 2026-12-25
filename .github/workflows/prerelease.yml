@@ -29,7 +29,7 @@ jobs:
           mkdir release-files
           find artifacts -type f \( -name 'MusicTime-Setup-*.exe' -o -name 'SHA256SUMS-*.txt' \) \
             -exec cp {} release-files/ \;
-          { echo "Pre-release for testing, Windows only. Not the stable release; the library data is not changed in the database schema (still 18), so it can go back to 5.0.0."; echo; cat "docs/releases/release-$VERSION.md"; } > notes.md
+          { echo "Pre-release for testing, Windows only. Not the stable release; the library data is not changed in the database schema (still 18), so it can go back to 5.1.0."; echo; cat "docs/releases/release-$VERSION.md"; } > notes.md
           TAG="v$VERSION-pre.$GITHUB_RUN_NUMBER"
           KIND=--prerelease
           case "$GITHUB_REF" in refs/heads/draft/*) KIND='--prerelease --draft';; esac

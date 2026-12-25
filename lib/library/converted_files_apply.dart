@@ -27,6 +27,7 @@ Future<String> applyConversion(
   LibraryStore store,
   SharedPreferences preferences,
   List<ConvertedPair> pairs, {
+  bool hidePrevious = false,
   Directory? copies,
   DateTime? at,
 }) async {
@@ -48,7 +49,7 @@ Future<String> applyConversion(
   }
   await store.relinkTracks({
     for (final pair in pairs) pair.previous.id: pair.converted.id,
-  });
+  }, hidePrevious: hidePrevious);
   for (final pair in pairs) {
     final offset = preferences.getInt('lyrics.offset.${pair.previous.id}');
     if (offset != null) {

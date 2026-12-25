@@ -1,6 +1,7 @@
 # Test files run by the quick check, one per line.
 # onedrive_context_test needs Windows paths and runs in the Windows workflow.
 test/fixes_5_1_1_test.dart
+test/maintenance_5_1_1_test.dart
 test/back_5_0_1_test.dart
 test/catalog_background_test.dart
 test/converted_files_3_4_test.dart

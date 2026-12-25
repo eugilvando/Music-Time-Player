@@ -54,10 +54,8 @@ import '../settings/player_bar_layout.dart' show restoreBar;
 import 'playback_shortcuts.dart';
 import 'global_hotkey_settings.dart';
 import 'collection_summary.dart';
-import 'library_health_panel.dart';
-import 'converted_files_panel.dart';
+import 'library_maintenance.dart';
 import 'cleanup_panel.dart';
-import 'repair_panel.dart';
 import 'data_folder_settings.dart';
 import 'sleep_timer_control.dart';
 
@@ -163,9 +161,6 @@ class SettingsPage extends StatefulWidget {
       'Exibição da biblioteca',
       'Pasta de playlists',
       'Manutenção da biblioteca',
-      'Saúde da biblioteca',
-      'Arquivos convertidos',
-      'Reparar a biblioteca',
       'Nuvem com ID próprio',
     ],
     SettingsCategory.storage: [
@@ -223,17 +218,11 @@ class SettingsPage extends StatefulWidget {
     'Timer para dormir': 'sleep timer dormir pausar pause desligar',
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain pré-amplificação preamp volume caixas speakers fone headphones graves bass',
     'Manutenção da biblioteca':
-        'maintenance repair health converted moved duplicates reparar saúde convertidos movidos duplicadas',
+        'maintenance repair health converted convert opus mp3 flac relink moved missing duplicates format plays reparar saúde convertidos conversão formato movidos duplicadas repetidas parecidas ausentes não encontradas capa artwork tags csv export exportar catálogo catalog rebuild search index busca refazer reconstruir relatório resumo report sync arquivar fonte archive verificar check',
     'Sincronização automática':
         'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
     'Pasta de playlists':
         'playlists folder m3u8 onedrive symfonium sync pasta capas covers celular phone',
-    'Arquivos convertidos':
-        'converted convert opus mp3 flac relink vincular conversão formato format plays reproduções',
-    'Reparar a biblioteca':
-        'repair rebuild search index busca reconstruir relatório report sync reparar',
-    'Saúde da biblioteca':
-        'health duplicates duplicadas repetidas capa artwork tags csv export exportar catálogo catalog',
     'Fontes conectadas':
         'sources onedrive google drive webdav jellyfin emby smb pasta folder nuvem cloud sincronizar sync fonte reparar',
     'Nuvem com ID próprio':
@@ -281,12 +270,7 @@ class SettingsPage extends StatefulWidget {
   static String sectionTitle(SettingsCategory category, String page) => page;
 
   /// Pages shown inside the library maintenance screen, not in the main list.
-  static const maintenancePages = {
-    'Manutenção da biblioteca',
-    'Saúde da biblioteca',
-    'Arquivos convertidos',
-    'Reparar a biblioteca',
-  };
+  static const maintenancePages = {'Manutenção da biblioteca'};
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -339,7 +323,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String get activePage =>
       SettingsPage.pages[category]!.contains(subpage) ? subpage : SettingsPage.pages[category]!.first;
-  Widget pageList(List<Widget> children, {bool boxed = true}) =>
+  Widget pageList(
+    List<Widget> children, {
+    bool boxed = true,
+    bool opening = true,
+  }) =>
       SingleChildScrollView(
     key: ValueKey('settings.content.${category.name}.$activePage'),
     padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
@@ -351,7 +339,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [banner(), const SizedBox(height: 20), ...children],
+          children: [
+            if (opening) ...[banner(), const SizedBox(height: 20)],
+            ...children,
+          ],
         ),
       ),
     ),
@@ -1430,30 +1421,18 @@ class _SettingsPageState extends State<SettingsPage> {
                 label: const UiText('Voltar para Fontes'),
               ),
             ),
-            subsection('Manutenção da biblioteca', [
-              const UiText(
-                'Comece pela saúde da biblioteca, que só mostra os problemas. Arquivos convertidos e reparos mudam os dados: pedem confirmação e guardam uma cópia antes.',
+            const SizedBox(height: 8),
+            LibraryMaintenance(
+              key: sectionKeys.putIfAbsent(
+                'Manutenção da biblioteca',
+                () => GlobalKey(),
               ),
-            ]),
-            subsection('Saúde da biblioteca', [
-              LibraryHealthPanel(store: widget.downloads!.store),
-            ], collapsible: true),
-            subsection('Arquivos convertidos', [
-              ConvertedFilesPanel(
-                store: widget.downloads!.store,
-                preferences: widget.settings.preferences,
-                onApply: widget.onRelink,
-              ),
-            ], collapsible: true),
-            subsection('Reparar a biblioteca', [
-              RepairPanel(
-                store: widget.downloads!.store,
-                onChanged: widget.onImported,
-                preferences: widget.settings.preferences,
-                onApply: widget.onRelink,
-              ),
-            ], collapsible: true),
-          ]);
+              store: widget.downloads!.store,
+              preferences: widget.settings.preferences,
+              onApply: widget.onRelink,
+              onChanged: widget.onImported,
+            ),
+          ], opening: false);
         }
         return pageList([
           if (widget.downloads != null)

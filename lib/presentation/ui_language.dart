@@ -237,30 +237,12 @@ const englishLabels = <String, String>{
   'Abrir manutenção': 'Open maintenance',
   'Mostra só o que toca sem internet: músicas deste computador, downloads e cache. Nada é apagado.':
       'Shows only what plays without internet: music on this computer, downloads and cache. Nothing is deleted.',
-  'Comece pela saúde da biblioteca, que só mostra os problemas. Arquivos convertidos e reparos mudam os dados: pedem confirmação e guardam uma cópia antes.':
-      'Start with library health, which only shows problems. Converted files and repairs change data: they ask for confirmation and keep a copy first.',
   'Diagnóstico, correções e reparos. É de uso ocasional: abra só se algo estiver errado, como músicas que sumiram ou depois de converter arquivos.':
       'Diagnostics, fixes and repairs. Occasional use: open it only if something is wrong, such as missing songs or after converting files.',
   'Limpar faixas órfãs': 'Clean orphan tracks',
-  'Arquivar fonte mantendo os dados': 'Archive source keeping data',
   'Não foi possível limpar. Pause a música e aguarde a sincronização terminar.':
       'Could not clean. Pause the music and wait for the sync to finish.',
-  'Não foi possível arquivar. Pause a música e aguarde a sincronização terminar.':
-      'Could not archive. Pause the music and wait for the sync to finish.',
-  'Sincronização completa': 'Full sync',
-  'Na próxima sincronização o app confere todas as pastas das fontes de novo. Pode demorar em bibliotecas grandes. Reproduções, favoritas e playlists não mudam.':
-      'On the next sync the app checks every folder of every source again. It can take a while on large libraries. Plays, favorites and playlists are not changed.',
-  'Pronto. A próxima sincronização vai conferir tudo.':
-      'Done. The next sync will check everything.',
-  'Não foi possível preparar a sincronização completa.':
-      'Could not prepare the full sync.',
-  'Forçar sincronização completa': 'Force full sync',
-  'Nenhuma faixa indisponível.': 'No unavailable tracks.',
-  'Faixas indisponíveis': 'Unavailable tracks',
   'Copiar lista': 'Copy list',
-  'Ver faixas indisponíveis': 'View unavailable tracks',
-  'Não foi possível listar as faixas indisponíveis.':
-      'Could not list the unavailable tracks.',
   'Pasta dos dados': 'Data folder',
   'Aqui ficam o banco de dados, as capas e os arquivos do app. Feche o Music Time antes de mexer nesses arquivos.':
       'The database, covers and app files are kept here. Close Music Time before touching these files.',
@@ -271,16 +253,8 @@ const englishLabels = <String, String>{
       'Could not find the data folder.',
   'Não foi possível abrir a pasta. Copie o caminho e abra no gerenciador de arquivos.':
       'Could not open the folder. Copy the path and open it in your file manager.',
-  'Reparar a biblioteca': 'Repair the library',
-  'Busca reconstruída.': 'Search rebuilt.',
-  'Relatório copiado.': 'Report copied.',
   'Não mudam reproduções, favoritas nem playlists. Reconstruir a busca resolve resultados que não aparecem.':
       'These do not change plays, favorites or playlists. Rebuilding the search fixes results that do not show up.',
-  'Não foi possível reconstruir a busca. Aguarde a sincronização terminar.':
-      'Could not rebuild the search. Wait for sync to finish.',
-  'Não foi possível gerar o relatório.': 'Could not create the report.',
-  'Reconstruir a busca': 'Rebuild the search',
-  'Copiar relatório': 'Copy report',
   'Arquivos de faixas antigas': 'Files of old tracks',
   'Cache e downloads de faixas que saíram da fonte ou foram vinculadas a outro arquivo, como os MP3 depois de converter para Opus.':
       'Cache and downloads of tracks that left the source or were linked to another file, such as the MP3 files after converting to Opus.',
@@ -302,19 +276,6 @@ const englishLabels = <String, String>{
   'Resumo e cache': 'Summary and cache',
   'Tema, cores, ícones, fontes e animações voltam ao padrão. O idioma, a biblioteca e as playlists são preservados.':
       'Theme, colors, icons, fonts and animations return to the defaults. Language, library and playlists are preserved.',
-  'Arquivos convertidos': 'Converted files',
-  'Vincular arquivos convertidos?': 'Link converted files?',
-  'Reproduções, favoritas, playlists, fila e ajustes passam para os novos arquivos. Antes, o app salva uma cópia do banco de dados.':
-      'Plays, favorites, playlists, queue and edits move to the new files. A copy of the database is saved first.',
-  'Vincular': 'Link',
-  'Não foi possível procurar arquivos convertidos.':
-      'Could not search for converted files.',
-  'Arquivos vinculados.': 'Files linked.',
-  'Não foi possível vincular. Pause a música, aguarde a sincronização terminar e confira o espaço livre em disco.':
-      'Could not link the files. Pause the music, wait for sync to finish and check the free disk space.',
-  'Depois de converter músicas (por exemplo, de MP3 para Opus) e sincronizar, passe reproduções, favoritas e playlists para os novos arquivos. Vale para arquivos na mesma pasta e com o mesmo nome.':
-      'After converting songs (for example, from MP3 to Opus) and syncing, move plays, favorites and playlists to the new files. It works for files in the same folder with the same name.',
-  'Procurar arquivos convertidos': 'Search for converted files',
   'Estabilidade do áudio': 'Audio stability',
   'Reduzir cortes no áudio': 'Reduce audio dropouts',
   'Usa buffers maiores e reconecta quando a rede falha. Vale na próxima abertura do app.':
@@ -548,16 +509,6 @@ const englishLabels = <String, String>{
   'Ir para': 'Jump to',
   'Sua escuta recente': 'Your recent listening',
   'Duração em minutos': 'Duration in minutes',
-  'Não foi possível exportar o catálogo.':
-      'Could not export the catalog.',
-  'Não foi possível analisar a biblioteca.':
-      'Could not analyze the library.',
-  'Catálogo exportado.': 'Catalog exported.',
-  'Exportar catálogo em CSV': 'Export catalog as CSV',
-  'Analisar biblioteca': 'Analyze library',
-  'Encontre faixas sem informações, sem capa ou possivelmente repetidas. Nenhum arquivo é alterado.':
-      'Find tracks with missing information, without covers or possibly repeated. No file is changed.',
-  'Saúde da biblioteca': 'Library health',
   'Fim da faixa': 'End of track',
   'Desligado': 'Off',
   'Pausa a reprodução depois de um tempo ou ao terminar a faixa.':
@@ -3138,13 +3089,8 @@ const englishLabels = <String, String>{
   'Impede novas consultas de metadados, rankings e similaridades. Dados já salvos continuam disponíveis. Os envios de reproduções e favoritos são controlados separadamente abaixo.':
       'Stops new lookups of genres, charts and similar artists. Saved data stays available. Sending plays and favorites is set separately below.',
   'Consultar dados do Last.fm': 'Look up Last.fm data',
-  'Prontas para vincular': 'Ready to link',
-  'Ausentes sem substituto': 'Missing without a replacement',
-  'Com mais de um substituto': 'With more than one replacement',
   'Sem artista ou álbum': 'Without artist or album',
-  'Tags não lidas na sincronização': 'Tags not read during sync',
   'Sem duração': 'Without duration',
-  'Possíveis duplicadas': 'Possible duplicates',
   'Não foi possível atualizar as fontes.': 'Could not update the sources.',
   'Atualizando gêneros…': 'Updating genres…',
   'Atualizando a ordenação…': 'Updating the sort order…',
