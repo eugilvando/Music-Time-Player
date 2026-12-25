@@ -222,7 +222,10 @@ void main() {
         await tester.tap(button);
         await tester.pumpAndSettle();
         expect(find.text('Ocultar 6 músicas repetidas?'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('maintenance.pairs.all')));
+        final others = find.byKey(const ValueKey('maintenance.pairs.all'));
+        await tester.ensureVisible(others);
+        await tester.pumpAndSettle();
+        await tester.tap(others);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(const ValueKey('maintenance.confirm')));
