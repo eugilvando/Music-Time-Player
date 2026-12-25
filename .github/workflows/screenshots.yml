@@ -37,12 +37,13 @@ jobs:
           flutter test --no-pub test/ui_review_4_2_test.dart
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: screenshots-4.0
           path: build/screenshots-4.0/
           if-no-files-found: error
       - name: Commit screenshots to this branch
-        if: ${{ github.event_name == 'push' }}
+        if: always()
         shell: bash
         run: |
           git fetch -q origin "$GITHUB_REF_NAME"
