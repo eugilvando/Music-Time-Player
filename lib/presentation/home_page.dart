@@ -40,6 +40,7 @@ import 'home_tiles.dart';
 import '../sources/source_health.dart';
 import 'home_month.dart';
 import 'made_for_you.dart';
+import 'palette.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
 
@@ -1555,10 +1556,10 @@ class _HomePageState extends State<HomePage> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const MtIcon(
+                                MtIcon(
                                   Icons.bar_chart,
                                   size: 14,
-                                  color: Color(0xffff5b4a),
+                                  color: vividColor(const Color(0xffff5b4a)),
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
@@ -2408,7 +2409,7 @@ class _WeekNumbersState extends State<WeekNumbers> {
                               style: TextStyle(fontSize: 14, color: night.ink),
                             ),
                             const SizedBox(height: 14),
-                            Expanded(child: WeekBars(days, _days)),
+                            Expanded(child: WeekBars(days, [for (final c in _days) vividColor(c)])),
                           ],
                         ),
                       ),

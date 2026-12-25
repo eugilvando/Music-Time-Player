@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../domain/track.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
+import 'palette.dart';
 import 'now_playing_artwork.dart';
 import 'ui_language.dart';
 
@@ -17,8 +18,26 @@ const mtPaper = Color(0xfff4f0e8);
 /// A big card has its own colors, the same in both themes: [paper] behind and
 /// [ink] for what is written over it (4.5:1 or more).
 class Tone {
-  const Tone(this.paper, this.ink, this.ghost);
-  final Color paper, ink, ghost;
+  const Tone(this._paper, this._ink, this._ghost);
+  final Color _paper, _ink, _ghost;
+  Color get paper => Palette.of(_paper, _paper, Shade.paper);
+  Color get ink => Palette.of(_ink, _paper, Shade.ink);
+  Color get ghost => Palette.of(_ghost, _paper, Shade.ghost);
+
+  /// The same, for a picture that is saved or shared.
+  Tone get fixed => FixedTone(_paper, _ink, _ghost);
+}
+
+/// A [Tone] that is always itself: the accent, and the pictures made to keep
+/// or to share.
+class FixedTone extends Tone {
+  const FixedTone(super.paper, super.ink, super.ghost);
+  @override
+  Color get paper => _paper;
+  @override
+  Color get ink => _ink;
+  @override
+  Color get ghost => _ghost;
 }
 
 int wholePercent(double share) {
@@ -294,7 +313,7 @@ const clayTone = Tone(Color(0xff7a3e12), Color(0xfffff1e2), Color(0xff9a5a2a));
 Tone accentTone(BuildContext context) {
   final color = Theme.of(context).colorScheme.primary;
   final ink = onAccentColor(color);
-  return Tone(color, ink, Color.lerp(color, ink, .14)!);
+  return FixedTone(color, ink, Color.lerp(color, ink, .14)!);
 }
 
 /// The dark card of numbers. Over a dark page it is a step lighter, so its

@@ -34,6 +34,7 @@ class AppSettings extends ChangeNotifier {
   static const accents = <int, String>{
     0xFFFF5B4A: 'Coral',
     0xFF2F7BFF: 'Azul',
+    0xFF5573FD: 'Índigo',
     0xFF1FC46A: 'Verde',
     0xFF8B5CF6: 'Violeta',
     0xFFFF4F8B: 'Rosa',
@@ -429,6 +430,7 @@ class AppSettings extends ChangeNotifier {
     await resetVisualKeys({
       'system_accent',
       'accent_source',
+      'make_it_pop',
       'primary_font_family',
       'secondary_font_family',
       'font_title',
@@ -468,6 +470,7 @@ class AppSettings extends ChangeNotifier {
     await resetVisualKeys({
       'system_accent',
       'accent_source',
+      'make_it_pop',
       'animations',
       'reduce_motion',
       'icon_pack',

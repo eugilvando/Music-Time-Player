@@ -526,6 +526,14 @@ const englishLabels = <String, String>{
       'Clear the search or leave full screen',
   'Buscar': 'Search',
   'Diminuir o volume': 'Lower the volume',
+  'Índigo': 'Indigo',
+  'Dar um tchan': 'Make it pop',
+  'Uma cor para cada card. Desligado, o app usa só tons da cor de destaque.':
+      'One color for each card. When off, the app uses only shades of the accent.',
+  'Configuração inicial': 'Initial setup',
+  'Refazer configuração inicial': 'Redo initial setup',
+  'Escolha de novo idioma, tema, cores, letras e navegação. Sua biblioteca não muda.':
+      'Choose language, theme, colors, text and navigation again. Your library does not change.',
   'Volume de 10% a 90%, no teclado numérico':
       'Volume from 10% to 90%, on the numeric keypad',
   'Volume em 100%, no teclado numérico': 'Volume at 100%, on the numeric keypad',

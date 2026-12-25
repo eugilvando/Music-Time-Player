@@ -3,6 +3,7 @@ import 'vivid_dialog.dart';
 import 'artist_portrait.dart';
 import 'artwork_image.dart';
 import 'library_hub.dart';
+import 'listening_insights_page.dart' show ListeningInsightsPage;
 import 'queue_panel.dart';
 import 'fullscreen_now_playing.dart';
 import 'playback_shortcuts.dart';
