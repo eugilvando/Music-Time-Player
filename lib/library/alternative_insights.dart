@@ -70,15 +70,15 @@ class AlternativeInsights extends ListeningInsightsRepository {
 
   /// Makes the report of the period shown first before anyone opens the page.
   /// Only of what is on this computer.
-  Future<void> warm() async {
+  Future<ListeningReport?> warm() async {
     final days = int.tryParse(selectedPeriod);
-    if (!onThisComputer || days == null || selectedFrom != null) return;
+    if (!onThisComputer || days == null || selectedFrom != null) return null;
     const user = 'Music Time';
     final now = DateTime.now();
     final key = '$selectedPeriod:zone:${now.timeZoneOffset.inMinutes}';
-    if (!beginAutomaticRefresh(user, key)) return;
+    if (!beginAutomaticRefresh(user, key)) return null;
     try {
-      await load(
+      return await load(
         user: user,
         period: key,
         from: DateTime(now.year, now.month, now.day - days + 1).toUtc(),
@@ -88,6 +88,7 @@ class AlternativeInsights extends ListeningInsightsRepository {
     } catch (_) {
       // The page makes it when it opens.
       retryAutomaticRefresh(user, key);
+      return null;
     }
   }
 

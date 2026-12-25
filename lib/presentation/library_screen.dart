@@ -905,14 +905,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (!mounted || shutdownRequested || BackgroundMode.instance.active) {
           return;
         }
-        unawaited(
-          (providers.unifiedHistory && playHistory.plays > 0
-                  ? insightSources.all
-                  : insightSources.local)
-              .warm(),
-        );
+        unawaited(warmStatistics());
       });
     });
+  }
+
+  /// The report shown first, already crossed with the library.
+  Future<void> warmStatistics() async {
+    final source = providers.unifiedHistory && playHistory.plays > 0
+        ? insightSources.all
+        : insightSources.local;
+    try {
+      final report = await source.warm();
+      if (report == null || !mounted || shutdownRequested) return;
+      await ListeningInsightsPage.prepare(
+        report,
+        store: widget.store,
+        source: source.source,
+        catalog: tracks,
+        catalogRevision: libraryRevision,
+      );
+    } catch (_) {
+      // The page does it when it opens.
+    }
   }
 
   /// The window is back from the tray.
