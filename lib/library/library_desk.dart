@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -40,6 +41,27 @@ class LibraryDesk {
   /// How many times songs were sent, for the tests.
   @visibleForTesting
   int copies = 0;
+
+  /// How many times only the songs that changed were sent, for the tests.
+  @visibleForTesting
+  int updates = 0;
+
+  /// Counts that changed in the map the worker already has.
+  final _played = <String, Map<String, Object?>>{};
+
+  /// [rows] of [stats] changed. Without them, all of it is sent again.
+  void played(
+    Map<String, Map<String, Object?>> stats, [
+    Map<String, Map<String, Object?>>? rows,
+  ]) {
+    if (!identical(_stats, stats)) return;
+    if (rows == null) {
+      _stats = null;
+      _played.clear();
+    } else {
+      _played.addAll(rows);
+    }
+  }
 
   @visibleForTesting
   bool get awake => _worker != null;
@@ -115,7 +137,16 @@ class LibraryDesk {
   /// The parts are made one at a time, as the worker takes them.
   Iterable<Object> _pack(_Question<Object?> question) sync* {
     final index = question.index;
-    if (!_same(_tracks, index.tracks)) {
+    final change = _change(_tracks, index.tracks);
+    if (change != null) {
+      updates++;
+      _tracks = List.of(index.tracks);
+      final (places, fresh) = change;
+      for (var i = 0; i < fresh.length; i += _share) {
+        yield _Fresh(fresh.sublist(i, _end(i, fresh.length)));
+      }
+      yield _Places(places);
+    } else if (!_same(_tracks, index.tracks)) {
       copies++;
       final tracks = _tracks = List.of(index.tracks);
       yield const _Clear('tracks');
@@ -125,6 +156,7 @@ class LibraryDesk {
     }
     if (question.whole && !identical(_stats, index.stats)) {
       _stats = index.stats;
+      _played.clear();
       final rows = index.stats.entries.toList();
       yield const _Clear('stats');
       for (var i = 0; i < rows.length; i += _share) {
@@ -133,6 +165,11 @@ class LibraryDesk {
             (row.key, row.value),
         ]);
       }
+    }
+    if (question.whole && _played.isNotEmpty) {
+      final rows = [for (final e in _played.entries) (e.key, e.value)];
+      _played.clear();
+      yield _Stats(rows);
     }
     if (question.whole && !identical(_sources, index.sources)) {
       _sources = index.sources;
@@ -160,6 +197,41 @@ class LibraryDesk {
 
   static int _end(int from, int length) =>
       from + _share < length ? from + _share : length;
+
+  /// How to make [next] out of the songs the worker has: the place of each
+  /// one, or -1 for the next of the new songs. Null when nothing changed or
+  /// when it is not worth it.
+  static (Int32List, List<Track>)? _change(
+    List<Track>? before,
+    List<Track> next,
+  ) {
+    if (before == null || before.isEmpty || next.isEmpty) return null;
+    if (_same(before, next)) return null;
+    final most = next.length ~/ 4;
+    final places = Int32List(next.length);
+    final fresh = <Track>[];
+    Map<Track, int>? elsewhere;
+    for (var i = 0; i < next.length; i++) {
+      final track = next[i];
+      if (i < before.length && identical(before[i], track)) {
+        places[i] = i;
+        continue;
+      }
+      elsewhere ??= () {
+        final all = Map<Track, int>.identity();
+        for (var n = 0; n < before.length; n++) {
+          all[before[n]] = n;
+        }
+        return all;
+      }();
+      final place = elsewhere[track];
+      places[i] = place ?? -1;
+      if (place != null) continue;
+      fresh.add(track);
+      if (fresh.length > most) return null;
+    }
+    return (places, fresh);
+  }
 
   static bool _same(List<Track>? a, List<Track> b) {
     if (a == null || a.length != b.length) return false;
@@ -210,6 +282,7 @@ class LibraryDesk {
     _answers?.close();
     _worker = _port = _answers = null;
     _tracks = _stats = _sources = null;
+    _played.clear();
   }
 
   void _gone(Object error, StackTrace stack) {
@@ -252,6 +325,16 @@ class _Clear {
 class _Songs {
   const _Songs(this.tracks);
   final List<Track> tracks;
+}
+
+class _Fresh {
+  const _Fresh(this.tracks);
+  final List<Track> tracks;
+}
+
+class _Places {
+  const _Places(this.places);
+  final Int32List places;
 }
 
 class _Stats {
@@ -300,6 +383,7 @@ void _work((SendPort, Duration) start) {
   final (answers, patience) = start;
   final port = ReceivePort();
   var tracks = <Track>[];
+  final fresh = <Track>[];
   var stats = <String, Map<String, Object?>>{};
   var sources = <String, List<Map<String, Object?>>>{};
   var marks = const _Marks({}, {}, {}, false, false, {});
@@ -319,10 +403,21 @@ void _work((SendPort, Duration) start) {
         if (what == 'sources') sources = {};
       case _Songs(tracks: final more):
         tracks.addAll(more);
+      case _Fresh(tracks: final more):
+        fresh.addAll(more);
+      case _Places(:final places):
+        index = null;
+        var next = 0;
+        tracks = [
+          for (final place in places)
+            place < 0 ? fresh[next++] : tracks[place],
+        ];
+        fresh.clear();
       case _Stats(:final rows):
         for (final (id, row) in rows) {
           stats[id] = row;
         }
+        index?.forgetPlays([for (final (id, _) in rows) id]);
       case _Sources(:final rows):
         for (final (id, row) in rows) {
           sources[id] = row;

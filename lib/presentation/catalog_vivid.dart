@@ -988,7 +988,16 @@ extension VividCatalog on CatalogBrowserState {
         final index = this.index;
         final since = DateTime.now().subtract(const Duration(days: 30));
         final count = <String, int>{};
-        for (final id in stats.keys) {
+        // Most songs were played before that: their dates are compared as
+        // text, and only the near ones are read as dates.
+        final day = since
+            .subtract(const Duration(days: 2))
+            .toUtc()
+            .toIso8601String()
+            .substring(0, 10);
+        for (final MapEntry(key: id, value: row) in stats.entries) {
+          final played = row['last_played'] as String? ?? '';
+          if (played.compareTo(day) < 0) continue;
           final t = index.byId[id];
           if (t == null) continue;
           final last = index.lastPlayed(t);
@@ -1801,8 +1810,7 @@ extension VividCatalog on CatalogBrowserState {
               changed = true;
             }
             if (changed && mounted) {
-              await widget.onAction('refresh', []);
-              await refresh();
+              await widget.onAction('refresh', albumTracks);
             }
           } else if (action == 'image') {
             if (await customizeArtistImage(

@@ -6,6 +6,7 @@ import 'library_hub.dart';
 import 'queue_panel.dart';
 import 'fullscreen_now_playing.dart';
 import 'playback_shortcuts.dart';
+import '../library/track_changes.dart';
 import '../library/playlist_open.dart';
 import '../library/playlist_batch_import.dart';
 import '../library/community_data.dart';
@@ -194,7 +195,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   GlobalHotkeys? hotkeys;
   TaskbarButtons? taskbar;
   final historyClaims = <String>{};
-  final tracks = <Track>[];
+  List<Track> tracks = [];
   String query = '';
   SettingsCategory? settingsDestination;
   String settingsSection = '';
@@ -703,6 +704,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     },
     changed: () {
       if (!mounted) return;
+      catalogMemory.played = null;
       setState(() {
         catalogRevision++;
         historyRevision++;
@@ -1447,8 +1449,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> load({bool registerSources = true}) async {
     try {
-      coverCache.clear();
-      catalogRevision++;
       if (registerSources) {
         for (final source in providers.microsoftSources) {
           await source.registerMicrosoftFolder();
@@ -1462,9 +1462,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (!mounted) return;
       setState(() {
         favorites = favoriteIds;
-        tracks
-          ..clear()
-          ..addAll(values);
+        coverCache.clear();
+        catalogRevision++;
+        tracks = keepUnchanged(tracks, values);
       });
       unawaited(pastQueues.load().catchError((Object _) {}));
       controller.shuffle = playback.shuffle;
@@ -1947,16 +1947,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
         "Arquivos selecionados",
         additions.map((t) => t.id).toList(),
       );
-      coverCache.clear();
-      catalogRevision++;
       final values = await widget.store.loadTracks(includeCovers: false);
       final favoriteIds = await widget.store.favoriteIds();
       if (!mounted) return;
       setState(() {
         favorites = favoriteIds;
-        tracks
-          ..clear()
-          ..addAll(values);
+        coverCache.clear();
+        catalogRevision++;
+        tracks = keepUnchanged(tracks, values);
         storageError = null;
       });
     } catch (_) {
@@ -1985,14 +1983,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     widget.store.removedLocalSources.remove(folder);
     try {
       await localSync.sync(folder);
-      coverCache.clear();
-      catalogRevision++;
       final values = await widget.store.loadTracks(includeCovers: false);
       if (mounted) {
         setState(() {
-          tracks
-            ..clear()
-            ..addAll(values);
+          coverCache.clear();
+          catalogRevision++;
+          tracks = keepUnchanged(tracks, values);
         });
       }
     } catch (_) {
@@ -2013,6 +2009,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       widget.store
           .recordHistory(session.track.id, session.startedAt, session.listened)
           .then((_) {
+            catalogMemory.played?.add(session.track.id);
             if (mounted) {
               setState(() {
                 catalogRevision++;
@@ -2173,7 +2170,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         case 'hide':
         case 'unhide':
           await widget.store.setLibraryHidden([track.id], action == 'hide');
-          await reloadCatalog();
+          await reloadTracks([track.id]);
           if (action == 'hide') offerHidden([track.id]);
         case 'edit':
           if (await editCatalogMetadata(
@@ -2182,7 +2179,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             track,
             covers: withCovers,
           )) {
-            await reloadCatalog();
+            await reloadTracks([track.id]);
           }
         case 'artist':
           openCollection(track, false);
@@ -2649,7 +2646,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
       () async {
         await widget.store.setLibraryHidden(ids, false);
-        if (mounted) await reloadCatalog();
+        if (mounted) await reloadTracks(ids);
       },
     );
   }
@@ -2968,18 +2965,42 @@ class _LibraryScreenState extends State<LibraryScreen> {
   String time(Duration value) =>
       '${value.inMinutes}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  int _reading = 0;
   Future<void> reloadCatalog() async {
-    coverCache.clear();
-    catalogRevision++;
-    final values = await widget.store.loadTracks(includeCovers: false);
-    if (mounted) {
+    _reading++;
+    try {
+      final values = await widget.store.loadTracks(includeCovers: false);
+      if (!mounted) return;
       setState(() {
-        tracks
-          ..clear()
-          ..addAll(values);
+        coverCache.clear();
+        catalogRevision++;
+        tracks = keepUnchanged(tracks, values);
       });
       await controller.refreshMetadata(values);
+    } finally {
+      _reading--;
     }
+  }
+
+  /// After a change in some songs only: the others are not read again, and
+  /// what was worked out for them stays.
+  Future<void> reloadTracks(Iterable<String> ids) async {
+    final changed = ids.toSet();
+    if (changed.isEmpty) return;
+    // A whole reading in progress may have started before the change.
+    if (_reading > 0 || changed.length > 5000) return reloadCatalog();
+    final fresh = await widget.store.tracksOf(changed);
+    if (!mounted) return;
+    final next = _reading > 0 ? null : replaceTracks(tracks, changed, fresh);
+    if (next == null) return reloadCatalog();
+    setState(() {
+      coverCache.clear();
+      final upToDate = catalogMemory.catalogRevision == libraryRevision;
+      catalogRevision++;
+      if (upToDate) catalogMemory.catalogRevision = libraryRevision;
+      tracks = next;
+    });
+    await controller.refreshMetadata(fresh);
   }
 
   /// Runs a change of track identities with playback paused and saves held,
@@ -3490,7 +3511,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> catalogAction(String action, List<Track> values) async {
     if (action == 'refresh') {
-      await reloadCatalog();
+      await (values.isEmpty
+          ? reloadCatalog()
+          : reloadTracks([for (final t in values) t.id]));
       return;
     }
     if (values.isEmpty) return;
@@ -3502,7 +3525,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             values.map((t) => t.id),
             action == 'hide',
           );
-          await reloadCatalog();
+          await reloadTracks([for (final t in values) t.id]);
           if (action == 'hide') offerHidden([for (final t in values) t.id]);
         case 'mix':
           await startItemMix(values);
