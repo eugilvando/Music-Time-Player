@@ -622,7 +622,8 @@ class _FoldersPageState extends State<FoldersPage> {
                     ),
             ].join(' · '),
             controls: searching ? searchControl : folderControls(name, node),
-            narrow: 1000,
+            // Names of folders are long: the buttons take only their room.
+            narrow: width >= 1060 * letterGrowth(context) ? 0 : 4000,
           ),
         );
         put(const SizedBox(height: 24));
