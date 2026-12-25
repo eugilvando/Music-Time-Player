@@ -63,6 +63,9 @@ class LocalSourceSync extends ChangeNotifier {
         [folder],
       )).map((row) => decodeTrackRow(row, applyUser: false)).toList();
       final old = {for (final track in previous) track.id: track};
+      final before = {
+        for (final track in previous) track.id: track.revision,
+      };
       Future<void> flush() async {
         check();
         final local = <String>[];
@@ -107,7 +110,15 @@ class LocalSourceSync extends ChangeNotifier {
           );
         }
         check();
-        await store.addTracks(tracks);
+        await store.addTracks(
+          tracks,
+          fromFile: {
+            for (final track in tracks)
+              if (track.revision.isNotEmpty &&
+                  before[track.id] != track.revision)
+                track.id,
+          },
+        );
         await store.registerLocalSource(
           folder,
           folder,

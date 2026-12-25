@@ -176,6 +176,70 @@ void main() {
     });
   }
 
+  test('a picture of 13 MB does not take the tags along', () async {
+    // As opusenc writes it: full pages, one after the other, numbered.
+    List<int> pages(List<int> packet, int first) {
+      final result = BytesBuilder();
+      var sequence = first;
+      final segments = [
+        ...List.filled(packet.length ~/ 255, 255),
+        packet.length % 255,
+      ];
+      var offset = 0;
+      for (var start = 0; start < segments.length; start += 255) {
+        final table = segments.skip(start).take(255).toList();
+        final size = table.fold<int>(0, (a, b) => a + b);
+        result
+          ..add(ascii.encode('OggS'))
+          ..add(List.filled(10, 0))
+          ..add(number(7, Endian.little))
+          ..add(number(sequence++, Endian.little))
+          ..add(number(0))
+          ..addByte(table.length)
+          ..add(table)
+          ..add(Uint8List.sublistView(
+            packet as Uint8List,
+            offset,
+            offset + size,
+          ));
+        offset += size;
+      }
+      return result.takeBytes();
+    }
+
+    final packet = BytesBuilder()
+      ..add(ascii.encode('OpusTags'))
+      ..add(number(0, Endian.little))
+      ..add(number(4, Endian.little));
+    for (final comment in [
+      utf8.encode('TITLE=Lembrei'),
+      utf8.encode('ARTIST=João'),
+      Uint8List.fromList([
+        ...ascii.encode('METADATA_BLOCK_PICTURE='),
+        ...Uint8List(13500000)..fillRange(0, 13500000, 65),
+      ]),
+      utf8.encode('genre=Forró'),
+    ]) {
+      packet
+        ..add(number(comment.length, Endian.little))
+        ..add(comment);
+    }
+    final file = Uint8List.fromList([
+      ...pages(Uint8List.fromList(List.filled(19, 1)), 0),
+      ...pages(packet.takeBytes(), 1),
+      ...Uint8List(200000),
+    ]);
+    final tags = await read(
+      file,
+      'song.opus',
+      after: (reader) => expect(reader.received, lessThan(1000000)),
+    );
+    expect(tags!.title, 'Lembrei');
+    expect(tags.artists, ['João']);
+    expect(tags.genres, ['Forró']);
+    expect(tags.cover, isNull);
+  });
+
   test('conteúdo inválido não vira metadados', () async {
     expect(await read(Uint8List(4096), 'song.m4a'), isNull);
     expect(await read(Uint8List(4096), 'song.ogg'), isNull);

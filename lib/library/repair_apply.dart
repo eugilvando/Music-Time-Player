@@ -52,6 +52,25 @@ Future<({String backup, int removed})> removeOrphans(
   return (backup: backup, removed: await store.deleteOrphanTracks(ids));
 }
 
+const forgetCopyPrefix = 'music_time-antes-de-remover-musicas-';
+
+/// Takes songs that were not found out of the database, with their data.
+Future<({String backup, int removed})> forgetMissing(
+  LibraryStore store,
+  List<String> ids, {
+  Directory? copies,
+  DateTime? at,
+}) async {
+  if (ids.isEmpty) return (backup: '', removed: 0);
+  final backup = await backupBeforeRepair(
+    store,
+    forgetCopyPrefix,
+    copies: copies,
+    at: at,
+  );
+  return (backup: backup, removed: await store.forgetTracks(ids));
+}
+
 /// Takes a source out of the app but keeps its tracks, plays and favorites.
 Future<String> archiveSource(
   LibraryStore store,

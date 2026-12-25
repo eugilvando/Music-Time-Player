@@ -1200,6 +1200,8 @@ class ProviderConnections extends ChangeNotifier
           );
           final tracks = <Track>[];
           final pageSeen = <String>[];
+          // Songs whose tags were read now, and not kept from before.
+          final fresh = <String>{};
           if (preferences.getString(_sourceKey('microsoft.folder_drive_id')) ==
               null) {
             await preferences.setString(
@@ -1274,6 +1276,7 @@ class ProviderConnections extends ChangeNotifier
             syncCurrentFile = name;
             if (processed.length % 25 == 0) _notify();
             CloudTags? embedded;
+            var readNow = false;
             if ((previous != null &&
                     !cloudDurationMissing(name, previous.duration) &&
                     (previous.cloudTagsVersion >= cloudMetadataVersion ||
@@ -1325,6 +1328,7 @@ class ProviderConnections extends ChangeNotifier
                     client,
                     cancelled: () => cancelSync || _disposed,
                   ).read(uri, name, fileSize: (item['size'] as num?)?.toInt());
+                  readNow = embedded != null;
                   break;
                 } on MetadataThrottled catch (limit) {
                   throttle.pause(limit.retryAfter);
@@ -1414,6 +1418,7 @@ class ProviderConnections extends ChangeNotifier
 
             final catalogId = previous?.id ?? 'onedrive:$drive:$id';
             processed.add(catalogId);
+            if (readNow) fresh.add(catalogId);
             pageSeen.add(catalogId);
             tracks.add(
               Track(
@@ -1477,7 +1482,11 @@ class ProviderConnections extends ChangeNotifier
               final chunk = List<Track>.of(tracks);
               tracks.clear();
               await context.tokens.requireCurrent();
-              await store.addTracks(chunk, preserveCovers: true);
+              await store.addTracks(
+                chunk,
+                preserveCovers: true,
+                fromFile: fresh,
+              );
             }
           }
 
@@ -1497,7 +1506,11 @@ class ProviderConnections extends ChangeNotifier
           );
           throttle.batchDone();
           await context.tokens.requireCurrent();
-          await store.addTracks(tracks, preserveCovers: true);
+          await store.addTracks(
+            tracks,
+            preserveCovers: true,
+            fromFile: fresh,
+          );
           final remaining = [
             ...pending,
             if (page.nextLink != null)

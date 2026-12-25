@@ -314,10 +314,8 @@ const englishLabels = <String, String>{
   'Lendo os favoritos do ListenBrainz…': 'Reading the ListenBrainz favorites…',
   'Favoritos atualizados no ListenBrainz.': 'Favorites updated on ListenBrainz.',
   'Juntar os favoritos?': 'Join the favorites?',
-  'Juntar': 'Join',
   'Decidir depois': 'Decide later',
   'Manter todos': 'Keep all',
-  'Tirar': 'Remove',
   'Tirar tantos favoritos?': 'Remove this many favorites?',
   'Rever as músicas em dúvida': 'Review the uncertain songs',
   'Não foi possível comparar os favoritos. O app tenta de novo mais tarde.':

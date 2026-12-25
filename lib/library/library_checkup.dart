@@ -17,6 +17,7 @@ class LibraryCheckup {
     required this.missing,
     required this.health,
     required this.similar,
+    this.kept = 0,
   });
 
   /// Songs that are in the library.
@@ -34,6 +35,9 @@ class LibraryCheckup {
 
   /// Songs that look the same and that only the person can tell apart.
   final List<List<Track>> similar;
+
+  /// Repeated songs that the person keeps in both files.
+  final int kept;
 
   int get incomplete => {
     for (final list in [
@@ -59,7 +63,12 @@ typedef CheckupInput = ({
   Set<String> excluded,
   Set<String> linked,
   Set<String> archived,
+  Set<String> together,
 });
+
+/// Names two songs that stay together, whatever their order.
+String pairKey(String a, String b) =>
+    a.compareTo(b) < 0 ? '$a|$b' : '$b|$a';
 
 LibraryCheckup reviewLibrary(CheckupInput input) {
   final converted = reviewConversion(
@@ -88,7 +97,18 @@ LibraryCheckup reviewLibrary(CheckupInput input) {
           !input.linked.contains(track.id))
         track,
   ];
-  final repeated = reviewDuplicates(present, linked: input.linked);
+  final all = reviewDuplicates(present, linked: input.linked);
+  bool together(Track a, Track b) =>
+      input.together.contains(pairKey(a.id, b.id));
+  final repeated = ConversionReview(
+    pairs: [
+      for (final pair in all.pairs)
+        if (!together(pair.previous, pair.converted)) pair,
+    ],
+    unmatched: all.unmatched,
+    ambiguous: all.ambiguous,
+    kept: all.kept,
+  );
   final health = libraryHealth(present);
   final paired = {
     for (final pair in repeated.pairs) ...[
@@ -116,12 +136,18 @@ LibraryCheckup reviewLibrary(CheckupInput input) {
     health: health,
     similar: [
       for (final group in health.duplicates)
-        if (!group.every((track) => paired.contains(track.id))) group,
+        if (!group.every((track) => paired.contains(track.id)) &&
+            !(group.length == 2 && together(group.first, group.last)))
+          group,
     ],
+    kept: all.pairs.length - repeated.pairs.length,
   );
 }
 
-Future<LibraryCheckup> checkLibrary(LibraryStore store) async {
+Future<LibraryCheckup> checkLibrary(
+  LibraryStore store, {
+  Set<String> together = const {},
+}) async {
   final catalog = await store.loadTracks(
     includeCovers: false,
     includeHidden: true,
@@ -132,5 +158,6 @@ Future<LibraryCheckup> checkLibrary(LibraryStore store) async {
     excluded: state.excluded,
     linked: state.linked,
     archived: state.archived,
+    together: together,
   ));
 }

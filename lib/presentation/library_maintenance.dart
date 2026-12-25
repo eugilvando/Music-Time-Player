@@ -90,8 +90,107 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
     });
   }
 
+  /// Pairs of repeated songs that the person keeps.
+  static const togetherKey = 'library.kept_together';
+  List<String> get together =>
+      widget.preferences.getStringList(togetherKey) ?? const [];
+
+  Future<void> keepBoth(List<ConvertedPair> pairs) => run(() async {
+    await widget.preferences.setStringList(togetherKey, {
+      ...together,
+      for (final pair in pairs) pairKey(pair.previous.id, pair.converted.id),
+    }.toList());
+    await look();
+    if (!mounted) return '';
+    return say(
+      'As duas ficam: ${count(pairs.length, ('música repetida', 'músicas repetidas'), ('song', 'songs'))} fora da lista. Nenhum arquivo mudou.',
+      'Both stay: ${count(pairs.length, ('música', 'músicas'), ('repeated song', 'repeated songs'))} out of the list. No file changed.',
+    );
+  }, blocked);
+
+  Future<void> showKept() => run(() async {
+    await widget.preferences.remove(togetherKey);
+    await look();
+    return mounted
+        ? say(
+            'As repetidas que você manteve voltaram para a lista.',
+            'The repeated songs you kept are back in the list.',
+          )
+        : '';
+  }, blocked);
+
+  /// The next sync reads the files again, and what they say wins.
+  Future<void> readAgain(LibraryCheckup? found) async {
+    final lacking = found == null
+        ? const <String>{}
+        : {
+            for (final list in [
+              found.health.untagged,
+              found.health.noArtwork,
+              found.health.unread,
+              found.health.noDuration,
+            ])
+              for (final track in list) track.id,
+          };
+    final all = await showDialog<bool>(
+      context: context,
+      builder: (context) => MtDialog(
+        tone: blueTone,
+        title: Text(say('Ler os arquivos de novo?', 'Read the files again?')),
+        content: SizedBox(
+          width: 520,
+          child: Text(
+            say(
+              'Na próxima sincronização, o app lê de novo título, artista, álbum, ano, gênero, número e capa de cada arquivo. O que está no arquivo passa a valer, mesmo onde você escreveu outra coisa no app. Reproduções, favoritas e playlists não mudam.\n\nNa nuvem, a biblioteca inteira pode levar horas. O app continua funcionando enquanto lê.',
+              'On the next sync, the app reads title, artist, album, year, genre, number and cover of each file again. What is in the file wins, even where you wrote something else in the app. Plays, favorites and playlists do not change.\n\nIn the cloud, the whole library can take hours. The app keeps working while it reads.',
+            ),
+            style: const TextStyle(fontSize: 16, height: 1.45),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const UiText('Cancelar'),
+          ),
+          OutlinedButton(
+            key: const ValueKey('maintenance.read.all'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(say('Todas as músicas', 'Every song')),
+          ),
+          if (lacking.isNotEmpty)
+            FilledButton(
+              key: const ValueKey('maintenance.read.lacking'),
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                say(
+                  'Só as ${number(lacking.length)} com algo faltando',
+                  'Only the ${number(lacking.length)} missing something',
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (all == null || !mounted) return;
+    await run(() async {
+      final marked = await widget.store.readFilesAgain(
+        all ? null : lacking.toList(),
+      );
+      widget.onChanged?.call();
+      return mounted
+          ? say(
+              'Pronto. Sincronize as fontes para ler ${count(marked, ('arquivo', 'arquivos'), ('file', 'files'))} de novo.',
+              'Done. Sync the sources to read ${count(marked, ('arquivo', 'arquivos'), ('file', 'files'))} again.',
+            )
+          : '';
+    }, blocked);
+  }
+
   Future<void> look() async {
-    final found = await checkLibrary(widget.store);
+    final found = await checkLibrary(
+      widget.store,
+      together: together.toSet(),
+    );
     if (mounted) setState(() => checkup = found);
   }
 
@@ -129,7 +228,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
     required String done,
     bool hide = false,
   }) async {
-    final sure = await showDialog<bool>(
+    final answer = await showDialog<(bool, List<ConvertedPair>)>(
       context: context,
       builder: (_) => _PairsDialog(
         pairs: pairs,
@@ -140,14 +239,17 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
         hide: hide,
       ),
     );
-    if (sure != true || !mounted) return;
+    if (answer == null || !mounted) return;
+    final (change, chosen) = answer;
+    if (chosen.isEmpty) return;
+    if (!change) return keepBoth(chosen);
     await run(() async {
       var file = '';
       await apply(() async {
         file = await applyConversion(
           widget.store,
           widget.preferences,
-          pairs,
+          chosen,
           hidePrevious: hide,
         );
       });
@@ -166,6 +268,32 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
     builder: (_) =>
         _TracksDialog(title: title, tone: tone, about: about, parts: parts),
   );
+
+  /// The songs that are gone; the person can take their data out as well.
+  Future<void> forget(List<Track> missing) async {
+    final chosen = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => _MissingDialog(tracks: missing, store: widget.store),
+    );
+    if (chosen == null || chosen.isEmpty || !mounted) return;
+    await run(() async {
+      var result = (backup: '', removed: 0);
+      await apply(
+        () async => result = await forgetMissing(widget.store, chosen),
+      );
+      widget.onChanged?.call();
+      if (mounted) await look();
+      if (!mounted) return '';
+      final n = count(result.removed, ('música', 'músicas'), ('song', 'songs'));
+      return saved(
+        say(
+          'Dados de $n removidos do banco.',
+          'Data of $n removed from the database.',
+        ),
+        result.backup,
+      );
+    }, blocked);
+  }
 
   Future<String> rebuild() async {
     await widget.store.rebuildCatalogIndex();
@@ -434,8 +562,8 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
                     'Hide ${number(repeated)} repeated ${repeated == 1 ? 'song' : 'songs'}?',
                   ),
                   about: say(
-                    'Reproduções, favoritas e playlists passam para o arquivo mais novo. O mais antigo some da biblioteca, mas continua na pasta. Para trazer de volta, use o filtro Ocultas, em Músicas.',
-                    'Plays, favorites and playlists move to the newer file. The older one leaves the library but stays in its folder. To bring it back, use the Hidden filter, in Songs.',
+                    'Reproduções, favoritas e playlists passam para o arquivo mais novo. O mais antigo some da biblioteca, mas continua na pasta. Para trazer de volta, use o filtro Ocultas, em Músicas.\n\nSão versões que você quer, como a de um álbum comemorativo? Marque só essas e use Manter as duas: elas não aparecem mais aqui.',
+                    'Plays, favorites and playlists move to the newer file. The older one leaves the library but stays in its folder. To bring it back, use the Hidden filter, in Songs.\n\nAre they versions you want, such as an anniversary album? Mark only those and use Keep both: they do not appear here anymore.',
                   ),
                   action: say(
                     'Ocultar ${number(repeated)}',
@@ -487,6 +615,23 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
             [for (final group in found!.similar) (group.first.title, group)],
           ),
         ),
+      if ((found?.kept ?? 0) > 0)
+        _Line(
+          id: 'kept',
+          icon: Icons.library_music,
+          tone: limeTone,
+          title: say(
+            '${count(found!.kept, ('repetida mantida', 'repetidas mantidas'), ('', ''))} por você',
+            '${number(found.kept)} repeated kept by you',
+          ),
+          about: say(
+            'As duas ficam na biblioteca e não são oferecidas de novo.',
+            'Both stay in the library and are not offered again.',
+          ),
+          care: MaintenanceCare.look,
+          action: say('Mostrar de novo', 'Show again'),
+          onPressed: busy ? null : showKept,
+        ),
       if (missing > 0)
         _Line(
           id: 'missing',
@@ -506,15 +651,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           ),
           care: MaintenanceCare.look,
           action: view,
-          onPressed: () => list(
-            say('Músicas não encontradas', 'Songs not found'),
-            coralTone,
-            say(
-              'Coloque o arquivo de volta e sincronize para a música voltar com os mesmos dados.',
-              'Put the file back and sync, and the song returns with the same data.',
-            ),
-            [('', found!.missing)],
-          ),
+          onPressed: () => forget(found!.missing),
         ),
       if (missing == 0)
         _Line(
@@ -556,15 +693,15 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
                 say('Sem artista ou álbum', 'Without artist or album'),
                 found!.health.untagged,
               ),
-              (say('Sem capa', 'Without a cover'), found!.health.noArtwork),
+              (say('Sem capa', 'Without a cover'), found.health.noArtwork),
               (
                 say(
                   'Informações não lidas na sincronização',
                   'Information not read during the sync',
                 ),
-                found!.health.unread,
+                found.health.unread,
               ),
-              (say('Sem duração', 'Without duration'), found!.health.noDuration),
+              (say('Sem duração', 'Without duration'), found.health.noDuration),
             ],
           ),
         ),
@@ -735,7 +872,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
   Widget build(BuildContext context) {
     final found = checkup;
     final lines = findings(found);
-    final kinds = found == null ? 0 : lines.where((l) => l is _Line && l.rest == null).length;
+    final kinds = found == null ? 0 : lines.where((l) => l is _Line && l.rest == null && l.id != 'kept').length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -823,6 +960,22 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
                         'The search could not be redone. Wait for the sync to end.',
                       ),
                     ),
+            ),
+            _Line(
+              id: 'read',
+              icon: Icons.tune,
+              tone: blueTone,
+              title: say(
+                'Os dados estão diferentes do arquivo',
+                'The data is different from the file',
+              ),
+              about: say(
+                'Lê de novo título, artista, álbum e capa. O que está no arquivo passa a valer.',
+                'Reads title, artist, album and cover again. What is in the file wins.',
+              ),
+              care: MaintenanceCare.safe,
+              action: say('Ler os arquivos de novo', 'Read the files again'),
+              onPressed: busy ? null : () => readAgain(checkup),
             ),
             _Line(
               id: 'fullsync',
@@ -1128,6 +1281,9 @@ class _PairsDialog extends StatefulWidget {
 class _PairsDialogState extends State<_PairsDialog> {
   bool all = false;
 
+  /// Repeated songs are chosen one by one.
+  late final chosen = widget.pairs.toSet();
+
   Widget pair(BuildContext context, ConvertedPair pair) {
     final colors = Theme.of(context).colorScheme;
     final song = pair.converted;
@@ -1160,9 +1316,33 @@ class _PairsDialogState extends State<_PairsDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            song.artist.isEmpty ? song.title : '${song.title} · ${song.artist}',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          Row(
+            children: [
+              if (widget.hide) ...[
+                Checkbox(
+                  key: ValueKey('maintenance.pair.${pair.previous.id}'),
+                  semanticLabel: song.title,
+                  value: chosen.contains(pair),
+                  onChanged: (on) => setState(
+                    () => on == true ? chosen.add(pair) : chosen.remove(pair),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Expanded(
+                child: Text(
+                  [
+                    song.title,
+                    if (song.artist.isNotEmpty) song.artist,
+                    if (widget.hide && song.album.isNotEmpty) song.album,
+                  ].join(' · '),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           Row(
@@ -1253,13 +1433,275 @@ class _PairsDialogState extends State<_PairsDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context),
           child: const UiText('Cancelar'),
         ),
+        if (widget.hide)
+          OutlinedButton(
+            key: const ValueKey('maintenance.keep'),
+            onPressed: chosen.isEmpty
+                ? null
+                : () => Navigator.pop(context, (false, chosen.toList())),
+            child: Text(
+              uiFormat(
+                context,
+                'Manter as duas em ${thousands(context, chosen.length)}',
+                'Keep both in ${thousands(context, chosen.length)}',
+              ),
+            ),
+          ),
         FilledButton(
           key: const ValueKey('maintenance.confirm'),
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(widget.action),
+          onPressed: chosen.isEmpty
+              ? null
+              : () => Navigator.pop(context, (true, chosen.toList())),
+          child: Text(
+            widget.hide
+                ? uiFormat(
+                    context,
+                    'Ocultar ${thousands(context, chosen.length)}',
+                    'Hide ${thousands(context, chosen.length)}',
+                  )
+                : widget.action,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Songs that are not in their folder, by album, to choose which ones leave
+/// the database.
+class _MissingDialog extends StatefulWidget {
+  const _MissingDialog({required this.tracks, required this.store});
+  final List<Track> tracks;
+  final LibraryStore store;
+  @override
+  State<_MissingDialog> createState() => _MissingDialogState();
+}
+
+class _MissingDialogState extends State<_MissingDialog> {
+  final chosen = <String>{};
+  late final albums = () {
+    final result = <String, List<Track>>{};
+    for (final track in widget.tracks) {
+      (result['${track.mainArtist}|${track.album}'] ??= []).add(track);
+    }
+    final keys = {for (final key in result.keys) key: sortKey(key)};
+    final order = result.keys.toList()
+      ..sort((a, b) => keys[a]!.compareTo(keys[b]!));
+    return [for (final key in order) result[key]!..sort(compareAlbumTracks)];
+  }();
+
+  String say(String pt, String en) => uiFormat(context, pt, en);
+
+  void mark(List<Track> tracks, bool on) => setState(() {
+    for (final track in tracks) {
+      on ? chosen.add(track.id) : chosen.remove(track.id);
+    }
+  });
+
+  bool? stateOf(List<Track> tracks) {
+    final n = tracks.where((t) => chosen.contains(t.id)).length;
+    return n == 0
+        ? false
+        : n == tracks.length
+        ? true
+        : null;
+  }
+
+  Future<void> remove() async {
+    final ids = chosen.toList();
+    final uses = await widget.store.usesOf(ids);
+    if (!mounted) return;
+    String n(int value) => thousands(context, value);
+    final one = ids.length == 1;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => MtDialog(
+        tone: coralTone,
+        title: Text(
+          uiFormat(
+            context,
+            'Remover ${n(ids.length)} ${one ? 'música' : 'músicas'} do banco?',
+            'Remove ${n(ids.length)} ${one ? 'song' : 'songs'} from the database?',
+          ),
+        ),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                uiFormat(
+                  context,
+                  'Saem junto: ${n(uses.plays)} reproduções, ${n(uses.favorites)} favoritas e ${n(uses.playlists)} lugares em playlists. As Estatísticas deixam de contar essas reproduções.\n\nSe o arquivo voltar um dia, a música entra como nova.',
+                  'Also leaving: ${n(uses.plays)} plays, ${n(uses.favorites)} favorites and ${n(uses.playlists)} places in playlists. Statistics stop counting these plays.\n\nIf the file returns one day, the song enters as a new one.',
+                ),
+                style: const TextStyle(fontSize: 16, height: 1.45),
+              ),
+              const SizedBox(height: 20),
+              const _CopyNote(),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const UiText('Cancelar'),
+          ),
+          FilledButton(
+            key: const ValueKey('maintenance.forget.confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const UiText('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (sure == true && mounted) Navigator.pop(context, ids);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final rows = <Object>[
+      for (final album in albums) ...[album, ...album],
+    ];
+    Widget box(bool? value, List<Track> tracks, String label) => Checkbox(
+      semanticLabel: label,
+      value: value,
+      tristate: value == null,
+      onChanged: (_) => mark(tracks, value != true),
+    );
+    return MtDialog(
+      tone: coralTone,
+      title: Text(say('Músicas não encontradas', 'Songs not found')),
+      detail: Text(
+        say(
+          'Vai voltar? Coloque o arquivo no lugar e sincronize: os dados continuam. Não vai? Marque e remova do banco.',
+          'Coming back? Put the file in place and sync: the data is kept. Not coming back? Mark it and remove it from the database.',
+        ),
+      ),
+      content: SizedBox(
+        width: 640,
+        height: 440,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CheckboxListTile(
+              key: const ValueKey('maintenance.missing.all'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              tristate: true,
+              value: stateOf(widget.tracks),
+              onChanged: (_) =>
+                  mark(widget.tracks, stateOf(widget.tracks) != true),
+              title: Text(
+                say(
+                  'Todas (${thousands(context, widget.tracks.length)})',
+                  'All (${thousands(context, widget.tracks.length)})',
+                ),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.builder(
+                key: const ValueKey('maintenance.tracks'),
+                itemCount: rows.length,
+                itemBuilder: (context, i) {
+                  if (rows[i] case final List<Track> album) {
+                    final name = album.first.album.isEmpty
+                        ? say('Sem álbum', 'No album')
+                        : album.first.album;
+                    return Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 8 : 20),
+                      child: Row(
+                        children: [
+                          box(stateOf(album), album, name),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '$name · ${album.first.mainArtist}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: displayStyle(18, height: 1.2),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  final track = rows[i] as Track;
+                  return InkWell(
+                    onTap: () => mark([track], !chosen.contains(track.id)),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 0, 4),
+                      child: Row(
+                        children: [
+                          box(chosen.contains(track.id), [track], track.title),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  track.title,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  track.sourceFilePath,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    height: 1.4,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Clipboard.setData(
+            ClipboardData(
+              text: [
+                for (final album in albums)
+                  for (final track in album)
+                    '${track.artist} - ${track.album} - ${track.title} [${track.provider}] ${track.sourceFilePath}',
+              ].join('\n'),
+            ),
+          ),
+          child: const UiText('Copiar lista'),
+        ),
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: const UiText('Fechar'),
+        ),
+        FilledButton(
+          key: const ValueKey('maintenance.forget'),
+          onPressed: chosen.isEmpty ? null : remove,
+          child: Text(
+            chosen.isEmpty
+                ? say('Remover do banco', 'Remove from the database')
+                : say(
+                    'Remover ${thousands(context, chosen.length)} do banco',
+                    'Remove ${thousands(context, chosen.length)} from the database',
+                  ),
+          ),
         ),
       ],
     );

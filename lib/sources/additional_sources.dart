@@ -815,6 +815,16 @@ class AdditionalSources extends ChangeNotifier
       );
       final old = await compute(_originalSourceRows, oldRows);
       _previous[s.id] = {for (final t in old) t.id: t};
+      // Songs whose tags were read now, and not kept from before.
+      Set<String> readNow(List<Track> tracks) => {
+        for (final track in tracks)
+          if (_previous[s.id]?[track.id] case final old
+              when track.cloudTagsVersion >= cloudMetadataVersion &&
+                  (old == null ||
+                      old.revision != track.revision ||
+                      old.cloudTagsVersion < track.cloudTagsVersion))
+            track.id,
+      };
       final stream = s.type == 'smb'
           ? smbTracks(s)
           : s.type == 'webdav'
@@ -831,7 +841,11 @@ class AdditionalSources extends ChangeNotifier
         if (!seen.add(track.id)) continue;
         batch.add(track);
         if (batch.length == 50) {
-          await store.addTracks(batch, preserveCovers: true);
+          await store.addTracks(
+            batch,
+            preserveCovers: true,
+            fromFile: readNow(batch),
+          );
           batch.clear();
           messages[s.id] = '${seen.length} tracks indexed';
           changed();
@@ -842,7 +856,13 @@ class AdditionalSources extends ChangeNotifier
           'Canceled. Existing catalog preserved.',
         );
       }
-      if (batch.isNotEmpty) await store.addTracks(batch, preserveCovers: true);
+      if (batch.isNotEmpty) {
+        await store.addTracks(
+          batch,
+          preserveCovers: true,
+          fromFile: readNow(batch),
+        );
+      }
       final rows = await store.database.rawQuery(
         "SELECT id FROM tracks WHERE json_extract(metadata,'\$.sourceAccount')=? AND json_extract(metadata,'\$.sourceProvider')=?",
         [s.id, s.type],

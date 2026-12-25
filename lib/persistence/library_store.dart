@@ -892,6 +892,7 @@ END''';
   Future<void> addTracks(
     List<Track> tracks, {
     bool preserveCovers = false,
+    Set<String> fromFile = const {},
   }) async {
     final hashes = await compute(
       artworkHashes,
@@ -934,7 +935,10 @@ END''';
           'path': track.localPath ?? 'onedrive:///',
           'metadata': jsonEncode({
             if (previousOverrides[track.id] is String)
-              'userOverride': jsonDecode(previousOverrides[track.id] as String),
+              'userOverride': _ownOverride(
+                jsonDecode(previousOverrides[track.id] as String) as Map,
+                fromFile.contains(track.id) ? track : null,
+              ),
             'libraryHidden': previousHidden[track.id] ?? track.libraryHidden,
             'duration': track.duration.inMilliseconds,
             'albumArtist': track.albumArtist,
@@ -990,6 +994,48 @@ END''';
   }
 
   Track trackFromRow(Map<String, Object?> row) => decodeTrackRow(row);
+
+  /// What the person wrote in the app and still counts. What [read], just
+  /// read from its file, says about the song always wins.
+  static Map<String, dynamic> _ownOverride(Map own, Track? read) {
+    final result = Map<String, dynamic>.from(own);
+    if (read == null) return result;
+    void drop(bool said, List<String> keys) {
+      if (said) keys.forEach(result.remove);
+    }
+
+    final named = read.hasScrobbleMetadata;
+    drop(named, ['title']);
+    drop(named, ['artist', 'artists']);
+    drop(read.album.trim().isNotEmpty, ['album', 'albumId', 'edition']);
+    drop(
+      read.albumArtist.trim().isNotEmpty || read.albumArtists.isNotEmpty,
+      ['albumArtist', 'albumArtists'],
+    );
+    drop(
+      read.genre.trim().isNotEmpty || read.genres.isNotEmpty,
+      ['genre', 'genres'],
+    );
+    drop(read.year != null, ['year']);
+    drop(read.trackNumber != null, ['trackNumber']);
+    drop(read.discNumber != null, ['discNumber']);
+    return result;
+  }
+
+  /// The next sync reads again the files of [ids], or of the whole library:
+  /// what they say takes the place of what is in the app.
+  Future<int> readFilesAgain([List<String>? ids]) async {
+    var marked = 0;
+    await database.transaction((txn) async {
+      marked = await txn.rawUpdate(
+        "UPDATE tracks SET metadata=json_set(metadata,'\$.cloudTagsVersion',0,'\$.revision','') WHERE COALESCE(json_extract(metadata,'\$.available'),1)<>0 AND COALESCE(json_extract(metadata,'\$.catalogExcluded'),0)<>1${ids == null ? '' : ' AND id IN (SELECT value FROM json_each(?))'}",
+        [if (ids != null) jsonEncode(ids)],
+      );
+      await txn.delete('sync_cursors');
+      await txn.delete('cloud_sync_seen');
+    });
+    return marked;
+  }
 
   /// Songs that play without entering the library: the app knows them, so the
   /// queue and the history work, but no list shows them.
@@ -2267,6 +2313,106 @@ END''';
           chunk,
         ]);
       }
+    });
+    return removed;
+  }
+
+  /// What the person has with [ids]: plays, favorites and places in playlists.
+  Future<({int plays, int favorites, int playlists})> usesOf(
+    List<String> ids,
+  ) async {
+    final list = jsonEncode(ids);
+    Future<int> count(String table) async =>
+        (await database.rawQuery(
+              'SELECT COUNT(*) AS n FROM $table WHERE track_id IN (SELECT value FROM json_each(?))',
+              [list],
+            )).single['n']
+            as int;
+    return (
+      plays: await count('history'),
+      favorites: await count('favorites'),
+      playlists: await count('playlist_entries'),
+    );
+  }
+
+  /// Takes songs that are not in their folder anymore out of the database,
+  /// with their plays, favorites and places in playlists. One that is still
+  /// available stays as it is. Returns how many left.
+  Future<int> forgetTracks(List<String> ids) async {
+    var removed = 0;
+    await database.transaction((txn) async {
+      final tables = (await txn.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      )).map((row) => row['name'] as String).toSet();
+      final gone = {
+        for (final row in await txn.rawQuery(
+          "SELECT id FROM tracks WHERE json_extract(metadata,'\$.available')=0 AND id IN (SELECT value FROM json_each(?))",
+          [jsonEncode(ids)],
+        ))
+          row['id'] as String,
+      };
+      if (gone.isEmpty) return;
+      // The queue goes on from the same song.
+      final queue = await txn.query('queue', orderBy: 'ordinal');
+      if (queue.any((row) => gone.contains(row['track_id']))) {
+        final playing =
+            (await txn.query('playback')).firstOrNull?['current_index']
+                as int? ??
+            0;
+        final kept = [
+          for (final row in queue)
+            if (!gone.contains(row['track_id'])) row['track_id'],
+        ];
+        final before = queue
+            .take(playing.clamp(0, queue.length))
+            .where((row) => !gone.contains(row['track_id']))
+            .length;
+        await txn.delete('queue');
+        for (final (i, id) in kept.indexed) {
+          await txn.insert('queue', {'ordinal': i, 'track_id': id});
+        }
+        await txn.update('playback', {
+          'current_index': kept.isEmpty ? 0 : before.clamp(0, kept.length - 1),
+        });
+      }
+      final all = gone.toList();
+      const matches = 'IN (SELECT value FROM json_each(?))';
+      for (var start = 0; start < all.length; start += 500) {
+        final chunk = jsonEncode(all.skip(start).take(500).toList());
+        if (tables.contains('outside_plays')) {
+          // What other players reported stays, as a song out of the library.
+          await txn.rawUpdate(
+            "UPDATE OR REPLACE outside_plays SET track_id='' WHERE track_id $matches",
+            [chunk],
+          );
+        }
+        for (final table in [
+          'history',
+          'favorites',
+          'playlist_entries',
+          'scrobble_outbox',
+          'offline_memberships',
+          'media_cache',
+          'loudness',
+          'lastfm_favorite_outbox',
+          'listenbrainz_feedback_outbox',
+          'listenbrainz_loved',
+          'local_source_tracks',
+          'cloud_sync_seen',
+          'downloads',
+          'catalog_search',
+          'track_stats',
+        ]) {
+          if (!tables.contains(table)) continue;
+          await txn.rawDelete('DELETE FROM $table WHERE track_id $matches', [
+            chunk,
+          ]);
+        }
+        removed += await txn.rawDelete('DELETE FROM tracks WHERE id $matches', [
+          chunk,
+        ]);
+      }
+      favoritesVersion++;
     });
     return removed;
   }

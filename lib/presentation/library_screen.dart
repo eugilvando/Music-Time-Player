@@ -2168,7 +2168,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
               height: 44,
               child: Row(
                 children: [
-                  MtIcon(icon, size: 19),
+                  // The menu can open from a colored card: its own color, and
+                  // not the one of the card.
+                  MtIcon(
+                    icon,
+                    size: 19,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                   const SizedBox(width: 14),
                   Flexible(
                     child: UiText(

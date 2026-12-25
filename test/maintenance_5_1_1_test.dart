@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/library_checkup.dart';
+import 'package:music_time/library/repair_apply.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/library_maintenance.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' show ConflictAlgorithm;
 
 Track song(
   String id,
@@ -42,14 +44,125 @@ LibraryCheckup review(
   Set<String> excluded = const {},
   Set<String> linked = const {},
   Set<String> archived = const {},
+  Set<String> together = const {},
 }) => reviewLibrary((
   catalog: catalog,
   excluded: excluded,
   linked: linked,
   archived: archived,
+  together: together,
 ));
 
 void main() {
+  test('repeated songs that the person keeps are not offered again', () {
+    final both = [
+      song('r1', '1.mp3', added: DateTime.utc(2025)),
+      song('r2', '1 (1).mp3', added: DateTime.utc(2026)),
+    ];
+    expect(review(both).repeated.pairs, hasLength(1));
+    final kept = review(both, together: {pairKey('r2', 'r1')});
+    expect(kept.repeated.pairs, isEmpty);
+    expect(kept.similar, isEmpty);
+    expect(kept.kept, 1);
+    expect(kept.clean, isTrue);
+  });
+
+  test('reading the files again: what they say wins', () async {
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    const before = Track(
+      id: 'a',
+      title: 'Old',
+      artist: 'Ana',
+      album: 'Album',
+      localPath: '/m/a.mp3',
+      revision: '1',
+      cloudTagsVersion: 3,
+    );
+    await store.addTracks([before]);
+    await store.setUserMetadata(['a'], {
+      'title': 'Mine',
+      'album': 'My album',
+      'year': 1999,
+    });
+    // A sync that did not read the file keeps what the person wrote.
+    await store.addTracks([before]);
+    expect((await store.loadTracks()).single.title, 'Mine');
+    expect(await store.readFilesAgain(['a']), 1);
+    expect((await store.loadTracks()).single.revision, '');
+    await store.addTracks([
+      const Track(
+        id: 'a',
+        title: 'From the file',
+        artist: 'Ana',
+        album: 'Album',
+        localPath: '/m/a.mp3',
+        revision: '2',
+      ),
+    ], fromFile: {'a'});
+    final now = (await store.loadTracks()).single;
+    expect((now.title, now.album), ('From the file', 'Album'));
+    // The file says no year: the one of the person stays.
+    expect(now.year, 1999);
+  });
+
+  test('songs that are gone leave the database with their data', () async {
+    final home = await Directory.systemTemp.createTemp('music-time-forget-');
+    addTearDown(() => home.delete(recursive: true));
+    final store = await LibraryStore.open('${home.path}/a.db');
+    addTearDown(store.close);
+    Track song(String id, {bool here = true}) => Track(
+      id: id,
+      title: id,
+      artist: 'Ana',
+      localPath: '/m/$id.mp3',
+      available: here,
+    );
+    await store.addTracks([
+      song('a'),
+      song('gone', here: false),
+      song('b'),
+      song('c', here: false),
+    ]);
+    await store.setFavorites(['a', 'gone'], true);
+    await store.recordHistory('gone', DateTime(2026), const Duration(minutes: 3));
+    await store.recordHistory('a', DateTime(2026), const Duration(minutes: 3));
+    final list = await store.createPlaylist('Mix');
+    await store.appendTracksToPlaylist(list, ['gone', 'a']);
+    for (final (i, id) in ['gone', 'a', 'b'].indexed) {
+      await store.database.insert('queue', {'ordinal': i, 'track_id': id});
+    }
+    await store.database.insert('playback', {
+      'id': 1,
+      'current_index': 1,
+      'position_ms': 0,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    expect(await store.usesOf(['gone', 'c']), (
+      plays: 1,
+      favorites: 1,
+      playlists: 1,
+    ));
+    // One that is still here is not touched, even when asked for.
+    final result = await forgetMissing(store, ['gone', 'a']);
+    expect(result.removed, 1);
+    expect(File(result.backup).existsSync(), isTrue);
+    final left = await store.loadTracks(includeCovers: false);
+    expect(left.map((t) => t.id).toSet(), containsAll(['a', 'b']));
+    expect(await store.favoriteIds(), {'a'});
+    expect(await store.database.query('history'), hasLength(1));
+    expect(await store.playlistOccurrences(list), hasLength(1));
+    final queue = await store.database.query('queue', orderBy: 'ordinal');
+    expect(queue.map((r) => r['track_id']), ['a', 'b']);
+    expect(
+      (await store.database.query('playback')).single['current_index'],
+      0,
+    );
+    expect(
+      await store.database.query('tracks', where: "id='gone'"),
+      isEmpty,
+    );
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('each problem is found once and in its own place', () {
