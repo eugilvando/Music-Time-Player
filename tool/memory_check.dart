@@ -24,8 +24,6 @@ import 'package:music_time/domain/track.dart';
 
 import 'package:music_time/domain/scrobble_policy.dart';
 
-import 'cpu.dart';
-
 final _log = File(Platform.environment['MEMORY_CHECK_LOG']!);
 void write(String line) =>
     _log.writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
@@ -313,26 +311,6 @@ Future<void> check() async {
     await wait(only == 'early' ? 9 : 50);
     library = stateNamed('LibraryScreen');
     write('at the start: $workingSet MB');
-    if (only == 'cpu') {
-      for (final section in [AppSection.artists, AppSection.insights]) {
-        await profile(section.name, () => visit(library, section, 'first'));
-        await wait(3);
-      }
-      final songs = List<Track>.of(library.tracks as List<Track>);
-      library.widget.onNavigate(AppSection.home);
-      await wait(8);
-      await profile('home hide', () async {
-        await library.performTrackAction(songs[4000], 'hide');
-        await settled(9000);
-      });
-      await wait(3);
-      await profile('home hide 500', () async {
-        await library.catalogAction('hide', songs.sublist(5000, 5500));
-        await settled(9000);
-      });
-      write('PASSED');
-      return;
-    }
     for (final section in [
       AppSection.years,
       AppSection.artists,
