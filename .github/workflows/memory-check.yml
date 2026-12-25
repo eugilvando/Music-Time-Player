@@ -33,6 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           Copy-Item new/tool/memory_check.dart old/tool/memory_check.dart -Force
+          Copy-Item new/tool/cpu.dart old/tool/cpu.dart -Force
           foreach ($v in 'new','old') {
             Push-Location $v
             flutter pub get --enforce-lockfile
