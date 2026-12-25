@@ -66,3 +66,7 @@ This renders the real application widgets with a fictional catalog, generated ar
 ## Structure
 
 `lib/` contains the application, `test/` the tests, `windows/` the runner, `assets/` production artwork, `installer/` the Inno definition, `scripts/` build/native tooling, `tool/` the screenshot harness and `docs/` the public guides. `release/` stores checksum/provenance/validation metadata; binaries are GitHub release assets instead of Git history.
+
+## Release notes
+
+Each version has its notes in `docs/releases/release-<version>.md`. `python3 scripts/changelog.py` puts them at the top of [CHANGELOG.md](../CHANGELOG.md), and `test/changelog_test.dart` fails while the version of `pubspec.yaml` is not there.

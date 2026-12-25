@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.1.0"><b>Baixar a 5.1.0</b></a> ·
   <a href="https://eugilvando.github.io/Music-Time-Player/">Site</a> ·
-  <a href="docs/releases/release-5.1.0.md">Novidades (inglês)</a> ·
+  <a href="CHANGELOG.md">Notas de todas as versões (inglês)</a> ·
   <a href="README.md">English</a>
 </p>
 
