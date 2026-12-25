@@ -339,6 +339,7 @@ void main() {
         'artists',
         'years',
         'genres',
+        'folders',
         'favorites',
         'history',
         'downloads',
@@ -357,6 +358,35 @@ void main() {
           await settle();
           await shot('$section-selected');
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await settle();
+        }
+        if (section == 'folders') {
+          // Down to a folder that has others, and to one with songs only.
+          for (final (i, step) in ['source', 'open', 'songs'].indexed) {
+            final card = i == 0
+                ? find.byWidgetPredicate(
+                    (w) =>
+                        w.key is ValueKey<String> &&
+                        (w.key! as ValueKey<String>).value.startsWith(
+                          'folders.source.',
+                        ),
+                  )
+                : find.byWidgetPredicate(
+                    (w) =>
+                        w.key is ValueKey<String> &&
+                        (w.key! as ValueKey<String>).value.startsWith(
+                          'folders.folder.',
+                        ),
+                  );
+            if (card.evaluate().isEmpty) break;
+            await tester.tap(card.first);
+            await settle();
+            await shot('folders-$step');
+          }
+          tester.view.physicalSize = const Size(700, 900);
+          await settle();
+          await shot('folders-narrow');
+          tester.view.physicalSize = const Size(1440, 900);
           await settle();
         }
         if (section == 'downloads') {

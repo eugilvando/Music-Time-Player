@@ -260,6 +260,7 @@ class _FoldersPageState extends State<FoldersPage> {
       for (final i in folder.all.take(80)) memory.tracks![i],
     ], 3);
     return Material(
+      key: ValueKey('folders.folder.${folder.key}'),
       color: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(36),
