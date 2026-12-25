@@ -520,7 +520,15 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   Future<void> prewarm() async {
     if (!mounted || derivingCatalog || activeCatalogWork != null) return;
     if (BackgroundMode.instance.active) return;
-    final lists = ['artists', 'albumArtists', 'albums', 'genres'];
+    // The most used pages first.
+    final lists = [
+      'artists',
+      'albumArtists',
+      'albums',
+      'genres',
+      'years',
+      'decades',
+    ];
     final signatures = <String>[];
     final jobs = <CatalogJob>[];
     for (final list in lists) {
@@ -728,6 +736,17 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   List<Track> cachedFiltered = [];
   String? groupsSignature;
   List<CatalogGroup> cachedGroups = [];
+
+  /// The page [cachedGroups] belongs to.
+  String groupsCategory = '';
+
+  /// The list of this page is being prepared and what is at hand is of
+  /// another one: an album must not appear as a year.
+  bool get awaitingGroups =>
+      derivingCatalog &&
+      selectedGroup == null &&
+      groupCategories.contains(category) &&
+      groupsCategory != category;
   String? pendingCatalogSignature;
   int catalogWorkGeneration = 0;
   bool derivingCatalog = false;
@@ -1585,6 +1604,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       derivingCatalog = false;
       filteredSignature = signature;
       cachedFiltered = saved.tracks;
+      groupsCategory = category;
       cachedGroups = saved.groups
           .where(
             (g) =>
@@ -1605,6 +1625,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         pendingCatalogSignature = signature;
         derivingCatalog = true;
         final request = ++catalogWorkGeneration;
+        final sameList = groupsCategory == category;
         final work = (
           index: index,
           filters: effective,
@@ -1617,8 +1638,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           if (!mounted || request != catalogWorkGeneration) return;
           Future<CatalogResult>? job;
           try {
-            await Future<void>.delayed(const Duration(milliseconds: 180));
-            if (!mounted || request != catalogWorkGeneration) return;
+            // The wait is for who is typing; a page just opened starts now.
+            if (sameList) {
+              await Future<void>.delayed(const Duration(milliseconds: 180));
+              if (!mounted || request != catalogWorkGeneration) return;
+            }
             final active = activeCatalogWork;
             if (active != null) {
               try {
@@ -1657,6 +1681,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               groupsSignature = selectedGroup == null
                   ? groupsKey(work.category, cachedFiltered)
                   : '';
+              groupsCategory = work.category;
               cachedGroups = result.groups
                   .where(
                     (g) =>
@@ -1708,10 +1733,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       '$list|$sort|$descending|$statsKey|${identityHashCode(values)}';
 
   List<CatalogGroup> catalogGroups(List<Track> values) {
+    if (awaitingGroups) return const [];
     if (derivingCatalog) return cachedGroups;
     final signature = groupsKey(category, values);
     if (signature != groupsSignature) {
       groupsSignature = signature;
+      groupsCategory = category;
       cachedGroups = index.sortGroups(
         index
             .groups(category, values)
@@ -2836,6 +2863,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         : filtered();
     Widget body = favoritesPage && selectedGroup == null
         ? favoriteResults()
+        : awaitingGroups && !paged && !directHome
+        ? GroupsSkeleton(tall: !{'years', 'genres'}.contains(category))
         : derivingCatalog && values.isEmpty
         ? const Center(child: CircularProgressIndicator())
         : selectedGroup != null

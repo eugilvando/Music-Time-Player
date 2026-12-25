@@ -52,6 +52,24 @@ PlaybackShortcut? playbackShortcut(
   return null;
 }
 
+/// The volume of a key of the numeric keypad with Ctrl (⌘ on macOS): 1 to 9
+/// for 10% to 90%, "+" for 100% and 0 to mute or give the sound back. Null
+/// for any other key. By its place on the keyboard: with Num Lock off, the
+/// system calls the 1 "End".
+double? keypadVolume(PhysicalKeyboardKey key) => const {
+  PhysicalKeyboardKey.numpad0: 0.0,
+  PhysicalKeyboardKey.numpad1: 10.0,
+  PhysicalKeyboardKey.numpad2: 20.0,
+  PhysicalKeyboardKey.numpad3: 30.0,
+  PhysicalKeyboardKey.numpad4: 40.0,
+  PhysicalKeyboardKey.numpad5: 50.0,
+  PhysicalKeyboardKey.numpad6: 60.0,
+  PhysicalKeyboardKey.numpad7: 70.0,
+  PhysicalKeyboardKey.numpad8: 80.0,
+  PhysicalKeyboardKey.numpad9: 90.0,
+  PhysicalKeyboardKey.numpadAdd: 100.0,
+}[key];
+
 /// Keyboard playback control while the screen that holds it is on top. Text
 /// fields keep every key, and a focused button keeps the space bar.
 class PlaybackShortcuts extends StatefulWidget {
@@ -94,11 +112,25 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
       return false;
     }
     final keyboard = HardwareKeyboard.instance;
+    final command = defaultTargetPlatform == TargetPlatform.macOS
+        ? keyboard.isMetaPressed
+        : keyboard.isControlPressed;
+    // Also while typing: Ctrl with the keypad writes nothing.
+    final level = command && !keyboard.isShiftPressed && !keyboard.isAltPressed
+        ? keypadVolume(event.physicalKey)
+        : null;
+    if (level != null) {
+      if (event is KeyRepeatEvent) return true;
+      unawaited(
+        level == 0
+            ? widget.controller.toggleMute()
+            : widget.controller.setVolume(level),
+      );
+      return true;
+    }
     final action = playbackShortcut(
       event.logicalKey,
-      command: defaultTargetPlatform == TargetPlatform.macOS
-          ? keyboard.isMetaPressed
-          : keyboard.isControlPressed,
+      command: command,
       shift: keyboard.isShiftPressed,
       alt: keyboard.isAltPressed,
     );
@@ -189,6 +221,12 @@ class KeyboardShortcutList extends StatelessWidget {
           ('Faixa anterior', '$command + ←'),
           ('Aumentar o volume', '$command + ↑'),
           ('Diminuir o volume', '$command + ↓'),
+          (
+            'Volume de 10% a 90%, no teclado numérico',
+            '$command + ${ui(context, '1 a 9')}',
+          ),
+          ('Volume em 100%, no teclado numérico', '$command + +'),
+          ('Silenciar ou voltar o som, no teclado numérico', '$command + 0'),
           ('Buscar', '$command + F'),
           ('Selecionar tudo na página', '$command + A'),
           ('Desfazer', '$command + Z'),

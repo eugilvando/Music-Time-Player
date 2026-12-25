@@ -575,6 +575,12 @@ const englishLabels = <String, String>{
       'Clear the search or leave full screen',
   'Buscar': 'Search',
   'Diminuir o volume': 'Lower the volume',
+  'Volume de 10% a 90%, no teclado numérico':
+      'Volume from 10% to 90%, on the numeric keypad',
+  'Volume em 100%, no teclado numérico': 'Volume at 100%, on the numeric keypad',
+  'Silenciar ou voltar o som, no teclado numérico':
+      'Mute or bring the sound back, on the numeric keypad',
+  '1 a 9': '1 to 9',
   'Aumentar o volume': 'Raise the volume',
   'Reproduzir ou pausar': 'Play or pause',
   'Espaço': 'Space',

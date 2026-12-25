@@ -1263,10 +1263,16 @@ class PlayerController extends ChangeNotifier {
   bool shuffle = false;
   double volume = 100;
   double volumeBeforeMute = 100;
+  bool _muted = false;
+
+  /// The volume to save: closing the app muted keeps the one from before.
+  double get volumeToKeep => _muted ? volumeBeforeMute : volume;
   Future<void> toggleMute() async {
     if (volume > 0) {
       volumeBeforeMute = volume;
-      await setVolume(0);
+      final silence = setVolume(0);
+      _muted = true;
+      await silence;
     } else {
       await setVolume(volumeBeforeMute > 0 ? volumeBeforeMute : 100);
     }
@@ -1670,6 +1676,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   Future<void> setVolume(double value) async {
+    _muted = false;
     try {
       volume = value.clamp(0, 100);
       final mixed = _activeFadeMode == 'mix';

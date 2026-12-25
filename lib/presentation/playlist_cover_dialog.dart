@@ -94,7 +94,7 @@ Future<bool> showPlaylistCover(
     if (own != null) {
       final yes = await showDialog<bool>(
         context: context,
-        builder: (_) => _FolderPictureDialog(
+        builder: (_) => FolderPictureDialog(
           before: own,
           after: chosen.picture == null
               ? PlaylistCoverArt(
@@ -415,8 +415,9 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
 
 /// The folder of playlists has a picture of the person: it is not written
 /// over without asking.
-class _FolderPictureDialog extends StatelessWidget {
-  const _FolderPictureDialog({
+class FolderPictureDialog extends StatelessWidget {
+  const FolderPictureDialog({
+    super.key,
     required this.before,
     required this.after,
     required this.made,
@@ -426,19 +427,20 @@ class _FolderPictureDialog extends StatelessWidget {
   final bool made;
   @override
   Widget build(BuildContext context) {
-    Widget side(Widget picture, String label) => Expanded(
-      child: Column(
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: picture,
-            ),
-          ),
-          const SizedBox(height: 10),
-          UiText(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ],
+    Widget side(Widget picture) => Expanded(
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: picture,
+        ),
+      ),
+    );
+    Widget name(String label) => Expanded(
+      child: UiText(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontWeight: FontWeight.w600),
       ),
     );
     return MtDialog(
@@ -446,18 +448,37 @@ class _FolderPictureDialog extends StatelessWidget {
       title: const UiText('Trocar a imagem da pasta?'),
       content: SizedBox(
         width: 480,
-        child: Row(
-          children: [
-            side(BoundedArtwork(before), 'Na pasta'),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14),
-              child: MtIcon(Icons.arrow_forward, size: 24),
-            ),
-            side(
-              after,
-              made ? uiFormat(context, 'Gerada', 'Generated') : 'Nova',
-            ),
-          ],
+        // As tall as the covers and their names: the arrow is beside the
+        // covers, and a low window scrolls.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  side(BoundedArtwork(before)),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                    child: MtIcon(
+                      Icons.arrow_forward,
+                      key: ValueKey('cover.folder.arrow'),
+                      size: 24,
+                    ),
+                  ),
+                  side(after),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  name('Na pasta'),
+                  const SizedBox(width: 52),
+                  name(made ? uiFormat(context, 'Gerada', 'Generated') : 'Nova'),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
       actions: [

@@ -92,3 +92,35 @@ class _HomeSkeletonState extends State<HomeSkeleton>
     ),
   );
 }
+
+/// Still blocks in the place of the cards of a page of the library, while
+/// its list is prepared.
+class GroupsSkeleton extends StatelessWidget {
+  const GroupsSkeleton({super.key, this.tall = true});
+  final bool tall;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: Localizations.localeOf(context).languageCode == 'pt'
+        ? 'Carregando'
+        : 'Loading',
+    child: GridView.builder(
+      key: const ValueKey('groups.skeleton'),
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 220,
+        mainAxisExtent: tall ? 220 : 136,
+        mainAxisSpacing: 16,
+        crossAxisSpacing: 16,
+      ),
+      itemCount: 24,
+      itemBuilder: (context, _) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          color: Theme.of(
+            context,
+          ).colorScheme.onSurface.withValues(alpha: .07),
+        ),
+      ),
+    ),
+  );
+}

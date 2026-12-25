@@ -1580,7 +1580,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           position,
           shuffle: shuffle,
           repeat: controller.repeat.name,
-          volume: controller.volume,
+          volume: controller.volumeToKeep,
           title: controller.queueTitle,
         );
         lastSaved = signature;
@@ -1596,7 +1596,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         position,
         shuffle: shuffle,
         repeat: controller.repeat.name,
-        volume: controller.volume,
+        volume: controller.volumeToKeep,
         title: controller.queueTitle,
       );
       if (shuffle) {
