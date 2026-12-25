@@ -153,7 +153,7 @@ void main() {
         Track(
           id: '$i',
           title: 'Song $i',
-          artist: 'Artist ${i % 40}',
+          artist: 'Artist ${i ~/ 12 % 40}',
           // Named as the one of the print: it looked like a year.
           album: '${i ~/ 12}',
           genre: i.isEven ? 'Rock' : 'Jazz',
