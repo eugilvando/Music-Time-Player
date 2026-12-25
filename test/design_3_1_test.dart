@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   test('sidebar groups cover every item in the default order', () {
     expect(sidebarGroups.values.expand((items) => items).toSet(), {
-      ...sidebarItems,
+      ...menuPages,
     });
     expect(sidebarHeadings(sidebarItems), {
       'home': 'Ouvir',
