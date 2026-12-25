@@ -56,7 +56,9 @@ PlaybackShortcut? playbackShortcut(
 /// for 10% to 90%, "+" for 100% and 0 to mute or give the sound back. Null
 /// for any other key. By its place on the keyboard: with Num Lock off, the
 /// system calls the 1 "End".
-double? keypadVolume(PhysicalKeyboardKey key) => const {
+double? keypadVolume(PhysicalKeyboardKey key) => _keypadVolumes[key];
+
+final _keypadVolumes = {
   PhysicalKeyboardKey.numpad0: 0.0,
   PhysicalKeyboardKey.numpad1: 10.0,
   PhysicalKeyboardKey.numpad2: 20.0,
@@ -68,7 +70,7 @@ double? keypadVolume(PhysicalKeyboardKey key) => const {
   PhysicalKeyboardKey.numpad8: 80.0,
   PhysicalKeyboardKey.numpad9: 90.0,
   PhysicalKeyboardKey.numpadAdd: 100.0,
-}[key];
+};
 
 /// Keyboard playback control while the screen that holds it is on top. Text
 /// fields keep every key, and a focused button keeps the space bar.
