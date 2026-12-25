@@ -1193,6 +1193,15 @@ END''';
         : decodeCatalogRows(rows);
   }
 
+  /// Only the songs of [ids] that are in the library, as [loadTracks].
+  Future<List<Track>> tracksOf(Iterable<String> ids) async =>
+      decodeCatalogRows(
+        await database.rawQuery(
+          "SELECT ${metadataColumns.join(',')},${ArtworkStorage.hasCover('tracks')} AS has_cover FROM tracks WHERE id IN (SELECT value FROM json_each(?)) AND ${catalogVisibility('tracks')} ORDER BY rowid",
+          [jsonEncode(ids.toSet().toList())],
+        ),
+      );
+
   Future<void> savePlayback(
     List<Track> queue,
     int index,
@@ -1639,6 +1648,17 @@ END''';
     );
     return {for (final row in rows) row['track_id'] as String: row};
   }
+
+  /// The counts of some songs only: after a play, one line.
+  Future<Map<String, Map<String, Object?>>> statsOf(
+    Iterable<String> ids,
+  ) async => {
+    for (final row in await database.rawQuery(
+      'SELECT track_id, play_count, last_played FROM track_stats WHERE track_id IN (SELECT value FROM json_each(?))',
+      [jsonEncode(ids.toSet().toList())],
+    ))
+      row['track_id'] as String: row,
+  };
 
   Future<Map<String, List<Map<String, Object?>>>> sourceMemberships() async {
     final rows = await database.rawQuery(

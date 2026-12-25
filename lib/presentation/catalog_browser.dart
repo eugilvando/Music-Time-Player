@@ -139,6 +139,9 @@ class CatalogMemory {
   /// catalog index keeps reading the same [stats] map, so only views ordered
   /// or filtered by plays are prepared again.
   int statsVersion = 0;
+
+  /// Songs played since [stats] was read; null when it can be any of them.
+  Set<String>? played = {};
   Map<String, Map<String, Object?>> stats = {};
   Map<String, List<Map<String, Object?>>> sources = {};
   List<Map<String, Object?>> playlists = [];
@@ -1183,8 +1186,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         memory.dirty ||
         memory.catalogRevision != widget.revision) {
       refresh();
-    } else if (memory.availabilityDirty) {
-      unawaited(refreshAvailability());
+    } else {
+      // Songs that ended while another page was open.
+      if (memory.played?.isNotEmpty ?? true) unawaited(refreshStats());
+      if (memory.availabilityDirty) unawaited(refreshAvailability());
     }
   }
 
@@ -1243,7 +1248,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         }
       }
       cachedIndex = null;
-      if (oldWidget.revision != widget.revision ||
+      if (memory.ready && memory.catalogRevision == widget.revision) {
+        // Only some songs changed, and they are already in the list: the
+        // plays, the sources and the files are the same.
+        schedulePrewarm();
+      } else if (oldWidget.revision != widget.revision ||
           !listEquals(oldWidget.tracks, widget.tracks)) {
         scheduleRefresh();
       }
@@ -1258,9 +1267,33 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   /// index and the prepared views that do not use play counts stay.
   Future<void> refreshStats() async {
     final request = generation;
+    final played = memory.played;
+    memory.played = {};
     try {
+      if (played != null && played.isNotEmpty && memory.ready) {
+        final rows = await widget.store.statsOf(played);
+        if (!mounted || request != generation) {
+          memory.played = null;
+          return;
+        }
+        if (rows.entries.every((e) => sameCatalogData(stats[e.key], e.value))) {
+          return;
+        }
+        setState(() {
+          stats.addAll(rows);
+          memory.stats = stats;
+          memory.statsVersion++;
+          memory.index?.forgetPlays(rows.keys);
+          cachedIndex?.forgetPlays(rows.keys);
+          LibraryDesk.shared.played(stats, rows);
+        });
+        return;
+      }
       final next = await widget.store.listeningStats();
-      if (!mounted || request != generation) return;
+      if (!mounted || request != generation) {
+        memory.played = null;
+        return;
+      }
       if (sameCatalogData(stats, next)) return;
       setState(() {
         stats
@@ -1268,8 +1301,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ..addAll(next);
         memory.stats = stats;
         memory.statsVersion++;
+        memory.index?.forgetPlays(next.keys);
+        cachedIndex?.forgetPlays(next.keys);
+        LibraryDesk.shared.played(stats);
       });
     } catch (_) {
+      memory.played = null;
       // The next full refresh reads them again.
     }
   }
@@ -1423,7 +1460,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       final nextPlaylists = results[2] as List<Map<String, Object?>>;
       final changed =
           !memory.ready ||
-          memory.catalogRevision != widget.revision ||
+          // The index of the songs of now may be there already.
+          memory.indexRevision != widget.revision ||
           !sameCatalogData(stats, nextStats) ||
           !sameCatalogData(sources, nextSources) ||
           !setEquals(offline, available);
@@ -1446,6 +1484,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           ..dirty = false
           ..availabilityDirty = false
           ..catalogRevision = widget.revision
+          ..played = memory.played ?? {}
           ..stats = stats
           ..sources = sources
           ..playlists = playlists

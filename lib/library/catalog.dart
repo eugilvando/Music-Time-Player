@@ -260,6 +260,9 @@ class CatalogIndex {
       () => DateTime.tryParse(row['last_played'] as String? ?? ''),
     );
   }
+
+  /// The counts of [ids] changed in [stats].
+  void forgetPlays(Iterable<String> ids) => ids.forEach(_last.remove);
   List<String> sourceIds(Track t) => t.provider == 'local'
       ? (sources[t.id]?.map((s) => s['id'] as String).toList() ?? ['local'])
       : [t.provider, ...?sources[t.id]?.map((s) => s['id'] as String)];
