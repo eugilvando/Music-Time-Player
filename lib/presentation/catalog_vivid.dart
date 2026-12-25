@@ -2125,8 +2125,7 @@ extension VividCatalog on CatalogBrowserState {
     key: ValueKey('detail.tab.$tab'),
     onPressed: () => change(() {
       artistTab = tab;
-      detailSortChoice = null;
-      detailDescending = false;
+      startDetailOrder();
       clearSelection();
     }),
     child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -2198,8 +2197,7 @@ extension VividCatalog on CatalogBrowserState {
       },
       onChanged: (value) => change(() {
         artistTab = value;
-        detailSortChoice = null;
-        detailDescending = false;
+        startDetailOrder();
         clearSelection();
       }),
     );

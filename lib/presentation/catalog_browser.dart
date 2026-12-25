@@ -330,6 +330,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     return category == 'albums' ? 'track' : 'title';
   }
 
+  /// The usual order of what is open: a discography starts with the newest.
+  void startDetailOrder() {
+    detailSortChoice = null;
+    detailDescending = _artistOpen && detailGroups == 'albums';
+  }
+
   bool get _artistOpen =>
       selectedGroup != null && {'artists', 'albumArtists'}.contains(category);
 
@@ -577,7 +583,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
 
   void chooseSort(String value) {
     if (selectedGroup != null) {
-      setState(() => detailSortChoice = value);
+      setState(() {
+        if (value != detailSort) detailDescending = false;
+        detailSortChoice = value;
+      });
       return;
     }
     setState(() => sort = value);
@@ -2120,8 +2129,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     artistTab = {'genres', 'years', 'decades'}.contains(category)
         ? 'overview'
         : 'albums';
-    detailSortChoice = null;
-    detailDescending = false;
+    startDetailOrder();
   });
   Widget groupImage(CatalogGroup g, String type, {bool offline = false}) =>
       {'artists', 'albumArtists'}.contains(type)

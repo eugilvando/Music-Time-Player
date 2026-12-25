@@ -141,3 +141,4 @@ test/month_5_1_test.dart
 test/offline_shelf_test.dart
 test/news_5_1_1_test.dart
 test/favorite_twins_5_1_1_test.dart
+test/release_1_0_test.dart

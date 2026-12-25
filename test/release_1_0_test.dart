@@ -122,7 +122,7 @@ void main() {
             // Artist highlights come before the discography.
             .where((title) => title.endsWith(' album'))
             .take(3),
-        ['Old album', 'New album', 'Unknown album'],
+        ['New album', 'Old album', 'Unknown album'],
       );
       expect(find.text('Top tracks'), findsOneWidget);
       expect(find.text('New track'), findsOneWidget);

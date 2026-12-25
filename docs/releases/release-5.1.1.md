@@ -14,7 +14,7 @@ Draft in progress: this list grows with each test version.
 - New accent color, *Indigo*.
 - Six new models and eight new colors for playlist covers. The colors are also in the pictures of the year and of the month.
 - Listening time is in minutes everywhere.
-- *Years* starts with the newest one, and the favorite songs take three columns in a wide window.
+- *Years* and the discography of an artist start with the newest one, and the favorite songs take three columns in a wide window.
 
 ## Organize
 
