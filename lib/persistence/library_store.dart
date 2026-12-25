@@ -2223,6 +2223,7 @@ END''';
         'media_cache',
         'lastfm_favorite_outbox',
         'listenbrainz_feedback_outbox',
+        'listenbrainz_loved',
       ])
         if (tables.contains(table))
           'NOT EXISTS (SELECT 1 FROM $table x WHERE x.track_id=t.id)',
@@ -2458,6 +2459,7 @@ END''';
           'favorites',
           'lastfm_favorite_outbox',
           'listenbrainz_feedback_outbox',
+          'listenbrainz_loved',
         ]) {
           if (!tables.contains(table)) continue;
           await txn.rawUpdate(

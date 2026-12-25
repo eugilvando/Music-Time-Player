@@ -288,13 +288,18 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
     return mounted ? say('Resumo copiado.', 'Summary copied.') : '';
   }
 
-  List<Widget> findings(LibraryCheckup found) {
-    final converted = found.converted.pairs.length,
-        moved = found.moved.pairs.length,
-        repeated = found.repeated.pairs.length,
-        missing = found.missing.length,
-        incomplete = found.incomplete,
-        similar = found.similar.length;
+  /// Everything that is looked for, always in the same order: what needs
+  /// attention has its button, the rest says that it is right.
+  List<Widget> findings(LibraryCheckup? found) {
+    final converted = found?.converted.pairs.length ?? 0,
+        moved = found?.moved.pairs.length ?? 0,
+        repeated = found?.repeated.pairs.length ?? 0,
+        missing = found?.missing.length ?? 0,
+        incomplete = found?.incomplete ?? 0,
+        similar = found?.similar.length ?? 0;
+    final rest = found == null
+        ? say('Ainda não verificado', 'Not checked yet')
+        : say('Tudo certo', 'All right');
     final pass = say('Ver e passar', 'Review and move');
     final view = say('Ver lista', 'See list');
     const song = ('música', 'músicas'), songEn = ('song', 'songs');
@@ -321,7 +326,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           onPressed: busy
               ? null
               : () => fix(
-                  found.converted.pairs,
+                  found!.converted.pairs,
                   tone: violetTone,
                   title: say(
                     'Passar os dados de ${count(converted, song, songEn)}?',
@@ -337,6 +342,19 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
                   ),
                   done: say('Dados passados.', 'Data moved.'),
                 ),
+        ),
+      if (converted == 0)
+        _Line(
+          id: 'converted',
+          icon: Icons.library_music,
+          tone: violetTone,
+          title: say('Arquivos convertidos', 'Converted files'),
+          about: say(
+            'O arquivo mudou de formato, como de MP3 para Opus. Passe reproduções, favoritas e playlists para o arquivo novo.',
+            'The file changed format, such as MP3 to Opus. Move plays, favorites and playlists to the new file.',
+          ),
+          care: MaintenanceCare.copy,
+          rest: rest,
         ),
       if (moved > 0)
         _Line(
@@ -360,7 +378,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           onPressed: busy
               ? null
               : () => fix(
-                  found.moved.pairs,
+                  found!.moved.pairs,
                   tone: tealTone,
                   title: say(
                     'Passar os dados de ${count(moved, ('arquivo', 'arquivos'), ('file', 'files'))}?',
@@ -373,6 +391,19 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
                   action: say('Passar ${number(moved)}', 'Move ${number(moved)}'),
                   done: say('Dados passados.', 'Data moved.'),
                 ),
+        ),
+      if (moved == 0)
+        _Line(
+          id: 'moved',
+          icon: Icons.folder,
+          tone: tealTone,
+          title: say('Arquivos que mudaram de nome ou de pasta', 'Files that changed name or folder'),
+          about: say(
+            'A música voltou em outro lugar. Passe os dados dela para o arquivo de agora.',
+            'The song came back somewhere else. Move its data to the file of now.',
+          ),
+          care: MaintenanceCare.copy,
+          rest: rest,
         ),
       if (repeated > 0)
         _Line(
@@ -396,7 +427,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           onPressed: busy
               ? null
               : () => fix(
-                  found.repeated.pairs,
+                  found!.repeated.pairs,
                   tone: roseTone,
                   title: say(
                     'Ocultar ${number(repeated)} ${repeated == 1 ? 'música repetida' : 'músicas repetidas'}?',
@@ -413,6 +444,19 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
                   done: say('Repetidas ocultadas.', 'Repeated songs hidden.'),
                   hide: true,
                 ),
+        ),
+      if (repeated == 0)
+        _Line(
+          id: 'repeated',
+          icon: Icons.music_note,
+          tone: roseTone,
+          title: say('Músicas repetidas', 'Repeated songs'),
+          about: say(
+            'A mesma música em dois arquivos. O mais antigo fica oculto, e nenhum arquivo é apagado.',
+            'The same song in two files. The older one is hidden, and no file is deleted.',
+          ),
+          care: MaintenanceCare.copy,
+          rest: rest,
         ),
       if (similar > 0)
         _Line(
@@ -440,7 +484,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
               'Para ocultar uma delas, use o menu da música.',
               'To hide one of them, use the menu of the song.',
             ),
-            [for (final group in found.similar) (group.first.title, group)],
+            [for (final group in found!.similar) (group.first.title, group)],
           ),
         ),
       if (missing > 0)
@@ -469,8 +513,21 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
               'Coloque o arquivo de volta e sincronize para a música voltar com os mesmos dados.',
               'Put the file back and sync, and the song returns with the same data.',
             ),
-            [('', found.missing)],
+            [('', found!.missing)],
           ),
+        ),
+      if (missing == 0)
+        _Line(
+          id: 'missing',
+          icon: Icons.info_outline,
+          tone: coralTone,
+          title: say('Músicas não encontradas', 'Songs not found'),
+          about: say(
+            'O arquivo saiu da pasta ou a fonte está fora do ar. Os dados delas continuam guardados.',
+            'The file left its folder or the source is out of the air. Their data is still kept.',
+          ),
+          care: MaintenanceCare.look,
+          rest: rest,
         ),
       if (incomplete > 0)
         _Line(
@@ -497,19 +554,32 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
             [
               (
                 say('Sem artista ou álbum', 'Without artist or album'),
-                found.health.untagged,
+                found!.health.untagged,
               ),
-              (say('Sem capa', 'Without a cover'), found.health.noArtwork),
+              (say('Sem capa', 'Without a cover'), found!.health.noArtwork),
               (
                 say(
                   'Informações não lidas na sincronização',
                   'Information not read during the sync',
                 ),
-                found.health.unread,
+                found!.health.unread,
               ),
-              (say('Sem duração', 'Without duration'), found.health.noDuration),
+              (say('Sem duração', 'Without duration'), found!.health.noDuration),
             ],
           ),
+        ),
+      if (incomplete == 0)
+        _Line(
+          id: 'incomplete',
+          icon: Icons.tune,
+          tone: blueTone,
+          title: say('Informações faltando', 'Missing information'),
+          about: say(
+            'Sem artista, álbum, capa ou duração.',
+            'Without artist, album, cover or duration.',
+          ),
+          care: MaintenanceCare.look,
+          rest: rest,
         ),
     ];
   }
@@ -664,11 +734,12 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
   @override
   Widget build(BuildContext context) {
     final found = checkup;
-    final lines = found == null ? const <Widget>[] : findings(found);
+    final lines = findings(found);
+    final kinds = found == null ? 0 : lines.where((l) => l is _Line && l.rest == null).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        hero(found, lines.length),
+        hero(found, kinds),
         if (message.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 16),
@@ -697,24 +768,28 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
               ),
             ),
           ),
-        if (found != null)
-          found.clean
-              ? panel(
-                  say('Está tudo certo', 'Everything is right'),
-                  say(
-                    'Nenhum problema encontrado na biblioteca.',
-                    'No problem found in the library.',
-                  ),
-                  const [SizedBox(height: 12)],
+        panel(
+          found == null
+              ? say('O que é verificado', 'What is checked')
+              : found.clean
+              ? say('Está tudo certo', 'Everything is right')
+              : say('O que foi encontrado', 'What was found'),
+          found == null
+              ? say(
+                  'Verificar a biblioteca procura tudo isto de uma vez.',
+                  'Checking the library looks for all of this at once.',
                 )
-              : panel(
-                  say('O que foi encontrado', 'What was found'),
-                  say(
-                    'Só aparece o que precisa de atenção. As outras partes estão certas.',
-                    'Only what needs attention appears. The other parts are right.',
-                  ),
-                  lines,
+              : found.clean
+              ? say(
+                  'Nenhum problema encontrado na biblioteca.',
+                  'No problem found in the library.',
+                )
+              : say(
+                  'O que precisa de atenção tem um botão ao lado.',
+                  'What needs attention has a button beside it.',
                 ),
+          lines,
+        ),
         panel(
           say(
             'Algo não aparece como devia?',
@@ -862,10 +937,14 @@ class _Line extends StatelessWidget {
     required this.title,
     required this.about,
     required this.care,
-    required this.action,
-    required this.onPressed,
+    this.action = '',
+    this.onPressed,
+    this.rest,
   });
   final String id, title, about, action;
+
+  /// In place of the button when there is nothing to do.
+  final String? rest;
   final IconData icon;
   final Tone tone;
   final MaintenanceCare care;
@@ -945,7 +1024,17 @@ class _Line extends StatelessWidget {
         ),
       ],
     );
-    final button = OutlinedButton(
+    final Widget button = rest != null
+        ? Text(
+            rest!,
+            key: ValueKey('maintenance.rest.$id'),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
+            ),
+          )
+        : OutlinedButton(
       key: ValueKey('maintenance.$id'),
       style: OutlinedButton.styleFrom(
         foregroundColor: colors.onSurface,

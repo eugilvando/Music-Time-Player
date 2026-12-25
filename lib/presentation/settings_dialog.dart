@@ -1488,6 +1488,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 '1': 'A cada hora',
                 '6': 'A cada 6 horas',
                 '24': 'Uma vez por dia',
+                '168': 'Uma vez por semana',
+                '360': 'A cada 15 dias',
+                '720': 'Uma vez por mês',
               }, '0'),
               const UiText(
                 'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.',

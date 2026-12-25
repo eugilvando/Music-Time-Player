@@ -123,6 +123,7 @@ import 'backup_panel.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'playlist_folder_panel.dart';
 import '../library/playlist_folder.dart';
+import 'brainz_settings.dart' show askFavoritesLeaving;
 import 'downloads_page.dart';
 import 'folders_page.dart';
 import 'now_playing_artwork.dart';
@@ -322,6 +323,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (source.connected) () => providers.additional.sync(source),
     ];
   }
+
+  /// Once a day, the favorites of the app and of ListenBrainz.
+  Future<void> syncFavorites() async {
+    final twins = providers.favoriteTwins;
+    await twins.tick(
+      rest: () =>
+          mounted &&
+          !shutdownRequested &&
+          !loading &&
+          !dataBusy &&
+          !controller.playing &&
+          !controller.opening,
+    );
+    if (twins.waiting == null || !mounted || leaveMiniPlayer != null) return;
+    if (ModalRoute.of(context)?.isCurrent == false || askingFavorites) return;
+    askingFavorites = true;
+    try {
+      await askFavoritesLeaving(context, twins);
+    } finally {
+      askingFavorites = false;
+    }
+  }
+
+  bool askingFavorites = false;
 
   Future<void> runAutoSync() async {
     try {
@@ -899,6 +924,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
     historyFollowed = true;
     providers.playHistory = playHistory;
+    providers.favoriteTwins
+      ..library = (() => tracks)
+      ..onChanged = () async {
+        final ids = await widget.store.favoriteIds();
+        if (mounted) setState(() => favorites = ids);
+      };
     BackgroundMode.instance.addListener(historyWakes);
     historyTimer = Timer(const Duration(seconds: 6), () async {
       await playHistory.update();
@@ -1035,7 +1066,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       playlistFolder.start();
       autoSyncTimer = Timer.periodic(
         const Duration(minutes: 5),
-        (_) => unawaited(runAutoSync()),
+        (_) {
+          unawaited(runAutoSync());
+          unawaited(syncFavorites());
+        },
       );
       // The first one some minutes after opening, when the app is at rest.
       backupTimer = Timer.periodic(
@@ -2448,7 +2482,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     try {
       final adding = !favorites.contains(track.id);
       await widget.store.setFavorite(track.id, adding);
-      if (adding) unawaited(providers.exportFavorites([track]));
+      unawaited(
+        adding
+            ? providers.exportFavorites([track])
+            : providers.withdrawFavorites([track]),
+      );
       final ids = await widget.store.favoriteIds();
       if (mounted) setState(() => favorites = ids);
     } catch (_) {
@@ -3644,6 +3682,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
           );
           if (action == 'favorite') {
             unawaited(providers.exportFavorites(values));
+          } else {
+            unawaited(providers.withdrawFavorites(values));
           }
           final ids = await widget.store.favoriteIds();
           if (mounted) setState(() => favorites = ids);

@@ -426,6 +426,7 @@ class AppData {
           await txn.execute(statement);
         }
         await txn.execute('DROP TABLE IF EXISTS listenbrainz_feedback_outbox');
+        await txn.execute('DROP TABLE IF EXISTS listenbrainz_loved');
         await txn.execute('DROP TABLE IF EXISTS artist_similarity_cache');
         if ((await txn.rawQuery(
           "SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_similarity_results'",
@@ -584,6 +585,7 @@ class AppData {
           await txn.execute(statement);
         }
         await txn.execute('DROP TABLE IF EXISTS listenbrainz_feedback_outbox');
+        await txn.execute('DROP TABLE IF EXISTS listenbrainz_loved');
         await txn.execute('DROP TABLE IF EXISTS artist_similarity_cache');
         if ((await txn.rawQuery(
           "SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_similarity_results'",

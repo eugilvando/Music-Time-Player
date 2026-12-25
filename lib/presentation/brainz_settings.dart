@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../library/community_data.dart';
+import '../library/listenbrainz_favorite_sync.dart';
 import '../library/lastfm_profile.dart';
 import '../library/play_history.dart';
 import '../persistence/scrobble_archive.dart';
@@ -275,11 +276,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
               'Enviar reproduções ao ListenBrainz',
               'Conta uma reprodução depois da metade da faixa ou de quatro minutos. Se você pausar o envio, a fila fica guardada.',
             ),
-            toggle(
-              'listenbrainz.sync_favorites',
-              'Enviar novos favoritos ao ListenBrainz',
-              'Ao favoritar uma faixa no app, marcar também no ListenBrainz. Desfavoritar no app não remove o favorito no serviço.',
-            ),
+            _FavoriteTwins(providers: p, onReview: importFavorites),
             if (p.listenBrainzFavorites.status.isNotEmpty)
               UiText(p.listenBrainzFavorites.status),
             const Divider(height: 1),
@@ -370,6 +367,231 @@ class _BrainzSettingsState extends State<BrainzSettings> {
       );
     },
   );
+}
+
+/// Many favorites would leave at once: the person decides.
+Future<void> askFavoritesLeaving(
+  BuildContext context,
+  ListenBrainzFavoriteSync twins,
+) async {
+  final plan = twins.waiting;
+  if (plan == null) return;
+  final here = thousands(context, plan.leaveHere.length),
+      there = thousands(context, plan.leaveThere.length);
+  final answer = await showDialog<String>(
+    context: context,
+    builder: (context) => MtDialog(
+      title: const UiText('Tirar tantos favoritos?'),
+      content: SizedBox(
+        width: 460,
+        child: Text(
+          uiFormat(
+            context,
+            [
+              if (plan.leaveHere.isNotEmpty)
+                '$here favoritos saíram do ListenBrainz e sairiam também do app.',
+              if (plan.leaveThere.isNotEmpty)
+                '$there favoritos saíram do app e sairiam também do ListenBrainz.',
+              'Manter todos devolve os favoritos ao lado em que faltam.',
+            ].join('\n\n'),
+            [
+              if (plan.leaveHere.isNotEmpty)
+                '$here favorites left ListenBrainz and would leave the app too.',
+              if (plan.leaveThere.isNotEmpty)
+                '$there favorites left the app and would leave ListenBrainz too.',
+              'Keep all gives the favorites back to the side that misses them.',
+            ].join('\n\n'),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('favorites.leaving.later'),
+          onPressed: () => Navigator.pop(context, 'later'),
+          child: const UiText('Decidir depois'),
+        ),
+        OutlinedButton(
+          key: const ValueKey('favorites.leaving.keep'),
+          onPressed: () => Navigator.pop(context, 'keep'),
+          child: const UiText('Manter todos'),
+        ),
+        FilledButton(
+          key: const ValueKey('favorites.leaving.remove'),
+          onPressed: () => Navigator.pop(context, 'remove'),
+          child: const UiText('Tirar'),
+        ),
+      ],
+    ),
+  );
+  switch (answer) {
+    case 'keep':
+      await twins.apply(plan, keepAll: true);
+    case 'remove':
+      await twins.apply(plan);
+    default:
+      await twins.later();
+  }
+}
+
+/// The favorites of the app and of ListenBrainz, kept the same.
+class _FavoriteTwins extends StatefulWidget {
+  const _FavoriteTwins({required this.providers, required this.onReview});
+  final ProviderConnections providers;
+  final Future<void> Function() onReview;
+  @override
+  State<_FavoriteTwins> createState() => _FavoriteTwinsState();
+}
+
+class _FavoriteTwinsState extends State<_FavoriteTwins> {
+  ListenBrainzFavoriteSync get twins => widget.providers.favoriteTwins;
+  bool busy = false;
+  String error = '';
+
+  Future<void> work(Future<void> Function() job) async {
+    setState(() {
+      busy = true;
+      error = '';
+    });
+    try {
+      await job();
+    } catch (_) {
+      error =
+          'Não foi possível comparar os favoritos. O app tenta de novo mais tarde.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  /// The first time joins both sides, after showing what goes and comes.
+  Future<void> join() => work(() async {
+    final plan = await twins.compare();
+    if (plan == null || !mounted) return;
+    String n(int value) => thousands(context, value);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => MtDialog(
+        title: const UiText('Juntar os favoritos?'),
+        content: SizedBox(
+          width: 460,
+          child: Text(
+            uiFormat(
+              context,
+              [
+                '${n(plan.arrive.length)} entram no app.',
+                '${n(plan.send.length)} são enviados ao ListenBrainz, aos poucos.',
+                if (plan.doubts > 0)
+                  '${n(plan.doubts)} ficam em dúvida, para você rever.',
+                if (plan.outside > 0)
+                  '${n(plan.outside)} não estão na sua biblioteca e ficam só no ListenBrainz.',
+                '\nNada sai de nenhum dos lados agora. Depois, desfavoritar vale nos dois.',
+              ].join('\n'),
+              [
+                '${n(plan.arrive.length)} enter the app.',
+                '${n(plan.send.length)} are sent to ListenBrainz, little by little.',
+                if (plan.doubts > 0)
+                  '${n(plan.doubts)} are uncertain, for you to review.',
+                if (plan.outside > 0)
+                  '${n(plan.outside)} are not in your library and stay only on ListenBrainz.',
+                '\nNothing leaves either side now. Later, removing a favorite applies to both.',
+              ].join('\n'),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const UiText('Cancelar'),
+          ),
+          FilledButton(
+            key: const ValueKey('favorites.join'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const UiText('Juntar'),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await twins.apply(plan);
+  });
+
+  Future<void> compareNow() => work(() async {
+    if (twins.waiting == null) await twins.run();
+    if (mounted && twins.waiting != null) {
+      await askFavoritesLeaving(context, twins);
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.providers;
+    final connected = p.listenBrainz.user.isNotEmpty;
+    final on = twins.on && twins.joined;
+    final sending = p.preferences.getBool('listenbrainz.sync_favorites') ?? false;
+    final waits = busy || twins.working;
+    final last = twins.last?.toLocal();
+    String two(int n) => '$n'.padLeft(2, '0');
+    final muted = TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingSwitch(
+          key: const ValueKey('listenbrainz.favorites_both'),
+          label: 'Sincronizar favoritos com o ListenBrainz',
+          description: sending && !on
+              ? 'Hoje só os favoritos novos são enviados. Com a chave ligada, os dois lados ficam iguais: uma vez por dia, quando nada está tocando.'
+              : 'Uma vez por dia, quando nada está tocando. Favoritar ou desfavoritar vale nos dois lados.',
+          value: on,
+          onChanged: waits || !connected
+              ? null
+              : (value) => value ? join() : work(twins.turnOff),
+        ),
+        if (waits)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: UiText('Lendo os favoritos do ListenBrainz…', style: muted),
+          )
+        else if (error.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: UiText(error, style: muted),
+          ),
+        if (on)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton(
+                  key: const ValueKey('listenbrainz.favorites_now'),
+                  onPressed: waits ? null : compareNow,
+                  child: const UiText('Sincronizar agora'),
+                ),
+                if (twins.doubts > 0)
+                  TextButton(
+                    onPressed: waits ? null : widget.onReview,
+                    child: Text(
+                      '${ui(context, 'Rever as músicas em dúvida')} (${twins.doubts})',
+                    ),
+                  ),
+                if (last != null)
+                  Text(
+                    uiFormat(
+                      context,
+                      'Última vez em ${two(last.day)}/${two(last.month)}, ${two(last.hour)}:${two(last.minute)}',
+                      'Last time on ${last.year}-${two(last.month)}-${two(last.day)}, ${two(last.hour)}:${two(last.minute)}',
+                    ),
+                    style: muted,
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// How much came from other players and how the reading goes.

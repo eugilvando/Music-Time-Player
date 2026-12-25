@@ -303,6 +303,25 @@ const englishLabels = <String, String>{
   'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.':
       'Updates local folders and connected sources while the app is open. It only starts when nothing is playing.',
   'Uma vez por dia': 'Once a day',
+  'Uma vez por semana': 'Once a week',
+  'A cada 15 dias': 'Every 15 days',
+  'Uma vez por mês': 'Once a month',
+  'Sincronizar favoritos com o ListenBrainz': 'Keep favorites the same on ListenBrainz',
+  'Uma vez por dia, quando nada está tocando. Favoritar ou desfavoritar vale nos dois lados.':
+      'Once a day, when nothing is playing. Adding or removing a favorite applies to both sides.',
+  'Hoje só os favoritos novos são enviados. Com a chave ligada, os dois lados ficam iguais: uma vez por dia, quando nada está tocando.':
+      'Today only new favorites are sent. With this on, both sides stay the same: once a day, when nothing is playing.',
+  'Lendo os favoritos do ListenBrainz…': 'Reading the ListenBrainz favorites…',
+  'Favoritos atualizados no ListenBrainz.': 'Favorites updated on ListenBrainz.',
+  'Juntar os favoritos?': 'Join the favorites?',
+  'Juntar': 'Join',
+  'Decidir depois': 'Decide later',
+  'Manter todos': 'Keep all',
+  'Tirar': 'Remove',
+  'Tirar tantos favoritos?': 'Remove this many favorites?',
+  'Rever as músicas em dúvida': 'Review the uncertain songs',
+  'Não foi possível comparar os favoritos. O app tenta de novo mais tarde.':
+      'The favorites could not be compared. The app tries again later.',
   'A cada 6 horas': 'Every 6 hours',
   'A cada hora': 'Every hour',
   'Desligada': 'Off',

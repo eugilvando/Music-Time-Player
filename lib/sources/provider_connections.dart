@@ -23,6 +23,7 @@ import '../infrastructure/brainz.dart';
 import '../library/play_history.dart';
 import '../library/community_data.dart';
 import '../library/listenbrainz_catalog.dart';
+import '../library/listenbrainz_favorite_sync.dart';
 import '../library/listenbrainz_favorites.dart';
 import '../library/listenbrainz_sync.dart';
 import '../library/musicbrainz_metadata.dart';
@@ -149,6 +150,10 @@ class ProviderConnections extends ChangeNotifier
         !suspended &&
         !(preferences.getBool('visual.offline_only') ?? false),
     changed: _notify,
+  );
+  late final favoriteTwins = ListenBrainzFavoriteSync(
+    listenBrainzFavorites,
+    preferences,
   );
   final SharedPreferences preferences;
   AdditionalSources? _additional;
@@ -1750,6 +1755,13 @@ class ProviderConnections extends ChangeNotifier
       await listenBrainzFavorites.enqueue(values);
       unawaited(listenBrainzFavorites.flush());
     }
+  }
+
+  /// Favorites taken out in the app. Only ListenBrainz follows it, and only
+  /// when the two sides are kept the same.
+  Future<void> withdrawFavorites(List<Track> tracks) async {
+    await favoriteTwins.removed(tracks);
+    unawaited(listenBrainzFavorites.flush());
   }
 
   /// Whether plays of other players count together with the ones of this app.
