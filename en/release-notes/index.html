@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Time release notes</title>
+<meta name="description" content="Everything that arrived in each version of Music Time, from the first public one to the latest.">
+<link rel="canonical" href="https://eugilvando.github.io/Music-Time-Player/en/release-notes/">
+<link rel="alternate" hreflang="pt-BR" href="https://eugilvando.github.io/Music-Time-Player/novidades/">
+<link rel="alternate" hreflang="en" href="https://eugilvando.github.io/Music-Time-Player/en/release-notes/">
+<link rel="alternate" hreflang="x-default" href="https://eugilvando.github.io/Music-Time-Player/en/release-notes/">
+<meta name="theme-color" content="#FF5B4A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Music Time release notes">
+<meta property="og:description" content="Everything that arrived in each version of Music Time, from the first public one to the latest.">
+<meta property="og:url" content="https://eugilvando.github.io/Music-Time-Player/en/release-notes/">
+<meta property="og:image" content="https://eugilvando.github.io/Music-Time-Player/en/img/compartilhar.png">
+<script>
+try { if (localStorage.getItem('music-time-tema') === 'escuro') document.documentElement.dataset.temaPagina = 'escuro'; } catch {}
+</script>
+<link rel="icon" href="../../img/icone.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../css/site.css?v=edf0467a">
+<script src="../../js/novidades.js?v=4523edc3" defer></script>
+</head>
+<body class="pagina-notas">
+<a class="pular" href="#notas">Skip to content</a>
+<header class="notas-topo"><div>
+<nav aria-label="Main"><a class="marca" href="../"><img alt="Music Time, home page" class="logo" height="40" src="../../img/logo.svg" width="169"></a><div class="idiomas" role="group" aria-label="Idioma / Language"><a href="../../novidades/" lang="pt-BR" hreflang="pt-BR" data-idioma="pt" aria-label="Português">PT</a><a href="./" lang="en" hreflang="en" data-idioma="en" aria-label="English" aria-current="page">EN</a></div></nav>
+<h1>Release notes</h1>
+<p>41 versions, from the newest to the first public one. Open one to see everything it brought.</p>
+</div></header>
+<main id="notas">
+<div class="notas-barra"><nav aria-label="Series"><a href="#serie-5" aria-label="Version 5">5</a><a href="#serie-4" aria-label="Version 4">4</a><a href="#serie-3" aria-label="Version 3">3</a><a href="#serie-2" aria-label="Version 2">2</a><a href="#serie-1" aria-label="Version 1">1</a></nav><button type="button" data-abrir data-fechar-texto="Close all">Open all</button></div>
+<section class="serie" id="serie-5"><h2>Version 5</h2>
+<div class="notas"><details id="v5-2-0" open><summary><span class="nota-numero">5.2.0</span><span class="nota-titulo"><strong>Folders, fewer colors and a tidy library</strong><time datetime="2026-12-25">25 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section><h4>Folders</h4><ul><li>Library, Folders: each source with its folders and subfolders.</li><li>Any folder plays, shuffles or becomes a playlist, with everything inside it.</li><li>Folders found by name, also without a connection.</li><li>A folder can leave the library with a right click and come back the same way. A filter shows only the hidden ones.</li><li>.aac files play from folders on the computer, OneDrive and Google Drive, with their own icon on Windows.</li></ul></section>
+<section><h4>Look</h4><ul><li>"Make it pop": when off, the app uses only shades of the accent color.</li><li>A five-step welcome with a preview, which can be done again in Settings.</li><li>Indigo as an accent color.</li><li>Six more designs and eight more colors for playlist covers. The colors also apply to the pictures of the year and the month.</li><li>Listening time in minutes across the app.</li><li>Years and discographies start with the newest, and favorite songs take three columns in wide windows.</li></ul></section>
+<section><h4>Organizing</h4><ul><li>Organize library also orders and hides Folders, Your recent listening and Your library in numbers.</li><li>Organize menu includes Folders and Downloads. Taking a page off the menu does not take it out of the app.</li><li>The library tabs are always in view and have their own order.</li><li>Automatic sync every week, every 15 days or every month.</li></ul></section>
+<section><h4>Favorites and ListenBrainz</h4><ul><li>The same favorites in the app and on ListenBrainz, checked once a day. It starts off and shows what goes and what comes before joining them.</li><li>If more than 20 favorites are about to leave at once, the app asks first.</li></ul></section>
+<section><h4>Library maintenance</h4><ul><li>One button looks for every problem and changes nothing. Each check says what it does with the data.</li><li>Songs not found: the data of the ones that will not return can be removed, with a copy first.</li><li>Repeated songs are chosen one by one. "Keep both" takes the pair off the list for good.</li><li>A list of every hidden song, by album, to bring them back.</li><li>Files read again, all of them or only the incomplete ones.</li><li>The list of songs not found has no limit and leaves out files already converted and archived sources.</li></ul></section>
+<section><h4>Faster</h4><ul><li>Changing a song reads only that song. With 28,000 songs, hiding 500 takes 0.03 s.</li><li>Artists, Years and Decades open without freezing the window.</li></ul></section>
+<section><h4>Fixes</h4><ul><li>Covers over 8 MB inside a file no longer erase the song's tags on OneDrive or a server.</li><li>When a file changes, its tags win over what was written in the app.</li><li>Moving the data of repeated songs is a single change: a failure in the middle leaves everything as it was.</li><li>The icons in a song's menu are readable over any card, and the window to replace a folder picture is as tall as its content.</li></ul></section>
+<section><h4>Shortcuts</h4><ul><li>Ctrl + 1 to 9 sets the volume from 10% to 90%, also on the numeric keypad. Ctrl + "+" sets 100% and Ctrl + 0 mutes or brings the sound back.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-5.2.0.md" rel="noopener">Original 5.2.0 notes on GitHub</a></p>
+</div></details>
+<details id="v5-1-0"><summary><span class="nota-numero">5.1.0</span><span class="nota-titulo"><strong>Generated playlists, with covers</strong><time datetime="2026-12-24">24 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section><h4>Playlists</h4><ul><li>Create an empty, generated or automatic playlist, import a file or join the ones you have.</li><li>Generate from artists, a genre, a decade, a song, favorites or most played. The list appears before saving, and each song can be pinned or swapped.</li><li>Mixes and radios start from each artist's most played songs, among the ones you own.</li><li>Make again shows what stays, what enters and what leaves before replacing.</li><li>Edit: sort, shuffle, clear duplicates, move, remove and add several at once.</li><li>Join two or more, in sequence or alternating, without duplicates.</li><li>Automatic playlists, ready-made or with your own rules.</li><li>Repeated name: the app asks whether to replace, join or save another one.</li><li>A single playlist can come back from a backup, and replacing has Undo.</li></ul></section>
+<section><h4>Covers</h4><ul><li>Each playlist gets a drawn cover: Disc, Covers, Name, Artist or Mosaic.</li><li>Generate a cover for the ones you have and save it as a 1080 × 1080 picture.</li><li>A picture you chose is never changed by the app.</li><li>With the playlist folder, the cover is saved beside the file.</li></ul></section>
+<section><h4>Left out of mixes</h4><ul><li>Songs, albums and artists can stay out of mixes, radios and suggestions without leaving the library.</li></ul></section>
+<section><h4>Servers and offline mode</h4><ul><li>When a server stops answering, the app says it once and tries again. Downloads wait and go on.</li><li>The state of each source appears in Settings, with "Check now".</li><li>Lists show what is not available, and playback skips those songs.</li><li>Offline mode turns on by itself without a connection and shows only what plays.</li></ul></section>
+<section><h4>Your month in music</h4><ul><li>In the first seven days, Home shows the month that ended.</li><li>Each month can become a picture, and a click on the monthly report opens it.</li><li>History from other players is read when the app and Statistics open.</li></ul></section>
+<section><h4>About</h4><ul><li>Notice of new versions, as often as you choose. Nothing is downloaded.</li><li>A survey and "Copy information" to report a problem, without names of songs or accounts.</li><li>"What's new" appears once after an update.</li></ul></section>
+<section><h4>Fixes and speed</h4><ul><li>Discover opens in wide windows even with no album to suggest.</li><li>More covers find their own accent color.</li><li>The search for new versions recognizes the macOS package.</li><li>The first opening of Home no longer freezes in large libraries.</li><li>Lists are worked out in a single background process.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-5.1.0.md" rel="noopener">Original 5.1.0 notes on GitHub</a></p>
+</div></details>
+<details id="v5-0-1"><summary><span class="nota-numero">5.0.1</span><span class="nota-titulo"><strong>Gapless sound and a redrawn player bar</strong><time datetime="2026-12-23">23 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section><h4>Sound</h4><ul><li>One track joins the next with no silence, as on the record.</li><li>Equal volume by track or by album, with ReplayGain, R128 or measured while playing.</li><li>The music starts before its cover is read.</li></ul></section>
+<section><h4>Album artist</h4><ul><li>The album artist stands for the song across the app, and guests appear in smaller letters.</li><li>In compilations, each song shows who performs it.</li><li>The discography brings only the artist's own albums. The others are in "Appears on".</li><li>"&amp;" and "/" no longer split a name in two: AC/DC is one artist.</li></ul></section>
+<section><h4>Now playing</h4><ul><li>Larger covers, with artist, album and year in one line.</li><li>Vinyl: when paused, the record goes back into the sleeve.</li><li>Minimalist with only the cover and the name, and Classic with a tilted cover.</li><li>Larger lyrics, and "Lyrics only" with a small cover on top.</li><li>Full screen in three views: Cover, Cover and lyrics, Lyrics.</li><li>Mini player with favorite, shuffle, volume and both times.</li><li>Own sizes for the names of the song, the artist and the album.</li></ul></section>
+<section><h4>Player bar</h4><ul><li>Five blocks that change order: Song, Controls, Progress, Sound and Panels.</li><li>What leaves the bar or does not fit is in the "More" button.</li><li>Ten looks, also light in the light theme.</li><li>The status of Last.fm and ListenBrainz opens with the last play sent and what is waiting.</li></ul></section>
+<section><h4>Windows, Ubuntu and macOS</h4><ul><li>Songs and folders dragged onto the window play, join the queue or become a library source.</li><li>Start with Windows, in the tray, and music files opened with Music Time.</li><li>M3U8 and M3U playlists open with the app, with a notice of what was not found.</li><li>An icon for each format on Windows.</li><li>Show in folder, and previous, play and next in the taskbar.</li></ul></section>
+<section><h4>Back and undo</h4><ul><li>The side button of the mouse, Backspace and Alt+← return to the page before.</li><li>Undo for eight seconds, or with Ctrl+Z, after clearing the queue, deleting a playlist, removing or hiding songs.</li><li>Previous queues: the last twenty can be resumed at the same point.</li><li>"Continue listening" on Home, with those queues.</li></ul></section>
+<section><h4>Your year in music</h4><ul><li>Hours, artist, songs, album, discoveries, best day and streak of the year.</li><li>It becomes a picture, upright or square, or a playlist. Nothing is posted.</li><li>Opens any year with history.</li></ul></section>
+<section><h4>One history</h4><ul><li>What played in other players, through ListenBrainz or Last.fm Pro, joins the same count.</li><li>Each play counts once, and the history shows where it came from.</li><li>Statistics open in "All", with each source on its own too.</li></ul></section>
+<section><h4>Pages</h4><ul><li>Search in the same table as Songs, to play or save everything.</li><li>"Made for you" changes its order each time the app opens.</li><li>Discover adds what is left to hear to the queue, a playlist or the downloads.</li><li>Organize library changes the order of the cards.</li><li>In Downloads, a selection opens to show its tracks.</li><li>Settings grouped in fewer cards, with a shortcut from Now playing.</li><li>Solar and Phosphor icons keep their size everywhere.</li></ul></section>
+<section><h4>Faster</h4><ul><li>Artists, Albums and Statistics keep what they worked out between visits.</li><li>Discover gets its page of the day ready before the first visit.</li><li>Closing the app during an automatic backup no longer leaves an error.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-5.0.1.md" rel="noopener">Original 5.0.1 notes on GitHub</a></p>
+</div></details>
+<details id="v5-0-0"><summary><span class="nota-numero">5.0.0</span><span class="nota-titulo"><strong>The new look, on every page</strong><time datetime="2026-12-22">22 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section><h4>Look</h4><ul><li>Large colored cards, big numbers and covers on every page.</li><li>A welcome with language, theme, color, background, text size and navigation.</li><li>Now playing takes the color of the cover, with the lyrics on the same page.</li><li>Discography in a grid, with a mark for what is left to hear.</li><li>History day by day, with times and search. A period can become a playlist.</li><li>Search over the whole page, with the best result first.</li><li>A color for each category in Settings.</li><li>Menus with icons, messages with color and larger window buttons.</li></ul></section>
+<section><h4>Menu, windows and reports</h4><ul><li>A floating side menu that folds to icons.</li><li>Editing of one song or the whole album, with the cover beside it.</li><li>Smart playlist rules as sentences, with the number of songs.</li><li>Reports by week, month or year, compared with the previous period.</li><li>Queue and lyrics panels with adjustable width.</li><li>Long titles get smaller before they are cut.</li></ul></section>
+<section><h4>Playlist folder</h4><ul><li>The same playlists in the app and in a folder of yours, as M3U8 files.</li><li>Works with OneDrive and Symfonium.</li><li>After converting, the playlist finds the new file.</li><li>A picture with the same name becomes the playlist's cover.</li><li>If both sides changed, the folder wins and the app's version is kept as a copy.</li><li>Delete several playlists at once, keeping the files if you want.</li></ul></section>
+<section><h4>Backup</h4><ul><li>Automatic every week or every day, with the last five copies.</li><li>Checked after it is written, with a copy before restoring.</li><li>Includes history from other services and artist pictures.</li><li>Shows what is inside before restoring and does not repeat playlists.</li><li>Finds converted files when restoring.</li></ul></section>
+<section><h4>Cloud</h4><ul><li>OneDrive and Google Drive with an ID you create, as an advanced option.</li><li>Google Drive reconnects with the ID and the secret already saved.</li></ul></section>
+<section><h4>Home and Discover</h4><ul><li>Customize Home with one line for each section.</li><li>Quick picks became a section, in a grid or a carousel.</li><li>Almost there: albums with one to four songs left to hear.</li><li>Finish the discography, with up to ten artists.</li><li>This week, in other years.</li><li>Your selections and "Made for you" also in Discover.</li></ul></section>
+<section><h4>Selecting</h4><ul><li>Ctrl+A, Ctrl+click and Esc in every list.</li><li>A bar plays, queues or favorites everything selected.</li></ul></section>
+<section><h4>Faster</h4><ul><li>Covers appear at once, even during a sync.</li><li>Less memory with the cover background and with the window hidden.</li><li>The playlists in the folder are read together.</li><li>The transparent player bar also in the light theme.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-5.0.0.md" rel="noopener">Original 5.0.0 notes on GitHub</a></p>
+</div></details>
+</div></section>
+<section class="serie" id="serie-4"><h2>Version 4</h2>
+<div class="notas"><details id="v4-2-0"><summary><span class="nota-numero">4.2.0</span><span class="nota-titulo"><strong>Discover and the Vinyl style</strong><time datetime="2026-12-22">22 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section><h4>Discover</h4><ul><li>Album of the day, a decade at random, a blind album and an hour of songs never played.</li><li>Map of the collection: genres by decade, with how much you heard.</li><li>Close to what you have been playing, Loved and forgotten and Finish the discography.</li><li>What played in other players also counts as heard.</li></ul></section>
+<section><h4>In the background</h4><ul><li>In the tray or minimized, the app stops drawing and gives memory back.</li><li>With 28,000 tracks, memory in the tray went from 675 to 378 MB.</li><li>A cloud track saved to the cache does not rebuild the library.</li></ul></section>
+<section><h4>Look</h4><ul><li>Vinyl style: the tilted cover with the record coming out of it.</li><li>Plain background, with the cover's colors or with the blurred cover.</li><li>Six looks for the player bar.</li><li>Dark or light text over the accent color, whichever reads better.</li><li>Covers always square, and own sizes for titles, texts, details and menus.</li></ul></section>
+<section><h4>Library and Home</h4><ul><li>Each list with its own order and view.</li><li>Downloads with a page of its own in the library.</li><li>Favorite playlists in random order each time the app opens.</li><li>Pages that did not change open at once.</li></ul></section>
+<section><h4>Equalizer</h4><ul><li>Preamp for each profile and output, with a distortion warning.</li><li>Profiles for computer speakers, notebooks and low volume.</li><li>The curve is drawn while you adjust it.</li></ul></section>
+<section><h4>Language</h4><ul><li>Texts reviewed in Portuguese and English.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-4.2.0.md" rel="noopener">Original 4.2.0 notes on GitHub</a></p>
+</div></details>
+<details id="v4-1-1"><summary><span class="nota-numero">4.1.1</span><span class="nota-titulo"><strong>Top bar fixes</strong><time datetime="2026-12-21">21 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>The top bar moves the window again.</li><li>The big title follows the chosen font and does not split words.</li><li>With the cover on the left, the title gets more room.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-4.1.1.md" rel="noopener">Original 4.1.1 notes on GitHub</a></p>
+</div></details>
+<details id="v4-1-0"><summary><span class="nota-numero">4.1.0</span><span class="nota-titulo"><strong>More fonts and the color of the cover</strong><time datetime="2026-12-21">21 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Sixteen more fonts, in four weights, with nothing to install.</li><li>The title font applies to every page.</li><li>Accent color taken from the cover of the album playing.</li><li>Each list keeps its own order, with new options by year and by number.</li><li>An album always opens in disc and track order.</li><li>Names with numbers in order: "Track 2" before "Track 10".</li><li>Favorites, Artists, Albums and Genres prepared in the background.</li><li>Playlists from Statistics: on the rise, new this period, albums of the period and deep cuts.</li><li>Redesigned filters, with search in long lists and a count before applying.</li><li>The blur of the player bar can be turned off.</li><li>Settings reorganized in Appearance, Interface and Storage.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-4.1.0.md" rel="noopener">Original 4.1.0 notes on GitHub</a></p>
+</div></details>
+<details id="v4-0-0"><summary><span class="nota-numero">4.0.0</span><span class="nota-titulo"><strong>Paper and coral</strong><time datetime="2026-12-19">19 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>New colors for the light and dark themes.</li><li>Navigation at the top, with groups you create and order. The side menu is still an option.</li><li>Search in a window, with Ctrl+F and recent searches.</li><li>A floating player bar, in three sizes.</li><li>Queue and lyrics in panels on the right.</li><li>Customize in Now playing: style, lyrics, cover position and shape.</li><li>Home with Now listening, Quick picks, Made for you and the week in numbers.</li><li>Radios by genre, decade, track, album, favorites and discovery, from your library alone.</li><li>Automatic playlists with covers and Your library in numbers.</li><li>Years and genres as colored cards, and similar artists at the end of the page.</li><li>Several folders in the same OneDrive source.</li><li>"Rock, Pop" counts as two genres.</li><li>Better reading of Opus and Vorbis tags and of damaged ID3 tags.</li><li>Removing a source stops its sync first.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-4.0.0.md" rel="noopener">Original 4.0.0 notes on GitHub</a></p>
+</div></details>
+</div></section>
+<section class="serie" id="serie-3"><h2>Version 3</h2>
+<div class="notas"><details id="v3-5-0"><summary><span class="nota-numero">3.5.0</span><span class="nota-titulo"><strong>Converted files</strong><time datetime="2026-12-18">18 December 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Converted files keep plays, favorites, playlists and edits.</li><li>Cleanup of old files, with the space each action frees.</li><li>Repair of the library and the search.</li><li>Settings in seven groups, with each subject in one place.</li><li>The data folder in view, to open it or copy its path.</li><li>Downloads in a table, with Delete all.</li><li>An option to reduce audio dropouts.</li><li>Global shortcuts on Windows and Ctrl + . for Settings.</li><li>Duration of Opus and Vorbis files on OneDrive.</li><li>Removing a large source no longer hangs.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.5.0.md" rel="noopener">Original 3.5.0 notes on GitHub</a></p>
+</div></details>
+<details id="v3-3-0"><summary><span class="nota-numero">3.3.0</span><span class="nota-titulo"><strong>Recommendations from ListenBrainz</strong><time datetime="2026-11-30">30 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Mixes, highlights and similar artists with ListenBrainz data. It starts off.</li><li>Playlists by album popularity, genre and mood.</li><li>Works with a free Last.fm account and exports the saved data.</li><li>Choose between ListenBrainz and Last.fm as the main source.</li><li>New favorites sent to ListenBrainz, and the ones there imported.</li><li>Different apostrophes and quotes no longer keep a song from being found.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.3.0.md" rel="noopener">Original 3.3.0 notes on GitHub</a></p>
+</div></details>
+<details id="v3-2-0"><summary><span class="nota-numero">3.2.0</span><span class="nota-titulo"><strong>A faster cloud and smart playlists</strong><time datetime="2026-11-29">29 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Smart playlists, with rules that combine.</li><li>Mini player always in view, on Windows and Linux.</li><li>Sleep timer of 15 to 60 minutes or until the end of the track.</li><li>Automatic sync every hour, every 6 hours or every day.</li><li>Library health: tracks without tags, without covers and repeated, with CSV export.</li><li>A first guide while the library is empty.</li><li>Playback shortcuts, with the list on F1.</li><li>Fewer requests per file in the cloud, and remote M4A, Ogg and Opus tags read.</li><li>Speed and remaining time during a sync, with a retry button.</li><li>More translated screens and search across all Settings.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.2.0.md" rel="noopener">Original 3.2.0 notes on GitHub</a></p>
+</div></details>
+<details id="v3-1-0"><summary><span class="nota-numero">3.1.0</span><span class="nota-titulo"><strong>Steadier playback</strong><time datetime="2026-11-29">29 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Downloads wait while the music is loading.</li><li>Passing network errors are confirmed before they are shown.</li><li>A local diagnostics log, without song names and never sent.</li><li>Side menu in Listen, Library and You.</li><li>Home with Now listening, Up next and a lyrics button.</li><li>Ctrl+F goes to the search.</li><li>MP3 and FLAC files from the cloud keep their tags when a read fails.</li><li>First package for macOS, as a preview.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.1.0.md" rel="noopener">Original 3.1.0 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-11"><summary><span class="nota-numero">3.0.11</span><span class="nota-titulo"><strong>Lighter navigation</strong><time datetime="2026-11-19">19 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Home, artists, favorites and Insights reuse what was already worked out.</li><li>Similar artists kept between openings of the app.</li><li>Queue controls aligned in one line.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.11.md" rel="noopener">Original 3.0.11 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-10"><summary><span class="nota-numero">3.0.10</span><span class="nota-titulo"><strong>Insights from ListenBrainz</strong><time datetime="2026-11-19">19 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Rankings, comparisons, CSV and playlists from ListenBrainz or Last.fm.</li><li>Clear messages when connecting ListenBrainz.</li><li>Last.fm gathered in a single box in Settings.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.10.md" rel="noopener">Original 3.0.10 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-9"><summary><span class="nota-numero">3.0.9</span><span class="nota-titulo"><strong>ListenBrainz and MusicBrainz</strong><time datetime="2026-11-19">19 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>What you listen to sent to ListenBrainz, optional.</li><li>Artists identified and genres from MusicBrainz, optional and without touching the files.</li><li>Local recommendations by genre, playlists, era and favorites.</li><li>Separate controls for lookups, sending and local data.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.9.md" rel="noopener">Original 3.0.9 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-8"><summary><span class="nota-numero">3.0.8</span><span class="nota-titulo"><strong>The queue in one line</strong><time datetime="2026-11-17">17 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>All queue actions in a single line.</li><li>Cover or lyrics only also on the normal screen, next to full screen.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.8.md" rel="noopener">Original 3.0.8 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-7"><summary><span class="nota-numero">3.0.7</span><span class="nota-titulo"><strong>Full screen</strong><time datetime="2026-11-17">17 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Full screen with the blurred cover behind, as Cover or Lyrics only.</li><li>The queue follows the current track and has a button to return to it.</li><li>Tracks and albums can be dropped at the end of the queue.</li><li>Lyrics from the file or the internet, prepared ahead and kept for offline use.</li><li>Backup with covers and a password.</li><li>A check for new versions on the About page.</li><li>A new layout for sources, downloads and About.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.7.md" rel="noopener">Original 3.0.7 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-3"><summary><span class="nota-numero">3.0.3</span><span class="nota-titulo"><strong>A faster Home</strong><time datetime="2026-11-09">9 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Home shows content before the mixes are ready.</li><li>Favorites keeps its view between visits.</li><li>Covers for genres, years and decades.</li><li>Playlist thumbnails with rounded corners.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.3.md" rel="noopener">Original 3.0.3 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-2"><summary><span class="nota-numero">3.0.2</span><span class="nota-titulo"><strong>History in the Library</strong><time datetime="2026-11-09">9 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>History inside the Library.</li><li>An organizer for the size and choice of cards, separate from the menu.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.2.md" rel="noopener">Original 3.0.2 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-1"><summary><span class="nota-numero">3.0.1</span><span class="nota-titulo"><strong>Library cards</strong><time datetime="2026-11-09">9 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Five card sizes in the Library.</li><li>A color for each shortcut.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.1.md" rel="noopener">Original 3.0.1 notes on GitHub</a></p>
+</div></details>
+<details id="v3-0-0"><summary><span class="nota-numero">3.0.0</span><span class="nota-titulo"><strong>The Library as a hub</strong><time datetime="2026-11-09">9 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Library with a summary of the collection and shortcuts to each area.</li><li>Songs with a page of its own that loads as you scroll.</li><li>Pages kept and updated in the background.</li><li>Alternating rows in lists and stronger icon outlines.</li><li>Linux media controls, also with the window hidden.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-3.0.0.md" rel="noopener">Original 3.0.0 notes on GitHub</a></p>
+</div></details>
+</div></section>
+<section class="serie" id="serie-2"><h2>Version 2</h2>
+<div class="notas"><details id="v2-10-0"><summary><span class="nota-numero">2.10.0</span><span class="nota-titulo"><strong>Smart queue and Smart Flow</strong><time datetime="2026-11-08">8 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Smart queue: goes on by genre, artist, era or at random when the queue ends.</li><li>Smart Flow: suggestions between your choices, without changing their order.</li><li>The queue shows what was suggested.</li><li>The songs always come from your library.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.10.0.md" rel="noopener">Original 2.10.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-9-0"><summary><span class="nota-numero">2.9.0</span><span class="nota-titulo"><strong>Icon packs</strong><time datetime="2026-11-03">3 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Material Symbols, Solar and Phosphor, filled or outlined, with a preview.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.9.0.md" rel="noopener">Original 2.9.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-8-0"><summary><span class="nota-numero">2.8.0</span><span class="nota-titulo"><strong>Mixes from the most played</strong><time datetime="2026-11-03">3 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Artist mix from the most played on Last.fm among the ones you own.</li><li>Up to 20 top songs on the artist page.</li><li>The queue is reordered by dragging the whole row.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.8.0.md" rel="noopener">Original 2.8.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-7-1"><summary><span class="nota-numero">2.7.1</span><span class="nota-titulo"><strong>Cover in the Windows controls</strong><time datetime="2026-11-02">2 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>The cover appears in the Windows media controls after a crossfade.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.7.1.md" rel="noopener">Original 2.7.1 notes on GitHub</a></p>
+</div></details>
+<details id="v2-7-0"><summary><span class="nota-numero">2.7.0</span><span class="nota-titulo"><strong>AutoEQ and profiles for each output</strong><time datetime="2026-11-02">2 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Import of AutoEQ profiles.</li><li>An equalizer profile for each audio output.</li><li>Crossfade off, automatic or manual.</li><li>19 playlist templates by mood.</li><li>Albums dragged to the queue.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.7.0.md" rel="noopener">Original 2.7.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-6-1"><summary><span class="nota-numero">2.6.1</span><span class="nota-titulo"><strong>Windows audio fix</strong><time datetime="2026-11-02">2 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>The app no longer closes by itself when resuming playback on Windows.</li><li>A missing audio output shows an error and lets you try again.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.6.1.md" rel="noopener">Original 2.6.1 notes on GitHub</a></p>
+</div></details>
+<details id="v2-6-0"><summary><span class="nota-numero">2.6.0</span><span class="nota-titulo"><strong>Crossfade and dragging to the queue</strong><time datetime="2026-11-02">2 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>A smooth passage between tracks, from 1 to 12 seconds.</li><li>Songs and selections dragged to the queue, at the end or in the middle.</li><li>Continuous play by genre, artist, era or mixed.</li><li>Playlists by genre and mood in Insights.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.6.0.md" rel="noopener">Original 2.6.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-5-5"><summary><span class="nota-numero">2.5.5</span><span class="nota-titulo"><strong>Favorites on Last.fm</strong><time datetime="2026-11-01">1 November 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>A favorite in the app is also loved on Last.fm, and waits when there is no connection.</li><li>Correct tray and icon on Ubuntu.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.5.5.md" rel="noopener">Original 2.5.5 notes on GitHub</a></p>
+</div></details>
+<details id="v2-5-4"><summary><span class="nota-numero">2.5.4</span><span class="nota-titulo"><strong>Hiding from the library</strong><time datetime="2026-10-30">30 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Songs and collections can be hidden and shown again, with a filter.</li><li>A sync takes out of the catalog what left the folder.</li><li>The details show where the file is.</li><li>Side menu ordered by dragging.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.5.4.md" rel="noopener">Original 2.5.4 notes on GitHub</a></p>
+</div></details>
+<details id="v2-5-3"><summary><span class="nota-numero">2.5.3</span><span class="nota-titulo"><strong>Mix and radio everywhere</strong><time datetime="2026-10-27">27 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Mix and radio from songs, artists and albums, with a preview.</li><li>Without Last.fm, the genres in the library are the base.</li><li>A click on the artist in the player bar opens the album artist.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.5.3.md" rel="noopener">Original 2.5.3 notes on GitHub</a></p>
+</div></details>
+<details id="v2-5-2"><summary><span class="nota-numero">2.5.2</span><span class="nota-titulo"><strong>Shuffle that returns to the order</strong><time datetime="2026-10-26">26 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Turning shuffle off brings the previous order back, with the same song playing.</li><li>An About page.</li><li>The cover background applies to every page.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.5.2.md" rel="noopener">Original 2.5.2 notes on GitHub</a></p>
+</div></details>
+<details id="v2-5-1"><summary><span class="nota-numero">2.5.1</span><span class="nota-titulo"><strong>Home kept in memory</strong><time datetime="2026-10-26">26 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Home keeps what it already built and updates in the background.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.5.1.md" rel="noopener">Original 2.5.1 notes on GitHub</a></p>
+</div></details>
+<details id="v2-5-0"><summary><span class="nota-numero">2.5.0</span><span class="nota-titulo"><strong>Queue and navigation</strong><time datetime="2026-10-26">26 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Shuffle reorders the queue you see.</li><li>A to Z index in songs, albums, artists and playlists.</li><li>The player bar adapts to narrow windows.</li><li>Insights open with the last report and update by themselves.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.5.0.md" rel="noopener">Original 2.5.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-4-1"><summary><span class="nota-numero">2.4.1</span><span class="nota-titulo"><strong>Queue adjustments</strong><time datetime="2026-10-25">25 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Save and clear the queue in the panel's menu.</li><li>Folded organizers for the menu and the player bar.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.4.1.md" rel="noopener">Original 2.4.1 notes on GitHub</a></p>
+</div></details>
+<details id="v2-4-0"><summary><span class="nota-numero">2.4.0</span><span class="nota-titulo"><strong>Artist radio</strong><time datetime="2026-10-25">25 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Playlists from artist radio, most played in the period and most popular.</li><li>The queue can be saved as a playlist.</li><li>Suggestions for songs not found when importing playlists.</li><li>Side menu with the order and items you choose.</li><li>Larger cover and lyrics in Now playing.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.4.0.md" rel="noopener">Original 2.4.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-3-0"><summary><span class="nota-numero">2.3.0</span><span class="nota-titulo"><strong>Album editing</strong><time datetime="2026-10-25">25 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Editing of a whole album's data, without changing the files.</li><li>A cover you choose, which stays after a sync.</li><li>Less memory used by pictures.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.3.0.md" rel="noopener">Original 2.3.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-2-1"><summary><span class="nota-numero">2.2.1</span><span class="nota-titulo"><strong>Albums with several discs</strong><time datetime="2026-10-24">24 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Albums split into Disc 1, Disc 2 and so on, played in order.</li><li>First preview for Ubuntu.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.2.1.md" rel="noopener">Original 2.2.1 notes on GitHub</a></p>
+</div></details>
+<details id="v2-2-0"><summary><span class="nota-numero">2.2.0</span><span class="nota-titulo"><strong>Insights</strong><time datetime="2026-10-24">24 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Rankings and activity from Last.fm, with periods and comparison.</li><li>Playlists from the rankings and CSV export.</li><li>Separate fonts for titles and texts.</li><li>Classic, Vinyl, Minimalist, Cover only and Lyrics only styles.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.2.0.md" rel="noopener">Original 2.2.0 notes on GitHub</a></p>
+</div></details>
+<details id="v2-0-0"><summary><span class="nota-numero">2.0.0</span><span class="nota-titulo"><strong>First redesign</strong><time datetime="2026-10-24">24 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Interface redesigned from Figma.</li><li>Settings in nine categories.</li><li>Columns you choose in detailed lists.</li><li>Backup in parts, with optional covers and password.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-2.0.0.md" rel="noopener">Original 2.0.0 notes on GitHub</a></p>
+</div></details>
+</div></section>
+<section class="serie" id="serie-1"><h2>Version 1</h2>
+<div class="notas"><details id="v1-2-1"><summary><span class="nota-numero">1.2.1</span><span class="nota-titulo"><strong>First public version</strong><time datetime="2026-10-16">16 October 2026</time></span><svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"></path></svg></summary>
+<div class="nota-corpo">
+<section class="sem-grupo"><ul><li>Plays music from the computer, OneDrive and Google Drive.</li><li>Artist mix and radio.</li><li>Import of several M3U8 playlists.</li><li>Open source on GitHub, under the MIT license.</li></ul></section>
+<p class="nota-original"><a href="https://github.com/eugilvando/Music-Time-Player/blob/v5.2.0/docs/releases/release-1.2.1.md" rel="noopener">Original 1.2.1 notes on GitHub</a></p>
+</div></details>
+</div></section>
+</main>
+<footer class="notas-rodape"><a href="../">Home page</a><a href="https://github.com/eugilvando/Music-Time-Player/releases/latest" rel="noopener">Download the latest version</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSfw_GwrYVvjSmIwbAF1hwxA0XjNwCEoGV7wB2qFbwk3Zt6heg/viewform" rel="noopener" target="_blank">Share your opinion</a></footer>
+</body>
+</html>

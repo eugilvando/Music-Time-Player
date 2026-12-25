@@ -18,8 +18,11 @@
   const themes = all('.tema');
   let color = 'coral';
   let theme = 'claro';
+  const root = document.documentElement;
+  const modes = all('.modo');
+  let mode = root.dataset.coresApp === 'menos' ? 'menos' : 'tchan';
   const updateHome = () => {
-    showScreen(home, `inicio-${theme}-${color}`);
+    showScreen(home, `inicio-${theme}-${color}${mode === 'menos' ? '-menos' : ''}`);
     home.alt = text(
       `Tela inicial do Music Time no tema ${theme}, com a música tocando, a fila e as escolhas rápidas`,
       `Music Time home screen in the ${theme === 'claro' ? 'light' : 'dark'} theme, with the song playing, the queue and quick picks`
@@ -27,13 +30,26 @@
   };
   colors.forEach((button) => button.addEventListener('click', () => {
     color = button.dataset.cor;
-    document.documentElement.style.setProperty('--destaque', button.style.getPropertyValue('--cor').trim());
+    root.dataset.corApp = color;
+    root.style.setProperty('--destaque', button.style.getPropertyValue('--cor').trim());
     press(colors, button);
     updateHome();
   }));
   themes.forEach((button) => button.addEventListener('click', () => {
     setTheme(button.dataset.tema);
     save('music-time-tema', theme);
+  }));
+  // "Dar um tchan": ligado, cada card tem a sua cor; desligado, tons da cor escolhida
+  function setMode(value) {
+    mode = value;
+    if (mode === 'menos') root.dataset.coresApp = 'menos';
+    else delete root.dataset.coresApp;
+    modes.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.modo === mode)));
+    updateHome();
+  }
+  modes.forEach((button) => button.addEventListener('click', () => {
+    setMode(button.dataset.modo);
+    save('music-time-cores', mode);
   }));
   // O tema vale para a página inteira e fica guardado para a próxima visita
   function setTheme(value) {
@@ -54,7 +70,8 @@
   function screenName(name) {
     return theme === 'escuro' ? `${name}-escuro` : name;
   }
-  if (document.documentElement.dataset.temaPagina === 'escuro') setTheme('escuro');
+  if (root.dataset.temaPagina === 'escuro') setTheme('escuro');
+  if (mode === 'menos') setMode('menos');
 
   // Mixes: filtro e setas
   const row = one('#mixes');
@@ -79,9 +96,9 @@
 
   // Disco do dia
   const albums = [
-    { type: text('Álbum do dia', 'Album of the day'), title: 'Golden Hour', artist: 'Northbound · 2018', why: text('Na sua biblioteca há 2 anos, nunca tocado', 'In your library for 2 years, never played'), background: '#F2A53A', ink: '#14110F', cover: 'golden-hour' },
-    { type: text('Sorteio', 'Random pick'), title: 'Bedroom Beats', artist: 'Paper Satellites · 2024', why: text('Chegou em outubro, ainda inédito', 'Arrived in October, still unheard'), background: '#B7A2FF', ink: '#1D1240', cover: 'bedroom-beats' },
-    { type: text('Sorteio', 'Random pick'), title: 'Sol de Verão', artist: 'Sol & Mar · 2025', why: text('Adicionado em novembro, ainda inédito', 'Added in November, still unheard'), background: '#FF5B4A', ink: '#14110F', cover: 'sol-de-verao' }
+    { type: text('Álbum do dia', 'Album of the day'), title: 'Golden Hour', artist: 'Northbound · 2018', why: text('Na sua biblioteca há 2 anos, nunca tocado', 'In your library for 2 years, never played'), background: 'var(--yp, #F2A53A)', ink: '#14110F', cover: 'golden-hour' },
+    { type: text('Sorteio', 'Random pick'), title: 'Bedroom Beats', artist: 'Paper Satellites · 2024', why: text('Chegou em outubro, ainda inédito', 'Arrived in October, still unheard'), background: 'var(--lp, #B7A2FF)', ink: 'var(--li, #1D1240)', cover: 'bedroom-beats' },
+    { type: text('Sorteio', 'Random pick'), title: 'Sol de Verão', artist: 'Sol & Mar · 2025', why: text('Adicionado em novembro, ainda inédito', 'Added in November, still unheard'), background: 'var(--ap, #FF5B4A)', ink: '#14110F', cover: 'sol-de-verao' }
   ];
   const card = one('[data-album]');
   let album = 0;
