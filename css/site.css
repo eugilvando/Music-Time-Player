@@ -3063,6 +3063,9 @@ a:hover {
   font-size: 17px;
   line-height: 1.5;
 }
+.nota-dentro {
+  margin: 0 0 16px;
+}
 .nota-original {
   margin: 0;
   font-size: 16px;
