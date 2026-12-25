@@ -2667,6 +2667,31 @@ a:hover {
   --t-yi: #16140f;
   --t-yp: #b6cdf6;
 }
+[data-cor-app="indigo"] {
+  --t-ap: #5573fd;
+  --t-bg: #4f6ae5;
+  --t-bi: #eef1ff;
+  --t-bp: #4860cd;
+  --t-ci: #eef1ff;
+  --t-cp: #242944;
+  --t-lg: #879bfa;
+  --t-li: #16140f;
+  --t-li2: #394994;
+  --t-lp: #a8b6f8;
+  --t-rg: #c3cbf6;
+  --t-ri: #16140f;
+  --t-rp: #dfe1f4;
+  --t-tg: #364589;
+  --t-ti: #eef1ff;
+  --t-tp: #2b345f;
+  --t-tz: #a0a5bf;
+  --t-vg: #445abe;
+  --t-vi: #eef1ff;
+  --t-vp: #394994;
+  --t-vz: #a6aed4;
+  --t-yi: #16140f;
+  --t-yp: #c3cbf6;
+}
 [data-cor-app="verde"] {
   --t-ap: #1fc46a;
   --t-bg: #1d9f57;
@@ -2787,6 +2812,22 @@ a:hover {
 [data-tema-pagina="escuro"] .chave.chave [aria-pressed="true"] {
   background: var(--claro);
   color: var(--tinta-base);
+}
+@media (max-width: 480px) {
+  .topo-caixa-9 {
+    flex: 1 1 100%;
+  }
+  .topo-caixa-10 {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .topo-caixa-10 .cor {
+    flex: 0 1 44px;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
 }
 @media (max-width: 380px) {
   .chave.chave button {

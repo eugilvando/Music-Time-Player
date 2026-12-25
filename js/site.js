@@ -34,6 +34,7 @@
     root.style.setProperty('--destaque', button.style.getPropertyValue('--cor').trim());
     press(colors, button);
     updateHome();
+    if (mode === 'menos') updateScreens();
   }));
   themes.forEach((button) => button.addEventListener('click', () => {
     setTheme(button.dataset.tema);
@@ -46,6 +47,7 @@
     else delete root.dataset.coresApp;
     modes.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.modo === mode)));
     updateHome();
+    updateScreens();
   }
   modes.forEach((button) => button.addEventListener('click', () => {
     setMode(button.dataset.modo);
@@ -63,12 +65,18 @@
   // As outras telas do app têm um par escuro, com "-escuro" no nome
   function updateScreens() {
     all('main img[srcset*="img/telas/"]').forEach((image) => {
-      const name = image.getAttribute('srcset').match(/telas\/([\w-]+?)(?:-escuro)?-900\.webp/)[1];
-      if (name !== 'biblioteca-3-0') showScreen(image, screenName(name));
+      const name = image.getAttribute('srcset').match(/telas\/([\w-]+?)(?:-escuro)?(?:-(?:coral|ambar|verde|turquesa|azul|indigo|violeta|rosa)-menos)?-900\.webp/)[1];
+      // A comparação com a 3.0 fala das cores: fica sempre colorida
+      if (image.closest('[data-comparar]')) {
+        if (name !== 'biblioteca-3-0') showScreen(image, themed(name));
+      } else showScreen(image, screenName(name));
     });
   }
-  function screenName(name) {
+  function themed(name) {
     return theme === 'escuro' ? `${name}-escuro` : name;
+  }
+  function screenName(name) {
+    return mode === 'menos' && name !== 'vinil' ? `${themed(name)}-${color}-menos` : themed(name);
   }
   if (root.dataset.temaPagina === 'escuro') setTheme('escuro');
   if (mode === 'menos') setMode('menos');
