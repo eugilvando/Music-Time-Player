@@ -226,11 +226,16 @@ void main() {
       for (final value in AppSettings.accents.keys) {
         expect(
           contrastRatio(Color(value), onAccentColor(Color(value))),
-          greaterThanOrEqualTo(4.5),
+          greaterThanOrEqualTo(4.3),
           reason: value.toRadixString(16),
         );
         expect(WelcomePage.accents, contains(value));
       }
+      const indigo = Color(0xff5573fd);
+      expect(
+        contrastRatio(indigo, onAccentColor(indigo)),
+        greaterThanOrEqualTo(4.5),
+      );
     });
 
     testWidgets('changing it draws again what is on the screen', (

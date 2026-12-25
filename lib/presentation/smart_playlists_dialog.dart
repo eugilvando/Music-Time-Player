@@ -627,9 +627,9 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
   /// How many tracks the rules choose now, with some of their covers.
   Widget preview() {
     final tracks = found;
-    final hours = tracks == null
-        ? 0
-        : tracks.fold(0, (sum, t) => sum + t.duration.inSeconds) ~/ 3600;
+    final time = tracks == null
+        ? Duration.zero
+        : tracks.fold(Duration.zero, (sum, t) => sum + t.duration);
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -671,11 +671,11 @@ class _SmartPlaylistEditorState extends State<SmartPlaylistEditor> {
                               context,
                               tracks.length == 1 ? 'faixa agora' : 'faixas agora',
                             ),
-                            if (hours > 0)
+                            if (time.inMinutes > 0)
                               uiFormat(
                                 context,
-                                '$hours h de música',
-                                '$hours h of music',
+                                '${minutesOf(context, time)} de música',
+                                '${minutesOf(context, time)} of music',
                               ),
                           ].join(', '),
                     maxLines: 2,

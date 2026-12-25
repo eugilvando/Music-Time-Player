@@ -246,10 +246,17 @@ class WelcomePage extends StatefulWidget {
 
 class _WelcomePageState extends State<WelcomePage> {
   static const steps = 5;
-  late final before = LookSnapshot.of(widget.settings);
+  /// Taken when it opens: skipping goes back to it.
+  late final LookSnapshot before;
   int step = 0;
   bool leaving = false;
   final scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    before = LookSnapshot.of(widget.settings);
+  }
 
   @override
   void dispose() {
@@ -619,6 +626,43 @@ class _WelcomePageState extends State<WelcomePage> {
           ...answers(step, tone),
         ],
       );
+      final inset = EdgeInsets.symmetric(horizontal: edge < 40 ? 16 : 34);
+      Widget label(String text) => Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 16),
+      );
+      final back = OutlinedButton(
+        key: const ValueKey('welcome.back'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
+          minimumSize: const Size(0, 56),
+          padding: inset,
+          side: BorderSide(color: ink, width: 1.5),
+          shape: const StadiumBorder(),
+        ),
+        onPressed: () => go(step - 1),
+        child: label(t('Voltar', 'Back')),
+      );
+      final next = FilledButton(
+        key: ValueKey(last ? 'welcome.done' : 'welcome.next'),
+        style: FilledButton.styleFrom(
+          backgroundColor: ink,
+          foregroundColor: colors.surface,
+          minimumSize: const Size(0, 56),
+          padding: inset,
+          shape: const StadiumBorder(),
+        ),
+        onPressed: last ? widget.onDone : () => go(step + 1),
+        child: label(
+          !last
+              ? t('Continuar', 'Continue')
+              : widget.again
+              ? t('Concluir', 'Finish')
+              : t('Começar', 'Start'),
+        ),
+      );
       return Scaffold(
         body: Column(
           children: [
@@ -782,63 +826,38 @@ class _WelcomePageState extends State<WelcomePage> {
             Padding(
               padding: EdgeInsets.fromLTRB(edge, 16, edge, 24),
               child: Row(
-                children: [
-                  if (step > 0)
-                    OutlinedButton(
-                      key: const ValueKey('welcome.back'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: ink,
-                        minimumSize: const Size(0, 56),
-                        padding: const EdgeInsets.symmetric(horizontal: 28),
-                        side: BorderSide(color: ink, width: 1.5),
-                        shape: const StadiumBorder(),
-                      ),
-                      onPressed: () => go(step - 1),
-                      child: Text(
-                        t('Voltar', 'Back'),
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                    ),
-                  Expanded(
-                    child: screen.width < 900
-                        ? const SizedBox()
-                        : Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                            ),
-                            child: Text(
-                              t(
-                                'Tudo pode mudar depois, em Configurações.',
-                                'You can change it all later, in Settings.',
-                              ),
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                  ),
-                  FilledButton(
-                    key: ValueKey(last ? 'welcome.done' : 'welcome.next'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ink,
-                      foregroundColor: colors.surface,
-                      minimumSize: const Size(0, 56),
-                      padding: const EdgeInsets.symmetric(horizontal: 36),
-                      shape: const StadiumBorder(),
-                    ),
-                    onPressed: last ? widget.onDone : () => go(step + 1),
-                    child: Text(
-                      !last
-                          ? t('Continuar', 'Continue')
-                          : widget.again
-                          ? t('Concluir', 'Finish')
-                          : t('Começar', 'Start'),
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                ],
+                children: screen.width < 700
+                    ? [
+                        if (step > 0) ...[
+                          Expanded(child: back),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(child: next),
+                      ]
+                    : [
+                        if (step > 0) back,
+                        Expanded(
+                          child: screen.width < 900
+                              ? const SizedBox()
+                              : Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                  ),
+                                  child: Text(
+                                    t(
+                                      'Tudo pode mudar depois, em Configurações.',
+                                      'You can change it all later, in Settings.',
+                                    ),
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                        next,
+                      ],
               ),
             ),
           ],

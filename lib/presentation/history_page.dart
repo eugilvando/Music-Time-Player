@@ -146,14 +146,10 @@ class _HistoryPageState extends State<HistoryPage> {
     return uiFormat(context, '${day.day} de $pt$year', '$en ${day.day}$year');
   }
 
-  String span(Iterable<_Play> plays) {
-    final minutes = plays
-        .fold(Duration.zero, (sum, p) => sum + p.heard)
-        .inMinutes;
-    return minutes < 60
-        ? '$minutes min'
-        : '${minutes ~/ 60} h ${minutes % 60} min';
-  }
+  String span(Iterable<_Play> plays) => minutesOf(
+    context,
+    plays.fold(Duration.zero, (sum, p) => sum + p.heard),
+  );
 
   String songs(int n) =>
       '${thousands(context, n)} ${ui(context, n == 1 ? 'faixa' : 'faixas')}';

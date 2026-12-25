@@ -193,12 +193,12 @@ extension VividCatalog on CatalogBrowserState {
     }
     if ({'songs', 'favorites', 'offline'}.contains(category)) {
       if (pageLoading && !pageHasData) return '';
-      final hours = pageTotal == widget.tracks.length
-          ? libraryFacts().time.inHours
-          : 0;
+      final time = pageTotal == widget.tracks.length
+          ? libraryFacts().time
+          : Duration.zero;
       return [
         count(pageTotal, 'música', 'músicas'),
-        if (hours > 0) '${thousands(context, hours)} h',
+        if (time.inMinutes > 0) minutesOf(context, time),
       ].join(' · ');
     }
     final shown = shownGroups.length;
@@ -1593,9 +1593,7 @@ extension VividCatalog on CatalogBrowserState {
     final data = overviewOf(original, values);
     final tone = toneOfGroup(original, category);
     final minutes = data.time.inMinutes;
-    final time = minutes < 60
-        ? '$minutes min'
-        : '${minutes ~/ 60} h ${minutes % 60} min';
+    final time = minutesOf(context, data.time);
     String count(int n, String one, String many) =>
         '${thousands(context, n)} ${ui(context, n == 1 ? one : many)}';
     final names = values.isEmpty
@@ -2851,8 +2849,8 @@ extension VividCatalog on CatalogBrowserState {
                       Text(
                         uiFormat(
                           context,
-                          '${minutes < 60 ? '' : '${minutes ~/ 60} h '}${minutes % 60} min de música',
-                          '${minutes < 60 ? '' : '${minutes ~/ 60} h '}${minutes % 60} min of music',
+                          '${thousands(context, minutes)} min de música',
+                          '${thousands(context, minutes)} min of music',
                         ),
                         style: TextStyle(fontSize: 15, color: roseTone.ink),
                       ),

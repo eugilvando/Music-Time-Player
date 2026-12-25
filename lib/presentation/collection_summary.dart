@@ -42,7 +42,7 @@ class _CollectionSummaryState extends State<CollectionSummary> {
       'Genres': '$genres',
       'Playlists': '$lists',
       'Faixas favoritas': '$favorites',
-      'Total duration': '${duration.inHours} h ${duration.inMinutes % 60} min',
+      'Total duration': '${duration.inMinutes} min',
       'Unknown duration': '${base['unknown_duration'] ?? 0}',
     };
   }

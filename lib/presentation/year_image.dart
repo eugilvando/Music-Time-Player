@@ -13,6 +13,8 @@ import 'cover_scope.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'ui_language.dart';
+import 'playlist_cover_art.dart' show coverTones;
+import 'playlist_cover_dialog.dart' show coverColorName;
 import 'vivid.dart';
 import 'vivid_dialog.dart';
 import 'vivid_rows.dart';
@@ -309,9 +311,9 @@ Future<Uint8List> pictureOf(GlobalKey key) async {
   }
 }
 
-/// "69 h", or the minutes of a period that is still short.
+/// "4.140 min"
 String heardTime(BuildContext context, Duration time) =>
-    time.inHours == 0 ? yearTime(time) : '${thousands(context, time.inHours)} h';
+    minutesOf(context, time);
 
 /// "1.088 faixas ouvidas"
 String heardSongs(BuildContext context, int plays) => uiFormat(
@@ -445,7 +447,7 @@ class YearImageDialog extends StatefulWidget {
     this.tone,
   });
 
-  /// The color it opens with, when it is one of the five.
+  /// The color it opens with, when it is one of the colors.
   final Tone? tone;
   final HeardPeriod review;
   final Map<String, Track> byId;
@@ -524,16 +526,19 @@ class _YearImageDialogState extends State<YearImageDialog> {
     final colors = Theme.of(context).colorScheme;
     final tones = [
       (accentTone(context), t('Destaque', 'Accent')),
-      (violetTone, t('Roxo', 'Purple')),
-      (amberTone, t('Amarelo', 'Yellow')),
-      (tealTone, t('Verde', 'Green')),
-      (ink, t('Preto', 'Black')),
+      for (final i in const [0, 2, 3])
+        (coverTones[i], coverColorName(context, i)),
+      (ink, coverColorName(context, 7)),
+      for (var i = 8; i < coverTones.length; i++)
+        (coverTones[i], coverColorName(context, i)),
     ];
     final color =
         picked ??
         math.max(
           0,
-          tones.indexWhere((tone) => tone.$1.paper == widget.tone?.paper),
+          tones.indexWhere(
+            (tone) => tone.$1.paper == widget.tone?.fixed.paper,
+          ),
         );
     final month = widget.review.month;
     final wide = screen.width >= 860;
@@ -619,7 +624,7 @@ class _YearImageDialogState extends State<YearImageDialog> {
         const SizedBox(height: 16),
         shown(
           'hours',
-          t('Horas e faixas', 'Hours and songs'),
+          t('Minutos e faixas', 'Minutes and songs'),
           hours,
           (value) => hours = value,
         ),

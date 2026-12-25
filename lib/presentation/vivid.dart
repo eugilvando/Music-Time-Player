@@ -938,6 +938,12 @@ String thousands(BuildContext context, int value) => '$value'.replaceAllMapped(
   (m) => '${m[1]}${uiFormat(context, '.', ',')}',
 );
 
+/// Every length of listening or of music is told in minutes: "41.400 min".
+/// Rounded down from the whole, so that the same total reads the same on
+/// every page.
+String minutesOf(BuildContext context, Duration time) =>
+    '${thousands(context, time.inMinutes)} min';
+
 /// A plain card for lists and charts between the colored ones.
 class PaperPanel extends StatelessWidget {
   const PaperPanel({

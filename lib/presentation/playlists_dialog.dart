@@ -1655,10 +1655,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             Text(
               [
                 uiCount(context, queue.length, 'faixa', 'faixas'),
-                if (minutes > 0)
-                  minutes < 60
-                      ? '$minutes min'
-                      : '${minutes ~/ 60} h ${minutes % 60} min',
+                if (minutes > 0) '${thousands(context, minutes)} min',
                 if (artists > 0)
                   uiCount(context, artists, 'artista', 'artistas'),
               ].join(' · '),

@@ -10,6 +10,7 @@ import 'package:music_time/library/playlist_cover.dart';
 import 'package:music_time/library/playlist_folder.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/persistence/playlist_songs.dart';
+import 'package:music_time/presentation/design_tokens.dart';
 import 'package:music_time/presentation/playlist_cover_art.dart';
 import 'package:music_time/presentation/playlist_cover_dialog.dart';
 import 'package:music_time/presentation/playlist_covers.dart';
@@ -104,7 +105,7 @@ void main() {
             final bytes = await PlaylistCoverPainter(
               style: CoverStyle(
                 model: model,
-                color: name.length % 8,
+                color: (name.length + model.index) % CoverStyle.colors,
                 count: true,
               ),
               name: name,
@@ -114,6 +115,51 @@ void main() {
             expect(bytes.length, greaterThan(200));
           }
         }
+      }
+      stuff.dispose();
+    });
+  });
+
+  test('the colors of 5.1.0 keep their place and all can be read', () {
+    expect(coverTones, hasLength(CoverStyle.colors));
+    expect(coverTones[2].paper, const Color(0xfff2c14e));
+    expect(coverTones[7].paper, mtInk);
+    for (final (i, tone) in coverTones.indexed) {
+      expect(
+        contrastRatio(tone.paper, tone.ink),
+        greaterThanOrEqualTo(4.5),
+        reason: '$i',
+      );
+    }
+  });
+
+  testWidgets('the poster names who has more songs, and nothing is offered '
+      'without what it needs', (tester) async {
+    await tester.runAsync(() async {
+      final stuff = await CoverStuff.of(
+        [
+          for (final (i, artist) in ['B', 'A', 'A', 'C', 'A', 'C'].indexed)
+            Track(id: '$i', title: 'S$i', artist: artist),
+        ],
+        cover: (_) async => null,
+        face: (_) async => null,
+      );
+      expect(stuff.artists, ['A', 'C', 'B']);
+      final bare = CoverStuff();
+      final random = Random(1);
+      var style = const CoverStyle(model: CoverModel.name);
+      for (var i = 0; i < 200; i++) {
+        style = bare.another(style, random);
+        expect(bare.has(style.model!), isTrue);
+      }
+      // A hundred of them, as when all the covers are generated.
+      for (var i = 0; i < 100; i++) {
+        style = stuff.another(style, random);
+        await PlaylistCoverPainter(
+          style: style,
+          name: 'Lista $i',
+          stuff: stuff,
+        ).png(96);
       }
       stuff.dispose();
     });

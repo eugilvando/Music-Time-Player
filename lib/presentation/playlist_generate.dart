@@ -626,10 +626,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
                 )
               : [
                   uiCount(context, tracks.length, 'música', 'músicas'),
-                  if (time.inMinutes >= 60)
-                    '${time.inHours} h ${time.inMinutes % 60} min'
-                  else if (time.inMinutes > 0)
-                    '${time.inMinutes} min',
+                  if (time.inMinutes > 0) minutesOf(context, time),
                   if (loved > 0) uiCount(context, loved, 'favorita', 'favoritas'),
                 ].join(' · '),
           key: const ValueKey('generate.about'),

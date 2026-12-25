@@ -174,7 +174,7 @@ class PlaylistCovers {
     try {
       final model =
           style.model ??
-          style.another(random, photo: stuff.photo != null).model!;
+          stuff.another(style, random).model!;
       final made = style.copy(
         // An empty playlist is only a name; the songs choose the rest.
         model: style.model ?? (ids.isEmpty ? null : model),

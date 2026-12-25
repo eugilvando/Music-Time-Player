@@ -47,9 +47,16 @@ String _model(BuildContext context, CoverModel model) => switch (model) {
   CoverModel.name => uiFormat(context, 'Nome', 'Name'),
   CoverModel.artist => uiFormat(context, 'Artista', 'Artist'),
   CoverModel.mosaic => uiFormat(context, 'Mosaico', 'Mosaic'),
+  CoverModel.bars => uiFormat(context, 'Barras', 'Bars'),
+  CoverModel.tape => uiFormat(context, 'Fita', 'Tape'),
+  CoverModel.poster => uiFormat(context, 'Cartaz', 'Poster'),
+  CoverModel.letter => uiFormat(context, 'Letra', 'Letter'),
+  CoverModel.duotone => uiFormat(context, 'Duas cores', 'Two colors'),
+  CoverModel.horizon => uiFormat(context, 'Horizonte', 'Horizon'),
 };
 
-String _color(BuildContext context, int color) => [
+/// The name of one of [coverTones].
+String coverColorName(BuildContext context, int color) => [
   uiFormat(context, 'Roxo', 'Purple'),
   uiFormat(context, 'Coral', 'Coral'),
   uiFormat(context, 'Amarelo', 'Yellow'),
@@ -58,6 +65,14 @@ String _color(BuildContext context, int color) => [
   uiFormat(context, 'Rosa', 'Pink'),
   uiFormat(context, 'Limão', 'Lime'),
   uiFormat(context, 'Preto', 'Black'),
+  uiFormat(context, 'Laranja', 'Orange'),
+  uiFormat(context, 'Vinho', 'Wine'),
+  uiFormat(context, 'Turquesa', 'Turquoise'),
+  uiFormat(context, 'Céu', 'Sky'),
+  uiFormat(context, 'Lavanda', 'Lavender'),
+  uiFormat(context, 'Floresta', 'Forest'),
+  uiFormat(context, 'Terra', 'Earth'),
+  uiFormat(context, 'Areia', 'Sand'),
 ][color];
 
 /// What came of the window of the cover: a style or a picture.
@@ -84,7 +99,7 @@ Future<bool> showPlaylistCover(
         name: name,
         stuff: stuff,
         style: start.model == null
-            ? start.another(covers.random, photo: stuff.photo != null)
+            ? stuff.another(start, covers.random)
             : start,
       ),
     );
@@ -235,10 +250,7 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
           OutlinedButton.icon(
             key: const ValueKey('cover.another'),
             onPressed: () => setState(
-              () => style = style.another(
-                widget.covers.random,
-                photo: widget.stuff.photo != null,
-              ),
+              () => style = widget.stuff.another(style, widget.covers.random),
             ),
             icon: const MtIcon(Icons.shuffle, size: 18),
             label: const UiText('Outra'),
@@ -260,7 +272,7 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
           runSpacing: 10,
           children: [
             for (final model in CoverModel.values)
-              if (model != CoverModel.artist || widget.stuff.photo != null)
+              if (widget.stuff.has(model))
                 Semantics(
                   button: true,
                   selected: style.model == model,
@@ -308,11 +320,11 @@ class _PlaylistCoverDialogState extends State<PlaylistCoverDialog> {
           children: [
             for (final (i, tone) in coverTones.indexed)
               Tooltip(
-                message: _color(context, i),
+                message: coverColorName(context, i),
                 child: Semantics(
                   button: true,
                   selected: style.color == i,
-                  label: _color(context, i),
+                  label: coverColorName(context, i),
                   child: InkWell(
                     key: ValueKey('cover.color.$i'),
                     customBorder: const CircleBorder(),
@@ -550,9 +562,10 @@ class _NewPlaylistDialog extends StatefulWidget {
 
 class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
   late final name = TextEditingController(text: widget.name);
-  late CoverStyle style = CoverStyle(
-    color: widget.covers.nextColor(),
-  ).another(widget.covers.random, photo: widget.stuff.photo != null);
+  late CoverStyle style = widget.stuff.another(
+    CoverStyle(color: widget.covers.nextColor()),
+    widget.covers.random,
+  );
   String kind = 'made';
   Uint8List? picture;
   String? problem;
@@ -678,10 +691,7 @@ class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
                   key: const ValueKey('new.playlist.another'),
                   onPressed: () => setState(() {
                     kind = 'made';
-                    style = style.another(
-                      widget.covers.random,
-                      photo: widget.stuff.photo != null,
-                    );
+                    style = widget.stuff.another(style, widget.covers.random);
                   }),
                   child: const UiText('Outra', maxLines: 1),
                 ),

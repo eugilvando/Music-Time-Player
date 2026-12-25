@@ -267,7 +267,7 @@ class _YearPlaylistDialogState extends State<YearPlaylistDialog> {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '${t(chosen.length == 1 ? '1 música' : '${chosen.length} músicas', chosen.length == 1 ? '1 song' : '${chosen.length} songs')} · ${yearTime(total)}',
+                    '${t(chosen.length == 1 ? '1 música' : '${chosen.length} músicas', chosen.length == 1 ? '1 song' : '${chosen.length} songs')} · ${minutesOf(context, total)}',
                     key: const ValueKey('year.playlist.total'),
                     style: TextStyle(
                       fontSize: 13.5,

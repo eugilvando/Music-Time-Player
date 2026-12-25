@@ -2298,12 +2298,7 @@ class WeekNumbers extends StatefulWidget {
 
 class _WeekNumbersState extends State<WeekNumbers> {
 
-  String hours(int ms) {
-    final minutes = ms ~/ 60000;
-    return minutes < 60
-        ? '$minutes min'
-        : '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, '0')} min';
-  }
+  String heard(int ms) => minutesOf(context, Duration(milliseconds: ms));
 
   /// The days of the week, one color each.
   static const _days = [
@@ -2400,10 +2395,10 @@ class _WeekNumbersState extends State<WeekNumbers> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            BigNumber(hours(week), 40, night.ink),
+                            BigNumber(heard(week), 40, night.ink),
                             const SizedBox(height: 8),
                             Text(
-                              '${ui(context, 'Ouvido esta semana')} · ${diff >= 0 ? '+' : '−'}${hours(diff.abs())} ${ui(context, 'vs semana passada')}',
+                              '${ui(context, 'Ouvido esta semana')} · ${diff >= 0 ? '+' : '−'}${heard(diff.abs())} ${ui(context, 'vs semana passada')}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 14, color: night.ink),

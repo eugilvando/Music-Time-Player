@@ -65,16 +65,6 @@ String yearSpan(BuildContext context, DateTime from, DateTime until) {
   );
 }
 
-/// "7 h 20 min"
-String yearTime(Duration time) {
-  final hours = time.inHours, minutes = time.inMinutes % 60;
-  return hours == 0
-      ? '$minutes min'
-      : minutes == 0
-      ? '$hours h'
-      : '$hours h $minutes min';
-}
-
 /// The record of the year: a ray for each month, as long as what was heard in
 /// it, around a cover. With [days] it is the record of a month with so many
 /// days, and [months] has one time for each.
@@ -117,13 +107,13 @@ class YearRing extends StatelessWidget {
       label: days != null
           ? uiFormat(
               context,
-              'Horas ouvidas em cada dia, a maior no dia ${top + 1}',
-              'Hours heard in each day, the most on day ${top + 1}',
+              'Minutos ouvidos em cada dia, o maior no dia ${top + 1}',
+              'Minutes heard in each day, the most on day ${top + 1}',
             )
           : uiFormat(
         context,
-        'Horas ouvidas em cada mês, a maior em ${_portuguese[top]}',
-        'Hours heard in each month, the most in ${_english[top]}',
+        'Minutos ouvidos em cada mês, o maior em ${_portuguese[top]}',
+        'Minutes heard in each month, the most in ${_english[top]}',
       ),
       child: ExcludeSemantics(
         child: SizedBox.square(

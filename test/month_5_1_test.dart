@@ -322,7 +322,7 @@ void main() {
     }
     await show(1440, Brightness.light);
     expect(find.text('90 faixas ouvidas'), findsOneWidget);
-    expect(find.text('6 h'), findsOneWidget);
+    expect(find.text('360 min'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('home.month.open')));
     expect(opened.single, (year: 2026, month: 11));
 

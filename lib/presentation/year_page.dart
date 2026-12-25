@@ -154,17 +154,17 @@ class _YearEntryState extends State<YearEntry> {
     final news = review?.discoveries.length ?? 0;
     final about = review == null
         ? t(
-            'As horas, os artistas e a música de cada mês',
-            'The hours, the artists and the song of each month',
+            'Os minutos, os artistas e a música de cada mês',
+            'The minutes, the artists and the song of each month',
           )
         : news > 0
         ? t(
-            '${thousands(context, review.hours)} h, ${news == 1 ? '1 artista novo' : '$news artistas novos'} e a música de cada mês',
-            '${thousands(context, review.hours)} h, ${news == 1 ? '1 new artist' : '$news new artists'} and the song of each month',
+            '${minutesOf(context, review.listened)}, ${news == 1 ? '1 artista novo' : '$news artistas novos'} e a música de cada mês',
+            '${minutesOf(context, review.listened)}, ${news == 1 ? '1 new artist' : '$news new artists'} and the song of each month',
           )
         : t(
-            '${thousands(context, review.hours)} h, ${review.differentArtists} artistas e a música de cada mês',
-            '${thousands(context, review.hours)} h, ${review.differentArtists} artists and the song of each month',
+            '${minutesOf(context, review.listened)}, ${review.differentArtists} artistas e a música de cada mês',
+            '${minutesOf(context, review.listened)}, ${review.differentArtists} artists and the song of each month',
           );
     return LayoutBuilder(
       builder: (context, box) {
@@ -617,7 +617,7 @@ class _YearPageState extends State<YearPage> {
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: BigNumber(
-                              '${thousands(context, review.hours)} h',
+                              minutesOf(context, review.listened),
                               148,
                               tone.ink,
                             ),
@@ -661,7 +661,7 @@ class _YearPageState extends State<YearPage> {
                             ),
                             if (review.estimated)
                               Text(
-                                t('horas estimadas', 'estimated hours'),
+                                t('minutos estimados', 'estimated minutes'),
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: tone.ink,
@@ -1067,10 +1067,10 @@ class _YearPageState extends State<YearPage> {
                                 : colors.onSurface.withValues(alpha: .15),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Text(
-                            time.inHours == 0
-                                ? '${math.max(1, time.inMinutes)} min'
-                                : '${time.inHours} h',
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                            '${thousands(context, math.max(1, time.inMinutes))} min',
                             textScaler: TextScaler.noScaling,
                             maxLines: 1,
                             style: TextStyle(
@@ -1081,6 +1081,7 @@ class _YearPageState extends State<YearPage> {
                                   ? onAccentColor(colors.primary)
                                   : colors.onSurface,
                             ),
+                          ),
                           ),
                         ),
                 ),
@@ -1192,7 +1193,7 @@ class _YearPageState extends State<YearPage> {
           blueTone,
           t('Dia com mais música', 'Day with the most music'),
           yearDay(context, day),
-          yearTime(review.bestDayListened),
+          minutesOf(context, review.bestDayListened),
         ),
       if (review.streakFrom case final from?)
         fact(

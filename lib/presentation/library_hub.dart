@@ -409,8 +409,8 @@ class LibraryHub extends StatelessWidget {
                     Text(
                       uiFormat(
                         context,
-                        '${tracks.length} músicas · $albums álbuns · $artists artistas · ${minutes ~/ 60} h ${minutes % 60} min',
-                        '${tracks.length} songs · $albums albums · $artists artists · ${minutes ~/ 60} h ${minutes % 60} min',
+                        '${tracks.length} músicas · $albums álbuns · $artists artistas · ${thousands(context, minutes)} min',
+                        '${tracks.length} songs · $albums albums · $artists artists · ${thousands(context, minutes)} min',
                       ),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -670,7 +670,7 @@ typedef LibraryCounts = ({
   int artists,
   int albums,
   int genres,
-  int hours,
+  Duration time,
   List<Track> favorites,
   List<Track> recent,
 });
@@ -728,7 +728,7 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
         if (t.album.isNotEmpty) '${t.albumArtistNames.join(';')}|${t.album}',
     }.length;
     final genres = {for (final t in tracks) ...t.genreNames}.length;
-    final hours = tracks.fold<int>(0, (sum, t) => sum + t.duration.inMinutes) ~/ 60;
+    final time = tracks.fold(Duration.zero, (sum, t) => sum + t.duration);
     final favorites = [
       for (final t in tracks)
         if (widget.favorites.contains(t.id)) t,
@@ -742,7 +742,7 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
       artists: artists,
       albums: albums,
       genres: genres,
-      hours: hours,
+      time: time,
       favorites: favorites,
       recent: recent,
     );
@@ -784,7 +784,7 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
   Widget build(BuildContext context) {
     final tracks = widget.tracks;
     final counts = this.counts();
-    final (:artists, :albums, :genres, :hours, :favorites, :recent) = counts;
+    final (:artists, :albums, :genres, :time, :favorites, :recent) = counts;
     return RememberedBuilder<Set<String>>(
       reads: widget.store.remembered,
       name: 'library.played',
@@ -861,11 +861,11 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
         final tiles = [
           tile(
             'Tempo de música',
-            '${thousands(context, hours)} h',
+            minutesOf(context, time),
             uiFormat(
               context,
-              '${hours ~/ 24} dias sem repetir',
-              '${hours ~/ 24} days without repeating',
+              '${time.inDays} dias sem repetir',
+              '${time.inDays} days without repeating',
             ),
             nightTone(context),
           ),

@@ -2,7 +2,20 @@ import 'dart:convert';
 import 'dart:math';
 
 /// How the app draws a cover.
-enum CoverModel { disc, albums, name, artist, mosaic }
+enum CoverModel {
+  disc,
+  albums,
+  name,
+  artist,
+  mosaic,
+  // 5.1.1
+  bars,
+  tape,
+  poster,
+  letter,
+  duotone,
+  horizon,
+}
 
 /// What was chosen for the cover of a playlist. It goes with the playlist,
 /// so that the cover can be drawn again when the name or the songs change.
@@ -18,14 +31,14 @@ class CoverStyle {
   /// Null until the first drawing, which knows what the playlist has.
   final CoverModel? model;
 
-  /// One of the eight.
+  /// One of the sixteen. The eight of 5.1.0 come first and keep their place.
   final int color;
   final bool name, count;
 
   /// Name and songs of the last drawing.
   final String drawn;
 
-  static const colors = 8;
+  static const colors = 16;
 
   CoverStyle copy({
     CoverModel? model,
@@ -42,10 +55,20 @@ class CoverStyle {
   );
 
   /// Another one: the model and the color are never both the same.
-  CoverStyle another(Random random, {required bool photo}) {
+  /// Only among the models that the playlist has something for.
+  CoverStyle another(
+    Random random, {
+    required bool photo,
+    bool albums = true,
+    bool artists = true,
+  }) {
     final models = [
       for (final each in CoverModel.values)
-        if (each != model && (photo || each != CoverModel.artist)) each,
+        if (each != model &&
+            (photo || each != CoverModel.artist) &&
+            (albums || each != CoverModel.duotone) &&
+            (artists || each != CoverModel.poster))
+          each,
     ];
     return copy(
       model: models[random.nextInt(models.length)],
