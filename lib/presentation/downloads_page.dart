@@ -17,6 +17,7 @@ import 'now_playing_artwork.dart';
 import 'settings_controls.dart';
 import 'storage_settings.dart' show storageSize;
 import 'ui_language.dart';
+import 'palette.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
 
@@ -895,7 +896,8 @@ class _DownloadsPageState extends State<DownloadsPage>
         Text(text, style: TextStyle(fontSize: 13, color: night.ink)),
       ],
     );
-    const mint = Color(0xff53c2ae), lilac = Color(0xffc9b6ff);
+    final mint = vividColor(const Color(0xff53c2ae)),
+        lilac = vividColor(const Color(0xffc9b6ff));
     final space = VividCard(
       key: const ValueKey('downloads.card.space'),
       tone: night,

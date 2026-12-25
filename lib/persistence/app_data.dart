@@ -339,6 +339,7 @@ class AppData {
       'sidebar_collapsed',
       'design_v4',
       'classic_navigation',
+      'make_it_pop',
       'artist_photos',
       'artist_biographies',
       'online_lyrics',

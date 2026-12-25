@@ -13,14 +13,14 @@ import 'vivid.dart';
 /// The eight colors of the covers. They do not follow the accent: a cover
 /// that was saved stays as it is.
 const coverTones = [
-  violetTone,
-  Tone(Color(0xffff5b4a), mtInk, Color(0xffe4493a)),
-  amberTone,
-  tealTone,
-  blueTone,
-  roseTone,
-  limeTone,
-  Tone(mtInk, mtPaper, Color(0xff423d34)),
+  FixedTone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff7a60dc)),
+  FixedTone(Color(0xffff5b4a), mtInk, Color(0xffe4493a)),
+  FixedTone(Color(0xfff2c14e), Color(0xff2e1d02), Color(0xffd99b1e)),
+  FixedTone(Color(0xff1f7a6d), Color(0xffeafbf6), Color(0xff2f9384)),
+  FixedTone(Color(0xff214e9c), Color(0xfff0f5ff), Color(0xff3a6bc2)),
+  FixedTone(Color(0xffffb3d1), Color(0xff3d0b24), Color(0xfff08fb8)),
+  FixedTone(Color(0xffb7e07a), Color(0xff17300b), Color(0xff9acb55)),
+  FixedTone(mtInk, mtPaper, Color(0xff423d34)),
 ];
 
 /// What a cover is drawn with. The pictures are let go with [dispose].

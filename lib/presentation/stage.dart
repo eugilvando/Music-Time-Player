@@ -68,7 +68,7 @@ class StageColors {
     return ink;
   }
 
-  Tone get tone => Tone(fill, ink, circle);
+  Tone get tone => FixedTone(fill, ink, circle);
 }
 
 /// The colors of the stage for [settings], or null when it is switched off.

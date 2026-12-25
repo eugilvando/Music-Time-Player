@@ -1,5 +1,6 @@
 import 'application/playback_diagnostics.dart';
 import 'platform/background_mode.dart';
+import 'presentation/palette.dart';
 import 'presentation/design_tokens.dart';
 import 'presentation/design_preview.dart';
 import 'presentation/design_icon.dart';
@@ -299,7 +300,7 @@ class MusicTimeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: settings,
-    builder: (context, _) => MaterialApp(
+    builder: (context, _) => PaletteScope(settings: settings, child: MaterialApp(
       title: 'Music Time',
       locale: settings.language == 'en'
           ? const Locale('en')
@@ -353,7 +354,7 @@ class MusicTimeApp extends StatelessWidget {
         windowButtons: nativeIntegration,
         child: shell(),
       ),
-    ),
+    )),
   );
 }
 

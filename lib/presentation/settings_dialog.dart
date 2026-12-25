@@ -55,6 +55,8 @@ import 'playback_shortcuts.dart';
 import 'global_hotkey_settings.dart';
 import 'collection_summary.dart';
 import 'library_maintenance.dart';
+import 'palette.dart';
+import 'welcome_page.dart';
 import 'cleanup_panel.dart';
 import 'data_folder_settings.dart';
 import 'sleep_timer_control.dart';
@@ -179,13 +181,16 @@ class SettingsPage extends StatefulWidget {
       'Com o sistema',
       'Janela e bandeja',
       'Atalhos de teclado',
+      'Configuração inicial',
       'Pasta dos dados',
       'Backup e restauração',
     ],
     SettingsCategory.about: ['Sobre'],
   };
   static const searchTerms = <String, String>{
-    'Tema e cores': 'theme colors accent destaque windows claro escuro dark light',
+    'Configuração inicial':
+        'welcome boas-vindas setup steps etapas refazer redo aparência look começar primeira vez',
+    'Tema e cores': 'make it pop dar um tchan monocromático monochrome colorido colorful menos cores theme colors accent destaque windows claro escuro dark light',
     'Ícones': 'icons solar phosphor material filled outlined contorno preenchido pacote',
     'Idioma': 'language idioma português english inglês',
     'Tipografia': 'font text texto fontes tamanho size primária secundária títulos titles',
@@ -773,6 +778,12 @@ class _SettingsPageState extends State<SettingsPage> {
               ? null
               : (value) => widget.settings.update(theme: value),
         ),
+      ),
+      visualSwitch(
+        PaletteScope.preference,
+        'Dar um tchan',
+        subtitle:
+            'Uma cor para cada card. Desligado, o app usa só tons da cor de destaque.',
       ),
       SettingRow(
         label: 'Origem da cor de destaque',
@@ -1565,6 +1576,18 @@ class _SettingsPageState extends State<SettingsPage> {
             if (defaultTargetPlatform == TargetPlatform.windows)
               GlobalHotkeySettings(settings: widget.settings),
           ], collapsible: true),
+          subsection('Configuração inicial', [
+            SettingRow(
+              label: 'Refazer configuração inicial',
+              description:
+                  'Escolha de novo idioma, tema, cores, letras e navegação. Sua biblioteca não muda.',
+              control: OutlinedButton(
+                key: const ValueKey('settings.welcome.redo'),
+                onPressed: () => WelcomePage.redo(context, widget.settings),
+                child: const UiText('Refazer'),
+              ),
+            ),
+          ]),
           subsection('Pasta dos dados', [const DataFolderSettings()]),
           if (widget.onBackup != null &&
               widget.onRestore != null &&

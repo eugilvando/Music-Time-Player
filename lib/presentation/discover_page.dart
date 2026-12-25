@@ -24,6 +24,7 @@ import 'remembered_builder.dart';
 import 'ui_language.dart';
 import 'made_for_you.dart';
 import 'vivid_dialog.dart' show Notice;
+import 'palette.dart';
 import 'vivid.dart';
 
 const _yellow = Tone(Color(0xfff2c14e), Color(0xff3a2503), Color(0xffd99b1e));
@@ -636,7 +637,7 @@ class _DiscoverPageState extends State<DiscoverPage>
                                   fontWeight: FontWeight.w800,
                                   fontSize: 180,
                                   height: 1,
-                                  color: const Color(0xffb7a2ff),
+                                  color: vividColor(const Color(0xffb7a2ff)),
                                 ),
                               ),
                             ),
@@ -877,7 +878,7 @@ class _DiscoverPageState extends State<DiscoverPage>
         if (byId[near.artist.sample] case final sample?)
           _ArtistCard(
             key: ValueKey('discover.artist.${near.artist.name}'),
-            tone: _artistTones[i % _artistTones.length],
+            tone: vividColor(_artistTones[i % _artistTones.length]),
             near: near,
             sample: sample,
             photos: widget.photos,
@@ -1090,7 +1091,7 @@ class _DiscoverPageState extends State<DiscoverPage>
                   album: album,
                   track: track,
                   side: side,
-                  ink: _yearInks[i % _yearInks.length],
+                  ink: vividColor(_yearInks[i % _yearInks.length]),
                   onTap: () => widget.onAlbum(track),
                 ),
               ),
@@ -1463,7 +1464,7 @@ class _Hero extends StatelessWidget {
     final explored = _Explored(data: data, fill: wide);
     final colors = Theme.of(context).colorScheme;
     final tone = page.pick == 0
-        ? Tone(colors.primary, colors.onPrimary, colors.primary)
+        ? FixedTone(colors.primary, colors.onPrimary, colors.primary)
         : _heroTones[(page.pick - 1) % _heroTones.length];
     final still = MediaQuery.disableAnimationsOf(context);
     final heroWidth = wide ? width - 340 : width;
