@@ -356,6 +356,25 @@ void main() {
         expect(page().checkup!.total, 6);
         expect(find.byKey(const ValueKey('maintenance.repeated')), findsNothing);
         expect(tester.takeException(), isNull);
+        // The ones that were hidden can come back.
+        final hidden = find.byKey(const ValueKey('maintenance.hidden'));
+        await tester.ensureVisible(hidden);
+        await tester.pump();
+        await tester.tap(hidden);
+        final all = find.byKey(const ValueKey('maintenance.missing.all'));
+        await settle(() => all.evaluate().isNotEmpty);
+        await tester.pumpAndSettle();
+        await tester.tap(all);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('maintenance.forget')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await settle(() => !page().busy);
+        final back = (await tester.runAsync(
+          () => store.loadTracks(includeCovers: false),
+        ))!;
+        expect(back.where((t) => t.libraryHidden), isEmpty);
+        expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
         await tester.runAsync(close);
       });

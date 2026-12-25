@@ -297,6 +297,46 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
     }, blocked);
   }
 
+  /// Songs hidden from the library, by the person or as repeated ones.
+  Future<void> showHidden() async {
+    if (busy) return;
+    setState(() => busy = true);
+    var hidden = const <Track>[];
+    try {
+      hidden = [
+        for (final track in await widget.store.loadTracks(includeCovers: false))
+          if (track.libraryHidden) track,
+      ];
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+    if (!mounted) return;
+    if (hidden.isEmpty) {
+      setState(() {
+        failed = false;
+        message = say('Nenhuma música oculta.', 'No hidden song.');
+      });
+      return;
+    }
+    final chosen = await showDialog<List<String>>(
+      context: context,
+      builder: (_) =>
+          _MissingDialog(tracks: hidden, store: widget.store, hidden: true),
+    );
+    if (chosen == null || chosen.isEmpty || !mounted) return;
+    await run(() async {
+      await widget.store.setLibraryHidden(chosen, false);
+      widget.onChanged?.call();
+      if (checkup != null) await look();
+      return mounted
+          ? say(
+              '${count(chosen.length, ('música voltou', 'músicas voltaram'), ('', ''))} para a biblioteca.',
+              '${number(chosen.length)} back in the library.',
+            )
+          : '';
+    }, blocked);
+  }
+
   Future<String> rebuild() async {
     await widget.store.rebuildCatalogIndex();
     widget.onChanged?.call();
@@ -964,6 +1004,22 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
                     ),
             ),
             _Line(
+              id: 'hidden',
+              icon: Icons.visibility,
+              tone: plumTone,
+              title: say(
+                'Uma música sumiu da biblioteca',
+                'A song is gone from the library',
+              ),
+              about: say(
+                'Pode estar oculta. A lista mostra todas as músicas ocultas, para trazer de volta as que você quiser.',
+                'It may be hidden. The list shows every hidden song, to bring back the ones you want.',
+              ),
+              care: MaintenanceCare.safe,
+              action: say('Ver músicas ocultas', 'See hidden songs'),
+              onPressed: busy ? null : showHidden,
+            ),
+            _Line(
               id: 'read',
               icon: Icons.tune,
               tone: blueTone,
@@ -1475,7 +1531,14 @@ class _PairsDialogState extends State<_PairsDialog> {
 /// Songs that are not in their folder, by album, to choose which ones leave
 /// the database.
 class _MissingDialog extends StatefulWidget {
-  const _MissingDialog({required this.tracks, required this.store});
+  const _MissingDialog({
+    required this.tracks,
+    required this.store,
+    this.hidden = false,
+  });
+
+  /// They are hidden, and the ones chosen show again.
+  final bool hidden;
   final List<Track> tracks;
   final LibraryStore store;
   @override
@@ -1577,10 +1640,19 @@ class _MissingDialogState extends State<_MissingDialog> {
       onChanged: (_) => mark(tracks, value != true),
     );
     return MtDialog(
-      tone: coralTone,
-      title: Text(say('Músicas não encontradas', 'Songs not found')),
+      tone: widget.hidden ? limeTone : coralTone,
+      title: Text(
+        widget.hidden
+            ? say('Músicas ocultas', 'Hidden songs')
+            : say('Músicas não encontradas', 'Songs not found'),
+      ),
       detail: Text(
-        say(
+        widget.hidden
+            ? say(
+                'Marque as que devem voltar para a biblioteca.',
+                'Mark the ones that should return to the library.',
+              )
+            : say(
           'Vai voltar? Coloque o arquivo no lugar e sincronize: os dados continuam. Não vai? Marque e remova do banco.',
           'Coming back? Put the file in place and sync: the data is kept. Not coming back? Mark it and remove it from the database.',
         ),
@@ -1695,9 +1767,20 @@ class _MissingDialogState extends State<_MissingDialog> {
         ),
         FilledButton(
           key: const ValueKey('maintenance.forget'),
-          onPressed: chosen.isEmpty ? null : remove,
+          onPressed: chosen.isEmpty
+              ? null
+              : widget.hidden
+              ? () => Navigator.pop(context, chosen.toList())
+              : remove,
           child: Text(
-            chosen.isEmpty
+            widget.hidden
+                ? chosen.isEmpty
+                      ? say('Mostrar na biblioteca', 'Show in the library')
+                      : say(
+                          'Mostrar ${thousands(context, chosen.length)} na biblioteca',
+                          'Show ${thousands(context, chosen.length)} in the library',
+                        )
+                : chosen.isEmpty
                 ? say('Remover do banco', 'Remove from the database')
                 : say(
                     'Remover ${thousands(context, chosen.length)} do banco',

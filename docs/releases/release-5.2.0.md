@@ -31,6 +31,7 @@
 - One button, *Check the library*, looks for every problem at once and changes nothing. Each check has its own line, says what it does with the data and has one action.
 - Songs not found: the data of the ones that will not return can be removed from the database, by song, by album or all, after a copy of it.
 - Repeated songs are chosen one by one, and *Keep both* takes them out of the list for good, such as the ones of an anniversary album.
+- *See hidden songs* lists every song hidden from the library, by album, to bring back the ones you choose.
 - *Read the files again* reads the tags of every song, or only of the ones missing something. What is in the file wins over what was written in the app.
 - The list of songs not found no longer shows files already replaced by a conversion, nor songs of an archived source, and has no limit of 500.
 - Moving the data of repeated songs and hiding the older file is now a single change: a failure in the middle leaves everything as it was.
