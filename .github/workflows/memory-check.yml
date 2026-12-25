@@ -72,16 +72,9 @@ jobs:
           if (-not $p.WaitForExit(900000)) { $p.Kill(); throw 'Seeding did not finish' }
           Remove-Item Env:MEMORY_CHECK_SEED
           Copy-Item $profileDir D:/probe/s0 -Recurse
-          Clean 'D:/probe/s0'; Run 'old' 'old-warm' 12; Copy-Item $profileDir D:/probe/sold -Recurse
           Clean 'D:/probe/s0'; Run 'new' 'new-warm' 12; Copy-Item $profileDir D:/probe/snew -Recurse
-          foreach ($n in 1..3) {
-            Clean 'D:/probe/sold'; Run 'old' "old-$n" 12
-            Clean 'D:/probe/snew'; Run 'new' "new-$n" 12
-            $env:MEMORY_CHECK_ONLY = 'early'
-            Clean 'D:/probe/sold'; Run 'old' "old-early-$n" 6
-            Clean 'D:/probe/snew'; Run 'new' "new-early-$n" 6
-            Remove-Item Env:MEMORY_CHECK_ONLY
-          }
+          $env:MEMORY_CHECK_ONLY = 'cpu'
+          Clean 'D:/probe/snew'; Run 'new' 'new-cpu' 12
       - uses: actions/upload-artifact@v4
         if: always()
         with:
