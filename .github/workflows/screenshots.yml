@@ -6,11 +6,11 @@ on:
   push:
     branches: ['screenshots/**']
 permissions:
-  contents: write
+  contents: read
 jobs:
   capture:
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -33,21 +33,13 @@ jobs:
           $env:PATH = (Split-Path $env:MUSIC_TIME_LIBMPV) + ';' + $env:PATH
           $env:MUSIC_TIME_NULL_AUDIO = '1'
           $env:MUSIC_TIME_SCREENSHOTS = '1'
-          flutter test --no-pub test/screenshots_playlist_4_1_test.dart
+          flutter test --no-pub test/site_shots_test.dart --plain-name "prints do site pt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter test --no-pub test/site_shots_test.dart --plain-name "prints do site en"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: screenshots-4.0
-          path: build/screenshots-4.0/
+          name: prints-do-site
+          path: build/site/
           if-no-files-found: error
-      - name: Commit screenshots to this branch
-        if: ${{ github.event_name == 'push' }}
-        shell: bash
-        run: |
-          git fetch -q origin "$GITHUB_REF_NAME"
-          git checkout -q -B shots "origin/$GITHUB_REF_NAME"
-          mkdir -p docs/images/4.0
-          cp build/screenshots-4.0/*.png docs/images/4.0/
-          git add docs/images/4.0
-          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Screenshots from the 4.0 design [skip ci]"
-          git push -q origin "HEAD:$GITHUB_REF_NAME"
