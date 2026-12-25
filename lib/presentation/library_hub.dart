@@ -417,7 +417,6 @@ class LibraryHub extends StatelessWidget {
           ),
         ],
       ),
-    ),
   );
 
   List<Widget> tabOrganizer(BuildContext context) {

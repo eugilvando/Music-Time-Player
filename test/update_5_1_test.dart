@@ -365,7 +365,7 @@ void main() {
         );
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
-        expect(find.text('Novo na 5.1'), findsOneWidget);
+        expect(find.text('Novo na 5.2'), findsOneWidget);
         expect(prefs.getString(newsKey), newsVersion);
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(const ValueKey('news.continue')));

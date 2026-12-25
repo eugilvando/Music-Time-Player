@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.1.0"><b>Download 5.1.0</b></a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.2.0"><b>Download 5.2.0</b></a> ·
   <a href="https://eugilvando.github.io/Music-Time-Player/en/">Website</a> ·
-  <a href="docs/releases/release-5.1.0.md">What's new</a> ·
+  <a href="docs/releases/release-5.2.0.md">What's new</a> ·
   <a href="README.pt-BR.md">Português</a>
 </p>
 
@@ -50,7 +50,7 @@
 
 - **Design:** colored cards and large numbers in light and dark, chosen on a welcome page, top navigation with groups you can organize (or the classic side menu), floating player bar, floating queue and lyrics panels and a redesigned full screen.
 - **Sources:** folders and files on the computer, WebDAV, Jellyfin, Emby and Windows SMB shares. OneDrive and Google Drive are optional, with your own application ID.
-- **Library:** songs, albums, artists, genres, years and folders, with search, filters and metadata edits that never rewrite your files.
+- **Library:** songs, albums, artists, genres, years and the folders of each source, which can be hidden and shown again, with search, filters and metadata edits that never rewrite your files.
 - **Discover:** album of the day, a blind album, an hour never played, a map of your genres by decade, forgotten favorites and unfinished discographies.
 - **Playback:** queue, the last queues to go back to, intelligent queue and Smart Flow, tracks joined with no pause or with crossfade, equal volume by track or album, 5-band equalizer with preamp and speaker profiles, AutoEQ import, one profile per output device and a sleep timer.
 - **Playlists:** manual and rule-based smart playlists, M3U8 import and export, a folder kept in sync with your phone (OneDrive and Symfonium) with covers, automatic playlists, generated playlists that can be edited, joined and made again, a cover drawn for each one, artist mixes, radios built from your library (genre, decade, track, album, favorites and discovery) and playlists from your listening (most played, on the rise, new this period, albums of the period, deep cuts and more).
@@ -58,15 +58,15 @@
 - **Lyrics:** local, embedded and online, with synchronized scrolling.
 - **Extras:** Statistics, *Your year in music*, one history with what you played in other apps, weekly and library numbers, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and automatic or selective backups.
 - **Desktop:** music and playlists dragged over the window or opened with the app, start with the system, system media controls, tray, keyboard shortcuts (`F1`), global shortcuts on Windows and a mini player on Windows and Linux.
-- **Appearance:** light, dark or system theme, seven accent colors or the color of the album playing, cover gradients, ten looks of the player bar, in blocks you organize, a vinyl style for Now playing, 18 bundled Google Fonts, three icon packs with adjustable size, English and Brazilian Portuguese.
+- **Appearance:** light, dark or system theme, eight accent colors, colorful or in shades of one color, or the color of the album playing, cover gradients, ten looks of the player bar, in blocks you organize, a vinyl style for Now playing, 18 bundled Google Fonts, three icon packs with adjustable size, English and Brazilian Portuguese.
 
 ## Install
 
 | System | Package | Notes |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-5.1.0.exe` | Main target. |
-| Ubuntu 24.04 amd64 | `music-time-preview_5.1.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel and Apple Silicon) | `MusicTime-5.1.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-5.2.0.exe` | Main target. |
+| Ubuntu 24.04 amd64 | `music-time-preview_5.2.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel and Apple Silicon) | `MusicTime-5.2.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
@@ -78,7 +78,7 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Current limits
 
-- 5.1.0 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
+- 5.2.0 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
 - Free Last.fm accounts can only scrobble and send the current track; rankings and recommendations come from ListenBrainz (optional) or from previously saved data.
 - macOS has not been validated on a real device.
 - No streaming service, bundled music or Music Time backend.

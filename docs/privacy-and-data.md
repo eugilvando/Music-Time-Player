@@ -21,6 +21,10 @@ Optional Last.fm requests can send the configured user profile and track/artist/
 
 Offline mode prevents new remote audio resolution/transfers and restricts playback to available files. It is a playback/availability control, not a general-purpose firewall or a promise to block every unrelated network operation in the process.
 
+## Favorites on ListenBrainz (5.2.0)
+
+*Keep favorites the same on ListenBrainz* is off until you turn it on. Before joining, it reads the loved songs of the connected account and shows what would come and go. From then on it asks once a day, when nothing plays, whether something changed; a favorite added or removed in the app is sent as the recording ListenBrainz knows, found by artist, title and album. What was the same on both sides stays in the local database, by account, and is erased when you turn it off. More than 20 favorites leaving at once always waits for your answer.
+
 ## New versions, survey and reports (5.1.0)
 
 Once a week, unless you choose another period or *Never* in **About**, the app reads the public list of versions of this project on GitHub to tell you that there is a new one. Nothing about you or your library is sent, and nothing is downloaded. It is not done in the offline mode.

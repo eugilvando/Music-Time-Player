@@ -1,7 +1,5 @@
 # Music Time 5.2.0
 
-Draft in progress: this list grows with each test version.
-
 ## Folders
 
 - *Library → Folders* shows each source with its folders as they are in it, with the folders inside them. Any folder plays, shuffles or becomes a playlist, together with what is below it, and a folder can be found by name. It works without a connection.

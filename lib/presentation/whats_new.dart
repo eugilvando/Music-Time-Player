@@ -7,7 +7,7 @@ import 'vivid_dialog.dart';
 import 'vivid_rows.dart';
 
 /// The version whose news are written here.
-const newsVersion = '5.1';
+const newsVersion = '5.2';
 const newsKey = 'news.seen';
 
 /// Whether this version is new for someone who already used the app. A first
@@ -43,36 +43,36 @@ class NewsDialog extends StatelessWidget {
 
   static const items = <(IconData, Tone, String, String, String, String)>[
     (
-      Icons.autorenew,
-      coralTone,
-      'Mixes e rádios melhores',
-      'Better mixes and radios',
-      'Usam as mais tocadas de cada artista. As antigas podem ser refeitas.',
-      'They use the most played songs of each artist. Old ones can be redone.',
-    ),
-    (
-      Icons.image_outlined,
-      amberTone,
-      'Capa para cada playlist',
-      'A cover for each playlist',
-      'Cinco modelos, com as suas músicas.',
-      'Five designs, made with your songs.',
-    ),
-    (
-      Icons.playlist_add,
-      limeTone,
-      'Edição de playlists',
-      'Playlist editing',
-      'Ordenar, juntar, limpar repetidas e adicionar várias.',
-      'Sort, merge, clear duplicates and add many at once.',
-    ),
-    (
-      Icons.cloud_off,
+      Icons.folder,
       blueTone,
-      'Modo offline automático',
-      'Automatic offline mode',
-      'Liga sem conexão e desliga quando ela volta.',
-      'Turns on without a connection and off when it returns.',
+      'Pastas na Biblioteca',
+      'Folders in the Library',
+      'Abra as pastas de cada fonte, toque uma inteira ou oculte a que não quer agora.',
+      'Open the folders of each source, play a whole one or hide the one you do not want now.',
+    ),
+    (
+      Icons.auto_awesome,
+      coralTone,
+      'Dar um tchan',
+      'Make it pop',
+      'Desligado, o app usa só tons da sua cor de destaque. Em Configurações, Aparência.',
+      'Turned off, the app uses only shades of your accent color. In Settings, Appearance.',
+    ),
+    (
+      Icons.tune,
+      limeTone,
+      'Menu, abas e cards do seu jeito',
+      'Menu, tabs and cards your way',
+      'Cada um tem a sua ordem, e um não muda o outro.',
+      'Each one has its own order, and one does not change the other.',
+    ),
+    (
+      Icons.favorite,
+      roseTone,
+      'Favoritos no ListenBrainz',
+      'Favorites on ListenBrainz',
+      'Os mesmos no app e no serviço, uma vez por dia. Em Configurações, Integrações.',
+      'The same in the app and in the service, once a day. In Settings, Integrations.',
     ),
   ];
 
