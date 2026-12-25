@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/catalog.dart';
+import 'package:music_time/library/home_catalog.dart';
 import 'package:music_time/library/library_desk.dart';
 import 'package:music_time/library/track_changes.dart';
 import 'package:music_time/persistence/library_store.dart';
@@ -141,6 +142,26 @@ void main() {
     );
     expect(found.tracks.first.title, startsWith('New'));
     expect(desk.copies, 2);
+  });
+
+  test('a hidden song leaves every part of Home', () {
+    final data = prepareHome((
+      index: indexOf([for (var i = 0; i < 60; i++) song(i)]),
+      tracks: [for (var i = 0; i < 60; i++) song(i)],
+      quick: '',
+      limit: 20,
+      lastfm: false,
+    ));
+    final left = homeWithout(data, {for (var i = 12; i < 60; i++) 't$i'});
+    final all = [
+      ...left.lists.values.expand((t) => t),
+      ...left.mixes.values.expand((t) => t),
+      ...left.explore.expand((e) => e.$2.tracks),
+      ...left.collections.values.expand((g) => g).expand((g) => g.tracks),
+    ];
+    expect(all, isNotEmpty);
+    expect(all.any((t) => int.parse(t.id.substring(1)) < 12), isFalse);
+    expect(left.lists['values'], hasLength(48));
   });
 
   test('reading some songs gives the same as reading all', () async {

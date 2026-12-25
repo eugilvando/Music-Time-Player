@@ -112,6 +112,24 @@ class ListeningInsightsPage extends StatefulWidget {
   final Future<void> Function(List<Track>, int, String) onPlay;
   final VoidCallback onSaved, onConfigure;
   final void Function(String, CatalogGroup) onOpen;
+  /// Crosses [report] with the library before the page is opened.
+  static Future<void> prepare(
+    ListeningReport report, {
+    required LibraryStore store,
+    required String source,
+    required List<Track> catalog,
+    required int catalogRevision,
+  }) async => _ListeningInsightsPageState._keep(
+    _ListeningInsightsPageState._knownKey(
+      store,
+      source,
+      report,
+      catalogRevision,
+      catalog.length,
+    ),
+    await crossListening(report, catalog),
+  );
+
   @override
   State<ListeningInsightsPage> createState() => _ListeningInsightsPageState();
 }
@@ -216,32 +234,50 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     super.dispose();
   }
 
+  static String _knownKey(
+    LibraryStore store,
+    String source,
+    ListeningReport report,
+    int revision,
+    int songs,
+  ) => [
+    identityHashCode(store),
+    source,
+    report.user,
+    report.from.toIso8601String(),
+    report.until.toIso8601String(),
+    report.updatedAt.toIso8601String(),
+    report.scrobbles,
+    revision,
+    songs,
+  ].join('|');
+
+  static void _keep(String key, ListeningCatalogMatches crossed) {
+    _known[key] = crossed;
+    while (_known.length > 3) {
+      _known.remove(_known.keys.first);
+    }
+  }
+
   Future<void> resolve(ListeningReport report) async {
     final ticket = ++matchGeneration;
     final available = offline ? await widget.availableOffline() : null;
     if (!mounted || !identical(data, report) || ticket != matchGeneration) {
       return;
     }
-    final known = [
-      identityHashCode(widget.store),
+    final known = _knownKey(
+      widget.store,
       widget.repository.source,
-      report.user,
-      report.from.toIso8601String(),
-      report.until.toIso8601String(),
-      report.updatedAt.toIso8601String(),
-      report.scrobbles,
+      report,
       widget.catalogRevision,
       widget.catalog.length,
-    ].join('|');
+    );
     final kept = available == null ? _known.remove(known) : null;
     final ListeningCatalogMatches crossed =
         kept ??
         await crossListening(report, widget.catalog, available: available);
     if (available == null) {
-      _known[known] = crossed;
-      while (_known.length > 3) {
-        _known.remove(_known.keys.first);
-      }
+      _keep(known, crossed);
     }
     if (mounted && identical(data, report) && ticket == matchGeneration) {
       setState(() {

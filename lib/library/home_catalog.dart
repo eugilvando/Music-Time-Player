@@ -123,6 +123,32 @@ Future<HomeData> homeInBackground(
   );
 }
 
+/// [data] with only the songs of [ids], in the same order.
+HomeData homeWithout(HomeData data, Set<String> ids) {
+  List<Track> keep(List<Track> tracks) => [
+    for (final t in tracks)
+      if (ids.contains(t.id)) t,
+  ];
+  CatalogGroup? group(CatalogGroup g) {
+    final tracks = keep(g.tracks);
+    return tracks.isEmpty ? null : CatalogGroup(g.id, g.name, tracks);
+  }
+
+  return (
+    lists: data.lists.map((name, t) => MapEntry(name, keep(t))),
+    mixes: data.mixes.map((name, t) => MapEntry(name, keep(t))),
+    explore: [
+      for (final (type, g) in data.explore)
+        if (group(g) case final left?) (type, left),
+    ],
+    albums: [for (final g in data.albums) ?group(g)],
+    collections: data.collections.map(
+      (name, groups) =>
+          MapEntry(name, [for (final g in groups) ?group(g)]),
+    ),
+  );
+}
+
 HomeData prepareHome(
   HomeWork work, {
   Set<String>? sections,

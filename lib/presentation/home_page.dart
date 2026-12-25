@@ -1789,11 +1789,29 @@ class _HomePageState extends State<HomePage> {
         .toSet();
     bool reusable(HomeData data) =>
         data.lists['values']!.every((t) => eligibleIds.contains(t.id));
-    if (displayedScope != snapshotScope ||
-        (derivedLists.isNotEmpty &&
-            !derivedLists['values']!.every(
-              (t) => eligibleIds.contains(t.id),
-            ))) {
+    // Songs left the library: they leave what is on the screen at once, and
+    // the rest stays while the new Home is prepared. Making even a small one
+    // here would hold the interface in a big library.
+    if (displayedScope == snapshotScope &&
+        derivedLists.isNotEmpty &&
+        !derivedLists['values']!.every((t) => eligibleIds.contains(t.id))) {
+      final left = homeWithout(
+        (
+          lists: derivedLists,
+          mixes: mixes,
+          explore: exploreGroups,
+          albums: const [],
+          collections: preparedCollections,
+        ),
+        eligibleIds,
+      );
+      derivedLists = left.lists['values']!.isEmpty ? {} : left.lists;
+      mixes = left.mixes;
+      exploreGroups = left.explore;
+      preparedCollections = left.collections;
+      derivedSignature = '';
+    }
+    if (displayedScope != snapshotScope) {
       derivedLists = {};
       mixes = {};
       exploreGroups = [];
