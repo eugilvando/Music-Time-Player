@@ -528,7 +528,7 @@ class PlaylistCoverPainter extends CustomPainter {
           ..layout(maxWidth: size <= 36 ? 940 : double.infinity);
         if (size <= 36 || line.width <= 940) break;
       }
-      lines.add(line!);
+      lines.add(line);
     }
     final tall =
         lines.fold(0.0, (sum, line) => sum + line.height) +
@@ -556,7 +556,7 @@ class PlaylistCoverPainter extends CustomPainter {
     final cover = stuff.albums.firstOrNull;
     canvas.saveLayer(all, Paint());
     // The capitals of the font take about 70% of its height.
-    final top = 90 - (letter!.height - letter.height * .7) / 2;
+    final top = 90 - (letter.height - letter.height * .7) / 2;
     letter.paint(canvas, Offset(1030 - letter.width, top));
     if (cover != null) {
       canvas.saveLayer(all, Paint()..blendMode = BlendMode.srcIn);

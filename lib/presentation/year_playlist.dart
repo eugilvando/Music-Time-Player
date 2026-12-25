@@ -11,7 +11,6 @@ import 'ui_language.dart';
 import 'vivid.dart';
 import 'vivid_dialog.dart';
 import 'vivid_rows.dart';
-import 'year_ring.dart';
 
 /// Makes a playlist of the year. Gives back its name when it was created.
 class YearPlaylistDialog extends StatefulWidget {

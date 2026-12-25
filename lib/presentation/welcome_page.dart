@@ -583,13 +583,14 @@ class _WelcomePageState extends State<WelcomePage> {
   };
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, size) => ListenableBuilder(
     listenable: widget.settings,
     builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
       final ink = colors.onSurface;
       final tone = toneOf(step), names = this.names;
-      final screen = MediaQuery.sizeOf(context);
+      final screen = size.biggest;
       final wide = screen.width >= 900 && screen.height >= 560;
       final edge = screen.width < 700 ? 16.0 : 40.0;
       final last = step == steps - 1;
@@ -864,6 +865,7 @@ class _WelcomePageState extends State<WelcomePage> {
         ),
       );
     },
+  ),
   );
 }
 
