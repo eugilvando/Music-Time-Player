@@ -14,7 +14,7 @@ const sidebarGroups = <String, List<String>>{
   'Você': ['favorites', 'history', 'downloads', 'insights'],
 };
 
-/// Pages the menu did not organize before 5.1.1, and the one each follows.
+/// Pages the menu did not organize before 5.2.0, and the one each follows.
 /// They are kept apart from the others ([newPagesKey]): 5.1.0 refuses a list
 /// with pages it does not know.
 const newPages = {'folders': 'genres', 'downloads': 'history'};
@@ -169,6 +169,50 @@ class MenuLayout {
     ],
   );
 }
+
+/// The tabs of the library: the row under the top bar. They have their own
+/// order, and taking a page out of the menu leaves its tab where it is.
+const libraryTabs = [
+  'songs',
+  'albums',
+  'artists',
+  'years',
+  'genres',
+  'folders',
+  'playlists',
+  'favorites',
+  'history',
+  'downloads',
+];
+const libraryTabsKey = 'library_tabs';
+
+/// Every tab with whether it shows. Until the person organizes them they
+/// follow the order of the menu, and Playlists shows only when the menu has
+/// it together with the library.
+List<(String, bool)> readLibraryTabs(String saved, MenuLayout menu) {
+  final result = <(String, bool)>[];
+  for (final line in saved.split(',')) {
+    if (line.split(':') case [final id, final on]
+        when libraryTabs.contains(id) && !result.any((t) => t.$1 == id)) {
+      result.add((id, on == '1'));
+    }
+  }
+  final library = menu
+      .groupsFor()
+      .where((g) => g.items.contains('library'))
+      .firstOrNull;
+  bool usual(String id) =>
+      id != 'playlists' || (library?.items.contains(id) ?? false);
+  for (final id in menu.order) {
+    if (libraryTabs.contains(id) && !result.any((t) => t.$1 == id)) {
+      result.add((id, usual(id)));
+    }
+  }
+  return result;
+}
+
+String writeLibraryTabs(List<(String, bool)> tabs) =>
+    [for (final (id, on) in tabs) '$id:${on ? 1 : 0}'].join(',');
 
 /// The pages that every version knows.
 const sidebarItems = [

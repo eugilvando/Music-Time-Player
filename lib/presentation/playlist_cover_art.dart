@@ -22,7 +22,7 @@ const coverTones = [
   FixedTone(Color(0xffffb3d1), Color(0xff3d0b24), Color(0xfff08fb8)),
   FixedTone(Color(0xffb7e07a), Color(0xff17300b), Color(0xff9acb55)),
   FixedTone(mtInk, mtPaper, Color(0xff423d34)),
-  // 5.1.1
+  // 5.2.0
   FixedTone(Color(0xffff8a1f), Color(0xff2a1200), Color(0xffe56f08)),
   FixedTone(Color(0xff7d1f3c), Color(0xffffe9ee), Color(0xffa23a58)),
   FixedTone(Color(0xff2cc8b8), Color(0xff04241f), Color(0xff1aa697)),

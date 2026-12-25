@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../settings/app_settings.dart';
+import '../settings/sidebar_layout.dart' show libraryTabsKey, writeLibraryTabs;
 import 'design_tokens.dart';
 import 'navigation.dart';
 import 'item_action_region.dart';
@@ -70,7 +71,7 @@ class LibraryHub extends StatelessWidget {
     'numbers': ('Sua biblioteca em números', Icons.bar_chart),
   };
 
-  /// What 5.1.1 lets organize, apart from the list of the others: a name
+  /// What 5.2.0 lets organize, apart from the list of the others: a name
   /// that is not in that list may only be new for it.
   static const moreKey = 'library_hub_more', belowKey = 'library_hub_below';
 
@@ -246,7 +247,15 @@ class LibraryHub extends StatelessWidget {
 
   Future<void> organize(BuildContext context) => showDialog<void>(
     context: context,
-    builder: (context) => AnimatedBuilder(
+    builder: (_) => _OrganizerDialog(this),
+  );
+
+  /// The tabs, or the cards and what is below them.
+  Widget organizer(
+    BuildContext context, {
+    required bool tabs,
+    required ValueChanged<bool> onTabs,
+  }) => AnimatedBuilder(
       animation: settings,
       builder: (context, _) => MtDialog(
         title: Text(
@@ -260,6 +269,17 @@ class LibraryHub extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: MtSegments<bool>(
+                    keyPrefix: 'library.organize.what',
+                    value: tabs,
+                    items: const {false: 'Cards', true: 'Abas'},
+                    onChanged: onTabs,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (tabs) ...tabOrganizer(context) else ...[
                 MediaCardSizePicker(
                   scope: MediaCardSizeScope(
                     value:
@@ -283,8 +303,8 @@ class LibraryHub extends StatelessWidget {
                 Text(
                   uiFormat(
                     context,
-                    'Arraste para mudar a ordem. A chave mostra ou esconde. A barra do topo e o menu lateral não mudam.',
-                    'Drag to change the order. The switch shows or hides. The top bar and the side menu do not change.',
+                    'Arraste para mudar a ordem. A chave mostra ou esconde. O menu e as abas não mudam.',
+                    'Drag to change the order. The switch shows or hides. The menu and the tabs do not change.',
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -384,6 +404,7 @@ class LibraryHub extends StatelessWidget {
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -398,6 +419,61 @@ class LibraryHub extends StatelessWidget {
       ),
     ),
   );
+
+  List<Widget> tabOrganizer(BuildContext context) {
+    final tabs = settings.tabs;
+    void save(List<(String, bool)> next) =>
+        settings.updateVisual(libraryTabsKey, writeLibraryTabs(next));
+    return [
+      Text(
+        uiFormat(
+          context,
+          'As abas ficam na linha abaixo da barra do topo. Arraste para mudar a ordem. A chave mostra ou esconde. O menu e os cards não mudam.',
+          'The tabs are in the row below the top bar. Drag to change the order. The switch shows or hides. The menu and the cards do not change.',
+        ),
+      ),
+      const SizedBox(height: 8),
+      ReorderableListView.builder(
+        key: const ValueKey('library.organizer.tabs'),
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        itemCount: tabs.length,
+        onReorderItem: (from, to) {
+          final next = List.of(tabs);
+          next.insert(to, next.removeAt(from));
+          save(next);
+        },
+        itemBuilder: (context, i) {
+          final (id, on) = tabs[i];
+          final section = AppSection.values.firstWhere((s) => s.name == id);
+          return organizerRow(
+            context,
+            index: i,
+            name: 'tab.$id',
+            label: section.label,
+            icon: section.icon,
+            value: on,
+            onChanged: (value) => save([
+              for (final tab in tabs)
+                if (tab.$1 == id) (id, value) else tab,
+            ]),
+          );
+        },
+      ),
+      if (settings.visualChoice(libraryTabsKey, '').isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const ValueKey('library.organize.tabs.usual'),
+            onPressed: () => settings.resetVisualKeys({libraryTabsKey}),
+            child: Text(
+              uiFormat(context, 'Voltar ao original', 'Back to the original'),
+            ),
+          ),
+        ),
+    ];
+  }
 
   Widget organizerRow(
     BuildContext context, {
@@ -1043,6 +1119,23 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
       },
     );
   }
+}
+
+class _OrganizerDialog extends StatefulWidget {
+  const _OrganizerDialog(this.hub);
+  final LibraryHub hub;
+  @override
+  State<_OrganizerDialog> createState() => _OrganizerDialogState();
+}
+
+class _OrganizerDialogState extends State<_OrganizerDialog> {
+  bool tabs = false;
+  @override
+  Widget build(BuildContext context) => widget.hub.organizer(
+    context,
+    tabs: tabs,
+    onTabs: (value) => setState(() => tabs = value),
+  );
 }
 
 /// A section of the library: its name, how much it holds and a drawing of

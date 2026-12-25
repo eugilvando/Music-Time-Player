@@ -91,7 +91,12 @@ class TopNav extends StatelessWidget {
         for (final s in items)
           if (s != main) s,
       ];
-      final on = items.contains(selected);
+      // A page of the library that is out of the menu is still inside it.
+      final on =
+          items.contains(selected) ||
+          library &&
+              !sections.contains(selected) &&
+              libraryTabs.contains(selected.name);
       final color = on ? scheme.onPrimary : scheme.onSurfaceVariant;
       final bg = on ? scheme.primary : Colors.transparent;
       final id = library ? 'library' : 'group.${group.name}';
@@ -207,40 +212,21 @@ class TopNav extends StatelessWidget {
   }
 }
 
-/// Second row under the header: the sections grouped by "Library", with the
-/// current one underlined.
+/// Second row under the header, with the current page underlined.
 class LibrarySubNav extends StatelessWidget {
   const LibrarySubNav({
     super.key,
-    required this.sections,
+    required this.items,
     required this.selected,
     required this.onSelect,
-    this.groups = defaultNavGroups,
   });
-  final List<AppSection> sections;
+  final List<AppSection> items;
   final AppSection selected;
   final ValueChanged<AppSection> onSelect;
-
-  final List<NavGroup> groups;
-
-  /// The group that holds [s], if the sub navigation applies to it.
-  static NavGroup? groupOf(AppSection s, List<NavGroup> groups) =>
-      s == AppSection.library
-      ? null
-      : groups
-            .where((g) => g.items.contains(s.name))
-            .firstOrNull;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final group = groupOf(selected, groups);
-    final items = group == null
-        ? <AppSection>[]
-        : [
-            for (final s in TopNav.members(group, sections))
-              if (s != AppSection.library) s,
-          ];
     return DecoratedBox(
       key: const ValueKey('navigation.subnav'),
       decoration: BoxDecoration(

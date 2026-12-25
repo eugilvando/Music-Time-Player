@@ -126,6 +126,7 @@ import '../library/playlist_folder.dart';
 import 'brainz_settings.dart' show askFavoritesLeaving;
 import 'downloads_page.dart';
 import 'folders_page.dart';
+import '../library/folder_tree.dart';
 import 'now_playing_artwork.dart';
 import 'search_launcher.dart';
 import 'history_page.dart';
@@ -1466,6 +1467,94 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  static const hiddenFoldersKey = 'library.hidden_folders';
+  HiddenFolders get hiddenFolderRules => readHiddenFolders(
+    widget.settings.preferences.getString(hiddenFoldersKey) ?? '{}',
+  );
+
+  Future<void> hideFolder(
+    FolderSource source,
+    FolderNode folder,
+    List<Track> songs,
+    bool hide,
+  ) async {
+    final prefs = widget.settings.preferences;
+    final before = prefs.getString(hiddenFoldersKey) ?? '{}';
+    final ids = [for (final track in songs) track.id];
+    try {
+      // Files added one by one have no folder of their own.
+      if (source.provider != FolderSource.files) {
+        await prefs.setString(
+          hiddenFoldersKey,
+          writeHiddenFolders(
+            withFolder(
+              hiddenFolderRules,
+              folderId(source, folder),
+              hide: hide,
+              now: DateTime.now().toUtc(),
+            ),
+          ),
+        );
+      }
+      await widget.store.setLibraryHidden(ids, hide);
+      await reloadTracks(ids);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        Notice.error(
+          content: const UiText('Não foi possível concluir a ação da seleção.'),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final name = folder.name;
+    Undo.offer(
+      ScaffoldMessenger.maybeOf(context),
+      hide
+          ? uiFormat(
+              context,
+              name.isEmpty
+                  ? 'Pasta oculta da biblioteca.'
+                  : '"$name" oculta da biblioteca. Continua em Pastas.',
+              name.isEmpty
+                  ? 'Folder hidden from the library.'
+                  : '"$name" hidden from the library. It stays in Folders.',
+            )
+          : uiFormat(
+              context,
+              name.isEmpty
+                  ? 'Pasta de volta na biblioteca.'
+                  : '"$name" de volta na biblioteca.',
+              name.isEmpty
+                  ? 'Folder back in the library.'
+                  : '"$name" back in the library.',
+            ),
+      () async {
+        await prefs.setString(hiddenFoldersKey, before);
+        await widget.store.setLibraryHidden(ids, !hide);
+        if (mounted) await reloadTracks(ids);
+      },
+    );
+  }
+
+  /// What a sync brought into a hidden folder is hidden as the rest of it.
+  Future<void> hideArrived() async {
+    final ids = arrivedHidden(tracks, hiddenFolderRules);
+    if (ids.isEmpty) return;
+    await widget.store.setLibraryHidden(ids, true);
+    // One of these that the person shows again stays so.
+    final now = DateTime.now().toUtc();
+    await widget.settings.preferences.setString(
+      hiddenFoldersKey,
+      writeHiddenFolders({
+        for (final MapEntry(:key, :value) in hiddenFolderRules.entries)
+          key: (hide: value.hide, since: now),
+      }),
+    );
+    if (mounted) await reloadTracks(ids);
+  }
+
   Widget foldersPage() => FoldersPage(
     memory: folders,
     tracks: shownTracks,
@@ -1473,6 +1562,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     onPlay: play,
     onAction: catalogAction,
     onCreatePlaylist: playlistOfFolder,
+    onHide: hideFolder,
     trackActions: trackActions,
     current: controller.playing ? controller.current?.id : null,
     names: {
@@ -3110,6 +3200,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } finally {
       _reading--;
     }
+    await hideArrived();
   }
 
   /// After a change in some songs only: the others are not read again, and

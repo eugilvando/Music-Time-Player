@@ -282,6 +282,9 @@ class AppSettings extends ChangeNotifier {
     extra: visualChoice(newPagesKey, '').split('\n'),
   );
 
+  List<(String, bool)> get tabs =>
+      readLibraryTabs(visualChoice(libraryTabsKey, ''), menu);
+
   List<String>? _visualLines(String key) =>
       (_pending['visual.$key'] as List<String>?) ??
       preferences.getStringList('visual.$key');
@@ -312,7 +315,7 @@ class AppSettings extends ChangeNotifier {
       }
       await updateVisual('library_3', true);
     }
-    // The newest year comes first since 5.1.1, also for who had changed the
+    // The newest year comes first since 5.2.0, also for who had changed the
     // order before; from then on, the choice of the person stays.
     if (visualChoice('years_newest', '').isEmpty) {
       await resetVisualKeys({'descending_years', 'descending_decades'});
@@ -527,6 +530,7 @@ class AppSettings extends ChangeNotifier {
     'sidebar_items',
     'nav_groups',
     'menu_new_pages',
+    'library_tabs',
     'lyrics_font',
     'lyrics_spacing',
     'lyrics_auto_scroll',

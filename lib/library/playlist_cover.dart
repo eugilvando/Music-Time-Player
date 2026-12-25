@@ -8,7 +8,7 @@ enum CoverModel {
   name,
   artist,
   mosaic,
-  // 5.1.1
+  // 5.2.0
   bars,
   tape,
   poster,

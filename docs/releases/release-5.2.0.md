@@ -1,10 +1,11 @@
-# Music Time 5.1.1
+# Music Time 5.2.0
 
 Draft in progress: this list grows with each test version.
 
 ## Folders
 
 - *Library → Folders* shows each source with its folders as they are in it, with the folders inside them. Any folder plays, shuffles or becomes a playlist, together with what is below it, and a folder can be found by name. It works without a connection.
+- A folder can be hidden from the library with the right button, and shown again the same way. It stays in *Folders*, marked as hidden, a filter shows only the hidden ones, and what a sync brings into it is hidden too.
 - `.aac` files play from folders of the computer, OneDrive and Google Drive, by dragging and as a file opened with Music Time, with their own icon in Windows. They rarely have tags: the name of the file and of the folder is used. Files already in a folder appear on the next sync; on OneDrive, use *Check every folder* in the maintenance page.
 
 ## Look
@@ -19,7 +20,8 @@ Draft in progress: this list grows with each test version.
 ## Organize
 
 - *Organize library* also hides and orders *Folders*, *Your recent listening* and *Your library in numbers*.
-- *Organize menu* also has *Folders* and *Downloads*. The order applies to the top bar, the Library arrow and the row below it.
+- *Organize menu* also has *Folders* and *Downloads*. Turning a page off there takes it only out of the menu.
+- The tabs of the library, in the row below the top bar, are always there and have their own order, also in *Organize library*.
 - Automatic sync can be once a week, every 15 days or once a month.
 
 ## Favorites and ListenBrainz

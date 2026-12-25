@@ -180,6 +180,134 @@ void main() {
       expect(watch.elapsedMilliseconds, lessThan(2500));
     });
 
+    test('hidden folders stay in the tree, apart', () {
+      final tracks = [
+        cloud('/drive/root:/M/Forró/A', '1.opus'),
+        cloud('/drive/root:/M/Forró', '2.opus'),
+        cloud('/drive/root:/M/Rock', '3.opus'),
+      ];
+      List<Track> hide(Set<int> which) => [
+        for (final (i, t) in tracks.indexed)
+          Track(
+            id: t.id,
+            title: t.title,
+            artist: t.artist,
+            driveId: t.driveId,
+            itemId: t.itemId,
+            sourceProvider: t.sourceProvider,
+            sourceAccount: t.sourceAccount,
+            sourcePath: t.sourcePath,
+            fileName: t.fileName,
+            addedAt: DateTime.utc(2026, 1, i + 1),
+            libraryHidden: which.contains(i),
+          ),
+      ];
+      final source = foldersOf(indexOf(hide({0, 1})), const []).single;
+      final [forro, rock] = source.top.folders;
+      expect((forro.isHidden, forro.hidden, forro.total), (true, 2, 0));
+      expect(rock.isHidden, isFalse);
+      expect((source.top.total, source.top.inside), (1, 1));
+      expect(forro.allHidden, hasLength(2));
+      final found = hiddenFolders([source]).single;
+      expect(found.$2.single.name, 'Forró');
+      final id = folderId(source, forro);
+      expect(id, 'onedrive|d1|M/Forró');
+
+      // What arrives later is hidden too, and only there.
+      var rules = withFolder(
+        const {},
+        id,
+        hide: true,
+        now: DateTime.utc(2025),
+      );
+      rules = readHiddenFolders(writeHiddenFolders(rules));
+      expect(arrivedHidden(hide({}), rules), hasLength(2));
+      expect(
+        arrivedHidden(
+          hide({}),
+          withFolder(const {}, id, hide: true, now: DateTime.utc(2027)),
+        ),
+        isEmpty,
+      );
+      // One folder inside shows again: it stays so.
+      final inner = withFolder(
+        rules,
+        '$id/A',
+        hide: false,
+        now: DateTime.utc(2025),
+      );
+      expect(arrivedHidden(hide({}), inner), [tracks[1].id]);
+      expect(
+        withFolder(inner, id, hide: false, now: DateTime.utc(2025)),
+        isEmpty,
+      );
+      expect(readHiddenFolders('nothing'), isEmpty);
+    });
+
+    testWidgets('a hidden folder says so and shows again', (tester) async {
+      addTearDown(LibraryDesk.shared.close);
+      final memory = FolderMemory();
+      final tracks = [
+        cloud('/drive/root:/M/Ana', '1.opus'),
+        Track(
+          id: 'h',
+          title: 'h',
+          artist: 'Ana',
+          driveId: 'd1',
+          itemId: 'h',
+          sourceProvider: 'onedrive',
+          sourceAccount: 'd1',
+          sourcePath: '/drive/root:/M/Forró',
+          fileName: 'h.opus',
+          libraryHidden: true,
+        ),
+      ];
+      memory
+        ..sources = foldersOf(indexOf(tracks), const [])
+        ..tracks = tracks;
+      final asked = <String>[];
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('pt'),
+          home: Scaffold(
+            body: FoldersPage(
+              memory: memory,
+              tracks: tracks,
+              roots: () async => const [],
+              onPlay: (_, _) {},
+              onAction: (_, _) async {},
+              onCreatePlaylist: (_, _) {},
+              trackActions: (_) => const SizedBox(),
+              onHide: (source, folder, list, hide) async =>
+                  asked.add('$hide ${folder.name} ${list.length}'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('folders.shown.true')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('folders.folder.Forró')), findsOneWidget);
+      expect(find.byKey(const ValueKey('folders.folder.Ana')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('folders.menu.Forró')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is PopupMenuItem<String> && w.value == 'show',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(asked, ['false Forró 1']);
+      memory.open(['onedrive|d1', 'Forró']);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('folders.show')), findsOneWidget);
+      expect(find.text('h.opus'), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('opens, goes back and plays with the folders inside', (
       tester,
     ) async {
@@ -212,6 +340,10 @@ void main() {
                 onCreatePlaylist: (name, list) =>
                     asked.add((name, list.length)),
                 trackActions: (_) => const SizedBox(),
+                onHide: (source, folder, list, hide) async => asked.add((
+                  '${hide ? 'hide' : 'show'} ${folderId(source, folder)}',
+                  list.length,
+                )),
               ),
             ),
           ),
@@ -241,6 +373,30 @@ void main() {
   });
 
   group('Menu', () {
+    test('the tabs of the library do not depend on the menu', () {
+      final all = MenuLayout.read();
+      List<String> shown(String saved, MenuLayout menu) => [
+        for (final (id, on) in readLibraryTabs(saved, menu))
+          if (on) id,
+      ];
+      expect(shown('', all), [
+        for (final id in libraryTabs)
+          if (id != 'playlists') id,
+      ]);
+      final few = MenuLayout.read(items: ['home', 'library', 'albums']);
+      expect(shown('', few).toSet(), shown('', all).toSet());
+      // Together with the library in the menu, Playlists has a tab as well.
+      final together = MenuLayout.read(groups: ['B|library,playlists']);
+      expect(shown('', together), contains('playlists'));
+      final saved = writeLibraryTabs([('years', true), ('songs', false)]);
+      expect(shown(saved, few).first, 'years');
+      expect(shown(saved, few), isNot(contains('songs')));
+      expect(
+        readLibraryTabs(saved, few).map((t) => t.$1).toSet(),
+        libraryTabs.toSet(),
+      );
+    });
+
     test('whoever organized it before finds the new pages in their place', () {
       final menu = MenuLayout.read(
         order: ['library', 'genres', 'songs'],

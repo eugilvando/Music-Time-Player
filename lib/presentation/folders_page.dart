@@ -9,6 +9,7 @@ import '../library/library_desk.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'home_skeleton.dart';
+import 'item_action_region.dart';
 import 'page_scrollbar.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
@@ -19,6 +20,9 @@ import 'vivid_rows.dart';
 class FolderMemory extends ChangeNotifier {
   List<FolderSource>? sources;
   List<Track>? tracks;
+
+  /// Only the folders that are hidden from the library.
+  bool onlyHidden = false;
 
   /// The source, then the key of each folder; empty at the sources.
   List<String> path = const [];
@@ -48,6 +52,7 @@ class FoldersPage extends StatefulWidget {
     required this.onAction,
     required this.onCreatePlaylist,
     required this.trackActions,
+    required this.onHide,
     this.names = const {},
     this.current,
   });
@@ -60,6 +65,15 @@ class FoldersPage extends StatefulWidget {
   final Future<void> Function(String action, List<Track> tracks) onAction;
   final void Function(String name, List<Track> tracks) onCreatePlaylist;
   final Widget Function(Track track) trackActions;
+
+  /// Hides a folder from the library, or shows it again.
+  final Future<void> Function(
+    FolderSource source,
+    FolderNode folder,
+    List<Track> songs,
+    bool hide,
+  )
+  onHide;
 
   /// How the person called a source, and what it is, by its account.
   final Map<String, (String, String)> names;
@@ -131,9 +145,74 @@ class _FoldersPageState extends State<FoldersPage> {
     }
   }
 
+  /// What a folder plays: a hidden one, opened on purpose, plays its own.
   List<Track> songsOf(FolderNode node) => [
-    for (final i in node.all) memory.tracks![i],
+    for (final i in node.isHidden ? node.allHidden : node.all)
+      memory.tracks![i],
   ];
+
+  Future<void> hide(FolderSource source, FolderNode node, bool on) =>
+      widget.onHide(source, node, [
+        for (final i in on ? node.all : node.allHidden) memory.tracks![i],
+      ], on);
+
+  /// The menu of a folder, also with the right button.
+  Widget menu(FolderSource source, FolderNode node, String name, {Widget? child}) {
+    PopupMenuItem<String> item(String value, String label) =>
+        PopupMenuItem(value: value, child: UiText(label));
+    return PopupMenuButton<String>(
+      key: ValueKey('folders.menu.${node.key}'),
+      tooltip: ui(context, 'Ações da pasta'),
+      icon: child == null
+          ? MtIcon(
+              Icons.more_horiz,
+              color: Theme.of(context).colorScheme.onSurface,
+            )
+          : null,
+      onSelected: (action) => switch (action) {
+        'hide' || 'show' => hide(source, node, action == 'hide'),
+        'create' => widget.onCreatePlaylist(name, songsOf(node)),
+        'search' => setState(() => searching = true),
+        _ => widget.onAction(action, songsOf(node)),
+      },
+      itemBuilder: (_) => [
+        if (child == null) ...[
+          item('ranked_play', 'Tocar'),
+          item('shuffle', 'Embaralhar'),
+        ],
+        item('next', 'Tocar a seguir'),
+        item('queue', 'Adicionar à fila'),
+        const PopupMenuDivider(),
+        if (child == null) item('create', 'Criar playlist'),
+        item('playlist', 'Adicionar à playlist'),
+        item('favorite', 'Favoritar faixas'),
+        item('offline', 'Disponibilizar offline'),
+        const PopupMenuDivider(),
+        if (node.total > 0) item('hide', 'Ocultar da biblioteca'),
+        if (node.hidden > 0) item('show', 'Mostrar na biblioteca'),
+        if (child != null) item('search', 'Buscar uma pasta'),
+      ],
+      child: child,
+    );
+  }
+
+  Widget hiddenTag() => DecoratedBox(
+    decoration: BoxDecoration(
+      color: amberTone.paper,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Text(
+        uiFormat(context, 'Oculta', 'Hidden'),
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: amberTone.ink,
+        ),
+      ),
+    ),
+  );
 
   /// The source that is open and the folders down to the one on the screen.
   /// A folder that is gone gives place to the nearest one that is still here.
@@ -232,7 +311,13 @@ class _FoldersPageState extends State<FoldersPage> {
             right: 28,
             bottom: 26,
             child: Text(
-              source.top.inside == 0
+              source.top.isHidden
+                  ? uiFormat(
+                      context,
+                      'Oculta: ${songCount(source.top.hidden)}',
+                      'Hidden: ${songCount(source.top.hidden)}',
+                    )
+                  : source.top.inside == 0
                   ? songCount(source.top.total)
                   : uiFormat(
                       context,
@@ -253,13 +338,20 @@ class _FoldersPageState extends State<FoldersPage> {
     );
   }
 
-  Widget folderCard(FolderNode folder, VoidCallback onTap, {String? where}) {
+  Widget folderCard(
+    FolderSource source,
+    FolderNode folder,
+    VoidCallback onTap, {
+    String? where,
+  }) {
+    final hidden = folder.isHidden;
     final scheme = Theme.of(context).colorScheme;
     // Covers of the first songs: enough to tell the folder.
     final covers = coverSamples([
-      for (final i in folder.all.take(80)) memory.tracks![i],
+      for (final i in (hidden ? folder.allHidden : folder.all).take(80))
+        memory.tracks![i],
     ], 3);
-    return Material(
+    return ItemActionRegion(child: Material(
       key: ValueKey('folders.folder.${folder.key}'),
       color: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(
@@ -290,7 +382,12 @@ class _FoldersPageState extends State<FoldersPage> {
                   Positioned(
                     left: covers.length == 1 ? -14 : 20,
                     bottom: -34,
-                    child: ExcludeSemantics(child: CoverFan(covers, fan)),
+                    child: ExcludeSemantics(
+                      child: Opacity(
+                        opacity: hidden ? .35 : 1,
+                        child: CoverFan(covers, fan),
+                      ),
+                    ),
                   ),
                 Positioned(
                   left: 24,
@@ -305,7 +402,9 @@ class _FoldersPageState extends State<FoldersPage> {
                         overflow: TextOverflow.ellipsis,
                         style: displayStyle(
                           24,
-                          color: scheme.onSurface,
+                          color: hidden
+                              ? scheme.onSurfaceVariant
+                              : scheme.onSurface,
                           height: 1.1,
                         ),
                       ),
@@ -314,7 +413,7 @@ class _FoldersPageState extends State<FoldersPage> {
                         where ??
                             [
                               if (folder.inside > 0) folderCount(folder.inside),
-                              songCount(folder.total),
+                              songCount(hidden ? folder.hidden : folder.total),
                             ].join(', '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -326,12 +425,19 @@ class _FoldersPageState extends State<FoldersPage> {
                     ],
                   ),
                 ),
+                if (hidden)
+                  Positioned(left: 24, bottom: 20, child: hiddenTag()),
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: menu(source, folder, folder.name),
+                ),
               ],
             );
           },
         ),
       ),
-    );
+    ));
   }
 
   Widget folderGrid(List<Widget Function()> cards) => SliverGrid.builder(
@@ -456,7 +562,7 @@ class _FoldersPageState extends State<FoldersPage> {
     );
   }
 
-  Widget folderControls(String name, FolderNode node) {
+  Widget folderControls(FolderSource source, String name, FolderNode node) {
     List<Track> songs() => songsOf(node);
     final accent = accentTone(context);
     return Wrap(
@@ -489,32 +595,16 @@ class _FoldersPageState extends State<FoldersPage> {
           'Criar playlist',
           () => widget.onCreatePlaylist(name, songs()),
         ),
-        PopupMenuButton<String>(
+        KeyedSubtree(
           key: const ValueKey('folders.more'),
-          tooltip: ui(context, 'Mais'),
-          onSelected: (action) => action == 'search'
-              ? setState(() => searching = true)
-              : widget.onAction(action, songs()),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'next', child: UiText('Tocar a seguir')),
-            PopupMenuItem(value: 'queue', child: UiText('Adicionar à fila')),
-            PopupMenuItem(
-              value: 'playlist',
-              child: UiText('Adicionar à playlist'),
+          child: menu(
+            source,
+            node,
+            name,
+            child: IgnorePointer(
+              child: button('more.look', Icons.more_horiz, 'Mais', () {}),
             ),
-            PopupMenuItem(
-              value: 'favorite',
-              child: UiText('Favoritar faixas'),
-            ),
-            PopupMenuItem(
-              value: 'offline',
-              child: UiText('Disponibilizar offline'),
-            ),
-            PopupMenuItem(value: 'hide', child: UiText('Ocultar da biblioteca')),
-            PopupMenuDivider(),
-            PopupMenuItem(value: 'search', child: UiText('Buscar uma pasta')),
-          ],
-          child: IgnorePointer(child: button('more.look', Icons.more_horiz, 'Mais', () {})),
+          ),
         ),
       ],
     );
@@ -541,6 +631,7 @@ class _FoldersPageState extends State<FoldersPage> {
             folderGrid([
               for (final (source, way) in found)
                 () => folderCard(
+                  source,
                   way.last,
                   () => memory.open([source.key, for (final f in way) f.key]),
                   where: [
@@ -553,6 +644,9 @@ class _FoldersPageState extends State<FoldersPage> {
         }
       } else if (here == null) {
         final count = sources?.length ?? 0;
+        final veiled = sources == null
+            ? const <(FolderSource, List<FolderNode>)>[]
+            : hiddenFolders(sources);
         put(
           PageHeading(
             'Pastas',
@@ -567,7 +661,32 @@ class _FoldersPageState extends State<FoldersPage> {
                         ? '1 source, with the folders as they are in it'
                         : '$count sources, with the folders as they are in each one',
                   ),
-            controls: count == 0 ? null : searchControl,
+            controls: count == 0
+                ? null
+                : Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      MtSegments<bool>(
+                        keyPrefix: 'folders.shown',
+                        value: memory.onlyHidden,
+                        items: {
+                          false: 'Todas',
+                          true: veiled.isEmpty
+                              ? uiFormat(context, 'Ocultas', 'Hidden')
+                              : uiFormat(
+                                  context,
+                                  'Ocultas (${veiled.length})',
+                                  'Hidden (${veiled.length})',
+                                ),
+                        },
+                        onChanged: (value) =>
+                            setState(() => memory.onlyHidden = value),
+                      ),
+                      searchControl,
+                    ],
+                  ),
           ),
         );
         put(const SizedBox(height: 24));
@@ -587,6 +706,37 @@ class _FoldersPageState extends State<FoldersPage> {
               ),
             ),
           );
+        } else if (memory.onlyHidden) {
+          if (veiled.isEmpty) {
+            put(
+              const SizedBox(
+                height: 420,
+                child: EmptyState(
+                  icon: Icons.folder,
+                  text: 'Nenhuma pasta oculta.',
+                  detail:
+                      'Para ocultar uma pasta, clique nela com o botão direito e escolha Ocultar da biblioteca.',
+                ),
+              ),
+            );
+          } else {
+            slivers.add(
+              folderGrid([
+                for (final (source, way) in veiled)
+                  () => folderCard(
+                    source,
+                    way.isEmpty ? source.top : way.last,
+                    () =>
+                        memory.open([source.key, for (final f in way) f.key]),
+                    where: [
+                      about(source).$1,
+                      for (final f in way.take(math.max(0, way.length - 1)))
+                        f.name,
+                    ].join(' / '),
+                  ),
+              ]),
+            );
+          }
         } else {
           put(
             EvenGrid(
@@ -614,35 +764,69 @@ class _FoldersPageState extends State<FoldersPage> {
             about: [
               if (node.folders.isNotEmpty) folderCount(node.folders.length),
               node.folders.isEmpty
-                  ? songCount(node.total)
+                  ? songCount(node.isHidden ? node.hidden : node.total)
                   : uiFormat(
                       context,
-                      '${songCount(node.total)} com as subpastas',
-                      '${songCount(node.total)} with the folders inside',
+                      '${songCount(node.isHidden ? node.hidden : node.total)} com as subpastas',
+                      '${songCount(node.isHidden ? node.hidden : node.total)} with the folders inside',
                     ),
             ].join(' · '),
-            controls: searching ? searchControl : folderControls(name, node),
+            controls: searching
+                ? searchControl
+                : folderControls(source, name, node),
             // Names of folders are long: the buttons take only their room.
             narrow: width >= 1060 * letterGrowth(context) ? 0 : 4000,
           ),
         );
         put(const SizedBox(height: 24));
+        if (node.isHidden) {
+          put(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: PaperPanel(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 26,
+                  vertical: 18,
+                ),
+                child: Wrap(
+                  spacing: 20,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    const UiText(
+                      'Esta pasta está oculta: as músicas dela não aparecem na biblioteca, na busca nem nos mixes.',
+                    ),
+                    button(
+                      'show',
+                      Icons.visibility,
+                      'Mostrar na biblioteca',
+                      () => hide(source, node, false),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
         if (node.folders.isNotEmpty) {
           slivers.add(
             folderGrid([
               for (final folder in node.folders)
                 () => folderCard(
+                  source,
                   folder,
                   () => memory.open([...path, folder.key]),
                 ),
             ]),
           );
         }
-        if (node.songs.isNotEmpty) {
+        final loose = node.isHidden ? node.veiled : node.songs;
+        if (loose.isNotEmpty) {
           if (node.folders.isNotEmpty) {
             put(SectionTitle(ui(context, 'Nesta pasta'), bottom: 12));
           }
-          final songs = [for (final i in node.songs) memory.tracks![i]];
+          final songs = [for (final i in loose) memory.tracks![i]];
           final columns = SongColumns(
             width,
             album: false,

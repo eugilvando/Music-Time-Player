@@ -147,7 +147,7 @@ class SidebarSettings extends StatelessWidget {
       return Column(
         children: [
           const UiText(
-            'A ordem vale para a barra do topo, a seta da Biblioteca e a linha de baixo. Os cards da Biblioteca não mudam. Um grupo vira um botão com menu na barra de cima e um título no menu lateral.',
+            'Vale para a barra do topo, a seta da Biblioteca e o menu lateral. Desligar aqui tira só do menu: as abas e os cards da Biblioteca têm ordem própria, em Biblioteca, Organizar biblioteca. Um grupo vira um botão com menu na barra de cima e um título no menu lateral.',
           ),
           const SizedBox(height: 12),
           ReorderableListView.builder(

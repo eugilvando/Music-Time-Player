@@ -426,8 +426,8 @@ const englishLabels = <String, String>{
   'Já ouvidas': 'Already played',
   'da biblioteca': 'of the library',
   'Sua biblioteca em números': 'Your library in numbers',
-  'A ordem vale para a barra do topo, a seta da Biblioteca e a linha de baixo. Os cards da Biblioteca não mudam. Um grupo vira um botão com menu na barra de cima e um título no menu lateral.':
-      'The order applies to the top bar, the Library arrow and the row below it. The Library cards do not change. A group becomes one button with a menu in the top bar and a heading in the sidebar.',
+  'Vale para a barra do topo, a seta da Biblioteca e o menu lateral. Desligar aqui tira só do menu: as abas e os cards da Biblioteca têm ordem própria, em Biblioteca, Organizar biblioteca. Um grupo vira um botão com menu na barra de cima e um título no menu lateral.':
+      'It applies to the top bar, the Library arrow and the side menu. Turning a page off here takes it only out of the menu: the tabs and the cards of the Library have their own order, in Library, Organize library. A group becomes one button with a menu in the top bar and a heading in the sidebar.',
   'Novo grupo': 'New group',
   'Renomear grupo': 'Rename group',
   'Nome do grupo': 'Group name',
@@ -551,6 +551,19 @@ const englishLabels = <String, String>{
   'Refazer configuração inicial': 'Redo initial setup',
   'Escolha de novo idioma, tema, cores, letras e navegação. Sua biblioteca não muda.':
       'Choose language, theme, colors, text and navigation again. Your library does not change.',
+  'Abas': 'Tabs',
+  'Ações da pasta':
+      'Folder actions',
+  'Mostrar na biblioteca':
+      'Show in the library',
+  'Nenhuma pasta oculta.':
+      'No hidden folder.',
+  'Para ocultar uma pasta, clique nela com o botão direito e escolha Ocultar da biblioteca.':
+      'To hide a folder, right-click it and choose Hide from library.',
+  'Esta pasta está oculta: as músicas dela não aparecem na biblioteca, na busca nem nos mixes.':
+      'This folder is hidden: its songs do not appear in the library, in the search or in the mixes.',
+  'Todas':
+      'All',
   'Este computador': 'This computer',
   'Buscar uma pasta': 'Find a folder',
   'Nesta pasta': 'In this folder',

@@ -113,6 +113,28 @@ class _AppShellState extends State<AppShell> {
 
   List<NavGroup> menuGroups() => widget.settings.menu.groupsFor();
 
+  /// The row under the top bar: the tabs of the library in its pages, always,
+  /// whatever the menu shows. In the page of a group of the person, the ones
+  /// of that group.
+  List<AppSection> get tabsHere {
+    AppSection named(String id) =>
+        AppSection.values.firstWhere((s) => s.name == id);
+    final tabs = [
+      for (final (id, on) in widget.settings.tabs)
+        if (on) named(id),
+    ];
+    if (tabs.contains(selected)) return tabs;
+    final group = menuGroups()
+        .where((g) => g.items.contains(selected.name))
+        .firstOrNull;
+    if (selected == AppSection.library || group == null) return const [];
+    if (group.items.contains(AppSection.library.name)) return tabs;
+    return [
+      for (final s in visibleSections())
+        if (group.items.contains(s.name)) s,
+    ];
+  }
+
   Widget sidebar({required bool drawer, bool compact = false}) => SideNav(
     groups: sideGroups(widget.settings.menu),
     selected: selected,
@@ -199,15 +221,9 @@ class _AppShellState extends State<AppShell> {
                                   onSelect: open,
                                 )
                               : null,
-                          subNav:
-                              topNav &&
-                                  LibrarySubNav.groupOf(selected, menuGroups())
-                                          ?.items
-                                          .isNotEmpty ==
-                                      true
+                          subNav: topNav && tabsHere.isNotEmpty
                               ? LibrarySubNav(
-                                  groups: menuGroups(),
-                                  sections: visibleSections(),
+                                  items: tabsHere,
                                   selected: selected,
                                   onSelect: open,
                                 )

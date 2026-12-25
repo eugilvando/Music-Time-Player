@@ -1,19 +1,31 @@
+import 'dart:convert';
+
 import '../domain/track.dart';
 import 'catalog.dart';
 
 /// A folder of a source, with the folders and the songs inside it. Songs are
 /// places in the list the tree was made from.
 class FolderNode {
-  FolderNode(this.name, this.key);
+  FolderNode(this.name, this.key, [this.path = '']);
   final String name;
+
+  /// From the start of the source, whatever the page shows above it.
+  final String path;
 
   /// What tells it from the others of the same folder.
   final String key;
   List<FolderNode> folders = [];
   List<int> songs = [];
 
-  /// Songs and folders in here and in everything below.
-  int total = 0, inside = 0;
+  /// Songs of this folder that are hidden from the library.
+  List<int> veiled = [];
+
+  /// Songs and folders in here and in everything below, without the hidden
+  /// ones, and how many songs are hidden.
+  int total = 0, inside = 0, hidden = 0;
+
+  /// All that is in here is hidden from the library.
+  bool get isHidden => total == 0 && hidden > 0;
 
   /// The places of the songs of this folder and of the ones below, in the
   /// order of the screen: first the folders, then what is loose.
@@ -23,6 +35,101 @@ class FolderNode {
     }
     yield* songs;
   }
+
+  /// The hidden songs of this folder and of the ones below.
+  Iterable<int> get allHidden sync* {
+    for (final folder in folders) {
+      yield* folder.allHidden;
+    }
+    yield* veiled;
+  }
+}
+
+/// Folders the person hid: what arrives in them later is hidden too. By the
+/// name of [folderId]; the nearest one above a song decides, and one that
+/// shows again inside a hidden one is kept as such.
+typedef HiddenFolders = Map<String, ({bool hide, DateTime since})>;
+
+String folderId(FolderSource source, FolderNode node) =>
+    '${source.provider}|${source.account}|${node.path}';
+
+HiddenFolders readHiddenFolders(String text) {
+  final result = <String, ({bool hide, DateTime since})>{};
+  try {
+    for (final MapEntry(:key, :value) in (jsonDecode(text) as Map).entries) {
+      final [hide as bool, since as String] = value as List;
+      result[key as String] = (hide: hide, since: DateTime.parse(since));
+    }
+  } catch (_) {
+    // Without a list nothing is hidden by itself.
+  }
+  return result;
+}
+
+String writeHiddenFolders(HiddenFolders rules) => jsonEncode({
+  for (final MapEntry(:key, :value) in rules.entries)
+    key: [value.hide, value.since.toUtc().toIso8601String()],
+});
+
+bool _above(String folder, String id) =>
+    folder == id || id.startsWith(folder.endsWith('|') ? folder : '$folder/');
+
+/// [rules] after hiding or showing [id] now.
+HiddenFolders withFolder(
+  HiddenFolders rules,
+  String id, {
+  required bool hide,
+  required DateTime now,
+}) {
+  final result = {
+    for (final MapEntry(:key, :value) in rules.entries)
+      if (!_above(id, key)) key: value,
+  };
+  final inside = result.entries.any((e) => e.value.hide && _above(e.key, id));
+  if (hide || inside) result[id] = (hide: hide, since: now);
+  return result;
+}
+
+/// Songs that arrived in a hidden folder after it was hidden.
+List<String> arrivedHidden(List<Track> tracks, HiddenFolders rules) {
+  if (!rules.values.any((rule) => rule.hide)) return const [];
+  final known = <String, ({bool hide, DateTime since})?>{};
+  return [
+    for (final track in tracks)
+      if (!track.libraryHidden)
+        if (known.putIfAbsent(_placeOf(track), () {
+              final id = _placeOf(track);
+              ({bool hide, DateTime since})? best;
+              var length = -1;
+              for (final MapEntry(:key, :value) in rules.entries) {
+                if (_above(key, id) && key.length > length) {
+                  best = value;
+                  length = key.length;
+                }
+              }
+              return best;
+            })
+            case final rule? when rule.hide)
+          if (track.addedAt?.isAfter(rule.since) ?? false) track.id,
+  ];
+}
+
+/// [folderId] of the folder where [track] is.
+String _placeOf(Track track) {
+  if (track.localPath case final file?) {
+    final at = _lastSeparator(file);
+    return 'local||${_parts(at < 0 ? '' : file.substring(0, at)).join('/')}';
+  }
+  return '${track.provider}|${track.account}|${_remoteParts(track).join('/')}';
+}
+
+/// Without the names each service puts in front of its folders.
+List<String> _remoteParts(Track track) {
+  final parts = _parts(track.sourcePath);
+  if (parts.length > 1 && parts[0] == 'drive' && parts[1] == 'root:') {
+    return parts.sublist(2);
+  }
+  return parts.isNotEmpty && parts[0] == 'source' ? parts.sublist(1) : parts;
 }
 
 /// Where the folders come from: this computer, files added one by one, or an
@@ -74,7 +181,15 @@ List<FolderSource> foldersOf(CatalogIndex index, List<String> roots) {
   final children = Map<FolderNode, Map<String, FolderNode>>.identity();
   FolderNode child(FolderNode from, String name, [String? key]) =>
       (children[from] ??= {}).putIfAbsent(key ?? name, () {
-        final node = FolderNode(name, key ?? name);
+        final node = FolderNode(
+          name,
+          key ?? name,
+          key != null
+              ? _parts(key).join('/')
+              : from.path.isEmpty
+              ? name
+              : '${from.path}/$name',
+        );
         from.folders.add(node);
         return node;
       });
@@ -128,14 +243,7 @@ List<FolderSource> foldersOf(CatalogIndex index, List<String> roots) {
 
   FolderNode remote(Track track) {
     var node = source(track.provider, track.account).top;
-    final parts = _parts(track.sourcePath);
-    var from = 0;
-    if (parts.length > 1 && parts[0] == 'drive' && parts[1] == 'root:') {
-      from = 2;
-    } else if (parts.isNotEmpty && parts[0] == 'source') {
-      from = 1;
-    }
-    for (final part in parts.skip(from)) {
+    for (final part in _remoteParts(track)) {
       node = child(node, part);
     }
     return node;
@@ -144,7 +252,6 @@ List<FolderSource> foldersOf(CatalogIndex index, List<String> roots) {
   final tracks = index.tracks;
   for (var i = 0; i < tracks.length; i++) {
     final track = tracks[i];
-    if (track.libraryHidden) continue;
     final FolderNode node;
     if (track.localPath case final file?) {
       final at = _lastSeparator(file);
@@ -154,14 +261,16 @@ List<FolderSource> foldersOf(CatalogIndex index, List<String> roots) {
       node = known['${track.provider}|${track.account}|${track.sourcePath}'] ??=
           remote(track);
     }
-    node.songs.add(i);
+    (track.libraryHidden ? node.veiled : node.songs).add(i);
   }
 
   final result = <FolderSource>[];
   for (final entry in sources.values) {
     var top = entry.top;
     final lead = <String>[];
-    while (top.songs.isEmpty && top.folders.length == 1) {
+    while (top.songs.isEmpty &&
+        top.veiled.isEmpty &&
+        top.folders.length == 1) {
       top = top.folders.single;
       lead.add(top.name);
     }
@@ -180,10 +289,12 @@ List<FolderSource> foldersOf(CatalogIndex index, List<String> roots) {
 
 void _finish(FolderNode node, List<Track> tracks) {
   node.total = node.songs.length;
+  node.hidden = node.veiled.length;
   for (final folder in node.folders) {
     _finish(folder, tracks);
     node.total += folder.total;
-    node.inside += folder.inside + 1;
+    node.hidden += folder.hidden;
+    if (!folder.isHidden) node.inside += folder.inside + 1;
   }
   if (node.folders.length > 1) {
     final names = {for (final f in node.folders) f: sortKey(f.name)};
@@ -192,15 +303,16 @@ void _finish(FolderNode node, List<Track> tracks) {
       return by != 0 ? by : a.key.compareTo(b.key);
     });
   }
-  if (node.songs.length > 1) {
+  for (final list in [node.songs, node.veiled]) {
+    if (list.length < 2) continue;
     const none = 1 << 30;
     final names = {
-      for (final i in node.songs)
+      for (final i in list)
         i: sortKey(
           fileNameOf(tracks[i]).isEmpty ? tracks[i].title : fileNameOf(tracks[i]),
         ),
     };
-    node.songs.sort((a, b) {
+    list.sort((a, b) {
       final x = tracks[a], y = tracks[b];
       final disc = (x.discNumber ?? 0).compareTo(y.discNumber ?? 0);
       if (disc != 0) return disc;
@@ -208,6 +320,28 @@ void _finish(FolderNode node, List<Track> tracks) {
       return number != 0 ? number : names[a]!.compareTo(names[b]!);
     });
   }
+}
+
+/// The folders that are hidden whole, each one without the ones inside it.
+List<(FolderSource, List<FolderNode>)> hiddenFolders(
+  List<FolderSource> sources,
+) {
+  final found = <(FolderSource, List<FolderNode>)>[];
+  void look(FolderSource source, FolderNode node, List<FolderNode> way) {
+    if (node.isHidden) {
+      found.add((source, way));
+      return;
+    }
+    if (node.hidden == 0) return;
+    for (final folder in node.folders) {
+      look(source, folder, [...way, folder]);
+    }
+  }
+
+  for (final source in sources) {
+    look(source, source.top, const []);
+  }
+  return found;
 }
 
 /// Folders of [sources] whose name has [text], with the way to each one.
