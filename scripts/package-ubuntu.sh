@@ -29,7 +29,7 @@ Exec=music-time-preview %F
 Icon=app.musictime.preview
 Terminal=false
 Categories=AudioVideo;Audio;Player;
-MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/mp4;audio/x-m4a;audio/ogg;audio/opus;audio/x-opus+ogg;audio/wav;audio/x-wav;audio/x-mpegurl;audio/mpegurl;application/vnd.apple.mpegurl;
+MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/mp4;audio/x-m4a;audio/aac;audio/x-aac;audio/ogg;audio/opus;audio/x-opus+ogg;audio/wav;audio/x-wav;audio/x-mpegurl;audio/mpegurl;application/vnd.apple.mpegurl;
 StartupWMClass=app.musictime.preview
 DESKTOP
 cat > "$stage/DEBIAN/control" <<CONTROL

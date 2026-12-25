@@ -38,6 +38,8 @@ class SystemIntegration {
     'opus': ['opus'],
     'wav': ['wav'],
     'playlist': ['m3u8', 'm3u'],
+    // At the end: the number of each icon is its place here.
+    'aac': ['aac'],
   };
   static const _firstIcon = 201;
   static const _types = [
@@ -46,6 +48,8 @@ class SystemIntegration {
     'audio/x-flac',
     'audio/mp4',
     'audio/x-m4a',
+    'audio/aac',
+    'audio/x-aac',
     'audio/ogg',
     'audio/opus',
     'audio/x-opus+ogg',

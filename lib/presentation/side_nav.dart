@@ -14,19 +14,15 @@ import 'ui_language.dart';
 /// Pages that stay together in the side menu, under [title] when there is one.
 typedef SideGroup = ({String? title, List<AppSection> items});
 
-/// The [visible] pages in the groups of the side menu: those the person made
-/// ([groups]) or, until then, the ones it comes with. An order of the person's
-/// own ([order]) is one list, without names that could contradict it.
-List<SideGroup> sideGroups(
-  List<AppSection> visible, {
-  List<String>? groups,
-  List<String>? order,
-}) {
-  AppSection named(String id) => visible.firstWhere((s) => s.name == id);
-  final ids = [for (final s in visible) s.name];
-  final made = savedNavGroups(groups);
+/// The pages of [menu] in the groups of the side menu: those the person made
+/// or, until then, the ones it comes with. An order of the person's own is
+/// one list, without names that could contradict it.
+List<SideGroup> sideGroups(MenuLayout menu) {
+  AppSection named(String id) =>
+      AppSection.values.firstWhere((s) => s.name == id);
+  final ids = menu.shown;
   final result = <({String? title, List<AppSection> items})>[];
-  if (made != null) {
+  if (menu.groups case final made?) {
     for (final entry in navEntries(ids, made)) {
       final items = entry.items.map(named).toList();
       final last = result.lastOrNull;
@@ -37,9 +33,11 @@ List<SideGroup> sideGroups(
       }
     }
   } else {
-    final headings = sidebarHeadings(ids, saved: order);
-    for (final section in visible) {
-      final heading = headings[section.name];
+    final headings = menu.usualOrder
+        ? sidebarHeadings(ids)
+        : const <String, String>{};
+    for (final id in ids) {
+      final heading = headings[id];
       if (result.isEmpty || heading != null) {
         result.add((
           // What opens the menu needs no name.
@@ -47,19 +45,7 @@ List<SideGroup> sideGroups(
           items: <AppSection>[],
         ));
       }
-      result.last.items.add(section);
-    }
-  }
-  // Downloads goes with the library, as in the top menu.
-  if (!visible.contains(AppSection.downloads)) {
-    for (final beside in const [AppSection.history, AppSection.library]) {
-      final group = result.where((g) => g.items.contains(beside)).firstOrNull;
-      if (group == null) continue;
-      group.items.insert(
-        group.items.indexOf(beside) + 1,
-        AppSection.downloads,
-      );
-      break;
+      result.last.items.add(named(id));
     }
   }
   return result;

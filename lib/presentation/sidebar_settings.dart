@@ -13,15 +13,13 @@ class SidebarSettings extends StatelessWidget {
   const SidebarSettings({super.key, required this.settings});
   final AppSettings settings;
 
-  List<NavGroup> get groups =>
-      navGroups(settings.preferences.getStringList('visual.$navGroupsKey'));
-
-  Future<void> saveGroups(List<NavGroup> values) => settings.updateVisual(
-    navGroupsKey,
-    [
-      for (final g in values)
-        if (g.items.isNotEmpty) g.encode(),
-    ],
+  Future<void> saveGroups(List<NavGroup> values) => settings.setMenu(
+    settings.menu.copy(
+      groups: [
+        for (final g in values)
+          if (g.items.isNotEmpty) g,
+      ],
+    ),
   );
 
   Future<String?> askName(BuildContext context, {String initial = ''}) {
@@ -59,20 +57,16 @@ class SidebarSettings extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: settings,
     builder: (context, _) {
-      final current = groups;
+      final menu = settings.menu;
+      final current = menu.groupsFor();
       NavGroup? groupOf(String id) =>
           current.where((g) => g.items.contains(id)).firstOrNull;
       // Members of a group stay together, where its first item is.
       final order = [
-        for (final entry in navEntries(
-          sidebarOrder(settings.visualList('sidebar_order', sidebarItems)),
-          current,
-        ))
+        for (final entry in navEntries(menu.order, current))
           ...entry.items,
       ];
-      final visible = settings
-          .visualList('sidebar_items', sidebarItems)
-          .toSet();
+      final visible = menu.visible;
       final colors = Theme.of(context).colorScheme;
 
       Future<void> setGroup(String id, String? name) async {
@@ -93,12 +87,8 @@ class SidebarSettings extends StatelessWidget {
         final items = List<String>.of(order);
         final id = items.removeAt(from);
         items.insert(to, id);
-        await settings.updateVisual('sidebar_order', items);
         // The organized order also fixes the groups shown by both menus.
-        if (settings.preferences.getStringList('visual.$navGroupsKey') ==
-            null) {
-          await saveGroups(current);
-        }
+        await settings.setMenu(menu.copy(order: items, groups: current));
         // Dropped between two items of a group: it joins that group. Away
         // from its own group: it leaves it.
         final prev = to > 0 ? groupOf(items[to - 1]) : null;
@@ -157,7 +147,7 @@ class SidebarSettings extends StatelessWidget {
       return Column(
         children: [
           const UiText(
-            'Um grupo vira um botão com menu na barra de cima e um título no menu lateral.',
+            'A ordem vale para a barra do topo, a seta da Biblioteca e a linha de baixo. Os cards da Biblioteca não mudam. Um grupo vira um botão com menu na barra de cima e um título no menu lateral.',
           ),
           const SizedBox(height: 12),
           ReorderableListView.builder(
@@ -201,7 +191,13 @@ class SidebarSettings extends StatelessWidget {
                           child: MtIcon(Icons.drag_handle),
                         ),
                       ),
-                      title: UiText(section.label),
+                      title: Row(
+                        children: [
+                          MtIcon(section.icon, size: 20),
+                          const SizedBox(width: 14),
+                          Expanded(child: UiText(section.label)),
+                        ],
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -266,9 +262,9 @@ class SidebarSettings extends StatelessWidget {
                               } else {
                                 next.remove(id);
                               }
-                              settings.updateVisual(
-                                'sidebar_items',
-                                order.where(next.contains).toList(),
+                              // As shown: members of a group together.
+                              settings.setMenu(
+                                menu.copy(order: order, visible: next),
                               );
                             },
                           ),
@@ -285,6 +281,7 @@ class SidebarSettings extends StatelessWidget {
               'sidebar_order',
               'sidebar_items',
               navGroupsKey,
+              newPagesKey,
             }),
             child: const UiText('Restore sidebar'),
           ),

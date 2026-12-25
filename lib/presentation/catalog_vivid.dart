@@ -2922,7 +2922,10 @@ extension VividCatalog on CatalogBrowserState {
             ],
           ),
         };
-        final shown = songs.take(10).toList();
+        // Three columns of five in a wide window.
+        final shown = songs
+            .take(width >= SongPanel.wideEnough + 40 ? 15 : 10)
+            .toList();
         return ListView(
           key: const ValueKey('favorites.all'),
           padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
@@ -2941,6 +2944,7 @@ extension VividCatalog on CatalogBrowserState {
               if (choosing) selectionLine(songs),
               SongPanel(
                 tracks: shown,
+                most: 3,
                 numbered: false,
                 favorite: (_) => true,
                 current: widget.resumePlaying ? widget.resumeTrack?.id : null,

@@ -68,6 +68,7 @@ IDI_FILE_OGG ICON "resources\\files\\ogg.ico"
 IDI_FILE_OPUS ICON "resources\\files\\opus.ico"
 IDI_FILE_WAV ICON "resources\\files\\wav.ico"
 IDI_FILE_PLAYLIST ICON "resources\\files\\playlist.ico"
+IDI_FILE_AAC ICON "resources\\files\\aac.ico"
 
 
 /////////////////////////////////////////////////////////////////////////////

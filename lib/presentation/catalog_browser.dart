@@ -448,14 +448,18 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       'sort_$list',
       songs ? widget.settings.visualChoice('songs_sort', 'title') : 'title',
     );
+    final order =
+        sortOptions(detail: false, all: true, list: list).containsKey(saved)
+        ? saved
+        : 'title';
     return (
-      sortOptions(detail: false, all: true, list: list).containsKey(saved)
-          ? saved
-          : 'title',
+      order,
       widget.settings.visualBool(
         'descending_$list',
-        fallback: songs &&
-            widget.settings.visualBool('songs_descending', fallback: false),
+        fallback: songs
+            ? widget.settings.visualBool('songs_descending', fallback: false)
+            // The newest year comes first.
+            : order == 'title' && {'years', 'decades'}.contains(list),
       ),
     );
   }

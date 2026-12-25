@@ -71,16 +71,23 @@ void main() {
     });
   }
 
-  test('the numeric keypad sets the volume by the place of the key', () {
-    expect(keypadVolume(PhysicalKeyboardKey.numpad1), 10);
-    expect(keypadVolume(PhysicalKeyboardKey.numpad9), 90);
-    expect(keypadVolume(PhysicalKeyboardKey.numpadAdd), 100);
-    expect(keypadVolume(PhysicalKeyboardKey.numpad0), 0);
-    expect(keypadVolume(PhysicalKeyboardKey.digit1), isNull);
-    expect(keypadVolume(PhysicalKeyboardKey.numpadEnter), isNull);
+  test('the numbers set the volume by the place of the key', () {
+    expect(volumeKey(PhysicalKeyboardKey.numpad1), 10);
+    expect(volumeKey(PhysicalKeyboardKey.numpad9), 90);
+    expect(volumeKey(PhysicalKeyboardKey.numpadAdd), 100);
+    expect(volumeKey(PhysicalKeyboardKey.numpad0), 0);
+    expect(volumeKey(PhysicalKeyboardKey.digit1), 10);
+    expect(volumeKey(PhysicalKeyboardKey.digit9), 90);
+    expect(volumeKey(PhysicalKeyboardKey.digit0), 0);
+    expect(
+      volumeKey(PhysicalKeyboardKey.equal, LogicalKeyboardKey.equal),
+      100,
+    );
+    expect(volumeKey(PhysicalKeyboardKey.keyA, LogicalKeyboardKey.keyA), isNull);
+    expect(volumeKey(PhysicalKeyboardKey.numpadEnter), isNull);
   });
 
-  testWidgets('Ctrl with the keypad works while typing and mutes', (
+  testWidgets('Ctrl with a number works while typing and mutes', (
     tester,
   ) async {
     MediaKit.ensureInitialized(
@@ -113,6 +120,10 @@ void main() {
     await press(LogicalKeyboardKey.end, PhysicalKeyboardKey.numpad1);
     expect(controller.volume, 10);
     await press(LogicalKeyboardKey.digit7, PhysicalKeyboardKey.digit7);
+    expect(controller.volume, 70);
+    await press(LogicalKeyboardKey.equal, PhysicalKeyboardKey.equal);
+    expect(controller.volume, 100);
+    await press(LogicalKeyboardKey.digit1, PhysicalKeyboardKey.digit1);
     expect(controller.volume, 10);
     await press(
       LogicalKeyboardKey.numpad7,

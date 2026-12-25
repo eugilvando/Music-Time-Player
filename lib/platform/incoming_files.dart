@@ -4,11 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Audio that the app plays from a folder of the computer.
-final audioFile = RegExp(
-  r'\.(mp3|flac|m4a|ogg|opus|wav)$',
-  caseSensitive: false,
-);
+import '../domain/audio_files.dart';
+
+export '../domain/audio_files.dart' show audioFile;
 
 /// Lists of music that the app opens.
 final playlistFile = RegExp(r'\.m3u8?$', caseSensitive: false);

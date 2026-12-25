@@ -424,7 +424,7 @@ void main() {
       for (final extension in ['m3u8', 'm3u']) {
         expect(values['$kinds|.$extension'], 'MusicTime.Playlist');
       }
-      expect(values.keys.where((key) => key.startsWith(kinds)), hasLength(8));
+      expect(values.keys.where((key) => key.startsWith(kinds)), hasLength(9));
       expect(programs.last, 'explorer.exe');
       // The numbers are the ones of the icons inside the program.
       final numbers = File('windows/runner/resource.h').readAsStringSync();

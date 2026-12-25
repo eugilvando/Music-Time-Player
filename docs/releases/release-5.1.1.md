@@ -16,4 +16,4 @@ Draft in progress: this list grows with each test version.
 
 ## Shortcuts
 
-- On the numeric keypad: `Ctrl` + `1` to `9` sets the volume from 10% to 90%, `Ctrl` + `+` sets 100%, and `Ctrl` + `0` mutes or brings the sound back. Closing the app muted keeps the volume from before.
+- `Ctrl` + `1` to `9`, over the letters or on the numeric keypad, sets the volume from 10% to 90%, `Ctrl` + `+` sets 100%, and `Ctrl` + `0` mutes or brings the sound back. Closing the app muted keeps the volume from before.

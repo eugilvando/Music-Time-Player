@@ -15,6 +15,7 @@ import '../domain/ports.dart';
 import 'sync_estimate.dart';
 import 'sync_throttle.dart';
 import '../application/playback_diagnostics.dart';
+import '../domain/audio_files.dart';
 import '../domain/track.dart';
 import '../infrastructure/onedrive.dart';
 import '../infrastructure/lastfm.dart';
@@ -1250,12 +1251,7 @@ class ProviderConnections extends ChangeNotifier
               return;
             }
             final name = item['name'] as String? ?? '';
-            if (!RegExp(
-              r'\.(mp3|flac|m4a|ogg|opus|wav)$',
-              caseSensitive: false,
-            ).hasMatch(name)) {
-              return;
-            }
+            if (!audioFile.hasMatch(name)) return;
             final audio = item['audio'] as Map<String, dynamic>? ?? {};
             final parent =
                 item['parentReference'] as Map<String, dynamic>? ?? {};

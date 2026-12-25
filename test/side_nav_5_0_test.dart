@@ -4,21 +4,28 @@ import 'package:music_time/presentation/home_page.dart';
 import 'package:music_time/presentation/navigation.dart';
 import 'package:music_time/presentation/side_nav.dart';
 import 'package:music_time/settings/app_settings.dart';
+import 'package:music_time/settings/sidebar_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  const pages = [
-    AppSection.home,
-    AppSection.library,
-    AppSection.albums,
-    AppSection.favorites,
-    AppSection.history,
-    AppSection.insights,
+  const items = [
+    'home',
+    'library',
+    'albums',
+    'favorites',
+    'history',
+    'insights',
   ];
+  final pages = MenuLayout.read(items: items);
 
   test('the side menu comes in groups, with Downloads beside History', () {
     final groups = sideGroups(pages);
     expect(groups.map((g) => g.title), [null, 'Biblioteca', 'Você']);
+    expect(groups[1].items, [
+      AppSection.library,
+      AppSection.albums,
+      AppSection.folders,
+    ]);
     expect(groups.last.items, [
       AppSection.favorites,
       AppSection.history,
@@ -29,17 +36,24 @@ void main() {
 
   test('an own order is one list and own groups keep their names', () {
     final own = sideGroups(
-      const [AppSection.albums, AppSection.home, AppSection.library],
-      order: ['albums', 'home', 'library'],
+      MenuLayout.read(
+        items: ['albums', 'home', 'library'],
+        order: ['albums', 'home', 'library'],
+      ),
     );
     expect(own.single.title, isNull);
-    expect(own.single.items, [
+    expect(own.single.items.take(3), [
       AppSection.albums,
       AppSection.home,
       AppSection.library,
-      AppSection.downloads,
     ]);
-    final made = sideGroups(pages, groups: ['Meus|albums,favorites']);
+    expect(
+      own.single.items,
+      containsAll([AppSection.folders, AppSection.downloads]),
+    );
+    final made = sideGroups(
+      MenuLayout.read(items: items, groups: ['Meus|albums,favorites']),
+    );
     expect(made.map((g) => g.title), [null, 'Meus', null]);
     expect(made[1].items, [AppSection.albums, AppSection.favorites]);
   });

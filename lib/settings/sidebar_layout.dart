@@ -8,11 +8,169 @@ const sidebarGroups = <String, List<String>>{
     'artists',
     'years',
     'genres',
+    'folders',
     'playlists',
   ],
-  'Você': ['favorites', 'history', 'insights'],
+  'Você': ['favorites', 'history', 'downloads', 'insights'],
 };
 
+/// Pages the menu did not organize before 5.1.1, and the one each follows.
+/// They are kept apart from the others ([newPagesKey]): 5.1.0 refuses a list
+/// with pages it does not know.
+const newPages = {'folders': 'genres', 'downloads': 'history'};
+const newPagesKey = 'menu_new_pages';
+
+/// Every page of the menu in its usual order.
+const menuPages = [
+  'home',
+  'nowPlaying',
+  'discover',
+  'library',
+  'songs',
+  'albums',
+  'artists',
+  'years',
+  'genres',
+  'folders',
+  'playlists',
+  'favorites',
+  'history',
+  'downloads',
+  'insights',
+];
+
+/// The menu as the person left it.
+class MenuLayout {
+  const MenuLayout(this.order, this.visible, this.groups);
+
+  /// All the pages, also the hidden ones.
+  final List<String> order;
+  final Set<String> visible;
+
+  /// Null until the person organizes them.
+  final List<NavGroup>? groups;
+
+  bool get usualOrder {
+    for (var i = 0; i < order.length; i++) {
+      if (order[i] != menuPages[i]) return false;
+    }
+    return true;
+  }
+
+  List<String> get shown => [
+    for (final id in order)
+      if (visible.contains(id)) id,
+  ];
+
+  /// The groups of the top bar and, with [sidebar], of the side menu.
+  List<NavGroup> groupsFor({bool sidebar = false}) =>
+      groups ?? navGroups(null, sidebar: sidebar);
+
+  /// [order], [items] and [groups] are what earlier versions wrote; [extra]
+  /// says where the new pages are, as "page|after|group|shown". Whoever never
+  /// saw them finds each one in its usual place, once.
+  factory MenuLayout.read({
+    List<String>? order,
+    List<String>? items,
+    List<String>? groups,
+    List<String>? extra,
+  }) {
+    final pages = sidebarOrder(order ?? sidebarItems);
+    final visible = {...(items ?? sidebarItems).where(pages.contains)};
+    final made = savedNavGroups(groups);
+    final sets = made == null
+        ? null
+        : [
+            for (final g in made) NavGroup(g.name, [...g.items]),
+          ];
+    // With any page of the library in the menu, so are the new ones.
+    final library = visible.any(defaultNavGroups.first.items.contains);
+    final said = {
+      for (final line in extra ?? const <String>[])
+        if (line.split('|') case [
+          final id,
+          final after,
+          final group,
+          final shown,
+        ] when newPages.containsKey(id))
+          id: (after: after, group: group, shown: shown == '1'),
+    };
+    for (final id in {...said.keys, ...newPages.keys}) {
+      final place = said[id];
+      final after = place?.after ?? newPages[id]!;
+      pages.insert(after.isEmpty ? 0 : pages.indexOf(after) + 1, id);
+      if (place?.shown ?? library) visible.add(id);
+      if (sets == null) continue;
+      final NavGroup? group;
+      if (place == null || place.group == '*') {
+        group =
+            sets.where((g) => g.items.contains(newPages[id])).firstOrNull ??
+            sets.where((g) => g.items.contains('library')).firstOrNull;
+      } else if (place.group.isEmpty) {
+        group = null;
+      } else {
+        group =
+            sets.where((g) => g.name == place.group).firstOrNull ??
+            (() {
+              final own = NavGroup(place.group, []);
+              sets.add(own);
+              return own;
+            })();
+      }
+      group?.items.add(id);
+    }
+    return MenuLayout(pages, visible, sets);
+  }
+
+  MenuLayout copy({
+    List<String>? order,
+    Set<String>? visible,
+    List<NavGroup>? groups,
+  }) => MenuLayout(
+    order ?? this.order,
+    visible ?? this.visible,
+    groups ?? this.groups,
+  );
+
+  /// What to write: the lists of earlier versions, without the new pages, and
+  /// these apart.
+  ({
+    List<String> order,
+    List<String> items,
+    List<String>? groups,
+    List<String> extra,
+  })
+  get saved => (
+    order: order.where(sidebarItems.contains).toList(),
+    items: shown.where(sidebarItems.contains).toList(),
+    groups: groups == null
+        ? null
+        : [
+            for (final g in groups!)
+              if (g.items.where(sidebarItems.contains).toList()
+                  case final known when known.isNotEmpty)
+                NavGroup(g.name, known).encode(),
+          ],
+    extra: [
+      for (final (i, id) in order.indexed)
+        if (newPages.containsKey(id))
+          [
+            id,
+            i == 0 ? '' : order[i - 1],
+            groups == null
+                ? '*'
+                : groups!
+                          .where((g) => g.items.contains(id))
+                          .firstOrNull
+                          ?.name ??
+                      '',
+            visible.contains(id) ? '1' : '0',
+          ].join('|'),
+    ],
+  );
+}
+
+/// The pages that every version knows.
 const sidebarItems = [
   'home',
   'nowPlaying',
@@ -88,8 +246,10 @@ const defaultNavGroups = [
     'albums',
     'years',
     'genres',
+    'folders',
     'favorites',
     'history',
+    'downloads',
   ]),
 ];
 

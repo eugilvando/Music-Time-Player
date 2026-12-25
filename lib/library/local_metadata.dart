@@ -135,6 +135,7 @@ List<Track> readLocalTracks(
   void Function(String)? onFailure,
 }) => paths.map((value) {
   final fallback = path.basenameWithoutExtension(value);
+  if (value.toLowerCase().endsWith('.aac')) return readAacTrack(value);
   try {
     final metadata = readMetadata(File(value), getImage: true);
     VorbisMetadata? vorbis;
@@ -187,6 +188,68 @@ List<Track> readLocalTracks(
     );
   }
 }).toList();
+
+/// How long an AAC file without a container is. Nothing in it says so: each
+/// frame holds 1024 samples and gives its own size. Null when it is not one.
+Duration? aacDuration(Uint8List bytes) {
+  const rates = [
+    96000, 88200, 64000, 48000, 44100, 32000, 24000, //
+    22050, 16000, 12000, 11025, 8000, 7350,
+  ];
+  var at = 0;
+  // Tags in front of the music.
+  if (bytes.length > 10 &&
+      bytes[0] == 0x49 &&
+      bytes[1] == 0x44 &&
+      bytes[2] == 0x33) {
+    at =
+        10 +
+        (bytes[6] & 0x7f) * 0x200000 +
+        (bytes[7] & 0x7f) * 0x4000 +
+        (bytes[8] & 0x7f) * 0x80 +
+        (bytes[9] & 0x7f);
+  }
+  var micros = 0.0, frames = 0;
+  while (at + 7 <= bytes.length) {
+    if (bytes[at] != 0xff || bytes[at + 1] & 0xf6 != 0xf0) break;
+    final rate = (bytes[at + 2] >> 2) & 0xf;
+    final size =
+        (bytes[at + 3] & 3) << 11 | bytes[at + 4] << 3 | bytes[at + 5] >> 5;
+    if (rate >= rates.length || size < 7) break;
+    micros += (1 + (bytes[at + 6] & 3)) * 1024e6 / rates[rate];
+    frames++;
+    at += size;
+  }
+  return frames < 2 ? null : Duration(microseconds: micros.round());
+}
+
+/// An AAC file rarely has tags: the name of the file and of its folder say
+/// what it is, such as "03 - Artist - Song".
+Track readAacTrack(String value) {
+  final name = path.basenameWithoutExtension(value).trim();
+  final parts = name.split(RegExp(r'\s+[-–]\s+'));
+  final number = parts.length > 1 && RegExp(r'^\d{1,3}$').hasMatch(parts.first)
+      ? int.parse(parts.removeAt(0))
+      : null;
+  Duration? duration;
+  try {
+    duration = aacDuration(File(value).readAsBytesSync());
+  } catch (_) {
+    /* The player says it when the song plays. */
+  }
+  final folder = path.basename(path.dirname(value)).trim();
+  return Track(
+    id: value,
+    localPath: value,
+    title: parts.length > 1 ? parts.skip(1).join(' - ') : parts.single,
+    artist: parts.length > 1 ? parts.first : 'Artista desconhecido',
+    album: folder.length > 1 && !folder.endsWith(':') ? folder : '',
+    trackNumber: number,
+    format: 'AAC',
+    duration: duration ?? Duration.zero,
+    cover: folderArtwork(value),
+  );
+}
 
 String legacyAlbumKey(Track track) {
   if (track.album.trim().isEmpty) {

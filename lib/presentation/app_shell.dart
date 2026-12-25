@@ -106,39 +106,15 @@ class _AppShellState extends State<AppShell> {
     scaffoldKey.currentState?.closeDrawer();
   }
 
-  /// Sections for the top bar: the downloads tab is always offered with the
-  /// library group, as in the design.
-  List<AppSection> topSections() {
-    final list = visibleSections();
-    final inLibrary = list.any(libraryGroup.contains) ||
-        list.contains(AppSection.library);
-    return [
-      ...list,
-      if (inLibrary && !list.contains(AppSection.downloads))
-        AppSection.downloads,
-    ];
-  }
+  List<AppSection> visibleSections() => [
+    for (final id in widget.settings.menu.shown)
+      AppSection.values.firstWhere((s) => s.name == id),
+  ];
 
-  List<NavGroup> menuGroups() => navGroups(
-    widget.settings.preferences.getStringList('visual.$navGroupsKey'),
-  );
-
-  List<AppSection> visibleSections() {
-    final enabled = widget.settings.visualList('sidebar_items', sidebarItems);
-    return sidebarOrder(
-          widget.settings.visualList('sidebar_order', sidebarItems),
-        )
-        .where(enabled.contains)
-        .map((id) => AppSection.values.firstWhere((s) => s.name == id))
-        .toList();
-  }
+  List<NavGroup> menuGroups() => widget.settings.menu.groupsFor();
 
   Widget sidebar({required bool drawer, bool compact = false}) => SideNav(
-    groups: sideGroups(
-      visibleSections(),
-      groups: widget.settings.preferences.getStringList('visual.$navGroupsKey'),
-      order: widget.settings.preferences.getStringList('visual.sidebar_order'),
-    ),
+    groups: sideGroups(widget.settings.menu),
     selected: selected,
     compact: compact,
     fontSize: widget.settings.visualNumber('font_navigation', 14),
@@ -210,7 +186,7 @@ class _AppShellState extends State<AppShell> {
                           topNav: topNav
                               ? TopNav(
                                   groups: menuGroups(),
-                                  sections: topSections()
+                                  sections: visibleSections()
                                       .where((s) => s != AppSection.settings)
                                       .toList(),
                                   selected: selected,
@@ -231,7 +207,7 @@ class _AppShellState extends State<AppShell> {
                                       true
                               ? LibrarySubNav(
                                   groups: menuGroups(),
-                                  sections: topSections(),
+                                  sections: visibleSections(),
                                   selected: selected,
                                   onSelect: open,
                                 )

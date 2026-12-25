@@ -52,24 +52,43 @@ PlaybackShortcut? playbackShortcut(
   return null;
 }
 
-/// The volume of a key of the numeric keypad with Ctrl (⌘ on macOS): 1 to 9
-/// for 10% to 90%, "+" for 100% and 0 to mute or give the sound back. Null
-/// for any other key. By its place on the keyboard: with Num Lock off, the
-/// system calls the 1 "End".
-double? keypadVolume(PhysicalKeyboardKey key) => _keypadVolumes[key];
+/// The volume of a number with Ctrl (⌘ on macOS), over the letters or on the
+/// keypad: 1 to 9 for 10% to 90%, "+" for 100% and 0 to mute or give the
+/// sound back. Null for any other key. The numbers go by their place on the
+/// keyboard: with Num Lock off, the system calls the 1 of the keypad "End".
+double? volumeKey(PhysicalKeyboardKey key, [LogicalKeyboardKey? name]) =>
+    _volumeKeys[key] ?? (volumePlus(key, name) ? 100 : null);
 
-final _keypadVolumes = {
-  PhysicalKeyboardKey.numpad0: 0.0,
-  PhysicalKeyboardKey.numpad1: 10.0,
-  PhysicalKeyboardKey.numpad2: 20.0,
-  PhysicalKeyboardKey.numpad3: 30.0,
-  PhysicalKeyboardKey.numpad4: 40.0,
-  PhysicalKeyboardKey.numpad5: 50.0,
-  PhysicalKeyboardKey.numpad6: 60.0,
-  PhysicalKeyboardKey.numpad7: 70.0,
-  PhysicalKeyboardKey.numpad8: 80.0,
-  PhysicalKeyboardKey.numpad9: 90.0,
-  PhysicalKeyboardKey.numpadAdd: 100.0,
+/// The "+" over the letters shares its key with "=", so Shift can be held.
+bool volumePlus(PhysicalKeyboardKey key, LogicalKeyboardKey? name) =>
+    key == PhysicalKeyboardKey.numpadAdd ||
+    name == LogicalKeyboardKey.add ||
+    name == LogicalKeyboardKey.equal;
+
+final _volumeKeys = {
+  for (final (i, key) in const [
+    PhysicalKeyboardKey.digit0,
+    PhysicalKeyboardKey.digit1,
+    PhysicalKeyboardKey.digit2,
+    PhysicalKeyboardKey.digit3,
+    PhysicalKeyboardKey.digit4,
+    PhysicalKeyboardKey.digit5,
+    PhysicalKeyboardKey.digit6,
+    PhysicalKeyboardKey.digit7,
+    PhysicalKeyboardKey.digit8,
+    PhysicalKeyboardKey.digit9,
+    PhysicalKeyboardKey.numpad0,
+    PhysicalKeyboardKey.numpad1,
+    PhysicalKeyboardKey.numpad2,
+    PhysicalKeyboardKey.numpad3,
+    PhysicalKeyboardKey.numpad4,
+    PhysicalKeyboardKey.numpad5,
+    PhysicalKeyboardKey.numpad6,
+    PhysicalKeyboardKey.numpad7,
+    PhysicalKeyboardKey.numpad8,
+    PhysicalKeyboardKey.numpad9,
+  ].indexed)
+    key: i % 10 * 10.0,
 };
 
 /// Keyboard playback control while the screen that holds it is on top. Text
@@ -117,9 +136,13 @@ class _PlaybackShortcutsState extends State<PlaybackShortcuts> {
     final command = defaultTargetPlatform == TargetPlatform.macOS
         ? keyboard.isMetaPressed
         : keyboard.isControlPressed;
-    // Also while typing: Ctrl with the keypad writes nothing.
-    final level = command && !keyboard.isShiftPressed && !keyboard.isAltPressed
-        ? keypadVolume(event.physicalKey)
+    // Also while typing: Ctrl with a number writes nothing.
+    final level =
+        command &&
+            !keyboard.isAltPressed &&
+            (!keyboard.isShiftPressed ||
+                volumePlus(event.physicalKey, event.logicalKey))
+        ? volumeKey(event.physicalKey, event.logicalKey)
         : null;
     if (level != null) {
       if (event is KeyRepeatEvent) return true;
@@ -224,11 +247,11 @@ class KeyboardShortcutList extends StatelessWidget {
           ('Aumentar o volume', '$command + ↑'),
           ('Diminuir o volume', '$command + ↓'),
           (
-            'Volume de 10% a 90%, no teclado numérico',
+            'Volume de 10% a 90%',
             '$command + ${ui(context, '1 a 9')}',
           ),
-          ('Volume em 100%, no teclado numérico', '$command + +'),
-          ('Silenciar ou voltar o som, no teclado numérico', '$command + 0'),
+          ('Volume em 100%', '$command + +'),
+          ('Silenciar ou voltar o som', '$command + 0'),
           ('Buscar', '$command + F'),
           ('Selecionar tudo na página', '$command + A'),
           ('Desfazer', '$command + Z'),

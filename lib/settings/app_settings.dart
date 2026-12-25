@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../library/home_catalog.dart' show homeSectionLabels;
+import 'sidebar_layout.dart';
 
 class AppSettings extends ChangeNotifier {
   AppSettings(this.preferences) {
@@ -273,6 +274,28 @@ class AppSettings extends ChangeNotifier {
     );
   }
 
+  /// The menu: which pages it has, in what order and in what groups.
+  MenuLayout get menu => MenuLayout.read(
+    order: _visualLines('sidebar_order'),
+    items: _visualLines('sidebar_items'),
+    groups: _visualLines(navGroupsKey),
+    extra: visualChoice(newPagesKey, '').split('\n'),
+  );
+
+  List<String>? _visualLines(String key) =>
+      (_pending['visual.$key'] as List<String>?) ??
+      preferences.getStringList('visual.$key');
+
+  Future<void> setMenu(MenuLayout menu) async {
+    final value = menu.saved;
+    await updateVisual('sidebar_order', value.order);
+    await updateVisual('sidebar_items', value.items);
+    if (value.groups case final groups?) {
+      await updateVisual(navGroupsKey, groups);
+    }
+    await updateVisual(newPagesKey, value.extra.join('\n'));
+  }
+
   Future<void> migrateHomeLayout() async {
     if (preferences.getBool('visual.library_3') != true) {
       for (final key in ['sidebar_items', 'sidebar_order']) {
@@ -288,6 +311,12 @@ class AppSettings extends ChangeNotifier {
         }
       }
       await updateVisual('library_3', true);
+    }
+    // The newest year comes first since 5.1.1, also for who had changed the
+    // order before; from then on, the choice of the person stays.
+    if (visualChoice('years_newest', '').isEmpty) {
+      await resetVisualKeys({'descending_years', 'descending_decades'});
+      await updateVisual('years_newest', '1');
     }
     if (preferences.getBool('visual.discover_4_2') != true) {
       for (final key in ['sidebar_items', 'sidebar_order']) {
@@ -497,6 +526,7 @@ class AppSettings extends ChangeNotifier {
     'sidebar_order',
     'sidebar_items',
     'nav_groups',
+    'menu_new_pages',
     'lyrics_font',
     'lyrics_spacing',
     'lyrics_auto_scroll',

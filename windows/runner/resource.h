@@ -20,6 +20,7 @@
 #define IDI_FILE_OPUS 205
 #define IDI_FILE_WAV 206
 #define IDI_FILE_PLAYLIST 207
+#define IDI_FILE_AAC 208
 
 // Next default values for new objects
 //

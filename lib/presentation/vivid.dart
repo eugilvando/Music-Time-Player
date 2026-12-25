@@ -1235,7 +1235,11 @@ class PageHeading extends StatelessWidget {
     this.controls,
     this.narrow = 760,
     this.titleKey,
+    this.translated = false,
   });
+
+  /// [title] is a name of the person, or already in the language of the app.
+  final bool translated;
 
   /// In Portuguese, as in the rest of the app; [about] is already translated.
   final String title;
@@ -1256,8 +1260,8 @@ class PageHeading extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: UiText(
-            title,
+          child: Text(
+            translated ? title : ui(context, title),
             key: titleKey,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
+import '../domain/audio_files.dart';
 import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import 'file_availability.dart';
@@ -127,11 +128,7 @@ class LocalSourceSync extends ChangeNotifier {
       )) {
         check();
         examined++;
-        if (entry is! File ||
-            !RegExp(
-              r'\.(mp3|flac|m4a|ogg|opus|wav)$',
-              caseSensitive: false,
-            ).hasMatch(entry.path)) {
+        if (entry is! File || !audioFile.hasMatch(entry.path)) {
           continue;
         }
         batch.add(entry.path);

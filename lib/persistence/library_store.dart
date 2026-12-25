@@ -1038,6 +1038,24 @@ END''';
     );
   }
 
+  /// Keeps how long a song is when its file did not say it. False when the
+  /// song already had a duration.
+  Future<bool> learnDuration(String id, Duration duration) async {
+    if (duration <= Duration.zero) return false;
+    return database.transaction((txn) async {
+      final changed = await txn.rawUpdate(
+        "UPDATE tracks SET metadata=json_set(metadata,'\$.duration',?) WHERE id=? AND COALESCE(json_extract(metadata,'\$.duration'),0)<=0",
+        [duration.inMilliseconds, id],
+      );
+      if (changed == 0) return false;
+      await txn.rawUpdate(
+        'UPDATE catalog_search SET duration_ms=? WHERE track_id=?',
+        [duration.inMilliseconds, id],
+      );
+      return true;
+    });
+  }
+
   Future<void> setUserMetadata(
     List<String> ids,
     Map<String, Object?> fields, {

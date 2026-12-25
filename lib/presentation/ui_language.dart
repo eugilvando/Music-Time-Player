@@ -409,8 +409,8 @@ const englishLabels = <String, String>{
   'Já ouvidas': 'Already played',
   'da biblioteca': 'of the library',
   'Sua biblioteca em números': 'Your library in numbers',
-  'Um grupo vira um botão com menu na barra de cima e um título no menu lateral.':
-      'A group becomes one button with a menu in the top bar and a heading in the sidebar.',
+  'A ordem vale para a barra do topo, a seta da Biblioteca e a linha de baixo. Os cards da Biblioteca não mudam. Um grupo vira um botão com menu na barra de cima e um título no menu lateral.':
+      'The order applies to the top bar, the Library arrow and the row below it. The Library cards do not change. A group becomes one button with a menu in the top bar and a heading in the sidebar.',
   'Novo grupo': 'New group',
   'Renomear grupo': 'Rename group',
   'Nome do grupo': 'Group name',
@@ -534,11 +534,18 @@ const englishLabels = <String, String>{
   'Refazer configuração inicial': 'Redo initial setup',
   'Escolha de novo idioma, tema, cores, letras e navegação. Sua biblioteca não muda.':
       'Choose language, theme, colors, text and navigation again. Your library does not change.',
-  'Volume de 10% a 90%, no teclado numérico':
-      'Volume from 10% to 90%, on the numeric keypad',
-  'Volume em 100%, no teclado numérico': 'Volume at 100%, on the numeric keypad',
-  'Silenciar ou voltar o som, no teclado numérico':
-      'Mute or bring the sound back, on the numeric keypad',
+  'Este computador': 'This computer',
+  'Buscar uma pasta': 'Find a folder',
+  'Nesta pasta': 'In this folder',
+  'Nenhuma pasta com esse nome.': 'No folder with this name.',
+  'As pastas aparecem aqui quando houver músicas.':
+      'The folders appear here when there is music.',
+  'Não foi possível montar as pastas.': 'The folders could not be prepared.',
+  'Volume de 10% a 90%':
+      'Volume from 10% to 90%',
+  'Volume em 100%': 'Volume at 100%',
+  'Silenciar ou voltar o som':
+      'Mute or bring the sound back',
   '1 a 9': '1 to 9',
   'Aumentar o volume': 'Raise the volume',
   'Reproduzir ou pausar': 'Play or pause',

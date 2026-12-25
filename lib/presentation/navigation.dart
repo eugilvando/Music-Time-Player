@@ -10,6 +10,7 @@ enum AppSection {
   genres('Gêneros', Icons.category),
   artists('Artistas', Icons.people),
   albums('Álbuns', Icons.album),
+  folders('Pastas', Icons.folder),
   favorites('Favoritos', Icons.favorite),
   playlists('Playlists', Icons.playlist_play),
   downloads('Downloads', Icons.download),

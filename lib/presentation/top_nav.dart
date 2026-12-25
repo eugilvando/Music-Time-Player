@@ -8,18 +8,6 @@ import 'navigation.dart';
 import 'text_sizes.dart';
 import 'ui_language.dart';
 
-/// Sections grouped under the "Library" split button, in menu order.
-const libraryGroup = [
-  AppSection.songs,
-  AppSection.artists,
-  AppSection.albums,
-  AppSection.years,
-  AppSection.genres,
-  AppSection.favorites,
-  AppSection.history,
-  AppSection.downloads,
-];
-
 /// Top navigation of the 4.0 design: pill tabs where "Library" is a split
 /// button whose arrow opens the sections it groups.
 class TopNav extends StatelessWidget {
@@ -41,13 +29,10 @@ class TopNav extends StatelessWidget {
   final String? fontFamily;
   final double maxWidth;
 
-  /// Members of [group] as sections; the group holding the library also
-  /// offers Downloads.
+  /// Members of [group] as sections.
   static List<AppSection> members(NavGroup group, List<AppSection> sections) => [
     for (final s in sections)
-      if (group.items.contains(s.name) ||
-          (s == AppSection.downloads && group.items.contains('library')))
-        s,
+      if (group.items.contains(s.name)) s,
   ];
 
   @override
@@ -55,10 +40,7 @@ class TopNav extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final compact = maxWidth < 760;
     final entries = navEntries(
-      [
-        for (final s in sections)
-          if (s != AppSection.downloads) s.name,
-      ],
+      [for (final s in sections) s.name],
       groups,
     );
     Widget label(IconData icon, String text, bool on, Color color) => Row(
@@ -246,11 +228,7 @@ class LibrarySubNav extends StatelessWidget {
       s == AppSection.library
       ? null
       : groups
-            .where(
-              (g) =>
-                  g.items.contains(s.name) ||
-                  (s == AppSection.downloads && g.items.contains('library')),
-            )
+            .where((g) => g.items.contains(s.name))
             .firstOrNull;
 
   @override

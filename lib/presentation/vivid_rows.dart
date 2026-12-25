@@ -482,7 +482,7 @@ class PanelSliver extends StatelessWidget {
   );
 }
 
-/// Songs in one or two columns inside a panel, numbered from top to bottom.
+/// Songs in columns inside a panel, numbered from top to bottom.
 class SongPanel extends StatelessWidget {
   const SongPanel({
     super.key,
@@ -497,7 +497,15 @@ class SongPanel extends StatelessWidget {
     this.lead,
     this.selected = const {},
     this.keyPrefix,
+    this.most = 2,
   });
+
+  /// Room inside the panel for a third column.
+  static const wideEnough = 1240.0;
+
+  /// Columns in a wide window.
+  final int most;
+
   final List<Track> tracks;
   final void Function(int index) onPlay;
   final Widget Function(Track track) actions;
@@ -521,10 +529,17 @@ class SongPanel extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
     child: LayoutBuilder(
       builder: (context, box) {
-        final columns = box.maxWidth >= 860 && tracks.length > 1 ? 2 : 1;
+        final columns = math.min(
+          tracks.length,
+          box.maxWidth >= wideEnough && most > 2
+              ? 3
+              : box.maxWidth >= 860
+              ? 2
+              : 1,
+        ).clamp(1, 3);
         final each = (box.maxWidth - 28 * (columns - 1)) / columns;
         final rows = (tracks.length / columns).ceil();
-        final most = plays == null
+        final top = plays == null
             ? 0
             : tracks.fold(0, (most, t) => math.max(most, plays!(t)));
         final fields = SongColumns(
@@ -543,7 +558,7 @@ class SongPanel extends StatelessWidget {
             number: numbered ? '${i + 1}' : null,
             detail: artist ? track.mainArtist : guestLine(context, track),
             plays: plays?.call(track) ?? 0,
-            most: most,
+            most: top,
             favorite: favorite?.call(track) ?? false,
             playing: track.id == current,
             selected: selected.contains(track.id),

@@ -98,6 +98,7 @@ import '../application/auto_sync.dart';
 import '../application/past_queues.dart';
 import '../application/player_controller.dart';
 import '../application/playback_save_coordinator.dart';
+import '../domain/audio_files.dart' show audioExtensions;
 import '../domain/track.dart';
 import '../domain/queue_navigation.dart';
 import '../domain/scrobble_policy.dart';
@@ -123,6 +124,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'playlist_folder_panel.dart';
 import '../library/playlist_folder.dart';
 import 'downloads_page.dart';
+import 'folders_page.dart';
 import 'now_playing_artwork.dart';
 import 'search_launcher.dart';
 import 'history_page.dart';
@@ -1406,6 +1408,53 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   int? openedPlaylist;
 
+  final folders = FolderMemory();
+
+  Future<List<String>> folderRoots() async => [
+    for (final row in await widget.store.localSources())
+      if (row['id'] case final String id
+          when id != 'legacy' && !id.startsWith('files:'))
+        id,
+  ];
+
+  Future<void> playlistOfFolder(String name, List<Track> values) async {
+    if (values.isEmpty) return;
+    if (PlaylistCovers.shared case final covers?) {
+      await showNewPlaylist(
+        context,
+        covers: covers,
+        store: widget.store,
+        tracks: values,
+        name: name,
+      );
+    } else {
+      await saveSelection(values);
+    }
+  }
+
+  Widget foldersPage() => FoldersPage(
+    memory: folders,
+    tracks: shownTracks,
+    roots: folderRoots,
+    onPlay: play,
+    onAction: catalogAction,
+    onCreatePlaylist: playlistOfFolder,
+    trackActions: trackActions,
+    current: controller.playing ? controller.current?.id : null,
+    names: {
+      for (final source in providers.additional.connections)
+        source.id: (source.label, sourceKinds[source.type] ?? source.type),
+    },
+  );
+
+  static const sourceKinds = {
+    'webdav': 'WebDAV',
+    'jellyfin': 'Jellyfin',
+    'emby': 'Emby',
+    'smb': 'SMB',
+    'google': 'Google Drive',
+  };
+
   Object? capturePlace() => (
     query: globalSearch ? query : '',
     playlist: widget.section == AppSection.playlists ? openedPlaylist : null,
@@ -1413,11 +1462,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
     year: widget.section == AppSection.insights
         ? insightSources.year.value
         : null,
+    folder: widget.section == AppSection.folders ? folders.path : null,
   );
 
   void restorePlace(Object? place) {
     if (place
-        is! ({String query, int? playlist, CatalogPlace? catalog, int? year})) {
+        is! ({
+          String query,
+          int? playlist,
+          CatalogPlace? catalog,
+          int? year,
+          List<String>? folder,
+        })) {
       return;
     }
     setState(() {
@@ -1426,6 +1482,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (place.query.isNotEmpty) query = place.query;
       cachedLibraryPage = null;
       insightSources.year.value = place.year;
+      if (place.folder case final folder?) folders.path = folder;
     });
     final catalog = place.catalog;
     if (catalog == null) return;
@@ -1447,6 +1504,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       insightSources.year.value = null;
       return true;
     }
+    if (widget.section == AppSection.folders) return folders.up();
     if (widget.section == AppSection.playlists) {
       if (openedPlaylist == null) return false;
       // Opened from another page: that is where it goes back to.
@@ -1948,7 +2006,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         acceptedTypeGroups: [
           XTypeGroup(
             label: ui(context, 'Áudio'),
-            extensions: ['mp3', 'flac', 'm4a', 'ogg', 'wav', 'opus'],
+            extensions: audioExtensions,
           ),
         ],
       );
@@ -2021,6 +2079,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (!countsForHistory(session)) return;
     final id = '${session.track.id}|${session.startedAt.toIso8601String()}';
     if (!historyClaims.add(id)) return;
+    // Files such as AAC do not say how long they are: the player does.
+    if (session.track.duration <= Duration.zero &&
+        session.duration > Duration.zero) {
+      unawaited(
+        widget.store
+            .learnDuration(session.track.id, session.duration)
+            .then((learned) async {
+              if (learned && mounted) await reloadTracks([session.track.id]);
+            })
+            .catchError((Object _) {}),
+      );
+    }
     unawaited(
       widget.store
           .recordHistory(session.track.id, session.startedAt, session.listened)
@@ -3234,6 +3304,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           : sectionQueries[widget.section] ?? '';
       selectedPlaylist = null;
       cachedLibraryPage = null;
+      folders.path = const [];
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         insightSources.year.value = null;
@@ -4408,6 +4479,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             trackActions:
                                                                 trackActions,
                                                           ),
+                                                        AppSection.folders =>
+                                                          foldersPage(),
                                                         AppSection.downloads =>
                                                           DownloadsPage(
                                                             manager: downloads,
@@ -4643,6 +4716,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           AppSection.genres,
           AppSection.artists,
           AppSection.albums,
+          AppSection.folders,
           AppSection.downloads,
           AppSection.history,
         }.contains(widget.section);

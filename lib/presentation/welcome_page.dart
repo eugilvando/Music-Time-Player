@@ -1105,8 +1105,11 @@ class _LookPreview extends StatelessWidget {
                   ),
                   const SizedBox(width: 18),
                   Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -1127,6 +1130,7 @@ class _LookPreview extends StatelessWidget {
                           style: TextStyle(fontSize: 14, color: accent.ink),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ],

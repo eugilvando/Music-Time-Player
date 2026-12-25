@@ -59,9 +59,21 @@ class LibraryHub extends StatelessWidget {
     AppSection.playlists,
     AppSection.history,
     AppSection.artists,
+    AppSection.folders,
     AppSection.favorites,
     AppSection.downloads,
   ];
+
+  /// What comes below the cards, in the usual order, and its name.
+  static const below = {
+    'recent': ('Sua escuta recente', Icons.history),
+    'numbers': ('Sua biblioteca em números', Icons.bar_chart),
+  };
+
+  /// What 5.1.1 lets organize, apart from the list of the others: a name
+  /// that is not in that list may only be new for it.
+  static const moreKey = 'library_hub_more', belowKey = 'library_hub_below';
+
 
   static Tone toneOf(BuildContext context, AppSection section) =>
       switch (section) {
@@ -69,6 +81,7 @@ class LibraryHub extends StatelessWidget {
         AppSection.years => amberTone,
         AppSection.genres => blueTone,
         AppSection.playlists => limeTone,
+        AppSection.folders => nightTone(context),
         AppSection.history => clayTone,
         AppSection.artists => tealTone,
         AppSection.favorites => plumTone,
@@ -88,6 +101,7 @@ class LibraryHub extends StatelessWidget {
       AppSection.playlists,
       AppSection.history,
       AppSection.downloads,
+      AppSection.folders,
       AppSection.genres,
       AppSection.years,
     ];
@@ -161,10 +175,51 @@ class LibraryHub extends StatelessWidget {
     return best;
   }
 
-  List<String> get visibleItems => settings.visualList(
-    'library_hub_items',
-    sections.map((section) => section.name).toList(),
+  List<String> get visibleItems {
+    final saved = settings.visualList(
+      'library_hub_items',
+      sections.map((section) => section.name).toList(),
+    );
+    return [
+      for (final name in saved)
+        if (name != AppSection.folders.name) name,
+      if (more[AppSection.folders.name] ?? saved.isNotEmpty)
+        AppSection.folders.name,
+    ];
+  }
+
+  Map<String, bool> get more => {
+    for (final entry in settings.visualChoice(moreKey, '').split(','))
+      if (entry.split(':') case [final name, final on]) name: on == '1',
+  };
+
+  Future<void> showMore(String name, bool on) => settings.updateVisual(
+    moreKey,
+    {...more, name: on}.entries
+        .map((e) => '${e.key}:${e.value ? 1 : 0}')
+        .join(','),
   );
+
+  List<String> get belowOrder {
+    final saved = settings
+        .visualChoice(belowKey, '')
+        .split(',')
+        .where(below.containsKey);
+    return {...saved, ...below.keys}.toList();
+  }
+
+  bool get usual =>
+      usualOrder &&
+      listEquals(belowOrder, below.keys.toList()) &&
+      more.values.every((on) => on) &&
+      visibleItems.length == sections.length;
+
+  Future<void> backToUsual() => settings.resetVisualKeys({
+    'library_hub_order',
+    'library_hub_items',
+    moreKey,
+    belowKey,
+  });
 
   /// Every section in the order the person chose; one that is new to the
   /// app keeps its usual neighbor.
@@ -226,15 +281,10 @@ class LibraryHub extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  uiFormat(context, 'Cards visíveis', 'Visible cards'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
                   uiFormat(
                     context,
-                    'Estas escolhas não alteram o menu lateral.',
-                    'These choices do not change the sidebar.',
+                    'Arraste para mudar a ordem. A chave mostra ou esconde. A barra do topo e o menu lateral não mudam.',
+                    'Drag to change the order. The switch shows or hides. The top bar and the side menu do not change.',
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -251,37 +301,28 @@ class LibraryHub extends StatelessWidget {
                   },
                   itemBuilder: (context, i) {
                     final section = order[i];
-                    return CheckboxListTile(
-                    key: ValueKey('library.visibility.${section.name}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: UiText(section.label),
-                    secondary: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ReorderableDragStartListener(
-                          key: ValueKey('library.drag.${section.name}'),
-                          index: i,
-                          child: MouseRegion(
-                            cursor: SystemMouseCursors.grab,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(0, 8, 14, 8),
-                              child: MtIcon(
-                                Icons.drag_handle,
-                                size: 20,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ),
-                        MtIcon(section.icon),
-                      ],
-                    ),
+                    return organizerRow(
+                    context,
+                    index: i,
+                    name: section.name,
+                    label: section.label,
+                    icon: section.icon,
                     value: visibleItems.contains(section.name),
                     onChanged: (enabled) {
-                      final selected = visibleItems.toSet();
-                      if (enabled == true) {
+                      if (section == AppSection.folders) {
+                        showMore(section.name, enabled);
+                        return;
+                      }
+                      final selected = visibleItems.toSet()
+                        ..remove(AppSection.folders.name);
+                      // The last of the others does not take this one along.
+                      if (more[AppSection.folders.name] == null) {
+                        showMore(
+                          AppSection.folders.name,
+                          visibleItems.contains(AppSection.folders.name),
+                        );
+                      }
+                      if (enabled) {
                         selected.add(section.name);
                       } else {
                         selected.remove(section.name);
@@ -297,18 +338,48 @@ class LibraryHub extends StatelessWidget {
                     );
                   },
                 ),
-                if (!usualOrder)
+                const SizedBox(height: 20),
+                Text(
+                  uiFormat(context, 'Abaixo dos cards', 'Below the cards'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                ReorderableListView.builder(
+                  key: const ValueKey('library.organizer.below'),
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  itemCount: below.length,
+                  onReorderItem: (from, to) {
+                    final next = belowOrder;
+                    next.insert(to, next.removeAt(from));
+                    settings.updateVisual(belowKey, next.join(','));
+                  },
+                  itemBuilder: (context, i) {
+                    final name = belowOrder[i];
+                    final (label, icon) = below[name]!;
+                    return organizerRow(
+                      context,
+                      index: i,
+                      name: name,
+                      label: label,
+                      icon: icon,
+                      value: more[name] ?? true,
+                      onChanged: (enabled) => showMore(name, enabled),
+                    );
+                  },
+                ),
+                if (!usual)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton(
                       key: const ValueKey('library.organize.usual'),
-                      onPressed: () =>
-                          settings.resetVisualKeys({'library_hub_order'}),
+                      onPressed: backToUsual,
                       child: Text(
                         uiFormat(
                           context,
-                          'Voltar à ordem original',
-                          'Back to the original order',
+                          'Voltar ao original',
+                          'Back to the original',
                         ),
                       ),
                     ),
@@ -326,6 +397,43 @@ class LibraryHub extends StatelessWidget {
         ],
       ),
     ),
+  );
+
+  Widget organizerRow(
+    BuildContext context, {
+    required int index,
+    required String name,
+    required String label,
+    required IconData icon,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => SwitchListTile(
+    key: ValueKey('library.visibility.$name'),
+    contentPadding: EdgeInsets.zero,
+    title: UiText(label),
+    secondary: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ReorderableDragStartListener(
+          key: ValueKey('library.drag.$name'),
+          index: index,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 14, 8),
+              child: MtIcon(
+                Icons.drag_handle,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        MtIcon(icon),
+      ],
+    ),
+    value: value,
+    onChanged: onChanged,
   );
 
   @override
@@ -361,6 +469,11 @@ class LibraryHub extends StatelessWidget {
           context,
           'Suas seleções',
           'Your selections',
+        ),
+        AppSection.folders: uiFormat(
+          context,
+          'Como estão em cada fonte',
+          'As they are in each source',
         ),
         AppSection.downloads: uiFormat(
           context,
@@ -506,7 +619,9 @@ class LibraryHub extends StatelessWidget {
               );
             },
           ),
-          if (recent != null) ...[
+          for (final part in belowOrder)
+            if (more[part] ?? true) ...[
+          if (part == 'recent' && recent != null) ...[
             SectionTitle(
               ui(context, 'Sua escuta recente'),
               trailing: TextButton(
@@ -567,7 +682,7 @@ class LibraryHub extends StatelessWidget {
               ),
             ),
           ],
-          if (store != null)
+          if (part == 'numbers' && store != null)
             LibraryNumbers(
               store: store!,
               tracks: tracks,
@@ -575,6 +690,7 @@ class LibraryHub extends StatelessWidget {
               onStats: () => onNavigate(AppSection.insights),
               onPlaylist: onPlaylist,
             ),
+            ],
         ],
       );
     },

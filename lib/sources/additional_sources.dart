@@ -11,6 +11,7 @@ import 'package:xml/xml.dart';
 
 import '../application/playback_diagnostics.dart';
 import '../domain/ports.dart';
+import '../domain/audio_files.dart';
 import '../domain/track.dart';
 import '../library/cloud_metadata.dart';
 import 'sync_throttle.dart';
@@ -875,16 +876,8 @@ class AdditionalSources extends ChangeNotifier
 
   String trackId(SourceConnection s, String item) =>
       '${s.type}:${s.id}:${sha256.convert(utf8.encode(item))}';
-  bool audio(String name) => {
-    '.mp3',
-    '.flac',
-    '.m4a',
-    '.ogg',
-    '.opus',
-    '.wav',
-    '.aac',
-    '.wma',
-  }.contains(path.extension(name).toLowerCase());
+  bool audio(String name) =>
+      audioFile.hasMatch(name) || name.toLowerCase().endsWith('.wma');
   Track track(
     SourceConnection s,
     String item,
