@@ -18,6 +18,17 @@
   window.addEventListener('hashchange', show);
   show();
 
+  const root = document.documentElement;
+  const theme = document.querySelector('.doca-tema');
+  const label = () => theme.setAttribute('aria-label', root.dataset.temaPagina === 'escuro' ? theme.dataset.paraClaro : theme.dataset.paraEscuro);
+  theme.addEventListener('click', () => {
+    if (root.dataset.temaPagina === 'escuro') delete root.dataset.temaPagina;
+    else root.dataset.temaPagina = 'escuro';
+    try { localStorage.setItem('music-time-tema', root.dataset.temaPagina || 'claro'); } catch { /* sem armazenamento */ }
+    label();
+  });
+  label();
+
   document.querySelectorAll('[data-idioma]').forEach((item) => item.addEventListener('click', () => {
     try { localStorage.setItem('music-time-idioma', item.dataset.idioma); } catch { /* sem armazenamento */ }
   }));

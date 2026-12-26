@@ -20,6 +20,9 @@
   let theme = 'claro';
   const root = document.documentElement;
   const modes = all('.modo');
+  // Barra flutuante: idioma, tema e cores
+  const popSwitch = one('.doca-pop');
+  const themeSwitch = one('.doca-tema');
   let mode = root.dataset.coresApp === 'menos' ? 'menos' : 'tchan';
   const updateHome = () => {
     showScreen(home, `inicio-${theme}-${color}${mode === 'menos' ? '-menos' : ''}`);
@@ -46,9 +49,18 @@
     if (mode === 'menos') root.dataset.coresApp = 'menos';
     else delete root.dataset.coresApp;
     modes.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.modo === mode)));
+    popSwitch.setAttribute('aria-checked', String(mode === 'tchan'));
     updateHome();
     updateScreens();
   }
+  popSwitch.addEventListener('click', () => {
+    setMode(mode === 'menos' ? 'tchan' : 'menos');
+    save('music-time-cores', mode);
+  });
+  themeSwitch.addEventListener('click', () => {
+    setTheme(theme === 'escuro' ? 'claro' : 'escuro');
+    save('music-time-tema', theme);
+  });
   modes.forEach((button) => button.addEventListener('click', () => {
     setMode(button.dataset.modo);
     save('music-time-cores', mode);
@@ -59,6 +71,7 @@
     if (theme === 'escuro') document.documentElement.dataset.temaPagina = 'escuro';
     else delete document.documentElement.dataset.temaPagina;
     press(themes, themes.find((button) => button.dataset.tema === theme));
+    themeSwitch.setAttribute('aria-label', theme === 'escuro' ? themeSwitch.dataset.paraClaro : themeSwitch.dataset.paraEscuro);
     updateHome();
     updateScreens();
   }
@@ -206,6 +219,11 @@
   const languages = all('[data-idioma]');
   const saved = read('music-time-idioma');
   languages.forEach((item) => item.addEventListener('click', () => save('music-time-idioma', item.dataset.idioma)));
+  // Trocar de idioma pela barra mantém a seção em que a pessoa está
+  one('.doca-idioma').addEventListener('click', (event) => {
+    const section = all('main section[id]').filter((item) => !item.hidden && item.getBoundingClientRect().top < innerHeight / 2).pop();
+    event.currentTarget.hash = section ? section.id : '';
+  });
   const invite = one('#convite');
   const portugueseBrowser = (navigator.language || 'pt').toLowerCase().startsWith('pt');
   invite.hidden = Boolean(saved) || portugueseBrowser !== english;
