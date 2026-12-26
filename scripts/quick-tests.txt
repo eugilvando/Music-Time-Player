@@ -151,3 +151,4 @@ test/period_picker_5_2_2_test.dart
 test/playlist_period_5_2_2_test.dart
 test/library_5_2_2_test.dart
 test/carousel_5_2_2_test.dart
+test/ui_watch_5_2_2_test.dart

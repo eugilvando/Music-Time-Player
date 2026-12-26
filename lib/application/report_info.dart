@@ -13,6 +13,7 @@ String reportInfo({
   required bool offline,
   required String theme,
   required String layout,
+  String stops = '',
 }) {
   String t(String pt, String en) => english ? en : pt;
   final kinds = <String, (int, int)>{};
@@ -36,6 +37,7 @@ String reportInfo({
     '${t('Modo offline', 'Offline mode')}: ${offline ? t('ligado', 'on') : t('desligado', 'off')}',
     '${t('Idioma', 'Language')}: ${t('português', 'English')}, '
         '${t('tema', 'theme')} $theme, $layout',
+    if (stops.isNotEmpty) '${t('Tela parada', 'Screen stopped')}: $stops',
   ].join('\n');
 }
 

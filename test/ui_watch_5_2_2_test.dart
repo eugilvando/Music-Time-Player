@@ -1,0 +1,84 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_time/platform/ui_watch.dart';
+
+/// Forgets to measure its second child once.
+class _Forgetful extends MultiChildRenderObjectWidget {
+  const _Forgetful({required super.children});
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderForgetful();
+}
+
+class _Data extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderForgetful extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _Data>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _Data> {
+  int times = 0;
+  @override
+  void setupParentData(RenderBox child) => child.parentData = _Data();
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    firstChild!.layout(constraints);
+    if (++times > 1) lastChild!.layout(constraints);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (lastChild!.hitTest(result, position: position)) return true;
+    return firstChild!.hitTest(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      context.paintChild(firstChild!, offset);
+}
+
+void main() {
+  testWidgets('something never measured does not take the clicks', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => TouchGuard(child: child),
+        home: _Forgetful(
+          children: [
+            Material(child: InkWell(onTap: () => taps++, child: const SizedBox.expand())),
+            const IgnorePointer(child: SizedBox.expand()),
+          ],
+        ),
+      ),
+    );
+    final stops = UiWatch.instance.stops.length;
+    await tester.tapAt(const Offset(200, 200), kind: PointerDeviceKind.mouse);
+    expect(taps, 0);
+    expect(UiWatch.instance.stops, hasLength(stops + 1));
+    await tester.pump();
+    await tester.tapAt(const Offset(200, 200), kind: PointerDeviceKind.mouse);
+    expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('says when, where and for how long', () {
+    final watch = UiWatch(now: () => DateTime(2026, 12, 26, 15, 7));
+    expect(watch.summary(english: false), '');
+    watch
+      ..visit('artists')
+      ..visit('albums')
+      ..visit('albums')
+      ..note(const Duration(milliseconds: 2140))
+      ..visit('home')
+      ..note(Duration.zero, touch: true);
+    expect(
+      watch.summary(english: false),
+      '15:07 albums > home cliques perdidos; 15:07 artists > albums 2,1 s',
+    );
+    for (var i = 0; i < 50; i++) {
+      watch.note(UiWatch.long);
+    }
+    expect(watch.stops, hasLength(30));
+  });
+}

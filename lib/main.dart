@@ -1,5 +1,6 @@
 import 'application/playback_diagnostics.dart';
 import 'platform/background_mode.dart';
+import 'platform/ui_watch.dart';
 import 'presentation/palette.dart';
 import 'presentation/design_tokens.dart';
 import 'presentation/design_preview.dart';
@@ -334,7 +335,7 @@ class MusicTimeApp extends StatelessWidget {
             builder: (context, blank, page) =>
                 Offstage(offstage: blank, child: page),
             // The two bars share one copy of what is behind them.
-            child: BackdropGroup(child: child!),
+            child: TouchGuard(child: BackdropGroup(child: child!)),
           ),
         ),
       ),

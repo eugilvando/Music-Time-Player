@@ -60,6 +60,7 @@ import '../sources/source_health.dart';
 import 'source_health_panel.dart';
 import '../application/update_check.dart';
 import '../platform/background_mode.dart';
+import '../platform/ui_watch.dart';
 import 'whats_new.dart';
 import '../platform/native_memory.dart';
 import '../lyrics/library_lyrics.dart';
@@ -912,6 +913,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       offline: downloads.offlineOnly,
       theme: theme,
       layout: uiLayoutName,
+      stops: UiWatch.instance.summary(english: language == 'en'),
     );
   }
 
@@ -996,6 +998,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ?..capture = capturePlace
       ..restore = restorePlace
       ..inside = backInside;
+    UiWatch.instance
+      ..visit(widget.section.name)
+      ..start();
     BackgroundMode.instance.addTrim(trimMemory);
     localSync = LocalSourceSync(widget.store);
     coverCache = CatalogCoverCache(widget.store);
@@ -3438,6 +3443,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void didUpdateWidget(covariant LibraryScreen old) {
     super.didUpdateWidget(old);
+    UiWatch.instance.visit(widget.section.name);
     if (historyFollowed &&
         widget.section == AppSection.insights &&
         old.section != AppSection.insights) {
