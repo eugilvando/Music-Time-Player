@@ -174,10 +174,12 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
           });
         }
       } catch (_) {
-        if (mounted && request == generation) setState(() {
+        if (mounted && request == generation) {
+          setState(() {
             failed = true;
             searching = false;
           });
+        }
       }
     });
   }

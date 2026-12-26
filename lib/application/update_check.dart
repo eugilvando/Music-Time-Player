@@ -91,7 +91,7 @@ AppRelease? selectRelease(List<dynamic> releases, String platform) {
     if (tag is! String || versionParts(tag) == null) continue;
     final assets = item['assets'];
     if (assets is! List) continue;
-    final fitting = assets.where((asset) {
+    final fitting = assets.cast<Object?>().where((asset) {
           if (asset is! Map || asset['state'] != 'uploaded') return false;
           final name = asset['name'];
           if (name is! String) return false;
