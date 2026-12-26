@@ -12,9 +12,55 @@ const allNotes = '$publicRepository/blob/main/CHANGELOG.md';
 
 /// Stable, platform-specific packages only; never offer source-only releases.
 class AppRelease {
-  const AppRelease(this.version, this.page);
+  const AppRelease(this.version, this.page, {this.package, this.notes = ''});
   final String version;
   final Uri page;
+
+  /// What this system installs. Null when it has no published checksum: then
+  /// only the page can be opened.
+  final UpdatePackage? package;
+
+  /// The text of the release, as it was published.
+  final String notes;
+
+  /// What changed, one line for each, without the marks of the text.
+  List<String> get changes => [
+    for (final line in notes.split('\n'))
+      if (line.startsWith('- '))
+        line.substring(2).replaceAll(RegExp(r'[*`]'), '').trim(),
+  ];
+}
+
+/// The file of a version for one system.
+class UpdatePackage {
+  const UpdatePackage(this.name, this.address, this.size, this.sha256);
+  final String name, sha256;
+  final Uri address;
+  final int size;
+
+  /// Only a file of this repository, with a known size and checksum.
+  static UpdatePackage? of(Object? asset) {
+    if (asset is! Map) return null;
+    final name = asset['name'], size = asset['size'];
+    final sum = asset['digest'], link = asset['browser_download_url'];
+    if (name is! String || size is! int || sum is! String || link is! String) {
+      return null;
+    }
+    final address = Uri.tryParse(link);
+    if (!RegExp(r'^[A-Za-z0-9][A-Za-z0-9._+-]*$').hasMatch(name) ||
+        !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(sum) ||
+        size <= 0 ||
+        size > 500 * 1024 * 1024 ||
+        address == null ||
+        address.scheme != 'https' ||
+        address.host != 'github.com' ||
+        !address.path.startsWith(
+          '/eugilvando/Music-Time-Player/releases/download/',
+        )) {
+      return null;
+    }
+    return UpdatePackage(name, address, size, sum.substring(7));
+  }
 }
 
 List<int>? versionParts(String value) {
@@ -44,8 +90,8 @@ AppRelease? selectRelease(List<dynamic> releases, String platform) {
     final tag = item['tag_name'];
     if (tag is! String || versionParts(tag) == null) continue;
     final assets = item['assets'];
-    if (assets is! List ||
-        !assets.any((asset) {
+    if (assets is! List) continue;
+    final fitting = assets.where((asset) {
           if (asset is! Map || asset['state'] != 'uploaded') return false;
           final name = asset['name'];
           if (name is! String) return false;
@@ -60,9 +106,8 @@ AppRelease? selectRelease(List<dynamic> releases, String platform) {
             ).hasMatch(name),
             _ => false,
           };
-        })) {
-      continue;
-    }
+        }).toList();
+    if (fitting.isEmpty) continue;
     final page = Uri.tryParse(
       item['html_url'] is String ? item['html_url'] : '',
     );
@@ -76,6 +121,14 @@ AppRelease? selectRelease(List<dynamic> releases, String platform) {
       best = AppRelease(
         tag.replaceFirst(RegExp(r'^v'), '').replaceFirst('-ubuntu', ''),
         page,
+        // On Linux the package of the system, and not the portable one.
+        package: UpdatePackage.of(
+          fitting.firstWhere(
+            (asset) => '${(asset as Map)['name']}'.endsWith('.deb'),
+            orElse: () => fitting.first,
+          ),
+        ),
+        notes: item['body'] is String ? item['body'] as String : '',
       );
     }
   }
@@ -116,7 +169,7 @@ Future<AppRelease?> checkForUpdate(
 enum UpdateAnswer { newer, latest, none, failed }
 
 /// Asks from time to time whether there is a new version. It only tells:
-/// downloading and installing stay in the hands of the person.
+/// [AppUpdate] downloads and installs it when the person asks.
 class UpdateWatch extends ChangeNotifier {
   UpdateWatch(
     this.preferences, {
@@ -136,6 +189,8 @@ class UpdateWatch extends ChangeNotifier {
   final DateTime Function() now;
 
   static const periods = {
+    // Once each time the app opens.
+    'open': Duration.zero,
     'day': Duration(days: 1),
     'week': Duration(days: 7),
     'month': Duration(days: 30),
@@ -160,7 +215,7 @@ class UpdateWatch extends ChangeNotifier {
     }
   }
 
-  bool checking = false, _disposed = false;
+  bool checking = false, _disposed = false, _asked = false;
 
   /// What the last check of this session, automatic or not, answered.
   UpdateAnswer? answer;
@@ -188,6 +243,7 @@ class UpdateWatch extends ChangeNotifier {
   bool get due {
     final every = periods[period], before = last;
     if (every == null) return false;
+    if (period == 'open') return !_asked;
     if (before == null) return true;
     final passed = now().difference(before);
     return passed.isNegative || passed >= every;
@@ -235,6 +291,7 @@ class UpdateWatch extends ChangeNotifier {
   Future<void> check() async {
     if (checking) return;
     checking = true;
+    _asked = true;
     answer = null;
     _changed();
     try {

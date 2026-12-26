@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'vivid_dialog.dart';
 import 'dart:io';
 
@@ -5,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../application/app_update.dart';
 import '../application/update_check.dart';
+import 'update_notice.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
@@ -31,11 +34,18 @@ class MusicTimeAbout extends StatefulWidget {
     super.key,
     this.support = supportLink,
     this.updates,
+    this.update,
+    this.onInstall,
     this.report,
   });
 
   /// The checks of the app. Without it, only the ones asked here.
   final UpdateWatch? updates;
+
+  /// Downloads and installs a new version. Without it, only the page of the
+  /// version opens.
+  final AppUpdate? update;
+  final Future<void> Function()? onInstall;
 
   /// The text for a report, given the installed version.
   final Future<String> Function(String version)? report;
@@ -170,7 +180,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
             spacing: 12,
             runSpacing: 8,
             children: [
-              if (updates.found != null)
+              if (updates.found != null && widget.update == null)
                 FilledButton(
                   key: const ValueKey('about.download'),
                   onPressed: () =>
@@ -201,6 +211,17 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
           ),
           if (said != null)
             Padding(padding: const EdgeInsets.only(top: 12), child: Text(said)),
+          if (widget.update case final update?
+              when updates.found != null || update.step != UpdateStep.none) ...[
+            const SizedBox(height: 16),
+            UpdatePanel(
+              key: const ValueKey('about.update'),
+              update: update,
+              floating: false,
+              onInstall: () => unawaited(widget.onInstall?.call()),
+              onPage: (page) => unawaited(openPage(context, '$page')),
+            ),
+          ],
           if (widget.updates != null) ...[
             const SizedBox(height: 22),
             const UiText(
@@ -212,6 +233,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
               key: const ValueKey('about.period'),
               value: updates.period,
               items: const {
+                'open': 'Ao abrir o app',
                 'day': 'Todo dia',
                 'week': 'Toda semana',
                 'month': 'Todo mês',
@@ -219,11 +241,29 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
               },
               onChanged: updates.setPeriod,
             ),
+            const SizedBox(height: 10),
+            const UiText(
+              'Ao abrir o app, a verificação espera cerca de 1 minuto para não pesar a abertura.',
+            ),
           ],
           const SizedBox(height: 14),
-          const UiText(
-            'Consulta as releases públicas no GitHub. O download e a instalação são manuais.',
-          ),
+          if (widget.update case final update?) ...[
+            SettingSwitch(
+              key: const ValueKey('about.download_alone'),
+              label: 'Baixar sozinho',
+              description:
+                  'Deixa a versão nova pronta. Instalar continua sendo escolha sua.',
+              value: update.downloadsAlone,
+              onChanged: update.setDownloadsAlone,
+            ),
+            const SizedBox(height: 8),
+            const UiText(
+              'Consulta as releases públicas no GitHub e confere o arquivo antes de instalar.',
+            ),
+          ] else
+            const UiText(
+              'Consulta as releases públicas no GitHub. O download e a instalação são manuais.',
+            ),
         ],
       ),
     );
@@ -314,7 +354,10 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
           ],
         ),
       ),
-      ListenableBuilder(listenable: updates, builder: (context, _) => version()),
+      ListenableBuilder(
+        listenable: Listenable.merge([updates, widget.update]),
+        builder: (context, _) => version(),
+      ),
       opinion(),
       SettingsCard(
         child: Column(

@@ -25,6 +25,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../application/app_update.dart' show AppUpdate;
 import '../application/update_check.dart' show UpdateWatch;
 import '../library/mix_exclusions.dart';
 import 'mix_exclusions_panel.dart';
@@ -103,10 +104,14 @@ class SettingsPage extends StatefulWidget {
     this.initialCategory = SettingsCategory.appearance,
     this.initialSection = '',
     this.updates,
+    this.update,
+    this.onInstall,
     this.report,
   });
 
   final UpdateWatch? updates;
+  final AppUpdate? update;
+  final Future<void> Function()? onInstall;
   final Future<String> Function(String version)? report;
 
   /// The card to show first, by its title.
@@ -1607,7 +1612,12 @@ class _SettingsPageState extends State<SettingsPage> {
         ]);
       case SettingsCategory.about:
         return pageList([
-          MusicTimeAbout(updates: widget.updates, report: widget.report),
+          MusicTimeAbout(
+            updates: widget.updates,
+            update: widget.update,
+            onInstall: widget.onInstall,
+            report: widget.report,
+          ),
         ]);
     }
   }

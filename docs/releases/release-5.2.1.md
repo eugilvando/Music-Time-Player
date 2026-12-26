@@ -1,5 +1,11 @@
 # Music Time 5.2.1
 
+## Updates from the app
+
+- When there is a new version, the app downloads it, checks that it is the published file and installs it, when you ask: *Restart and update*, or *When I close the app*. The music goes on during the download, and the queue comes back afterwards. On Ubuntu and macOS the app downloads it and you finish the installation.
+- The check can be at every opening, about a minute later. *Download by itself* is off at first. Both are in Settings, About.
+- This version still has to be installed by hand.
+
 ## Radio
 
 - The radio of an artist, a song or an album plays the most popular songs of that artist and of the similar ones that are in your library, in turn. Before, only *Generate playlist* did it, and the other radios drew the songs.
@@ -13,6 +19,10 @@
 ## Fixed
 
 - Opening *Statistics* while the first report was being prepared showed the saved one, and the new one only on the next visit.
+
+## Waiting
+
+- Every page waits in the same way: nothing for a moment, then its shape and a thin line over the window. A search keeps the previous results until the new ones arrive.
 
 ## Library maintenance
 

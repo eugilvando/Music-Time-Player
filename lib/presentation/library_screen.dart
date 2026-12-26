@@ -16,6 +16,8 @@ import '../library/play_history.dart';
 import '../library/artist_ranking.dart';
 import '../library/insight_artist_templates.dart';
 import '../platform/reveal_file.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart' show launchUrl;
 import '../platform/output_equalizer.dart';
 import 'home_month.dart';
 import 'insights_sources_page.dart';
@@ -148,6 +150,8 @@ import '../library/discover.dart';
 import '../platform/incoming_files.dart';
 import '../application/loudness.dart';
 import 'page_wait.dart';
+import 'update_notice.dart';
+import '../application/app_update.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
@@ -745,22 +749,52 @@ class _LibraryScreenState extends State<LibraryScreen> {
   );
   String get lastfmUser =>
       (providers.preferences.getString('lastfm.profile_user') ?? '').trim();
-  /// Only tells that there is a new version (5.1).
   late final updates = UpdateWatch(
     widget.settings.preferences,
     platform: Platform.operatingSystem,
     version: () async => (await PackageInfo.fromPlatform()).version,
   );
+  /// Downloads and installs it when asked (5.2.1).
+  late final update = AppUpdate(
+    updates,
+    folder: () async => Directory(
+      path.join((await getApplicationSupportDirectory()).path, 'updates'),
+    ),
+  );
   Timer? updateTimer;
+
+  Future<void> installUpdate() async {
+    if (!update.installsAlone) {
+      final file = await update.prepared();
+      final opened =
+          file != null &&
+          (Platform.isMacOS
+              ? await revealFile(file.path)
+              : await launchUrl(Uri.file(file.path)));
+      if (opened) {
+        update.hide();
+      } else if (mounted) {
+        update.fail();
+      }
+      return;
+    }
+    if (windows == null || !await update.begin(reopen: true)) return;
+    await windows!.exit();
+    // Closing was given up. When it was not, the installer is waiting.
+    if (!shutdownRequested) await update.stay();
+  }
   bool get realApp =>
       (widget.nativeIntegration || Platform.isMacOS) &&
       !widget.validation &&
       !widget.designPreview;
 
   void followUpdates() {
-    if (!realApp || updateTimer != null) return;
+    if (!realApp || updateTimer != null || installedByStore) return;
     unawaited(updates.restore());
-    updateTimer = Timer(const Duration(seconds: 25), () {
+    unawaited(update.restore());
+    // Later when it is at every opening, so that opening stays as quick.
+    final wait = Duration(seconds: updates.period == 'open' ? 60 : 25);
+    updateTimer = Timer(wait, () {
       unawaited(checkUpdates());
       updateTimer = Timer.periodic(
         const Duration(minutes: 30),
@@ -776,28 +810,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (release == null || !mounted || BackgroundMode.instance.active) return;
     await updates.told(release);
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      Notice(
-        key: const ValueKey('updates.notice'),
-        duration: const Duration(seconds: 15),
-        icon: Icons.download,
-        content: Text(
-          uiFormat(
-            context,
-            'O Music Time ${release.version} já está disponível',
-            'Music Time ${release.version} is available',
-          ),
-        ),
-        dismiss: 'Agora não',
-        onDismiss: messenger.hideCurrentSnackBar,
-        action: 'Ver versão',
-        onAction: () {
-          messenger.hideCurrentSnackBar();
-          unawaited(openAddress(release.page));
-        },
-      ),
-    );
+    await update.offer(release);
   }
 
   Future<void> openAddress(Uri page) async {
@@ -1878,9 +1891,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
       providers.additional.cancel(id);
     }
     widget.store.artwork.cancel();
+    if (update.step == UpdateStep.scheduled) {
+      await update.begin(reopen: false);
+    }
   }
 
   void resumeAfterExit() {
+    unawaited(update.stay());
     shutdownRequested = false;
     outputEqualizer?.suspended = false;
     outputEqualizer?.refresh();
@@ -3146,6 +3163,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (_newsListener case final show?) {
       BackgroundMode.instance.removeListener(show);
     }
+    update.dispose();
     updates.dispose();
     _openedTimer?.cancel();
     if (historyFollowed) playHistory.dispose();
@@ -4004,6 +4022,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ),
         child,
+        Positioned(
+          left: 24,
+          right: 24,
+          bottom: dockRoom,
+          child: UpdateNotice(
+            update: update,
+            onInstall: () => unawaited(installUpdate()),
+            onPage: (page) => unawaited(openAddress(page)),
+          ),
+        ),
         const Positioned(
           left: 0,
           right: 0,
@@ -4710,6 +4738,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                     reloadCatalog,
                                                               ),
                                                           updates: updates,
+                                                          update: update,
+                                                          onInstall: installUpdate,
                                                           report: reportText,
                                                           trackCount:
                                                               tracks.length,

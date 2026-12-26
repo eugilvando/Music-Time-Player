@@ -31,6 +31,8 @@ Name: "{autodesktop}\Music Time"; Filename: "{app}\music_time.exe"; AppUserModel
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 [Run]
 Filename: "{app}\music_time.exe"; Description: "{cm:OpenMusicTime}"; Flags: nowait postinstall skipifsilent
+; An update asked for in the app opens it again.
+Filename: "{app}\music_time.exe"; Flags: nowait; Check: OpenAgain
 
 ; Written by the app only when chosen in Settings; removed with it.
 [Registry]
@@ -51,3 +53,38 @@ english.DesktopShortcut=Create a desktop shortcut
 english.OpenMusicTime=Open Music Time
 brazilianportuguese.DesktopShortcut=Criar atalho na area de trabalho
 brazilianportuguese.OpenMusicTime=Abrir Music Time
+
+[Code]
+const
+  SYNCHRONIZE = $00100000;
+  WAIT_OBJECT_0 = 0;
+
+function OpenProcess(Access: Cardinal; Inherit: Integer; Id: Cardinal): Cardinal;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle, Milliseconds: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: Cardinal): Integer;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+{ The app starts the update and then closes, after keeping the queue. While it
+  is open its files cannot be replaced: if it stays open, nothing changes. }
+function InitializeSetup(): Boolean;
+var
+  Id: Integer;
+  Handle: Cardinal;
+begin
+  Result := True;
+  Id := StrToIntDef(ExpandConstant('{param:WAITPID|0}'), 0);
+  if Id = 0 then
+    Exit;
+  Handle := OpenProcess(SYNCHRONIZE, 0, Id);
+  if Handle = 0 then
+    Exit;
+  Result := WaitForSingleObject(Handle, 60000) = WAIT_OBJECT_0;
+  CloseHandle(Handle);
+end;
+
+function OpenAgain(): Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:REOPEN|0}') = '1');
+end;

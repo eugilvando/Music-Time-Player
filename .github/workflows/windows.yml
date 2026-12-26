@@ -51,6 +51,10 @@ jobs:
             choco install innosetup --no-progress -y
           }
           ./scripts/package-windows.ps1
+      - name: Update over an open app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/test-installer-update.ps1
       - name: Upload installer
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@v4
