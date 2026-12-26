@@ -2767,6 +2767,18 @@ a:hover {
   --yi: var(--t-yi);
   --yp: var(--t-yp);
 }
+/* Cards que têm cor própria: a capa de playlist e o Tocando agora */
+[data-cores-app="menos"] .d-capa {
+  background: var(--t-cp);
+}
+[data-cores-app="menos"] .tocando {
+  background: var(--t-vp);
+  color: var(--t-vi);
+}
+[data-tema-pagina="escuro"][data-cores-app="menos"] .tocando {
+  background: var(--t-lp);
+  color: var(--t-li);
+}
 .chaves {
   display: flex;
   flex-wrap: wrap;
@@ -2967,9 +2979,11 @@ a:hover {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border: 1px solid #D6CFBF;
+  border: 1px solid rgb(22 20 15 / 0.14);
   border-radius: 28px;
-  background: #FFFFFF;
+  background: rgb(255 255 255 / 0.78);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
   box-shadow: 0 10px 36px rgba(22, 20, 15, 0.2);
   color: var(--tinta-base);
 }
@@ -3017,7 +3031,7 @@ a:hover {
   width: 44px;
 }
 .doca :is(.doca-idioma, .doca-tema):hover {
-  background: #ECE6DA;
+  background: rgb(22 20 15 / 0.09);
 }
 .doca .doca-sol,
 [data-tema-pagina="escuro"] .doca .doca-lua {
@@ -3068,12 +3082,12 @@ a:hover {
   transform: none;
 }
 [data-tema-pagina="escuro"] .doca {
-  border-color: #746B5C;
-  background: #463F35;
+  border-color: rgb(244 240 232 / 0.2);
+  background: rgb(58 52 44 / 0.78);
   color: var(--claro);
 }
 [data-tema-pagina="escuro"] .doca :is(.doca-idioma, .doca-tema):hover {
-  background: #5C5447;
+  background: rgb(244 240 232 / 0.14);
 }
 @media (max-width: 350px) {
   .doca .doca-idioma {
@@ -3095,6 +3109,22 @@ body > footer {
   .doca[data-visivel],
   .doca-bola {
     transition: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .doca {
+    background: #FFFFFF;
+  }
+  [data-tema-pagina="escuro"] .doca {
+    background: #463F35;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .doca {
+    background: #FFFFFF;
+  }
+  [data-tema-pagina="escuro"] .doca {
+    background: #463F35;
   }
 }
 @media print {
