@@ -296,30 +296,8 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialSection.isNotEmpty) {
-      _known = true;
-      showSection();
-    } else if (!_known) {
-      _parts = 1;
-      more();
-    }
+    if (widget.initialSection.isNotEmpty) showSection();
   }
-
-  /// The first time, letters and drawings are prepared, and a whole category
-  /// at once held the window. It comes in pieces, one in each frame.
-  static bool _known = false;
-  int? _parts;
-  void more() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted || _parts == null) return;
-    setState(() {
-      _parts = _parts! + 1;
-      if (_parts! > 14) {
-        _parts = null;
-        _known = true;
-      }
-    });
-    if (_parts != null) more();
-  });
 
   void showSection() => WidgetsBinding.instance.addPostFrameCallback((_) {
     final target = sectionKeys[widget.initialSection]?.currentContext;
@@ -334,7 +312,6 @@ class _SettingsPageState extends State<SettingsPage> {
   void navigate(SettingsCategory next, [String page = '']) {
     setState(() {
       category = next;
-      _parts = null;
       subpage = page;
       maintenance =
           next == SettingsCategory.library &&
@@ -374,10 +351,7 @@ class _SettingsPageState extends State<SettingsPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (opening) ...[banner(), const SizedBox(height: 20)],
-            ...switch (_parts) {
-              final parts? => children.take(parts),
-              null => children,
-            },
+            ...children,
           ],
         ),
       ),

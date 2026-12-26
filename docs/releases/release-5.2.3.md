@@ -1,10 +1,11 @@
 # Music Time 5.2.3
 
-## Home
+## Pages that do not stop
 
 - Going back to *Home* no longer makes it again. The library only changes when you synchronize, so what is on the screen stays, and the songs just played enter *Recently played* and the other lists by themselves, without the page stopping.
 - *Made for you* and the suggestions stay the same while the app is open. New ones come when you open the app again or click *Regenerate mixes*. Before, a new day, a song whose information was read again, or choosing other sections changed them.
 - Choosing the sections of *Home* keeps the others on the screen while the new ones arrive.
+- *Settings* opens without a pause: it was loading every font of the list, and not only the one in use.
 
 ## Playlists by mood
 

@@ -157,6 +157,25 @@ class MtSelect<T> extends StatelessWidget {
       isExpanded: true,
       borderRadius: BorderRadius.circular(16),
       icon: const MtIcon(Icons.expand_more, size: 20),
+      // Closed, only the chosen one is written. Each of the others would load
+      // its own font just to stay hidden, and that held the window.
+      selectedItemBuilder: itemStyle == null
+          ? null
+          : (context) => [
+              for (final entry in items.entries)
+                entry.key ==
+                        (items.containsKey(value) ? value : items.keys.first)
+                    ? Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          translate ? ui(context, entry.value) : entry.value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: itemStyle!(entry.key),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+            ],
       items: [
         for (final entry in items.entries)
           DropdownMenuItem(
