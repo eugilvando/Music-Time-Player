@@ -5,6 +5,8 @@ import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
+import '../library/listening_dates.dart';
+import 'period_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
@@ -153,7 +155,6 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
   bool loading = false, openingPlaylist = false, exporting = false;
   String? error;
   int generation = 0, currentPage = 0, totalPages = 0, offset = 0;
-  int periodSelection = 0;
   DateTimeRange? custom;
   String t(String en, String pt) => insightText(context, en, pt);
   String get currentProfile =>
@@ -166,11 +167,17 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       (widget.settings.visualBool('offline_only', fallback: false) ||
           (widget.settings.preferences.getBool('integrations.local_only') ??
               false));
+  /// The days of the period when it goes by the calendar.
+  DaySpan? get days => custom != null
+      ? (from: custom!.start, to: custom!.end)
+      : calendarPeriods.contains(period)
+      ? spanOf(period, DateTime.now())
+      : null;
   String get cacheKey {
-    final now = DateTime.now();
-    return custom == null
+    final now = DateTime.now(), days = this.days;
+    return days == null
         ? '$period:zone:${now.timeZoneOffset.inMinutes}'
-        : 'custom:${custom!.start.toIso8601String()}:${custom!.end.toIso8601String()}:${now.timeZoneOffset.inMinutes}';
+        : 'custom:${days.from.toIso8601String()}:${days.to.toIso8601String()}:${now.timeZoneOffset.inMinutes}';
   }
 
   @override
@@ -377,25 +384,19 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         return;
       }
       final now = DateTime.now().toUtc();
+      final days = this.days;
+      final end = days == null
+          ? now
+          : DateTime(days.to.year, days.to.month, days.to.day + 1).toUtc();
       final until = more && cached != null
           ? cached.until
-          : custom == null
-          ? now
-          : (DateTime(
-                  custom!.end.year,
-                  custom!.end.month,
-                  custom!.end.day + 1,
-                ).toUtc().isBefore(now)
-                ? DateTime(
-                    custom!.end.year,
-                    custom!.end.month,
-                    custom!.end.day + 1,
-                  ).toUtc()
-                : now);
+          : end.isBefore(now)
+          ? end
+          : now;
       final local = now.toLocal();
       final from = more && cached != null
           ? cached.from
-          : custom?.start.toUtc() ??
+          : days?.from.toUtc() ??
                 (period == 'all'
                     ? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
                     : DateTime(
@@ -546,29 +547,8 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     }
   }
 
-  Future<void> choosePeriod(String value) async {
-    if (value == 'custom') {
-      final now = DateTime.now();
-      final chosen = await showDateRangePicker(
-        context: context,
-        firstDate: DateTime(1970),
-        lastDate: now,
-        initialDateRange:
-            custom ??
-            DateTimeRange(
-              start: DateTime(now.year, now.month, now.day - 29),
-              end: now,
-            ),
-      );
-      if (!mounted) return;
-      if (chosen == null) {
-        setState(() => periodSelection++);
-        return;
-      }
-      custom = chosen;
-    } else {
-      custom = null;
-    }
+  Future<void> choosePeriod(String value, [DaySpan? days]) async {
+    custom = days == null ? null : DateTimeRange(start: days.from, end: days.to);
     setState(() {
       period = value;
       widget.repository.selectedPeriod = value;
@@ -577,6 +557,18 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       offset = 0;
     });
     await load();
+  }
+
+  /// The first day the source can have something from.
+  Future<DateTime> firstDay() async {
+    // The oldest service, Last.fm, began then.
+    if (!widget.repository.onThisComputer) return DateTime(2002);
+    final rows = await widget.store.database.rawQuery(
+      'SELECT MIN(first) AS first FROM (SELECT MIN(started_at) AS first FROM history'
+      "${widget.repository.source == 'all' ? ' UNION ALL SELECT MIN(started_at) FROM outside_plays' : ''})",
+    );
+    final at = DateTime.tryParse('${rows.first['first'] ?? ''}');
+    return at?.toLocal() ?? DateTime.now();
   }
 
   Widget reportToolbar() => LayoutBuilder(
@@ -623,38 +615,14 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
                 ),
               ),
             ),
-          SizedBox(
-            width: 190,
-            child: RoundedSelect(
-              child: DropdownButton<String>(
-                borderRadius: BorderRadius.circular(16),
-                isExpanded: true,
-                key: ValueKey('insights.period.$period.$periodSelection'),
-                value: period,
-                icon: const MtIcon(Icons.expand_more, size: 20),
-                items: [
-                  for (final entry in {
-                    '7': t('Last 7 days', 'Últimos 7 dias'),
-                    '30': t('Last 30 days', 'Últimos 30 dias'),
-                    '90': t('Last 90 days', 'Últimos 90 dias'),
-                    '180': t('Last 180 days', 'Últimos 180 dias'),
-                    '365': t('Last 365 days', 'Últimos 365 dias'),
-                    if (widget.repository.source != 'listenbrainz')
-                      'all': t('All time', 'Todo o período'),
-                    'custom': t('Custom dates', 'Datas personalizadas'),
-                  }.entries)
-                    DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                ],
-                onChanged: profile.isEmpty
-                    ? null
-                    : (v) {
-                        if (v != null) choosePeriod(v);
-                      },
-              ),
-            ),
+          PeriodButton(
+            key: const ValueKey('insights.period'),
+            value: (id: custom == null ? period : 'custom', days: custom == null ? null : days),
+            all: widget.repository.source != 'listenbrainz',
+            first: firstDay,
+            onChanged: profile.isEmpty
+                ? null
+                : (chosen) => choosePeriod(chosen.id, chosen.days),
           ),
         ],
       );

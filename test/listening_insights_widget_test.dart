@@ -177,20 +177,16 @@ void main() {
             findsOneWidget,
           );
           if (language == 'en' && width == 480) {
-            final period = find.byKey(const ValueKey('insights.period.30.0'));
+            final period = find.byKey(const ValueKey('insights.period'));
             await tester.ensureVisible(period);
             await tester.tap(period);
             await tester.pumpAndSettle();
-            await tester.tap(find.text('Custom dates').last);
+            final panel = find.byKey(const ValueKey('period.panel'));
+            expect(panel, findsOneWidget);
+            // Closed without a choice, everything stays.
+            Navigator.of(tester.element(panel)).pop();
             await tester.pumpAndSettle();
-            expect(find.byType(DateRangePickerDialog), findsOneWidget);
-            Navigator.of(tester.element(find.byType(DateRangePickerDialog)))
-                .pop();
-            await tester.pumpAndSettle();
-            expect(
-              find.byKey(const ValueKey('insights.period.30.1')),
-              findsOneWidget,
-            );
+            expect(panel, findsNothing);
             expect(find.text('Last 30 days'), findsOneWidget);
             final overview = find.byKey(
               const ValueKey('insights.tab.overview'),

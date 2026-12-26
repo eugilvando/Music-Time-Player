@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'design_tokens.dart';
 import 'media_details_table.dart';
@@ -29,6 +30,12 @@ class _PageScrollbarState extends State<PageScrollbar> {
   /// letters at the side are a list too.
   bool follows(ScrollNotification event) {
     if (event.depth != 0 || event.metrics.axis != Axis.vertical) return false;
+    // A list that moves while the page is being measured has no size to read
+    // yet, and nothing may change here. It tells its measures again after.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      return false;
+    }
     final from = event.context;
     if (from == null || !from.mounted) return false;
     final page = context.findRenderObject(), list = from.findRenderObject();
