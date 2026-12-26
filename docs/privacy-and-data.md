@@ -25,9 +25,9 @@ Offline mode prevents new remote audio resolution/transfers and restricts playba
 
 *Keep favorites the same on ListenBrainz* is off until you turn it on. Before joining, it reads the loved songs of the connected account and shows what would come and go. From then on it asks once a day, when nothing plays, whether something changed; a favorite added or removed in the app is sent as the recording ListenBrainz knows, found by artist, title and album. What was the same on both sides stays in the local database, by account, and is erased when you turn it off. More than 20 favorites leaving at once always waits for your answer.
 
-## New versions, survey and reports (5.1.0)
+## New versions, survey and reports
 
-Once a week, unless you choose another period or *Never* in **About**, the app reads the public list of versions of this project on GitHub to tell you that there is a new one. Nothing about you or your library is sent, and nothing is downloaded. It is not done in the offline mode.
+Once a week, unless you choose another period or *Never* in **About**, the app reads the public list of versions of this project on GitHub to tell you that there is a new one. Nothing about you or your library is sent. It is not done in the offline mode. The new version is downloaded from the releases of this project only when you ask, or by itself if you turn on *Download by itself*; the app checks that it is the published file, and installs it only when you ask.
 
 The survey opens a form of Google in your browser; the app sends nothing to it. *Copy information for a report* puts in the clipboard the version, the system, the size of the window and of the library, and the kinds of sources, without names of songs, folders, addresses or accounts.
 
