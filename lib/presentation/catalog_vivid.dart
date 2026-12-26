@@ -244,13 +244,34 @@ extension VividCatalog on CatalogBrowserState {
     return facts = (unheard: unheard, recent: recent, time: time);
   }
 
+  /// The name of the page, its buttons and its filters.
+  List<Widget> headingParts() => [
+    pageHeading(pageAbout()),
+    if (filters.active && !favoritesPage) ...[
+      const SizedBox(height: 12),
+      filtersBar(),
+    ],
+    const SizedBox(height: 24),
+  ];
+
+  /// The heading as the first part of the list, when it leaves with it.
+  List<Widget> scrolledHeading() => [
+    if (headingInside) ...[
+      SizedBox(height: TopInset.of(context) + 12),
+      ...headingParts(),
+    ],
+  ];
+
   // Lists of groups --------------------------------------------------------
 
   /// The list under its cards; the scroll keeps the place of the list.
   Widget groupScroll(List<Widget> top, List<Widget> slivers) =>
       CustomScrollView(
+        // Another page starts from its own top.
+        key: ValueKey('groups.$category.$favoriteTab'),
         controller: rootScroll,
         slivers: [
+          for (final part in scrolledHeading()) SliverToBoxAdapter(child: part),
           for (final part in top) SliverToBoxAdapter(child: part),
           ...slivers,
           dockSpace(),
@@ -2742,6 +2763,7 @@ extension VividCatalog on CatalogBrowserState {
   );
 
   Widget favoriteOverview() {
+    headingInside = true;
     final songs = favoriteData.tracks,
         albums = favoriteData.albums,
         artists = favoriteData.artists;
@@ -2928,6 +2950,7 @@ extension VividCatalog on CatalogBrowserState {
           key: const ValueKey('favorites.all'),
           padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
           children: [
+            ...scrolledHeading(),
             VividGrid(
               columns: columns,
               row: 300,

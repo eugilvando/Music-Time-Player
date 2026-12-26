@@ -32,7 +32,12 @@ class AlphabetScrollbar extends StatefulWidget {
     required this.itemCount,
     required this.child,
     this.onSelect,
+    this.top = 0,
   });
+
+  /// Covered by the bar of the app: the letters start below it and the item
+  /// chosen stops there.
+  final double top;
   final ScrollController controller;
   final Map<String, int> positions;
   final int itemCount;
@@ -80,9 +85,11 @@ class _AlphabetScrollbarState extends State<AlphabetScrollbar> {
         last = child;
         if ((child.parentData as SliverMultiBoxAdaptorParentData).index ==
             index) {
-          final target = RenderAbstractViewport.of(child)
-              .getOffsetToReveal(child, 0)
-              .offset;
+          final target =
+              RenderAbstractViewport.of(child)
+                  .getOffsetToReveal(child, 0)
+                  .offset -
+              widget.top;
           widget.controller.jumpTo(target.clamp(0, position.maxScrollExtent));
           return;
         }
@@ -112,7 +119,11 @@ class _AlphabetScrollbarState extends State<AlphabetScrollbar> {
       Expanded(
         child: KeyedSubtree(key: content, child: widget.child),
       ),
-      if (widget.itemCount >= alphabetMinimumItems) rail(context),
+      if (widget.itemCount >= alphabetMinimumItems)
+        Padding(
+          padding: EdgeInsets.only(top: widget.top),
+          child: rail(context),
+        ),
     ],
   );
 

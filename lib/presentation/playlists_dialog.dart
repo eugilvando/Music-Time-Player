@@ -1257,6 +1257,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         return ListView(
           padding: dockPadding(context, const EdgeInsets.only(bottom: 24)),
           children: [
+            ...scrolledHeading(),
             ?shelf(),
             EmptyState(
               icon: Icons.playlist_play,
@@ -1288,6 +1289,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             return CustomScrollView(
  controller: rootScroll,
  slivers: [
+ for (final part in scrolledHeading()) SliverToBoxAdapter(child: part),
  if (shelf() case final header?) SliverToBoxAdapter(child: header),
  SliverGrid.builder(
               
@@ -1439,6 +1441,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       return CustomScrollView(
  controller: rootScroll,
  slivers: [
+ for (final part in scrolledHeading()) SliverToBoxAdapter(child: part),
  if (shelf() case final header?) SliverToBoxAdapter(child: header),
  PanelSliver(
    sliver: SliverList.builder(
@@ -1856,28 +1859,18 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     );
   }
 
-  Widget page(BuildContext context) => PageScrollbar(child: Padding(
-    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null)
-          UiText(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        if (busy || loading && !quiet) const PageBusy(),
-        if (importProgress != null)
-          Text(
-            '$importProgress - $importingName - ${ui(context, importingPhase)} - $importingFound ${ui(context, 'found')} / $importingPending ${ui(context, 'items not found')}',
-          ),
-        if (error != null)
-          TextButton(
-            onPressed: refresh,
-            child: const UiText('Tentar novamente'),
-          ),
-        if (selected == null)
-          PageHeading(
+  /// The list carries the heading with it, except the table, that moves by
+  /// itself, and the pages with nothing to scroll.
+  bool get headingInside =>
+      selected == null &&
+      !(loading && playlists.isEmpty) &&
+      (playlists.isEmpty || view != 'detailed' && sortedPlaylists.isNotEmpty);
+
+  List<Widget> scrolledHeading() => [
+    if (headingInside) ...[heading(), const SizedBox(height: 24)],
+  ];
+
+  Widget heading() => PageHeading(
             'Playlists',
             key: const ValueKey('playlists.heading'),
             narrow: controlsExpanded ? 1040 : 860,
@@ -1967,8 +1960,30 @@ spacing: 8,
                   ),
                 ],
             ),
+          );
+
+  Widget page(BuildContext context) => PageScrollbar(child: Padding(
+    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null)
+          UiText(
+            error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-        if (selected == null) const SizedBox(height: 24),
+        if (busy || loading && !quiet) const PageBusy(),
+        if (importProgress != null)
+          Text(
+            '$importProgress - $importingName - ${ui(context, importingPhase)} - $importingFound ${ui(context, 'found')} / $importingPending ${ui(context, 'items not found')}',
+          ),
+        if (error != null)
+          TextButton(
+            onPressed: refresh,
+            child: const UiText('Tentar novamente'),
+          ),
+        if (selected == null)
+          if (!headingInside) ...[heading(), const SizedBox(height: 24)],
         Expanded(child: content()),
       ],
     ),

@@ -895,6 +895,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       activeSort == 'title' &&
       {'songs', 'albums', 'artists', 'albumArtists'}.contains(category);
   ScrollController get rootScroll => alphabetScroll;
+
+  /// The list of the page carries the heading with it. Songs and the tables
+  /// have a list that moves by itself, under a heading that stays.
+  bool headingInside = false;
   int pageOffset = 0, pageTotal = 0, pageRequest = 0, dataRevision = 0;
   int loadedOffset = 0;
   bool pageLoading = true;
@@ -2296,6 +2300,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         child: groupDetails(values, type),
       );
     }
+    headingInside = true;
     if (!smallCards && grid) {
       if (type == 'genres') return genrePage(values);
       if (type == 'years' || type == 'decades') return yearPage(values, type);
@@ -2506,10 +2511,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   }
 
   Widget folders(List<Track> values) {
+    headingInside = true;
     final providers = values.map((t) => t.provider).toSet().toList()..sort();
     return ListView(
       padding: dockPadding(context),
       children: [
+        ...scrolledHeading(),
         for (final provider in providers)
           ExpansionTile(
             leading: MtIcon(provider == 'local' ? Icons.computer : Icons.cloud),
@@ -2912,6 +2919,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     final lists = playlists
         .where((p) => q.isEmpty || searchKey(p['name'] as String).contains(q))
         .toList();
+    headingInside = lists.isNotEmpty;
     return lists.isEmpty
         ? const Center(
             child: UiText(
@@ -2921,6 +2929,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         : ListView(
             padding: dockPadding(context),
             children: [
+              ...scrolledHeading(),
               for (final list in lists)
                 ListTile(
                   leading: const MtIcon(Icons.playlist_play),
@@ -2946,6 +2955,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         !filters.active &&
         !widget.settings.visualBool('offline_only', fallback: false);
     shownGroups = const [];
+    headingInside = false;
     // The favorites page prepares its own small list (prepareFavorites).
     final values = paged || (favoritesPage && selectedGroup == null)
         ? <Track>[]
@@ -2967,6 +2977,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         : category == 'folders'
         ? folders(values)
         : groups(catalogGroups(values), category);
+    if (widget.home || selectedGroup != null) headingInside = false;
     if (viewCategory == 'album_tracks') {
       body = MediaCardSizeScope(
         value: cardSizes.value,
@@ -2984,6 +2995,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           : catalogGroups(values).map((g) => g.name).toList();
       body = AlphabetScrollbar(
         controller: alphabetScroll,
+        top: headingInside ? TopInset.of(context) + 12 : 0,
         positions: paged
             ? (pageLoading ? const {} : pageLetters)
             : alphabetPositions(names),
@@ -3010,9 +3022,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         child: body,
       );
     }
-    // Home and an opened album or artist scroll under the top bar. The other
-    // pages keep their heading fixed below it.
-    final under = widget.home || selectedGroup != null;
+    // What scrolls whole goes under the top bar; a heading that stays is
+    // below it.
+    final under = widget.home || selectedGroup != null || headingInside;
     final inset = TopInset.of(context);
     return SelectionKeys(
       onSelectAll: selectEverything,
@@ -3034,12 +3046,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             const PageBusy(),
           if (error != null)
             TextButton(onPressed: refresh, child: UiText(error!)),
-          if (!widget.home && selectedGroup == null) ...[
-            pageHeading(pageAbout()),
-            if (filters.active && !favoritesPage) const SizedBox(height: 12),
-            if (filters.active && !favoritesPage) filtersBar(),
-            const SizedBox(height: 24),
-          ],
+          if (!widget.home && selectedGroup == null && !headingInside)
+            ...headingParts(),
           if (widget.home)
             Expanded(
               child: widget.loading && widget.tracks.isEmpty
