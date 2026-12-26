@@ -33,6 +33,8 @@ jobs:
           $exe = (Get-ChildItem build/windows/x64/runner/Profile/*.exe | Select-Object -First 1).FullName
           $log = 'D:/probe/log.txt'
           $env:MUSIC_TIME_NULL_AUDIO = '1'
+          $env:FUZZ_SEED = '4'
+          $env:FUZZ_TIME = '240'
           $env:MEMORY_CHECK_LOG = $log
           $env:MEMORY_CHECK_SEED = 'D:/probe/covers'
           $p = Start-Process $exe -ArgumentList '--validation-profile' -PassThru
