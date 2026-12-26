@@ -13,12 +13,18 @@ import 'package:music_time/infrastructure/lastfm.dart';
 import 'package:music_time/library/listening_insights.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
-import 'package:music_time/presentation/listening_playlist_dialog.dart';
+import 'package:music_time/application/playlist_workshop.dart';
+import 'package:music_time/library/artist_similarity.dart';
+import 'package:music_time/library/insight_artist_templates.dart';
+import 'package:music_time/library/playlist_maker.dart';
+import 'package:music_time/presentation/playlist_generate.dart';
 import 'package:music_time/presentation/catalog_filters_dialog.dart';
 import 'package:music_time/library/catalog.dart';
 import 'package:music_time/presentation/ui_language.dart';
 
-/// Captures of the 4.1 playlist builder. Runs only with MUSIC_TIME_SCREENSHOTS=1.
+Future<LastFmClient> noApi() async => throw StateError('offline');
+
+/// Captures of the playlist builder. Runs only with MUSIC_TIME_SCREENSHOTS=1.
 void main() {
   for (final dark in [false, true]) {
     testWidgets('playlist builder capture (${dark ? 'dark' : 'light'})', (
@@ -102,16 +108,22 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => TextButton(
-                  onPressed: () => showDialog<bool>(
-                    context: context,
-                    builder: (_) => ListeningPlaylistDialog(
-                      report: report,
-                      catalog: catalog,
+                  onPressed: () => showGeneratePlaylist(
+                    context,
+                    workshop: PlaylistWorkshop(
                       store: store,
-                      offlineIds: const {},
-                      onPlay: (_, _, _) async {},
-                      onSaved: () {},
+                      library: () => catalog,
+                      favorites: () => const {},
+                      templates: InsightArtistTemplates(store, noApi),
+                      similarity: ArtistSimilarity(store, noApi),
+                      offline: () => true,
+                      unusable: () async => {},
+                      here: () async => {},
+                      listening: (_) async => report,
                     ),
+                    recipe: const PlaylistRecipe(from: MadeFrom.period),
+                    report: report,
+                    onPlay: (_, _) async {},
                   ),
                   child: const Text('Open'),
                 ),

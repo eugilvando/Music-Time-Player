@@ -15,7 +15,6 @@ import 'package:music_time/persistence/app_data.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/playlist_import_review.dart';
 import 'package:music_time/presentation/sidebar_settings.dart';
-import 'package:music_time/presentation/listening_playlist_dialog.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:music_time/settings/sidebar_layout.dart';
 
@@ -235,97 +234,6 @@ void main() {
       settings.dispose();
     },
   );
-  testWidgets(
-    'artist radio template preview saves only catalog IDs after confirmation',
-    (tester) async {
-      final store = (await tester.runAsync(
-        () => LibraryStore.open(':memory:'),
-      ))!;
-      await tester.runAsync(() => store.addTracks(catalog));
-      final api = LastFmClient(
-        MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'similarartists': {
-                'artist': [
-                  {'name': 'Guest'},
-                ],
-              },
-            }),
-            200,
-          ),
-        ),
-        apiKey: 'fixture',
-        apiSecret: '',
-      );
-      var saved = 0, played = 0;
-      await tester.pumpWidget(
-        app(
-          Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showDialog<bool>(
-                context: context,
-                builder: (_) => ListeningPlaylistDialog(
-                  report: sampleReport(),
-                  catalog: catalog,
-                  store: store,
-                  offlineIds: const {},
-                  artistTemplates: InsightArtistTemplates(
-                    store,
-                    () async => api,
-                  ),
-                  onPlay: (_, _, _) async {
-                    played++;
-                  },
-                  onSaved: () => saved++,
-                ),
-              ),
-              child: const Text('Open'),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Open'));
-      await tester.pump(const Duration(milliseconds: 300));
-      final radio = find.byKey(
-        const ValueKey('playlist.criterion.artist_radio'),
-      );
-      await tester.ensureVisible(radio);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(radio);
-      await tester.pump(const Duration(milliseconds: 300));
-      for (
-        var i = 0;
-        i < 100 && find.textContaining('2 matched').evaluate().isEmpty;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
-        await tester.pump();
-      }
-      expect(find.text('Max per artist'), findsNothing);
-      expect(find.textContaining('2 matched'), findsOneWidget);
-      final button = find.widgetWithText(FilledButton, 'Save playlist · 2');
-      await tester.ensureVisible(button);
-      await tester.tap(button);
-      for (var i = 0; i < 8; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
-        await tester.pump();
-      }
-      expect(saved, 1);
-      expect(played, 0);
-      await tester.runAsync(() async {
-        final rows = await store.database.query('playlist_entries');
-        expect(rows.map((r) => r['track_id']).toSet(), {'a', 'b'});
-      });
-      await tester.pumpWidget(const SizedBox());
-      await tester.runAsync(store.close);
-    },
-  );
-
   testWidgets(
     'ambiguity dialog shows expected song and offers explicit substitution',
     (tester) async {

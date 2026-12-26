@@ -13,7 +13,6 @@ import 'package:music_time/main.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/listening_insights_page.dart';
 import 'package:music_time/presentation/artist_portrait.dart';
-import 'package:music_time/presentation/listening_playlist_dialog.dart';
 import 'package:music_time/presentation/navigation.dart';
 import 'package:music_time/presentation/ui_language.dart';
 import 'package:music_time/settings/app_settings.dart';
@@ -204,117 +203,6 @@ void main() {
       );
     }
   }
-  testWidgets(
-    'playlist preview saves matched IDs only and never starts playback',
-    (tester) async {
-      tester.view.physicalSize = const Size(1000, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final store = (await tester.runAsync(
-        () => LibraryStore.open(':memory:'),
-      ))!;
-      await tester.runAsync(() => store.addTracks(catalog));
-      var played = 0, saved = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: const [UiLanguageDelegate()],
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showDialog<bool>(
-                  context: context,
-                  builder: (_) => ListeningPlaylistDialog(
-                    report: fixture(),
-                    catalog: catalog,
-                    store: store,
-                    offlineIds: const {'first'},
-                    onPlay: (_, _, _) async {
-                      played++;
-                    },
-                    onSaved: () => saved++,
-                  ),
-                ),
-                child: const Text('Open'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Open'));
-      await settleInsights(tester);
-      expect(find.textContaining('2 matched'), findsOneWidget);
-      expect(find.textContaining('1 need review'), findsOneWidget);
-      expect((await tester.runAsync(store.playlists))!, isEmpty);
-      await tester.tap(find.widgetWithText(FilledButton, 'Save playlist · 2'));
-      await settleInsights(tester);
-      final playlists = (await tester.runAsync(store.playlists))!;
-      expect(playlists.length, 1);
-      expect(
-        (await tester.runAsync(
-          () => store.playlistTrackIds(playlists.single['id'] as int),
-        ))!,
-        ['first', 'second'],
-      );
-      expect(played, 0);
-      expect(saved, 1);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      await tester.runAsync(store.close);
-    },
-  );
-  testWidgets(
-    'playlist dialog stays usable at small width and Play now does not save',
-    (tester) async {
-      tester.view.physicalSize = const Size(480, 650);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final store = (await tester.runAsync(
-        () => LibraryStore.open(':memory:'),
-      ))!;
-      var played = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: const [UiLanguageDelegate()],
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showDialog<bool>(
-                  context: context,
-                  builder: (_) => ListeningPlaylistDialog(
-                    report: fixture(),
-                    catalog: catalog,
-                    store: store,
-                    offlineIds: const {'first'},
-                    offlineOnly: true,
-                    onPlay: (values, _, _) async {
-                      expect(values.single.id, 'first');
-                      played++;
-                    },
-                    onSaved: () => fail('Unexpected save'),
-                  ),
-                ),
-                child: const Text('Open'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Open'));
-      await settleInsights(tester);
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Play now'));
-      await settleInsights(tester);
-      expect(played, 1);
-      expect((await tester.runAsync(store.playlists))!, isEmpty);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      await tester.runAsync(store.close);
-    },
-  );
   testWidgets('capture implemented Listening Insights dashboard', (
     tester,
   ) async {

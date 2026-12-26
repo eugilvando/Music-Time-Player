@@ -1,4 +1,6 @@
+import '../application/playlist_workshop.dart';
 import '../library/listening_playlist.dart';
+import '../library/playlist_maker.dart';
 
 import 'dart:convert';
 import 'dart:math' as math;
@@ -21,11 +23,11 @@ import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'listening_reports.dart';
 import 'rounded_select.dart';
-import 'listening_playlist_dialog.dart';
+import 'playlist_generate.dart' show showGeneratePlaylist;
 import 'now_playing_artwork.dart';
 import 'artist_portrait.dart';
 import 'home_tiles.dart';
-import 'ui_language.dart' show uiDecimal;
+import 'ui_language.dart' show insightText, uiDecimal;
 import 'vivid.dart';
 import 'vivid_rows.dart';
 import 'vivid_dialog.dart';
@@ -33,7 +35,6 @@ import 'year_image.dart';
 import 'year_page.dart';
 import '../library/year_review.dart';
 import '../library/year_reviews.dart';
-import '../library/insight_artist_templates.dart';
 import 'page_wait.dart';
 
 String listeningCsvCell(String text) {
@@ -81,7 +82,6 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.onSaved,
     required this.onConfigure,
     required this.onOpen,
-    this.artistTemplates,
     this.year,
     this.month,
     this.arrived = 0,
@@ -96,9 +96,6 @@ class ListeningInsightsPage extends StatefulWidget {
   /// The year open in place of the statistics; without it there are no years.
   final ValueNotifier<int?>? year;
 
-  /// Rankings used by playlists; they follow the enabled services, not the
-  /// source of the report.
-  final InsightArtistTemplates? artistTemplates;
   final ListeningInsightsRepository repository;
   final String? profileUser;
   final String sourceLabel;
@@ -173,12 +170,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       : calendarPeriods.contains(period)
       ? spanOf(period, DateTime.now())
       : null;
-  String get cacheKey {
-    final now = DateTime.now(), days = this.days;
-    return days == null
-        ? '$period:zone:${now.timeZoneOffset.inMinutes}'
-        : 'custom:${days.from.toIso8601String()}:${days.to.toIso8601String()}:${now.timeZoneOffset.inMinutes}';
-  }
+  String get cacheKey => listeningKey(period, days, DateTime.now());
 
   @override
   void initState() {
@@ -383,27 +375,9 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         setState(() => loading = false);
         return;
       }
-      final now = DateTime.now().toUtc();
-      final days = this.days;
-      final end = days == null
-          ? now
-          : DateTime(days.to.year, days.to.month, days.to.day + 1).toUtc();
-      final until = more && cached != null
-          ? cached.until
-          : end.isBefore(now)
-          ? end
-          : now;
-      final local = now.toLocal();
-      final from = more && cached != null
-          ? cached.from
-          : days?.from.toUtc() ??
-                (period == 'all'
-                    ? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
-                    : DateTime(
-                        local.year,
-                        local.month,
-                        local.day - int.parse(period) + 1,
-                      ).toUtc());
+      final reach = listeningReach(period, days, DateTime.now());
+      final until = more && cached != null ? cached.until : reach.until;
+      final from = more && cached != null ? cached.from : reach.from;
       var progressAt = DateTime.fromMillisecondsSinceEpoch(0);
       final result = await widget.repository.load(
         user: user,
@@ -473,39 +447,26 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     }
   }
 
+  /// The same window as in Playlists, with this period chosen.
   Future<void> playlist() async {
-    if (openingPlaylist || data == null || matches == null) return;
-    final report = data!, user = profile;
+    final workshop = PlaylistWorkshop.shared, report = data;
+    if (openingPlaylist || report == null || workshop == null) return;
     setState(() => openingPlaylist = true);
     try {
-      final offlineIds = await widget.availableOffline();
-      if (!mounted || user != profile) return;
-      await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => ListeningPlaylistDialog(
-          report: report,
-          sourceLabel: widget.sourceLabel,
-          catalog: List.of(widget.catalog),
-          store: widget.store,
-          offlineIds: offlineIds,
-          offlineOnly: offline,
-          artistTemplates:
-              widget.artistTemplates ??
-              InsightArtistTemplates(widget.store, widget.repository.api),
-          onPlay: widget.onPlay,
-          onSaved: widget.onSaved,
+      final id = await showGeneratePlaylist(
+        context,
+        workshop: workshop,
+        recipe: PlaylistRecipe(
+          from: MadeFrom.period,
+          period: custom == null ? period : 'custom',
+          days: custom == null ? null : days,
+          source: widget.repository.source,
+          count: 30,
         ),
+        report: report,
+        onPlay: (tracks, name) => widget.onPlay(tracks, 0, name),
       );
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => error = t(
-            'Could not open the playlist builder.',
-            'Não foi possível abrir o gerador de playlists.',
-          ),
-        );
-      }
+      if (id != null) widget.onSaved();
     } finally {
       if (mounted) setState(() => openingPlaylist = false);
     }
@@ -559,18 +520,6 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     await load();
   }
 
-  /// The first day the source can have something from.
-  Future<DateTime> firstDay() async {
-    // The oldest service, Last.fm, began then.
-    if (!widget.repository.onThisComputer) return DateTime(2002);
-    final rows = await widget.store.database.rawQuery(
-      'SELECT MIN(first) AS first FROM (SELECT MIN(started_at) AS first FROM history'
-      "${widget.repository.source == 'all' ? ' UNION ALL SELECT MIN(started_at) FROM outside_plays' : ''})",
-    );
-    final at = DateTime.tryParse('${rows.first['first'] ?? ''}');
-    return at?.toLocal() ?? DateTime.now();
-  }
-
   Widget reportToolbar() => LayoutBuilder(
     builder: (context, size) {
       final colors = Theme.of(context).colorScheme;
@@ -619,7 +568,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             key: const ValueKey('insights.period'),
             value: (id: custom == null ? period : 'custom', days: custom == null ? null : days),
             all: widget.repository.source != 'listenbrainz',
-            first: firstDay,
+            first: widget.repository.firstDay,
             onChanged: profile.isEmpty
                 ? null
                 : (chosen) => choosePeriod(chosen.id, chosen.days),

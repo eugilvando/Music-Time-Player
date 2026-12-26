@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../domain/track.dart';
 import '../infrastructure/lastfm.dart';
 import 'catalog.dart';
@@ -6,6 +8,7 @@ import 'lastfm_profile.dart';
 import 'library_desk.dart';
 import 'listening_insights.dart';
 import 'm3u8.dart';
+import 'playlist_maker.dart';
 import 'scrobble_match.dart';
 
 typedef ListeningSelectionWork = ({
@@ -258,4 +261,189 @@ PlaylistImportReport _deepCuts(ListeningSelectionWork work) {
     if (!added) break;
   }
   return matchLastFmProfile((selected, work.catalog));
+}
+
+/// Why a song of a period is in the list: its plays in it, how many more than
+/// before, its plays in the period before, its place in the album, or nothing
+/// but the artist.
+enum PeriodWhy { here, more, before, place, none }
+
+typedef PeriodNote = ({PeriodWhy why, int number});
+
+typedef PeriodQuestion = ({
+  PlaylistRecipe recipe,
+  ListeningReport report,
+
+  /// Songs that cannot be used.
+  Set<String> without,
+
+  /// Songs that stay, with the place where they were.
+  List<(int, String)> kept,
+
+  /// Null for the plain order; otherwise a light draw among the first ones.
+  int? seed,
+});
+
+typedef PeriodPlaces = ({
+  List<String> ids,
+  List<PickReason> reasons,
+  List<PeriodNote> notes,
+
+  /// Heard, and not in the library, before the last song chosen.
+  List<({String title, String artist})> missing,
+});
+
+const _criteria = {
+  PeriodPick.top: 'top',
+  PeriodPick.rising: 'rising',
+  PeriodPick.fresh: 'new',
+  PeriodPick.albums: 'albums',
+  PeriodPick.forgotten: 'rediscover',
+  PeriodPick.deepCuts: 'deep_cuts',
+};
+
+/// [report] with only the plays of [artists].
+ListeningReport _onlyOf(ListeningReport report, List<String> artists) {
+  final wanted = artists.map(searchKey).toSet();
+  bool ours(String artist) {
+    final key = searchKey(artist);
+    return wanted.any(
+      (name) => key == name || ' $key '.contains(' $name '),
+    );
+  }
+
+  List<ListeningRank> of(List<ListeningRank> ranks) => [
+    for (final rank in ranks)
+      if (ours(rank.artist)) rank,
+  ];
+  return ListeningReport(
+    user: report.user,
+    from: report.from,
+    until: report.until,
+    previousFrom: report.previousFrom,
+    updatedAt: report.updatedAt,
+    nextPage: report.nextPage,
+    totalPages: report.totalPages,
+    complete: report.complete,
+    invalid: report.invalid,
+    scrobbles: report.scrobbles,
+    previousScrobbles: report.previousScrobbles,
+    tracks: of(report.tracks),
+    artists: [
+      for (final rank in report.artists)
+        if (ours(rank.title)) rank,
+    ],
+    albums: of(report.albums),
+    days: report.days,
+    previousTracks: {
+      for (final MapEntry(:key, :value) in report.previousTracks.entries)
+        if (ours(key.split('\u0000').first)) key: value,
+    },
+  );
+}
+
+/// The songs of a period. Runs away from the interface.
+PeriodPlaces periodPlaces(CatalogIndex index, PeriodQuestion question) {
+  final recipe = question.recipe;
+  final report = recipe.values.isEmpty
+      ? question.report
+      : _onlyOf(question.report, recipe.values);
+  final catalog = [
+    for (final track in index.tracks)
+      if (!track.libraryHidden && !question.without.contains(track.id)) track,
+  ];
+  final byId = index.byId;
+  final used = <String>{}, songs = <String>{};
+  final stays = <(int, Track)>[];
+  for (final (place, id) in question.kept) {
+    final track = byId[id];
+    if (track == null || !used.add(id)) continue;
+    songs.add(songKey(track));
+    stays.add((place, track));
+  }
+  final needed = max(0, recipe.count - stays.length);
+  // Of one artist only, "few of each" would leave almost nothing.
+  final few = recipe.fewOfSimilar &&
+      recipe.values.isEmpty &&
+      recipe.pick != PeriodPick.albums;
+  final found = needed == 0
+      ? PlaylistImportReport([])
+      : prepareListeningPlaylist((
+          report: report,
+          catalog: catalog,
+          criterion: _criteria[recipe.pick]!,
+          // More than asked for: some are not here, and some repeat others.
+          limit: needed * 3 + 60,
+          perArtist: few ? PlaylistRecipe.ofSimilar : 1 << 20,
+        ));
+  final counts = {for (final rank in report.tracks) rank.key: rank.count};
+  final picked = <(Track, PeriodNote)>[];
+  final missing = <({String title, String artist})>[];
+  final albums = <String, int>{};
+  final mix = question.seed != null && recipe.pick != PeriodPick.albums;
+  final reach = mix ? needed + max(6, needed ~/ 2) : needed;
+  for (final entry in found.entries) {
+    if (picked.length >= reach) break;
+    // Among recordings that the services do not tell apart, the first one.
+    final track = byId[entry.trackId ?? entry.candidates.firstOrNull];
+    if (track == null) {
+      if (picked.length < needed) {
+        missing.add((title: entry.title, artist: entry.artist));
+      }
+      continue;
+    }
+    if (used.contains(track.id) ||
+        recipe.oneVersion && songs.contains(songKey(track))) {
+      continue;
+    }
+    used.add(track.id);
+    songs.add(songKey(track));
+    final key = listeningTrackKey(entry.artist, entry.title);
+    final here = counts[key] ?? 0, before = report.previousTracks[key] ?? 0;
+    picked.add((
+      track,
+      switch (recipe.pick) {
+        PeriodPick.top ||
+        PeriodPick.fresh => (why: PeriodWhy.here, number: here),
+        PeriodPick.rising => (why: PeriodWhy.more, number: here - before),
+        PeriodPick.forgotten => (why: PeriodWhy.before, number: before),
+        PeriodPick.albums => (
+          why: PeriodWhy.place,
+          number:
+              track.trackNumber ??
+              albums.update(track.album, (n) => n + 1, ifAbsent: () => 1),
+        ),
+        PeriodPick.deepCuts => (why: PeriodWhy.none, number: 0),
+      },
+    ));
+  }
+  if (mix) {
+    final random = Random(question.seed);
+    final span = max(4, needed * .6);
+    final place = {
+      for (final (i, (track, _)) in picked.indexed)
+        track.id: i + random.nextDouble() * span,
+    };
+    picked.sort((a, b) => place[a.$1.id]!.compareTo(place[b.$1.id]!));
+  }
+  final result = picked.take(needed).toList();
+  stays.sort((a, b) => a.$1.compareTo(b.$1));
+  for (final (place, track) in stays) {
+    final n = counts[listeningTrackKey(track.artist, track.title)] ?? 0;
+    result.insert(place.clamp(0, result.length), (
+      track,
+      n > 0
+          ? (why: PeriodWhy.here, number: n)
+          : (why: PeriodWhy.none, number: 0),
+    ));
+  }
+  return (
+    ids: [for (final (track, _) in result) track.id],
+    reasons: [
+      for (final (track, _) in result)
+        (rank: 0, plays: index.plays(track), favorite: index.isFavorite(track)),
+    ],
+    notes: [for (final (_, note) in result) note],
+    missing: missing,
+  );
 }

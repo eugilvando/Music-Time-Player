@@ -42,6 +42,35 @@ DaySpan? within(DaySpan span, DateTime first, DateTime last) {
   return from.isAfter(to) ? null : (from: from, to: to);
 }
 
+/// The name of the saved report of a period.
+String listeningKey(String period, DaySpan? days, DateTime now) {
+  final span = days ?? (calendarPeriods.contains(period) ? spanOf(period, now) : null);
+  final zone = now.timeZoneOffset.inMinutes;
+  return span == null
+      ? '$period:zone:$zone'
+      : 'custom:${span.from.toIso8601String()}:${span.to.toIso8601String()}:$zone';
+}
+
+/// From when to when the plays of a period are read, in UTC.
+({DateTime from, DateTime until}) listeningReach(
+  String period,
+  DaySpan? days,
+  DateTime now,
+) {
+  final span = days ?? spanOf(period, now);
+  if (span == null) {
+    return (
+      from: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      until: now.toUtc(),
+    );
+  }
+  final end = DateTime(span.to.year, span.to.month, span.to.day + 1);
+  return (
+    from: span.from.toUtc(),
+    until: (end.isBefore(now) ? end : now).toUtc(),
+  );
+}
+
 const _months = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', //
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',

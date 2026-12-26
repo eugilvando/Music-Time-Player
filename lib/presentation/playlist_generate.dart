@@ -6,12 +6,18 @@ import 'package:flutter/material.dart';
 import '../application/playlist_workshop.dart';
 import '../domain/track.dart';
 import '../library/catalog.dart';
+import '../library/listening_dates.dart';
+import '../library/listening_insights.dart';
+import '../library/listening_playlist.dart';
+import '../library/playlist_cover.dart';
 import '../library/playlist_maker.dart';
 import '../persistence/library_store.dart';
 import '../persistence/playlist_songs.dart';
 import 'design_icon.dart';
 import 'dialog_fields.dart';
 import 'mix_artist_picker.dart';
+import 'period_picker.dart';
+import 'playlist_cover_art.dart';
 import 'settings_controls.dart';
 import 'ui_language.dart';
 import 'undo.dart';
@@ -222,6 +228,91 @@ String pickReason(BuildContext context, PickReason reason) => reason.rank > 0
     ? ui(context, 'Favorita')
     : ui(context, 'Ainda não ouvida');
 
+/// Why a song of a period is in the list.
+String periodReason(BuildContext context, PeriodNote note, PickReason reason) {
+  final n = note.number;
+  return switch (note.why) {
+    PeriodWhy.here => uiFormat(context, '$n no período', '$n in the period'),
+    PeriodWhy.more => uiFormat(context, '+$n no período', '+$n in the period'),
+    PeriodWhy.before => uiFormat(context, '$n no anterior', '$n in the one before'),
+    PeriodWhy.place => uiFormat(context, 'Faixa $n', 'Track $n'),
+    PeriodWhy.none => pickReason(context, reason),
+  };
+}
+
+/// What each choice of a period takes, its name and one line about it.
+(String, String) periodPick(BuildContext context, PeriodPick pick) {
+  (String, String) of(String pt, String en, String aboutPt, String aboutEn) =>
+      (uiFormat(context, pt, en), uiFormat(context, aboutPt, aboutEn));
+  return switch (pick) {
+    PeriodPick.top => of(
+      'Mais ouvidas',
+      'Most played',
+      'As que você mais tocou no período.',
+      'What you played the most in the period.',
+    ),
+    PeriodPick.rising => of(
+      'Em alta',
+      'On the rise',
+      'Tocadas mais do que no período anterior.',
+      'Played more than in the period before.',
+    ),
+    PeriodPick.fresh => of(
+      'Novidades',
+      'New',
+      'Ouvidas agora e não no período anterior.',
+      'Heard now and not in the period before.',
+    ),
+    PeriodPick.albums => of(
+      'Álbuns',
+      'Albums',
+      'Seus álbuns mais ouvidos, na ordem das faixas.',
+      'Your most played albums, in the order of their tracks.',
+    ),
+    PeriodPick.forgotten => of(
+      'Favoritas esquecidas',
+      'Forgotten favorites',
+      'As que você mais ouvia no período anterior e não tocou neste.',
+      'What you heard the most in the period before and did not play in this one.',
+    ),
+    PeriodPick.deepCuts => of(
+      'Lado B',
+      'Deep cuts',
+      'Dos artistas que você mais ouviu, as que não tocou no período.',
+      'Songs you did not play, of the artists you heard the most.',
+    ),
+  };
+}
+
+/// Moods that the services know, in Portuguese and in English.
+const playlistMoods = {
+  'calm': ('Calmo', 'Calm'),
+  'happy': ('Alegre', 'Happy'),
+  'energetic': ('Energético', 'Energetic'),
+  'focus': ('Foco', 'Focus'),
+  'workout': ('Treino', 'Workout'),
+  'nostalgic': ('Nostálgico', 'Nostalgic'),
+  'melancholic': ('Melancólico', 'Melancholic'),
+  'relax': ('Relaxante', 'Relaxing'),
+  'chillout': ('Descontraído', 'Chill'),
+  'study': ('Estudo', 'Study'),
+  'romantic': ('Romântico', 'Romantic'),
+  'dreamy': ('Sonhador', 'Dreamy'),
+  'uplifting': ('Motivador', 'Uplifting'),
+  'party': ('Festa', 'Party'),
+  'dance': ('Dançante', 'Dance'),
+  'sleep': ('Sono', 'Sleep'),
+  'meditation': ('Meditação', 'Meditation'),
+  'dark': ('Sombrio', 'Dark'),
+  'aggressive': ('Intenso', 'Aggressive'),
+};
+
+String moodName(BuildContext context, String mood) =>
+    switch (playlistMoods[mood]) {
+      (final pt, final en) => uiFormat(context, pt, en),
+      null => mood,
+    };
+
 /// The name of a playlist made from [recipe].
 String recipeName(BuildContext context, PlaylistRecipe recipe, Track? song) {
   final about = recipe.values.take(3).join(', ');
@@ -237,6 +328,16 @@ String recipeName(BuildContext context, PlaylistRecipe recipe, Track? song) {
     MadeFrom.song => '$radio ${song?.title ?? ''}'.trim(),
     MadeFrom.favorites => ui(context, 'Mix de favoritas'),
     MadeFrom.played => ui(context, 'Mix das mais ouvidas'),
+    MadeFrom.mood =>
+      'Mix ${moodName(context, recipe.values.firstOrNull ?? '')}'.trim(),
+    MadeFrom.period => [
+      periodPick(context, recipe.pick).$1,
+      if (about.isNotEmpty) about,
+      periodLabel(context, (
+        id: recipe.days == null ? recipe.period : 'custom',
+        days: recipe.days,
+      )),
+    ].join(' · '),
   };
 }
 
@@ -245,6 +346,7 @@ Future<int?> showGeneratePlaylist(
   BuildContext context, {
   required PlaylistWorkshop workshop,
   PlaylistRecipe? recipe,
+  ListeningReport? report,
   Future<void> Function(List<Track> tracks, String name)? onPlay,
 }) {
   final covers = coversOf(context);
@@ -254,6 +356,7 @@ Future<int?> showGeneratePlaylist(
       GeneratePlaylistDialog(
         workshop: workshop,
         recipe: recipe,
+        report: report,
         onPlay: onPlay,
       ),
     ),
@@ -265,10 +368,14 @@ class GeneratePlaylistDialog extends StatefulWidget {
     super.key,
     required this.workshop,
     this.recipe,
+    this.report,
     this.onPlay,
   });
   final PlaylistWorkshop workshop;
   final PlaylistRecipe? recipe;
+
+  /// The plays of the period of [recipe], already on the screen.
+  final ListeningReport? report;
   final Future<void> Function(List<Track> tracks, String name)? onPlay;
   @override
   State<GeneratePlaylistDialog> createState() => GeneratePlaylistDialogState();
@@ -289,12 +396,27 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
   int request = 0;
   Timer? soon;
 
+  /// The plays of each period already read here.
+  final reports = <String, ListeningReport>{};
+  PeriodResult? period;
+  String _reportKey(PlaylistRecipe recipe) =>
+      '${recipe.source}|${listeningKey(recipe.period, recipe.days, DateTime.now())}';
+
+  /// Known to have nothing before it to compare with.
+  bool get alone =>
+      recipe.period == 'all' ||
+      switch (reports[_reportKey(recipe)]) {
+        final report? => !canCompareListening(report),
+        null => false,
+      };
+
   /// Artists, genres and decades to choose from, the most heard first.
   List<String> artists = const [], genres = const [], decades = const [];
 
   @override
   void initState() {
     super.initState();
+    if (widget.report case final report?) reports[_reportKey(recipe)] = report;
     unawaited(open());
   }
 
@@ -366,9 +488,11 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
   bool get empty =>
       recipe.values.isEmpty &&
       recipe.from != MadeFrom.favorites &&
-      recipe.from != MadeFrom.played;
+      recipe.from != MadeFrom.played &&
+      recipe.from != MadeFrom.period;
 
-  Future<void> generate({int? seed}) async {
+  /// [again] asks for another list from the same choices.
+  Future<void> generate({int? seed, bool again = false}) async {
     final all = index;
     if (all == null) return;
     final ticket = ++request;
@@ -382,6 +506,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
     if (empty) {
       setState(() {
         tracks = const [];
+        period = null;
         loading = false;
       });
       return;
@@ -394,11 +519,16 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
       for (final (i, t) in tracks.indexed)
         if (pins.contains(t.id)) (i, t.id),
     ];
+    final asked = recipe;
     bool cancelled() => !mounted || ticket != request;
     void show(WorkshopResult result) {
       if (cancelled()) return;
       setState(() {
         tracks = result.tracks;
+        period = result.period;
+        if (result.period case final made?) {
+          reports[_reportKey(asked)] = made.report;
+        }
         reasons = {
           for (final (i, t) in result.tracks.indexed) t.id: result.reasons[i],
         };
@@ -414,6 +544,8 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
           without: turnedDown,
           seed: seed ?? Random().nextInt(1 << 30),
           over: all,
+          again: again,
+          report: reports[_reportKey(recipe)],
           // The person may already have changed the list by hand.
           better: (result) {
             if (!touched) show(result);
@@ -457,6 +589,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
         MadeFrom.artist => [?artists.firstOrNull],
         MadeFrom.genre => [?genres.firstOrNull],
         MadeFrom.decade => [?decades.lastOrNull],
+        MadeFrom.mood => [playlistMoods.keys.first],
         _ => const [],
       },
     ),
@@ -478,6 +611,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
       ],
       without: turnedDown,
       over: all,
+      report: reports[_reportKey(recipe)],
     );
     if (!mounted) return;
     final now = {for (final t in tracks) t.id};
@@ -492,6 +626,13 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
       } else {
         tracks[at] = next.$1;
         reasons = {...reasons, next.$1.id: next.$2};
+        if ((period, result.period) case (final now?, final made?)) {
+          period = (
+            notes: {...now.notes, next.$1.id: ?made.notes[next.$1.id]},
+            missing: now.missing,
+            report: now.report,
+          );
+        }
       }
     });
   }
@@ -538,6 +679,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
                     const SizedBox(height: 24),
                     ...heading(),
                     for (final (i, t) in tracks.indexed) line(i, t),
+                    ?absent(),
                   ],
                 )
               : Row(
@@ -564,6 +706,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
                               itemBuilder: (_, i) => line(i, tracks[i]),
                             ),
                           ),
+                          ?absent(),
                         ],
                       ),
                     ),
@@ -582,7 +725,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
           ),
         OutlinedButton.icon(
           key: const ValueKey('generate.again'),
-          onPressed: loading || empty ? null : () => generate(),
+          onPressed: loading || empty ? null : () => generate(again: true),
           icon: const MtIcon(Icons.autorenew, size: 18),
           label: const UiText('Gerar de novo'),
         ),
@@ -599,18 +742,17 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
   List<Widget> heading() {
     final time = tracks.fold(Duration.zero, (sum, t) => sum + t.duration);
     final loved = tracks.where((t) => index?.isFavorite(t) ?? false).length;
-    return [
-      TextField(
-        key: const ValueKey('generate.name'),
-        controller: name,
-        maxLength: 120,
-        onChanged: (text) => named = text.trim().isNotEmpty,
-        decoration: InputDecoration(
-          hintText: ui(context, 'Nome da playlist'),
-          counterText: '',
-        ),
+    final field = TextField(
+      key: const ValueKey('generate.name'),
+      controller: name,
+      maxLength: 120,
+      onChanged: (text) => named = text.trim().isNotEmpty,
+      decoration: InputDecoration(
+        hintText: ui(context, 'Nome da playlist'),
+        counterText: '',
       ),
-      Padding(
+    );
+    final about = Padding(
         padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
         child: Text(
           failed
@@ -632,12 +774,105 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
           key: const ValueKey('generate.about'),
           style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
-      ),
+      );
+    return [
+      if (MediaQuery.sizeOf(context).width < 980) ...[
+        field,
+        about,
+      ] else
+        Row(
+          children: [
+            ExcludeSemantics(
+              child: SizedBox.square(
+                dimension: 96,
+                // The drawing the playlist can be given, with its name.
+                child: ListenableBuilder(
+                  listenable: name,
+                  builder: (context, _) => PlaylistCoverArt(
+                    style: const CoverStyle(model: CoverModel.name),
+                    name: name.text,
+                    stuff: CoverStuff(count: tracks.length),
+                    radius: 20,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [field, about],
+              ),
+            ),
+          ],
+        ),
+      const SizedBox(height: 6),
       SizedBox(
         height: 3,
         child: loading ? const LinearProgressIndicator() : null,
       ),
     ];
+  }
+
+  /// What was heard in the period and is not in the library.
+  Widget? absent() {
+    final missing = period?.missing ?? const [];
+    if (missing.isEmpty || recipe.from != MadeFrom.period) return null;
+    final colors = Theme.of(context).colorScheme;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          uiFormat(
+            context,
+            missing.length == 1
+                ? '1 ouvida não está na biblioteca'
+                : '${missing.length} ouvidas não estão na biblioteca',
+            missing.length == 1
+                ? '1 that you heard is not in the library'
+                : '${missing.length} that you heard are not in the library',
+          ),
+          style: TextStyle(fontSize: 13.5, color: colors.onSurfaceVariant),
+        ),
+        TextButton(
+          key: const ValueKey('generate.missing'),
+          style: TextButton.styleFrom(
+            side: BorderSide.none,
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (context) => MtDialog(
+              tone: violetTone,
+              title: Text(
+                uiFormat(context, 'Fora da biblioteca', 'Not in the library'),
+              ),
+              content: SizedBox(
+                width: 480,
+                height: min(420, 64.0 * missing.length + 8),
+                child: ListView.builder(
+                  itemCount: missing.length,
+                  itemBuilder: (_, i) => DialogLine(
+                    picture: const MtIcon(Icons.music_note, size: 22),
+                    pictureSize: 32,
+                    title: missing[i].title,
+                    detail: missing[i].artist,
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const UiText('Fechar'),
+                ),
+              ],
+            ),
+          ),
+          child: Text(uiFormat(context, 'Ver quais', 'See which')),
+        ),
+      ],
+    );
   }
 
   Widget line(int i, Track track) {
@@ -654,7 +889,10 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
           if (reasons[track.id] case final reason?
               when MediaQuery.sizeOf(context).width > 980)
             Text(
-              pickReason(context, reason),
+              switch (period?.notes[track.id]) {
+                final note? => periodReason(context, note, reason),
+                null => pickReason(context, reason),
+              },
               style: TextStyle(
                 fontSize: 12.5,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -694,13 +932,15 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
           'A partir de',
           child: PillChoice<MadeFrom>(
             value: recipe.from,
-            items: const {
+            items: {
               MadeFrom.artist: 'Artista',
               MadeFrom.genre: 'Gênero',
               MadeFrom.decade: 'Década',
               MadeFrom.song: 'Música',
               MadeFrom.favorites: 'Favoritas',
               MadeFrom.played: 'Mais ouvidas',
+              if (widget.workshop.listening != null) MadeFrom.period: 'Período',
+              MadeFrom.mood: 'Humor',
             },
             onChanged: index == null ? null : choose,
           ),
@@ -768,15 +1008,38 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
             ),
             gap,
           ],
+          MadeFrom.mood => [
+            FieldLabel(
+              'Humor',
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final mood in playlistMoods.keys)
+                    ChoiceChip(
+                      key: ValueKey('generate.mood.$mood'),
+                      label: Text(moodName(context, mood)),
+                      showCheckmark: false,
+                      selected: recipe.values.contains(mood),
+                      onSelected: (_) =>
+                          change(recipe.copyWith(values: [mood])),
+                    ),
+                ],
+              ),
+            ),
+            gap,
+          ],
+          MadeFrom.period => periodOptions(),
           _ => const <Widget>[],
         },
-        FieldLabel(
-          'Músicas',
-          child: PickByChoice(
-            value: recipe.by,
-            onChanged: (value) => change(recipe.copyWith(by: value)),
+        if (recipe.from != MadeFrom.period)
+          FieldLabel(
+            'Músicas',
+            child: PickByChoice(
+              value: recipe.by,
+              onChanged: (value) => change(recipe.copyWith(by: value)),
+            ),
           ),
-        ),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -828,14 +1091,127 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
             onChanged: (value) => change(recipe.copyWith(fewOfSimilar: value)),
           )
         else if (recipe.from == MadeFrom.genre ||
-            recipe.from == MadeFrom.decade)
+            recipe.from == MadeFrom.decade ||
+            recipe.from == MadeFrom.mood ||
+            recipe.from == MadeFrom.period &&
+                recipe.values.isEmpty &&
+                recipe.pick != PeriodPick.albums)
           SettingSwitch(
             label: 'Poucas de cada artista',
             value: recipe.fewOfSimilar,
             onChanged: (value) => change(recipe.copyWith(fewOfSimilar: value)),
           ),
+        if (widget.workshop.here != null)
+          SettingSwitch(
+            label: 'Só o que toca offline',
+            value: recipe.offline,
+            onChanged: (value) => change(recipe.copyWith(offline: value)),
+          ),
       ],
     );
+  }
+
+  List<Widget> periodOptions() {
+    final colors = Theme.of(context).colorScheme;
+    const gap = SizedBox(height: 18);
+    final alone = this.alone;
+    return [
+      FieldLabel(
+        'De quando e de quem',
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            PeriodButton(
+              key: const ValueKey('generate.period'),
+              value: (
+                id: recipe.days == null ? recipe.period : 'custom',
+                days: recipe.days,
+              ),
+              all: recipe.source != 'listenbrainz',
+              first: widget.workshop.firstDay == null
+                  ? null
+                  : () => widget.workshop.firstDay!(recipe.source),
+              onChanged: (chosen) =>
+                  change(recipe.during(chosen.id, chosen.days)),
+            ),
+            for (final artist in recipe.values)
+              InputChip(
+                label: Text(artist),
+                onDeleted: () => change(
+                  recipe.copyWith(
+                    values: [
+                      for (final a in recipe.values)
+                        if (a != artist) a,
+                    ],
+                  ),
+                ),
+              ),
+            if (recipe.values.length < 5)
+              ActionChip(
+                key: const ValueKey('generate.period.artist'),
+                avatar: MtIcon(
+                  recipe.values.isEmpty ? Icons.people : Icons.add,
+                  size: 16,
+                ),
+                label: UiText(
+                  recipe.values.isEmpty ? 'Todos os artistas' : 'Outro',
+                ),
+                onPressed: addArtist,
+              ),
+          ],
+        ),
+      ),
+      gap,
+      FieldLabel(
+        'O que pegar',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final pick in PeriodPick.values)
+                  ChoiceChip(
+                    key: ValueKey('generate.pick.${pick.name}'),
+                    label: Text(periodPick(context, pick).$1),
+                    showCheckmark: false,
+                    selected: recipe.pick == pick,
+                    onSelected: alone && pick.compares
+                        ? null
+                        : (_) => change(recipe.copyWith(pick: pick)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                alone
+                    ? uiFormat(
+                        context,
+                        recipe.period == 'all'
+                            ? 'Em alta, Novidades e Favoritas esquecidas comparam com o período anterior. Para usar, escolha um período menor.'
+                            : 'Em alta, Novidades e Favoritas esquecidas precisam do histórico completo deste período e do anterior.',
+                        recipe.period == 'all'
+                            ? 'On the rise, New and Forgotten favorites compare with the period before. To use them, choose a shorter one.'
+                            : 'On the rise, New and Forgotten favorites need the complete history of this period and of the one before.',
+                      )
+                    : periodPick(context, recipe.pick).$2,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.4,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      gap,
+    ];
   }
 
   void count(int by) => change(
@@ -1471,6 +1847,9 @@ class _RedoDialogState extends State<_RedoDialog> {
               spacing: 16,
               runSpacing: 8,
               children: [
+                if (recipe.from == MadeFrom.period)
+                  Text(recipeName(context, recipe, null))
+                else
                 PickByChoice(
                   value: recipe.by,
                   onChanged: (value) {

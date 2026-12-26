@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'listening_dates.dart';
 import '../infrastructure/lastfm.dart';
 import '../persistence/library_store.dart';
 import 'catalog.dart';
@@ -291,6 +292,48 @@ class ListeningInsightsRepository {
 
   /// The report of this period being made before anyone opened the page.
   Future<ListeningReport?>? underway(String user, String period) => null;
+
+  /// The first day there can be plays from.
+  Future<DateTime> firstDay() async {
+    // The oldest service, Last.fm, began then.
+    if (!onThisComputer) return DateTime(2002);
+    final rows = await store.database.rawQuery(
+      'SELECT MIN(first) AS first FROM (SELECT MIN(started_at) AS first FROM history'
+      "${source == 'all' ? ' UNION ALL SELECT MIN(started_at) FROM outside_plays' : ''})",
+    );
+    final at = DateTime.tryParse('${rows.first['first'] ?? ''}');
+    return at?.toLocal() ?? DateTime.now();
+  }
+
+  /// The plays of a period for something other than the statistics page: what
+  /// is saved when it is recent or when nothing newer can be read.
+  Future<ListeningReport> ofPeriod({
+    required String user,
+    required String period,
+    DaySpan? days,
+    bool offline = false,
+    DateTime? now,
+  }) async {
+    final at = now ?? DateTime.now();
+    final key = listeningKey(period, days, at);
+    final saved = await cached(user, key);
+    final fresh = saved != null &&
+        at.toUtc().difference(saved.updatedAt.toUtc()).inMinutes.abs() < 10;
+    if (saved != null && (fresh || offline && !onThisComputer)) return saved;
+    final (:from, :until) = listeningReach(period, days, at);
+    try {
+      return await load(
+        user: user,
+        period: key,
+        from: from,
+        until: until,
+        request: ListeningRequest(),
+      );
+    } catch (_) {
+      if (saved != null) return saved;
+      rethrow;
+    }
+  }
 
   /// Progress is a percentage instead of a number of pages.
   bool get percentProgress => source == 'listenbrainz';

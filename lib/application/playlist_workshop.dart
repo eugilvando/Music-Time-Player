@@ -9,6 +9,8 @@ import '../library/artist_similarity.dart';
 import '../library/catalog.dart';
 import '../library/insight_artist_templates.dart';
 import '../library/library_desk.dart';
+import '../library/listening_insights.dart';
+import '../library/listening_playlist.dart';
 import '../library/mix_exclusions.dart';
 import '../library/playlist_maker.dart';
 import '../persistence/library_store.dart';
@@ -19,6 +21,16 @@ typedef WorkshopResult = ({
   List<Track> tracks,
   List<PickReason> reasons,
   bool local,
+
+  /// Of a period: why each song is here, what was heard and is not in the
+  /// library, and the plays it was made with.
+  PeriodResult? period,
+});
+
+typedef PeriodResult = ({
+  Map<String, PeriodNote> notes,
+  List<({String title, String artist})> missing,
+  ListeningReport report,
 });
 
 /// Makes playlists with what the app knows: the library, what was heard, the
@@ -32,6 +44,9 @@ class PlaylistWorkshop {
     required this.similarity,
     required this.offline,
     required this.unusable,
+    this.here,
+    this.listening,
+    this.firstDay,
     LibraryDesk? desk,
   }) : desk = desk ?? LibraryDesk.shared;
 
@@ -47,6 +62,16 @@ class PlaylistWorkshop {
   /// Songs that cannot play now.
   final Future<Set<String>> Function() unusable;
   final LibraryDesk desk;
+
+  /// Songs that play without a connection.
+  final Future<Set<String>> Function()? here;
+
+  /// The plays of the period of a recipe; without it nothing is made from a
+  /// period.
+  final Future<ListeningReport> Function(PlaylistRecipe recipe)? listening;
+
+  /// The first day there can be plays from.
+  final Future<DateTime> Function(String source)? firstDay;
 
   /// Set by the app: brings one playlist back from a backup, the last one
   /// when no [file] is given. True when something changed.
@@ -102,6 +127,8 @@ class PlaylistWorkshop {
     CatalogIndex? over,
     void Function(WorkshopResult result)? better,
     bool Function()? cancelled,
+    ListeningReport? report,
+    bool again = false,
   }) async {
     final index = over ?? await this.index();
     final draw = seed ?? Random().nextInt(1 << 30);
@@ -115,11 +142,75 @@ class PlaylistWorkshop {
     };
     final exclusions = MixExclusions.shared;
     var out = <String>{...without, ...await unusable()};
+    if (recipe.offline) {
+      final here = await this.here?.call() ?? const <String>{};
+      out.addAll([
+        for (final track in index.tracks)
+          if (!here.contains(track.id)) track.id,
+      ]);
+    }
     if (exclusions != null) {
       out.addAll(
         artists.length == 1
             ? exclusions.besides(index.tracks, artists.single)
             : exclusions.ids,
+      );
+    }
+    if (recipe.from == MadeFrom.period) {
+      final plays = report ?? await listening!(recipe);
+      if (recipe.pick.compares && !canCompareListening(plays)) {
+        // Who asked learns from the report that nothing can be compared.
+        return (
+          tracks: const [],
+          reasons: const [],
+          local: true,
+          period: (notes: const {}, missing: const [], report: plays),
+        );
+      }
+      final made = await desk.ask(index, periodPlaces, (
+        recipe: recipe,
+        report: plays,
+        without: out,
+        kept: kept,
+        seed: again ? draw : null,
+      ));
+      return (
+        tracks: [for (final id in made.ids) ?index.byId[id]],
+        reasons: made.reasons,
+        local: true,
+        period: (
+          notes: {
+            for (final (i, id) in made.ids.indexed) id: made.notes[i],
+          },
+          missing: made.missing,
+          report: plays,
+        ),
+      );
+    }
+    if (recipe.from == MadeFrom.mood) {
+      final found = await templates.tagPlaylist(
+        recipe.values.firstOrNull ?? 'calm',
+        [
+          for (final track in index.tracks)
+            if (!track.libraryHidden && !out.contains(track.id)) track,
+        ],
+        1000,
+        genre: false,
+        offline: offline(),
+      );
+      final made = await desk.ask(index, makePlaces, (
+        recipe: recipe,
+        similar: found.ids,
+        rankings: const {},
+        without: out,
+        kept: kept,
+        seed: draw,
+      ));
+      return (
+        tracks: [for (final id in made.ids) ?index.byId[id]],
+        reasons: made.reasons,
+        local: false,
+        period: null,
       );
     }
     final radio = recipe.from == MadeFrom.song || recipe.radio;
@@ -162,6 +253,7 @@ class PlaylistWorkshop {
         tracks: [for (final id in made.ids) ?index.byId[id]],
         reasons: made.reasons,
         local: found.$2.isEmpty,
+        period: null,
       );
     }
 

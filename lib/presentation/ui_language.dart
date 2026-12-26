@@ -133,6 +133,10 @@ String uiSourceFolder(BuildContext context, String value) =>
     ? ui(context, value)
     : value;
 
+/// The same with English first, for the statistics.
+String insightText(BuildContext context, String en, String pt) =>
+    Localizations.of<UiLanguage>(context, UiLanguage)?.code == 'pt' ? pt : en;
+
 String uiFormat(BuildContext context, String portuguese, String english) =>
     Localizations.of<UiLanguage>(context, UiLanguage)?.code == 'en'
     ? english
@@ -1304,6 +1308,12 @@ const englishLabels = <String, String>{
   'Não foi possível gerar a playlist.': 'Could not make the playlist.',
   'Outro': 'Another',
   'Poucas de cada artista': 'Few of each artist',
+  'De quando e de quem': 'From when and by whom',
+  'O que pegar': 'What to take',
+  'Período': 'Period',
+  'Humor': 'Mood',
+  'Todos os artistas': 'All artists',
+  'Só o que toca offline': 'Only what plays offline',
   'Quantidade': 'How many',
   'Refazer mixes e rádios': 'Redo mixes and radios',
   'Rádio': 'Radio',

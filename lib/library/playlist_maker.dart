@@ -3,13 +3,27 @@ import 'dart:math';
 
 import '../domain/track.dart';
 import 'catalog.dart';
+import 'listening_dates.dart';
 import 'scrobble_match.dart';
 
 /// Which songs come first.
 enum PickBy { popular, mine, discover }
 
 /// What a playlist is made from.
-enum MadeFrom { artist, genre, decade, song, favorites, played }
+enum MadeFrom { artist, genre, decade, song, favorites, played, period, mood }
+
+/// What to take from a period.
+enum PeriodPick {
+  top,
+  rising,
+  fresh,
+  albums,
+  forgotten,
+  deepCuts;
+
+  /// Looks at the period before too.
+  bool get compares => this == rising || this == fresh || this == forgotten;
+}
 
 /// How a playlist was made, kept with it so that it can be made again.
 class PlaylistRecipe {
@@ -21,11 +35,27 @@ class PlaylistRecipe {
     this.count = 50,
     this.oneVersion = true,
     this.fewOfSimilar = true,
+    this.offline = false,
+    this.pick = PeriodPick.top,
+    this.period = '30',
+    this.days,
+    this.source = '',
   });
   final MadeFrom from;
 
-  /// Artists, genres, decades ("1990") or the id of a song.
+  /// Artists, genres, decades ("1990"), a mood or the id of a song. The
+  /// artists of a period; none for all of them.
   final List<String> values;
+
+  /// Only what plays without a connection.
+  final bool offline;
+
+  /// Of a period: what to take, its name ("30", "last_month") or its days,
+  /// and where the plays are read from. "Last 30 days" are always the ones of
+  /// when the playlist is made.
+  final PeriodPick pick;
+  final String period, source;
+  final DaySpan? days;
 
   /// Similar artists too.
   final bool radio;
@@ -47,7 +77,15 @@ class PlaylistRecipe {
     int? count,
     bool? oneVersion,
     bool? fewOfSimilar,
+    bool? offline,
+    PeriodPick? pick,
+    String? source,
   }) => PlaylistRecipe(
+    offline: offline ?? this.offline,
+    pick: pick ?? this.pick,
+    source: source ?? this.source,
+    period: period,
+    days: days,
     from: from ?? this.from,
     values: values ?? this.values,
     radio: radio ?? this.radio,
@@ -57,7 +95,33 @@ class PlaylistRecipe {
     fewOfSimilar: fewOfSimilar ?? this.fewOfSimilar,
   );
 
+  /// The same in another period; [days] only when it has no name.
+  PlaylistRecipe during(String period, [DaySpan? days]) => PlaylistRecipe(
+    from: from,
+    values: values,
+    radio: radio,
+    by: by,
+    count: count,
+    oneVersion: oneVersion,
+    fewOfSimilar: fewOfSimilar,
+    offline: offline,
+    // Before everything there is nothing to compare with.
+    pick: period == 'all' && pick.compares ? PeriodPick.top : pick,
+    source: source,
+    period: period,
+    days: days,
+  );
+
+  static String _day(DateTime day) => day.toIso8601String().substring(0, 10);
+
   String encode() => jsonEncode({
+    if (offline) 'offline': true,
+    if (from == MadeFrom.period) ...{
+      'pick': pick.name,
+      'period': period,
+      'source': source,
+      if (days case final days?) 'days': [_day(days.from), _day(days.to)],
+    },
     'from': from.name,
     'values': values,
     'radio': radio,
@@ -75,7 +139,23 @@ class PlaylistRecipe {
       if (map is! Map) return null;
       final from = MadeFrom.values.asNameMap()[map['from']];
       if (from == null) return null;
+      DaySpan? days;
+      if (map['days'] case [final String a, final String b]) {
+        days = (from: DateTime.parse(a), to: DateTime.parse(b));
+      }
+      final period = '${map['period'] ?? '30'}';
+      if (from == MadeFrom.period &&
+          days == null &&
+          period != 'all' &&
+          spanOf(period, DateTime(2026)) == null) {
+        return null;
+      }
       return PlaylistRecipe(
+        offline: map['offline'] == true,
+        pick: PeriodPick.values.asNameMap()[map['pick']] ?? PeriodPick.top,
+        period: period,
+        source: '${map['source'] ?? ''}',
+        days: days,
         from: from,
         values: [for (final v in map['values'] as List? ?? const []) '$v'],
         radio: map['radio'] == true,
@@ -99,7 +179,8 @@ typedef MadePlaylist = ({List<Track> tracks, List<PickReason> reasons});
 typedef MakerQuestion = ({
   PlaylistRecipe recipe,
 
-  /// Similar artists of the ones asked for, the most similar first.
+  /// Similar artists of the ones asked for, the most similar first. For a
+  /// mood, the ids of the songs that have it, the most played first.
   List<String> similar,
 
   /// Titles of each artist ([artistNameKey]), the most played in the world
@@ -366,6 +447,37 @@ MadePlaylist makePlaylist(CatalogIndex index, MakerQuestion question) {
           ]);
         }
       }
+    case MadeFrom.mood:
+      final byId = index.byId, out = question.without;
+      final place = {
+        for (final (i, id) in question.similar.indexed) id: i,
+      };
+      final songs = [
+        for (final id in place.keys)
+          if (byId[id] case final t? when !t.libraryHidden && !out.contains(id)) t,
+      ];
+      int heard(Track t) => switch (recipe.by) {
+        PickBy.popular => 0,
+        PickBy.mine => -plays(t),
+        PickBy.discover => min(plays(t), 3),
+      };
+      songs.sort((a, b) {
+        final first = heard(a).compareTo(heard(b));
+        return first != 0 ? first : place[a.id]!.compareTo(place[b.id]!);
+      });
+      final drawn = stir(songs, needed);
+      final many = <String, int>{};
+      for (final most in [recipe.fewOfSimilar ? PlaylistRecipe.ofSimilar : null, null]) {
+        for (final t in drawn) {
+          if (chosen.length >= needed) break;
+          final artist = artistNameKey(t.mainArtist);
+          if (most != null && (many[artist] ?? 0) >= most) continue;
+          if (take(t)) many[artist] = (many[artist] ?? 0) + 1;
+        }
+      }
+    // Made by [periodPlaces], with the plays of the period.
+    case MadeFrom.period:
+      break;
     case MadeFrom.favorites:
       around([(null, pool.where(index.isFavorite).toList(), null)]);
     case MadeFrom.played:

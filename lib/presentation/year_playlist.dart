@@ -7,6 +7,7 @@ import '../library/year_review.dart';
 import '../persistence/library_store.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
+import 'playlist_generate.dart' show savePlaylist;
 import 'ui_language.dart';
 import 'vivid.dart';
 import 'vivid_dialog.dart';
@@ -63,10 +64,16 @@ class _YearPlaylistDialogState extends State<YearPlaylistDialog> {
       failed = false;
     });
     try {
-      await widget.store.importPlaylist(text, [
+      final id = await savePlaylist(context, widget.store, text, [
         for (final track in songs(kind)) track.id,
       ]);
-      if (mounted) Navigator.pop(context, text);
+      if (!mounted) return;
+      if (id == null) {
+        // The name exists and nothing was decided.
+        setState(() => busy = false);
+      } else {
+        Navigator.pop(context, text);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {

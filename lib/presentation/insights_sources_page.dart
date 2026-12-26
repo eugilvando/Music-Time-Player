@@ -9,7 +9,6 @@ import '../library/listening_insights.dart';
 import '../library/catalog.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
-import '../library/insight_artist_templates.dart';
 import 'listening_insights_page.dart';
 import 'ui_language.dart';
 
@@ -160,11 +159,6 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
               year: widget.sources.year,
               month: widget.sources.month,
               repository: repository,
-              artistTemplates: InsightArtistTemplates(
-                widget.store,
-                p.lastfm,
-                community: p.community,
-              ),
               profileUser: user,
               sourceLabel: ui(context, available[source]!),
               sources: {

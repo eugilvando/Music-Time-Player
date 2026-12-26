@@ -3550,6 +3550,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
             track.id,
       };
     },
+    here: availableOffline,
+    listening: (recipe) {
+      final choice = insightsChoice(
+        providers,
+        recipe.source.isEmpty ? null : recipe.source,
+      );
+      return insightSources
+          .of(choice.source, listeningInsights)
+          .ofPeriod(
+            user: choice.user,
+            period: recipe.period,
+            days: recipe.days,
+            offline: widget.settings.visualBool(
+              'offline_only',
+              fallback: false,
+            ),
+          );
+    },
+    firstDay: (source) => insightSources
+        .of(
+          insightsChoice(providers, source.isEmpty ? null : source).source,
+          listeningInsights,
+        )
+        .firstDay(),
   );
 
   late final artistRankings = InsightArtistTemplates(
