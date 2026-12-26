@@ -252,15 +252,13 @@ ArtistPreview prepareItemPreview(
 /// labelled by the caller. Deduplication follows catalog artist identity.
 List<String> suggestedMixArtists(CatalogIndex index, List<Track> tracks) {
   final groups = index.groups('artists', tracks);
+  final favorites = {
+    for (final key in index.collectionFavorites)
+      if (key.startsWith('artist:')) artistNameKey(key.substring(7)),
+  };
   int score(CatalogGroup g) =>
       g.tracks.fold(0, (n, t) => n + index.plays(t)) +
-      (index.collectionFavorites.any(
-            (k) =>
-                k.startsWith('artist:') &&
-                artistNameKey(k.substring(7)) == artistNameKey(g.name),
-          )
-          ? 1000000
-          : 0) +
+      (favorites.contains(artistNameKey(g.name)) ? 1000000 : 0) +
       g.tracks.where(index.isFavorite).length * 1000;
   final scores = {for (final group in groups) group.id: score(group)};
   groups.sort((a, b) {

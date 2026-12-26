@@ -221,9 +221,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Set<String> indicatorFavorites = {}, indicatorAlbumCollections = {};
   Set<String> get indicatorCollections {
     final current = widget.settings.collectionFavorites;
-    if (indicatorRevision != catalogRevision ||
+    // A play changes neither the albums nor what is loved.
+    if (indicatorRevision != libraryRevision ||
         !setEquals(current, indicatorFavorites)) {
-      indicatorRevision = catalogRevision;
+      indicatorRevision = libraryRevision;
       indicatorFavorites = current;
       indicatorAlbumCollections = {
         ...current,
@@ -3607,10 +3608,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     community: providers.community,
   );
   /// Favorite artists by [artistNameKey].
-  Set<String> get favoriteArtistKeys => {
-    for (final id in widget.settings.collectionFavorites)
-      if (id.startsWith('artist:')) artistNameKey(id.substring(7)),
-  };
+  Set<String> get favoriteArtistKeys =>
+      widget.settings.favoriteArtists.keys.toSet();
 
   Future<List<String>> similarForDiscover(String artist) =>
       artistSimilarity.names(

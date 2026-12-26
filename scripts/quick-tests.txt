@@ -136,7 +136,6 @@ test/year_page_5_0_1_test.dart
 test/scrobblers_5_0_1_test.dart
 test/play_history_5_0_1_test.dart
 test/past_queues_5_0_1_test.dart
-test/update_check_test.dart
 test/source_health_5_1_test.dart
 test/playlist_maker_test.dart
 test/mix_exclusions_test.dart
@@ -148,3 +147,5 @@ test/offline_shelf_test.dart
 test/news_5_2_0_test.dart
 test/favorite_twins_5_2_0_test.dart
 test/release_1_0_test.dart
+test/period_picker_5_2_2_test.dart
+test/playlist_period_5_2_2_test.dart

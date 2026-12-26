@@ -161,10 +161,14 @@ class PlaylistWorkshop {
       if (recipe.pick.compares && !canCompareListening(plays)) {
         // Who asked learns from the report that nothing can be compared.
         return (
-          tracks: const [],
-          reasons: const [],
+          tracks: const <Track>[],
+          reasons: const <PickReason>[],
           local: true,
-          period: (notes: const {}, missing: const [], report: plays),
+          period: (
+            notes: const <String, PeriodNote>{},
+            missing: const <({String title, String artist})>[],
+            report: plays,
+          ),
         );
       }
       final made = await desk.ask(index, periodPlaces, (
@@ -201,7 +205,7 @@ class PlaylistWorkshop {
       final made = await desk.ask(index, makePlaces, (
         recipe: recipe,
         similar: found.ids,
-        rankings: const {},
+        rankings: const <String, List<String>>{},
         without: out,
         kept: kept,
         seed: draw,

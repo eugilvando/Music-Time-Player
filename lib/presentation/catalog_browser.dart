@@ -1901,12 +1901,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       collection.startsWith('album:') && values.isNotEmpty
       ? values.expand(albumFavoriteAliases).toSet()
       : collection.startsWith('artist:')
-      ? widget.settings.collectionFavorites.where(
-          (key) =>
-              key.startsWith('artist:') &&
-              artistNameKey(key.substring(7)) ==
-                  artistNameKey(collection.substring(7)),
-        )
+      ? widget.settings.favoriteArtists[artistNameKey(
+              collection.substring(7),
+            )] ??
+            const []
       : const [];
 
   bool favoriteCollection(String collection, List<Track> values) =>

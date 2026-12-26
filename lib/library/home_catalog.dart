@@ -239,11 +239,12 @@ HomeData prepareHome(
               : <CatalogGroup>[])
           .where((g) => g.id != 'unknown')
           .toList();
-  bool artistFavorite(CatalogGroup g) => index.collectionFavorites.any(
-    (key) =>
-        key.startsWith('artist:') &&
-        artistNameKey(key.substring(7)) == artistNameKey(g.name),
-  );
+  final favoriteArtists = {
+    for (final key in index.collectionFavorites)
+      if (key.startsWith('artist:')) artistNameKey(key.substring(7)),
+  };
+  bool artistFavorite(CatalogGroup g) =>
+      favoriteArtists.contains(artistNameKey(g.name));
   bool unheard(CatalogGroup g) => g.tracks.every((t) => index.plays(t) == 0);
   bool suggests(CatalogGroup g) =>
       index.outOfMixes.isEmpty ||

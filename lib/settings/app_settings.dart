@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../library/catalog.dart' show artistNameKey;
 import '../library/home_catalog.dart' show homeSectionLabels;
 import 'sidebar_layout.dart';
 
@@ -247,8 +248,37 @@ class AppSettings extends ChangeNotifier {
   int get crossfadeDuration =>
       visualNumber('crossfade_seconds', 4).round().clamp(1, 12);
 
-  Set<String> get collectionFavorites =>
-      (preferences.getStringList('collections.favorites') ?? []).toSet();
+  /// Favorite albums, artists and playlists. Every card asks for them: the
+  /// set is made again only when what is saved changes. Not to be changed.
+  Set<String> get collectionFavorites {
+    final saved = preferences.get('collections.favorites');
+    if (_favoriteSet == null || !identical(saved, _favoriteList)) {
+      _favoriteList = saved;
+      _favoriteSet = {
+        ...?preferences.getStringList('collections.favorites'),
+      };
+      _favoriteArtists = null;
+    }
+    return _favoriteSet!;
+  }
+
+  Object? _favoriteList;
+  Set<String>? _favoriteSet;
+  Map<String, List<String>>? _favoriteArtists;
+
+  /// The marks of each favorite artist, by [artistNameKey].
+  Map<String, List<String>> get favoriteArtists {
+    final all = collectionFavorites;
+    return _favoriteArtists ??= () {
+      final result = <String, List<String>>{};
+      for (final mark in all) {
+        if (!mark.startsWith('artist:')) continue;
+        (result[artistNameKey(mark.substring(7))] ??= []).add(mark);
+      }
+      return result;
+    }();
+  }
+
   int lyricsOffset(String trackId) =>
       preferences.getInt('lyrics.offset.$trackId') ?? 0;
 
@@ -388,7 +418,7 @@ class AppSettings extends ChangeNotifier {
     String key, {
     Iterable<String> aliases = const [],
   }) async {
-    final values = collectionFavorites;
+    final values = {...collectionFavorites};
     if (values.contains(key) || aliases.any(values.contains)) {
       values.remove(key);
       values.removeAll(aliases);
@@ -403,7 +433,7 @@ class AppSettings extends ChangeNotifier {
     Map<String, Iterable<String>> collections,
     bool favorite,
   ) async {
-    final values = collectionFavorites;
+    final values = {...collectionFavorites};
     for (final MapEntry(:key, value: aliases) in collections.entries) {
       if (!favorite) {
         values.remove(key);

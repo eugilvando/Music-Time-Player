@@ -59,12 +59,12 @@ class PeriodButton extends StatelessWidget {
   final DateTime? now;
 
   Future<void> open(BuildContext context) async {
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final themes = InheritedTheme.capture(from: context, to: navigator.context);
     final start =
         await first?.call().catchError((Object _) => DateTime(1970)) ??
         DateTime(1970);
     if (!context.mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final themes = InheritedTheme.capture(from: context, to: navigator.context);
     final box = context.findRenderObject()! as RenderBox;
     final over = navigator.overlay!.context.findRenderObject()! as RenderBox;
     final from = box.localToGlobal(Offset.zero, ancestor: over) & box.size;
