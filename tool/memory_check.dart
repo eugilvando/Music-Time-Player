@@ -161,57 +161,6 @@ bool stillLoading() {
   return found;
 }
 
-/// How long each page takes until nothing in it is loading, twice.
-Future<void> opening(dynamic library) async {
-  var longest = 0;
-  void timings(List<FrameTiming> list) {
-    for (final frame in list) {
-      final took = frame.totalSpan.inMilliseconds;
-      if (took > longest) longest = took;
-    }
-  }
-
-  WidgetsBinding.instance.addTimingsCallback(timings);
-  for (final visit in ['first', 'second']) {
-    for (final section in [
-      AppSection.insights,
-      AppSection.songs,
-      AppSection.discover,
-      AppSection.history,
-      AppSection.playlists,
-      AppSection.folders,
-      AppSection.years,
-      AppSection.genres,
-      AppSection.artists,
-      AppSection.albums,
-      AppSection.favorites,
-      AppSection.library,
-      AppSection.downloads,
-      AppSection.home,
-    ]) {
-      longest = 0;
-      final clock = Stopwatch()..start();
-      library.widget.onNavigate(section);
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
-      var calm = 0, ready = -1;
-      while (clock.elapsedMilliseconds < 20000 && calm < 6) {
-        if (stillLoading()) {
-          calm = 0;
-        } else if (++calm == 1) {
-          ready = clock.elapsedMilliseconds;
-        }
-        await WidgetsBinding.instance.endOfFrame;
-      }
-      await wait(2);
-      write(
-        'open $visit ${section.name}: ${calm < 6 ? 'never' : '$ready ms'}, longest frame $longest ms',
-      );
-    }
-  }
-  WidgetsBinding.instance.removeTimingsCallback(timings);
-}
-
 /// The frames of Home: how long the app takes to build each one.
 Future<void> check() async {
   final builds = <double>[];
