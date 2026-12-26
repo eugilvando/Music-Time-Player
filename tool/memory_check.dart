@@ -139,6 +139,78 @@ Future<void> browse(dynamic library, AppSection section, int pages) async {
   }
 }
 
+/// Whether something under the page still says that it is loading.
+bool stillLoading() {
+  var found = false;
+  void visit(Element element) {
+    if (found) return;
+    final widget = element.widget;
+    if (widget is Offstage && widget.offstage) return;
+    if (widget is ProgressIndicator && widget.value == null ||
+        const {'HomeSkeleton', 'GroupsSkeleton', 'PageWait'}.contains(
+          widget.runtimeType.toString(),
+        )) {
+      found = true;
+      return;
+    }
+    element.visitChildElements(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+  return found;
+}
+
+/// How long each page takes until nothing in it is loading, twice.
+Future<void> opening(dynamic library) async {
+  var longest = 0;
+  void timings(List<FrameTiming> list) {
+    for (final frame in list) {
+      final took = frame.totalSpan.inMilliseconds;
+      if (took > longest) longest = took;
+    }
+  }
+
+  WidgetsBinding.instance.addTimingsCallback(timings);
+  for (final visit in ['first', 'second']) {
+    for (final section in [
+      AppSection.insights,
+      AppSection.songs,
+      AppSection.discover,
+      AppSection.history,
+      AppSection.playlists,
+      AppSection.folders,
+      AppSection.years,
+      AppSection.genres,
+      AppSection.artists,
+      AppSection.albums,
+      AppSection.favorites,
+      AppSection.library,
+      AppSection.downloads,
+      AppSection.home,
+    ]) {
+      longest = 0;
+      final clock = Stopwatch()..start();
+      library.widget.onNavigate(section);
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      var calm = 0, ready = -1;
+      while (clock.elapsedMilliseconds < 20000 && calm < 6) {
+        if (stillLoading()) {
+          calm = 0;
+        } else if (++calm == 1) {
+          ready = clock.elapsedMilliseconds;
+        }
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      await wait(2);
+      write(
+        'open $visit ${section.name}: ${calm < 6 ? 'never' : '$ready ms'}, longest frame $longest ms',
+      );
+    }
+  }
+  WidgetsBinding.instance.removeTimingsCallback(timings);
+}
+
 Future<void> check() async {
   final failures = <String>[];
   void expect(bool ok, String message) {
@@ -152,6 +224,9 @@ Future<void> check() async {
     await wait(45);
     final dynamic library = stateNamed('LibraryScreen');
     write('tracks: ${library.tracks.length}');
+    await opening(library);
+    library.widget.onNavigate(AppSection.nowPlaying);
+    await wait(3);
     // The heaviest look: background with the colors of the cover, and the
     // transparent bars, which are on by default.
     await library.widget.settings.updateVisual('background', 'cover');
@@ -275,6 +350,35 @@ Future<void> seed(String covers) async {
     }
   });
   await store.rebuildCatalogIndex();
+  // Three years of plays, the first songs the most.
+  final today = DateTime.now().toUtc();
+  await db.transaction((txn) async {
+    var batch = txn.batch();
+    for (var i = 0; i < 100000; i++) {
+      final song = (i * i * 7 + i * 31) % (i.isEven ? 28000 : 2500);
+      batch.rawInsert(
+        'INSERT OR IGNORE INTO history(track_id,started_at,listened_ms) VALUES(?,?,?)',
+        [
+          'onedrive:fakedrive:${song.toRadixString(16).padLeft(34, '0')}',
+          today.subtract(Duration(minutes: i * 15)).toIso8601String(),
+          200000,
+        ],
+      );
+      if (i % 1000 == 999) {
+        await batch.commit(noResult: true);
+        batch = txn.batch();
+      }
+    }
+  });
+  for (var p = 0; p < 100; p++) {
+    await store.appendTracksToPlaylist(
+      await store.createPlaylist('Playlist inventada $p'),
+      [
+        for (var i = 0; i < 40; i++)
+          'onedrive:fakedrive:${((p * 211 + i * 13) % 28000).toRadixString(16).padLeft(34, '0')}',
+      ],
+    );
+  }
   await store.close();
   write('SEEDED');
 }

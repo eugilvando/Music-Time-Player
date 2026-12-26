@@ -11,7 +11,7 @@ permissions:
 jobs:
   measure:
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -39,7 +39,7 @@ jobs:
           if (-not $p.WaitForExit(400000)) { $p.Kill(); throw 'Seeding did not finish' }
           Remove-Item Env:MEMORY_CHECK_SEED
           $p = Start-Process $exe -ArgumentList @('--validation-profile','--smoke-audio=D:/probe/song.wav') -PassThru
-          for ($i = 0; $i -lt 120; $i++) {
+          for ($i = 0; $i -lt 200; $i++) {
             Start-Sleep 5
             if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
             if ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED') { break }
