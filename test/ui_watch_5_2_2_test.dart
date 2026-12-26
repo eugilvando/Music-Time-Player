@@ -4,7 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/platform/ui_watch.dart';
 
-/// Forgets to measure its second child once.
+/// Forgets to measure its second child until it is reminded.
 class _Forgetful extends MultiChildRenderObjectWidget {
   const _Forgetful({required super.children});
   @override
@@ -17,14 +17,14 @@ class _RenderForgetful extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _Data>,
         RenderBoxContainerDefaultsMixin<RenderBox, _Data> {
-  int times = 0;
+  static bool reminded = false;
   @override
   void setupParentData(RenderBox child) => child.parentData = _Data();
   @override
   void performLayout() {
     size = constraints.biggest;
     firstChild!.layout(constraints);
-    if (++times > 1) lastChild!.layout(constraints);
+    if (reminded) lastChild!.layout(constraints);
   }
 
   @override
@@ -56,6 +56,7 @@ void main() {
     await tester.tapAt(const Offset(200, 200), kind: PointerDeviceKind.mouse);
     expect(taps, 0);
     expect(UiWatch.instance.stops, hasLength(stops + 1));
+    _RenderForgetful.reminded = true;
     await tester.pump();
     await tester.tapAt(const Offset(200, 200), kind: PointerDeviceKind.mouse);
     expect(taps, 1);
