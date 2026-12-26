@@ -21,6 +21,7 @@ import 'package:music_time/presentation/playlist_generate.dart';
 import 'package:music_time/presentation/catalog_filters_dialog.dart';
 import 'package:music_time/library/catalog.dart';
 import 'package:music_time/presentation/ui_language.dart';
+import 'package:music_time/presentation/keyboard_navigation.dart';
 
 Future<LastFmClient> noApi() async => throw StateError('offline');
 
@@ -62,6 +63,7 @@ void main() {
             artist: ['Northbound', 'Lina Vale', 'Paper Satellites', 'Sol & Mar'][i % 4],
             album: ['After the Rain', 'Blue Horizon', 'Night Garden', 'Golden Hour'][i % 4],
             trackNumber: i ~/ 4 + 1,
+            genre: ['Bossa Nova', 'Rock', 'Folk', 'Alternative & Indie'][i % 4],
           ),
       ];
       final events = [
@@ -105,6 +107,7 @@ void main() {
               dark ? Brightness.dark : Brightness.light,
               const Color(0xffff5b4a),
             ),
+            builder: (context, child) => KeyboardRing(child: child!),
             home: Scaffold(
               body: Builder(
                 builder: (context) => TextButton(
@@ -121,8 +124,7 @@ void main() {
                       here: () async => {},
                       listening: (_) async => report,
                     ),
-                    recipe: const PlaylistRecipe(from: MadeFrom.period),
-                    report: report,
+                    recipe: const PlaylistRecipe(from: MadeFrom.mood, values: ['calm'], count: 30),
                     onPlay: (_, _) async {},
                   ),
                   child: const Text('Open'),
@@ -137,6 +139,11 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 60)),
         );
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      for (var i = 0; i < 14; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump(const Duration(milliseconds: 60));
         await tester.pump(const Duration(milliseconds: 60));
       }
       await tester.runAsync(() async {
