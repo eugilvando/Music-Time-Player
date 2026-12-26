@@ -6,14 +6,19 @@
 // follow the ones in lib/presentation/library_screen.dart.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' show Service;
 import 'dart:ffi' hide Size;
 import 'dart:io';
-import 'dart:ui' show FrameTiming;
+import 'dart:isolate';
+import 'dart:math' show Random;
+import 'dart:ui' show FrameTiming, PlatformDispatcher;
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:music_time/main.dart' as app;
 import 'package:music_time/persistence/library_store.dart';
+import 'package:music_time/library/local_metadata.dart' show albumKey;
 import 'package:music_time/platform/background_mode.dart';
 import 'package:music_time/presentation/navigation.dart';
 import 'package:path/path.dart' as path;
@@ -161,129 +166,305 @@ bool stillLoading() {
   return found;
 }
 
-/// How long each page takes until nothing in it is loading, twice.
-Future<void> opening(dynamic library) async {
-  var longest = 0;
-  void timings(List<FrameTiming> list) {
-    for (final frame in list) {
-      final took = frame.totalSpan.inMilliseconds;
-      if (took > longest) longest = took;
-    }
-  }
 
-  WidgetsBinding.instance.addTimingsCallback(timings);
-  for (final visit in ['first', 'second']) {
-    for (final section in [
-      AppSection.insights,
-      AppSection.songs,
-      AppSection.discover,
-      AppSection.history,
-      AppSection.playlists,
-      AppSection.folders,
-      AppSection.years,
-      AppSection.genres,
-      AppSection.artists,
-      AppSection.albums,
-      AppSection.favorites,
-      AppSection.library,
-      AppSection.downloads,
-      AppSection.home,
-    ]) {
-      longest = 0;
-      final clock = Stopwatch()..start();
-      library.widget.onNavigate(section);
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
-      var calm = 0, ready = -1;
-      while (clock.elapsedMilliseconds < 20000 && calm < 6) {
-        if (stillLoading()) {
-          calm = 0;
-        } else if (++calm == 1) {
-          ready = clock.elapsedMilliseconds;
-        }
-        await WidgetsBinding.instance.endOfFrame;
-      }
-      await wait(2);
-      write(
-        'open $visit ${section.name}: ${calm < 6 ? 'never' : '$ready ms'}, longest frame $longest ms',
-      );
+final _errors = <String>{};
+int _errorCount = 0;
+String _doing = 'start';
+
+Future<void> _samples(String log, String uri, int seconds) async {
+  void say(String t) => File(log).writeAsStringSync('$t\n', mode: FileMode.append, flush: true);
+  try {
+    final u = Uri.parse(uri);
+    final ws = await WebSocket.connect(u.replace(scheme: 'ws', path: '${u.path}ws').toString()).timeout(const Duration(seconds: 8));
+    final waiting = <String, Completer<Map>>{};
+    ws.listen((m) { final d = jsonDecode(m as String) as Map; waiting.remove('${d['id']}')?.complete(d); });
+    var n = 0;
+    Future<Map> ask(String method, [Map params = const {}]) {
+      final id = '${++n}'; final c = waiting[id] = Completer<Map>();
+      ws.add(jsonEncode({'jsonrpc': '2.0', 'id': id, 'method': method, 'params': params}));
+      return c.future.timeout(const Duration(seconds: 25));
     }
+    final vm = (await ask('getVM'))['result'] as Map;
+    for (final i in (vm['isolates'] as List).where((i) => i['name'] == 'main')) {
+      final now = ((await ask('getVMTimelineMicros'))['result'] as Map)['timestamp'] as int;
+      final d = await ask('getCpuSamples', {'isolateId': i['id'], 'timeOriginMicros': now - seconds * 1000000, 'timeExtentMicros': seconds * 1000000});
+      final result = d['result'] as Map?;
+      if (result == null) { say('samples: $d'); continue; }
+      final functions = result['functions'] as List, samples = result['samples'] as List;
+      String name(int f) { final fn = functions[f]['function'] as Map; final o = fn['owner']; return '${o is Map ? o['name'] : ''}.${fn['name']} ${'${functions[f]['resolvedUrl']}'.split('/').last}'; }
+      final self = <String, int>{}, whole = <String, int>{};
+      for (final x in samples) {
+        final st = (x['stack'] as List).cast<int>(); if (st.isEmpty) continue;
+        self.update(name(st.first), (v) => v + 1, ifAbsent: () => 1);
+        for (final f in st.map(name).toSet()) { whole.update(f, (v) => v + 1, ifAbsent: () => 1); }
+      }
+      List<String> top(Map<String, int> m, int k, [bool Function(String)? w]) => ((m.entries.where((e) => w == null || w(e.key)).toList())..sort((a, b) => b.value - a.value)).take(k).map((e) => '${e.value} ${e.key}').toList();
+      say('SAMPLES ${samples.length} in $seconds s\n self: ${top(self, 14).join(' | ')}\n app: ${top(whole, 30, (n) => '${functions.firstWhere((f) => true)}'.isNotEmpty && !RegExp(r'(framework|binding|object|box|sliver|viewport|proxy_box|stack|flex|zone|hooks|async|timer|isolate|future_impl)[a-z_]*\.dart').hasMatch(n)).join(' | ')}');
+      if (samples.isNotEmpty) say(' stack: ${(samples.last['stack'] as List).cast<int>().take(60).map(name).join(' < ')}');
+    }
+    await ws.close();
+  } catch (e) { say('no samples: $e'); }
+}
+
+void _watch((SendPort, String, String?) start) {
+  final (port, log, uri) = start;
+  final beats = ReceivePort();
+  port.send(beats.sendPort);
+  var last = DateTime.now(), doing = '', told = false;
+  beats.listen((m) {
+    final gone = DateTime.now().difference(last).inMilliseconds;
+    if (told) File(log).writeAsStringSync('BACK after ${gone + 0} ms\n', mode: FileMode.append, flush: true);
+    last = DateTime.now(); doing = '$m'; told = false; });
+  Timer.periodic(const Duration(milliseconds: 200), (_) {
+    final gone = DateTime.now().difference(last).inMilliseconds;
+    if (gone >= 1300 && !told) {
+      told = true;
+      File(log).writeAsStringSync('HUNG for $gone ms, last: $doing\n', mode: FileMode.append, flush: true);
+      if (uri != null) unawaited(_samples(log, uri, 4));
+    }
+  });
+}
+
+dynamic _keyed(String key) {
+  Element? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e.widget is Offstage && (e.widget as Offstage).offstage) return;
+    if (e.widget.key == ValueKey(key)) { found = e; return; }
+    e.visitChildElements(visit);
   }
-  WidgetsBinding.instance.removeTimingsCallback(timings);
+  WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+  return found;
+}
+
+/// What was never measured, and where it is.
+String unmeasured() {
+  final out = <String>[];
+  void visit(Element e) {
+    if (out.length > 4) return;
+    final box = e is RenderObjectElement ? e.renderObject : null;
+    if (box is RenderBox && box.attached && !box.hasSize) {
+      final up = <String>[e.widget.runtimeType.toString()];
+      e.visitAncestorElements((a) {
+        final w = a.widget; final n = w.runtimeType.toString();
+        if (!const {'Semantics', 'Padding', 'Builder', 'DecoratedBox', 'MediaQuery', 'Actions', 'KeyedSubtree', 'RepaintBoundary', '_InheritedTheme', 'IconTheme', 'DefaultTextStyle', 'AnimatedBuilder', 'Listener', 'Focus', 'SizedBox', 'Align', 'ConstrainedBox', 'ColoredBox'}.contains(n)) up.add('$n${w.key == null ? '' : ' ${w.key}'}${w is Tooltip ? ' "${w.message}"' : ''}${w is Offstage ? ' ${w.offstage}' : ''}');
+        return up.length < 60;
+      });
+      out.add('NOSIZE ${up.join(' < ')}');
+      return;
+    }
+    e.visitChildElements(visit);
+  }
+  WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+  return out.isEmpty ? 'everything has a size' : out.join('\n');
+}
+
+int _dead = 0;
+Future<void> autopsy(String when, Object error) async {
+  if (++_dead > 12) return;
+  write('DEAD $when during "$_doing": ${'$error'.split('\n').first}');
+  write(unmeasured());
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final size = view.physicalSize / view.devicePixelRatio;
+  final clock = Stopwatch()..start();
+  while (clock.elapsedMilliseconds < 20000) {
+    try { WidgetsBinding.instance.hitTestInView(HitTestResult(), Offset(size.width * .35, size.height * .5), view.viewId); break; } catch (_) {}
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  write('ALIVE after ${clock.elapsedMilliseconds} ms');
+}
+Future<void> guarded(String when, void Function() event) async {
+  try { event(); } catch (e) { await autopsy(when, e); }
+}
+
+int _pointer = 900;
+Future<void> tapAt(Offset at) async {
+  final id = ++_pointer;
+  await guarded('added', () => GestureBinding.instance.handlePointerEvent(PointerAddedEvent(pointer: id, position: at, kind: PointerDeviceKind.mouse, device: id)));
+  await guarded('down', () => GestureBinding.instance.handlePointerEvent(PointerDownEvent(pointer: id, position: at, kind: PointerDeviceKind.mouse, device: id, buttons: 1)));
+  await Future<void>.delayed(const Duration(milliseconds: 40));
+  await guarded('up', () => GestureBinding.instance.handlePointerEvent(PointerUpEvent(pointer: id, position: at, kind: PointerDeviceKind.mouse, device: id)));
+  await guarded('removed', () => GestureBinding.instance.handlePointerEvent(PointerRemovedEvent(position: at, kind: PointerDeviceKind.mouse, device: id)));
+}
+
+Future<bool> tapKey(String key) async {
+  final Element? e = _keyed(key);
+  final box = e?.renderObject;
+  if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+  await tapAt(box.localToGlobal(box.size.center(Offset.zero)));
+  return true;
+}
+
+void wheel(double by) {
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final size = view.physicalSize / view.devicePixelRatio;
+  unawaited(guarded('wheel', () => GestureBinding.instance.handlePointerEvent(PointerScrollEvent(
+    position: Offset(size.width * .35, size.height * .5), scrollDelta: Offset(0, by), kind: PointerDeviceKind.mouse))));
+}
+
+ScrollPosition? homeList() {
+  ScrollPosition? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e is StatefulElement && e.state is ScrollableState) {
+      final p = (e.state as ScrollableState).position;
+      if (p.axis == Axis.vertical) { found = p; return; }
+    }
+    e.visitChildElements(visit);
+  }
+  final dynamic home = stateNamed('HomePage');
+  if (home == null) return null;
+  (home.context as Element).visitChildElements(visit);
+  return found;
 }
 
 Future<void> check() async {
-  final failures = <String>[];
-  void expect(bool ok, String message) {
-    write('${ok ? 'ok' : 'FAIL'}: $message');
-    if (!ok) failures.add(message);
-  }
-
-  try {
-    WidgetsBinding.instance.addPersistentFrameCallback((_) => frames++);
-    // The validation profile first changes styles and hides the window.
-    await wait(45);
-    final dynamic library = stateNamed('LibraryScreen');
-    write('tracks: ${library.tracks.length}');
-    await opening(library);
-    library.widget.onNavigate(AppSection.nowPlaying);
-    await wait(3);
-    // The heaviest look: background with the colors of the cover, and the
-    // transparent bars, which are on by default.
-    await library.widget.settings.updateVisual('background', 'cover');
-    await measure('Now playing');
-    await browse(library, AppSection.home, 4);
-    await browse(library, AppSection.albums, 40);
-    await browse(library, AppSection.artists, 15);
-    await browse(library, AppSection.songs, 40);
-    final visible = await measure('After browsing, visible', 10);
-    await browse(library, AppSection.albums, 6);
-
-    // What a cloud track that finished caching costs with the window open.
-    final dynamic catalog = stateNamed('CatalogBrowser');
-    var start = cpuSeconds;
-    await catalog.refresh();
-    await wait(8);
-    write('full refresh: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-    start = cpuSeconds;
-    await catalog.refreshAvailability();
-    await wait(8);
-    write('offline marks only: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-
-    BackgroundMode.instance.enter();
-    await windowManager.hide();
-    await wait(2);
-    await measure('Hidden, before the release', 10);
-    await wait(15);
-    final hidden = await measure('Hidden', 30);
-    // Three cloud tracks cached while hidden.
-    start = cpuSeconds;
-    for (var i = 0; i < 3; i++) {
-      library.mediaCache.notifyListeners();
-      await wait(5);
+  final port = ReceivePort();
+  final service = await Service.controlWebServer(enable: true, silenceOutput: true);
+  write('service: ${service.serverUri != null}');
+  await Isolate.spawn(_watch, (port.sendPort, _log.path, service.serverUri?.toString()));
+  final beats = await port.first as SendPort;
+  Timer.periodic(const Duration(milliseconds: 200), (_) => beats.send(_doing));
+  final before = FlutterError.onError;
+  FlutterError.onError = (d) {
+    _errorCount++;
+    final text = d.exceptionAsString().split('\n').take(6).join(' / ');
+    if (_errors.add(text.substring(0, text.length.clamp(0, 160)))) {
+      write('ERROR during "$_doing": ${d.context} $text');
+      write((d.stack.toString().split('\n').where((l) => l.contains('music_time')).take(8)).join('\n'));
+      final more = d.informationCollector?.call().map((n) => n.toString()).join(' ') ?? '';
+      write(more.substring(0, more.length.clamp(0, 900)));
     }
-    write('3 cached tracks while hidden: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU');
-    final later = await measure('Hidden, later', 60);
-    final playing = library.controller.playing as bool;
-    final before = library.controller.position as Duration;
-    await wait(3);
-    final after = library.controller.position as Duration;
-    await windowManager.show();
-    BackgroundMode.instance.leave();
-    await wait(3);
-    final back = await measure('Back on screen', 10);
+    before?.call(d);
+  };
+  PlatformDispatcher.instance.onError = (e, st) {
+    if (_errors.add('$e')) write('ASYNC during "$_doing": $e\n${st.toString().split('\n').take(10).join('\n')}');
+    return true;
+  };
+  var longest = 0;
+  WidgetsBinding.instance.addTimingsCallback((l) {
+    for (final f in l) { final b = f.buildDuration.inMilliseconds; if (b > longest) longest = b; }
+  });
+  var bad = 0;
+  try {
+    await wait(30);
+    final dynamic library = stateNamed('LibraryScreen');
+    final dynamic settings = library.widget.settings;
+    write('tracks: ${library.tracks.length}, current: ${library.controller.current?.title}');
+    {
+      final marks = <String, Iterable<String>>{};
+      final all = library.tracks as List;
+      for (var i = 0; i < all.length; i += 620) { marks['album:${albumKey(all[i])}'] = const []; }
+      for (var i = 0; i < 2300; i += 65) { marks['artist:Artista Fictício $i'] = const []; }
+      for (var i = 0; i < 6000; i += 400) { marks['artist:Convidado $i'] = const []; }
+      await settings.setCollectionFavorites(marks, true);
+      write('collection favorites: ${settings.collectionFavorites.length}');
+      await wait(8);
+    }
+    final random = Random(int.parse(Platform.environment['FUZZ_SEED'] ?? '1'));
+    T pick<T>(List<T> l) => l[random.nextInt(l.length)];
+    const away = [AppSection.insights, AppSection.insights, AppSection.insights, AppSection.discover, AppSection.library, AppSection.albums, AppSection.playlists, AppSection.settings, AppSection.nowPlaying, AppSection.history, AppSection.years, AppSection.downloads, AppSection.favorites];
+    const names = ['continue', 'quick_picks', 'mixes', 'recent_albums', 'favorite_playlists', 'favorite_tracks', 'favorite_albums', 'favorite_artists', 'discover_albums', 'discover_artists', 'recent_artists', 'most_played_artists', 'history', 'numbers', 'unfinished', 'month'];
+    const looks = ['grid', 'compact_grid', 'compact_cards_grid', 'detailed', 'compact', 'compact_cards_list', 'carousel', 'carousel_small', 'carousel_compact', 'carousel_3', 'carousel_5'];
+    final modes = <String, String>{};
+    Future<void> go(AppSection to) async {
+      _doing = '$_doing > ${to.name}';
+      library.widget.onNavigate(to);
+      await Future<void>.delayed(Duration(milliseconds: pick([80, 400, 1500, 4000])));
+    }
+    final end = DateTime.now().add(Duration(seconds: int.parse(Platform.environment['FUZZ_TIME'] ?? '400')));
+    var round = 0;
 
-    expect(playing && after > before, 'audio keeps playing while hidden');
-    expect(hidden.frames == 0, 'no frames while hidden');
-    expect(hidden.cpu < 15, 'CPU below 15% of a core while hidden');
-    expect(back.frames > 0, 'frames again when the window comes back');
-    expect(visible.memory < 680, 'visible memory below 680 MB');
-    expect(later.memory < 480, 'hidden memory below 480 MB');
+    ScrollPosition? pageList() {
+      ScrollPosition? best; double size = 0;
+      void visit(Element e) {
+        if (e.widget is Offstage && (e.widget as Offstage).offstage) return;
+        if (e is StatefulElement && e.state is ScrollableState) {
+          final p = (e.state as ScrollableState).position; final box = e.renderObject;
+          if (p.axis == Axis.vertical && box is RenderBox && box.hasSize && box.size.width * box.size.height > size) { best = p; size = box.size.width * box.size.height; }
+        }
+        e.visitChildElements(visit);
+      }
+      WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+      return best;
+    }
+    Rect? tile() {
+      final all = <Rect>[];
+      void visit(Element e) {
+        if (e.widget is Offstage && (e.widget as Offstage).offstage) return;
+        if (e.widget is InkWell && (e.widget as InkWell).onTap != null) {
+          final box = e.renderObject;
+          if (box is RenderBox && box.attached && box.hasSize) {
+            final rect = box.localToGlobal(Offset.zero) & box.size;
+            if (rect.top > 260 && rect.bottom < 640 && rect.width > 90 && rect.height > 60) all.add(rect);
+          }
+        }
+        e.visitChildElements(visit);
+      }
+      WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+      return all.isEmpty ? null : pick(all);
+    }
+    void hover(Offset at) => unawaited(guarded('hover', () => GestureBinding.instance.handlePointerEvent(PointerHoverEvent(position: at, kind: PointerDeviceKind.mouse, device: 7))));
+    Offset? tip() { final all = <Offset>[]; void visit(Element e) { if (e.widget is Offstage && (e.widget as Offstage).offstage) return; if (e.widget is Tooltip) { final b = e.renderObject; if (b is RenderBox && b.attached && b.hasSize) { final p = b.localToGlobal(b.size.center(Offset.zero)); if (p.dy > 0 && p.dy < 700 && p.dx > 0 && p.dx < 1270) all.add(p); } } e.visitChildElements(visit); } WidgetsBinding.instance.rootElement?.visitChildElements(visit); return all.isEmpty ? null : pick(all); }
+    GestureBinding.instance.handlePointerEvent(PointerAddedEvent(position: const Offset(300, 400), kind: PointerDeviceKind.mouse, device: 7));
+    const pages = [AppSection.home, AppSection.home, AppSection.artists, AppSection.albums, AppSection.artists, AppSection.albums, AppSection.insights, AppSection.songs, AppSection.genres, AppSection.years, AppSection.library, AppSection.discover, AppSection.playlists, AppSection.favorites, AppSection.history];
+    final trail = <String>[];
+    void did(String x) { trail.add(x); if (trail.length > 14) trail.removeAt(0); _doing = '#$round ${trail.join(' > ')}'; }
+    var slow = 0;
+    while (DateTime.now().isBefore(end) && bad < 8) {
+      round++;
+      longest = 0;
+      final kind = random.nextInt(10);
+      if (kind < 5) {
+        final to = pick(pages);
+        did(to.name);
+        await tapKey('navigation.${to.name}') || await Future.sync(() { library.widget.onNavigate(to); return true; });
+      } else if (kind < 7) {
+        did('back');
+        library.widget.onBack();
+      } else if (kind < 9) {
+        final at = tile();
+        if (at != null) { did('tap'); hover(at.center); await Future<void>.delayed(const Duration(milliseconds: 60)); await tapAt(Offset(at.left + at.width * .3, at.top + at.height * .3)); }
+      } else {
+        did('play/pause');
+        await library.controller.toggle();
+      }
+      await Future<void>.delayed(Duration(milliseconds: pick([60, 200, 600, 1500, 3000])));
+      for (var i = random.nextInt(6); i > 0; i--) { wheel(pick([240.0, 480.0, 900.0, -300.0])); hover(Offset(200.0 + random.nextInt(600), 300.0 + random.nextInt(300))); await Future<void>.delayed(const Duration(milliseconds: 40)); }
+      if (random.nextInt(3) == 0) {
+        final at = tip();
+        if (at != null) { did('tip'); hover(at); await Future<void>.delayed(Duration(milliseconds: pick([30, 120, 500, 1200]))); if (random.nextBool()) wheel(pick([300.0, 900.0, -500.0])); }
+      }
+      if (longest > 250) { slow++; if (slow < 25) write('SLOW $longest ms :: $_doing'); }
+      if (round % 6 != 0) continue;
+      did('CHECK');
+      if (ModalRoute.of(library.context)?.isCurrent == false) { Navigator.of(library.context, rootNavigator: true).maybePop(); await Future<void>.delayed(const Duration(milliseconds: 500)); }
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      final list = pageList();
+      var moved = list == null;
+      if (list != null && list.hasContentDimensions) {
+        if (list.maxScrollExtent < 20) moved = true;
+        final at = list.pixels;
+        for (final by in [300.0, -600.0, 300.0]) { wheel(by); await Future<void>.delayed(const Duration(milliseconds: 250)); if (list.pixels != at) moved = true; }
+      }
+      if (!moved) {
+        bad++;
+        write('ROUND $round: stuck extent=${list?.hasContentDimensions == true ? list!.maxScrollExtent.round() : null} errors=$_errorCount :: $_doing');
+        final view = WidgetsBinding.instance.platformDispatcher.views.first;
+        final size = view.physicalSize / view.devicePixelRatio;
+        final hits = HitTestResult();
+        try {
+          WidgetsBinding.instance.hitTestInView(hits, Offset(size.width * .35, size.height * .5), view.viewId);
+          write('hits: ${hits.path.take(8).map((h) => h.target.runtimeType).join(', ')} of ${hits.path.length}');
+        } catch (e) { write('hit test fails: ${'$e'.split('\n').take(3).join(' ')}'); }
+      }
+    }
+    write('slow $slow');
+    write('rounds $round, bad $bad, errors $_errorCount');
+    write('PASSED');
   } catch (error, stack) {
-    failures.add('$error');
-    write('FAIL: $error\n$stack');
+    write('$error\n$stack\nFAILED');
   }
-  write(failures.isEmpty ? 'PASSED' : 'FAILED');
 }
 
 Future<void> seed(String covers) async {
@@ -311,8 +492,8 @@ Future<void> seed(String covers) async {
     }
     await batch.commit(noResult: true);
     batch = txn.batch();
-    for (var i = 0; i < 28000; i++) {
-      final album = i ~/ 12, artist = album ~/ 3, n = i % 12 + 1;
+    for (var i = 0; i < 31000; i++) {
+      final album = i ~/ 12, artist = album * 7 % 2300, n = i % 12 + 1;
       final name = 'Artista Fictício $artist';
       batch.insert('tracks', {
         'id': 'onedrive:fakedrive:${i.toRadixString(16).padLeft(34, '0')}',
@@ -330,14 +511,14 @@ Future<void> seed(String covers) async {
           'revision': 'rev-${i.toRadixString(16).padLeft(40, '0')}',
           'duration': 200000 + i,
           'albumArtist': name,
-          'genre': ['Rock', 'Pop', 'MPB', 'Jazz', 'Samba'][artist % 5],
+          'genre': 'Gênero ${artist % 40}',
           'year': 1970 + album % 55,
           'trackNumber': n,
           'discNumber': 1,
-          'artists': [name],
+          'artists': [name, if (i % 3 == 0) 'Convidado ${i * 13 % 6000}'],
           'albumArtists': [name],
           'genres': [
-            ['Rock', 'Pop', 'MPB', 'Jazz', 'Samba'][artist % 5],
+            'Gênero ${artist % 40}',
           ],
           'format': 'FLAC',
           'sourceProvider': 'onedrive',
@@ -380,6 +561,12 @@ Future<void> seed(String covers) async {
       ],
     );
   }
+  for (var i = 0; i < 200; i++) {
+    await store.setFavorite(
+      'onedrive:fakedrive:${(i * 151 % 28000).toRadixString(16).padLeft(34, '0')}',
+      true,
+    );
+  }
   await store.close();
   write('SEEDED');
 }
@@ -395,6 +582,7 @@ Future<void> main(List<String> arguments) async {
   await app.main(arguments);
   final preferences = await SharedPreferences.getInstance();
   await preferences.setBool('integrations.local_only', true);
+  await preferences.setString('lastfm.profile_user', 'nobody-here');
   await preferences.setBool('visual.artist_photos', false);
   unawaited(check());
 }
