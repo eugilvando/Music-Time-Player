@@ -114,7 +114,7 @@ class CatalogMemory {
   final home = <String, HomeData>{};
   final homeJobs = <String, Future<HomeData>>{};
 
-  /// Mixes and suggestions of the day, kept while plays change the counts.
+  /// Mixes and suggestions, kept while the app is open.
   final homeMixes = <String, HomeData>{};
   final derivedJobs = <String, Future<CatalogResult>>{};
   final favorites = <String, FavoriteCatalog>{};
@@ -3164,7 +3164,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       memory: memory.home,
                       jobs: memory.homeJobs,
                       dailyMixes: memory.homeMixes,
-                      mixKey: '${widget.revision}|$mergeArtists|$mergeAlbums',
+                      mixKey: '$mergeArtists|$mergeAlbums',
+                      playsKey: '${memory.statsVersion}',
                       cacheScope: jsonEncode([
                         widget.query,
                         filters.toJson(),
@@ -3178,7 +3179,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       cacheKey: jsonEncode([
                         widget.revision,
                         dataRevision,
-                        memory.statsVersion,
                         offlineKeyFor(category, filters),
                         widget.query,
                         filters.toJson(),

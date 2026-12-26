@@ -516,9 +516,40 @@ class HomeCarouselState extends State<HomeCarousel> {
   }
 }
 
-/// Where the mixes prepared by Discover wait for Home, for the same day.
-String discoverMixesKey(DateTime now) =>
-    'discover:${now.year}-${now.month}-${now.day}';
+/// Where the mixes prepared by Discover wait for Home.
+const discoverMixesKey = 'discover';
+
+/// Sections that change with what is played. The others only change with the
+/// library, with what is loved or when asked to.
+const _playedSections = {
+  'history',
+  'again',
+  'popular',
+  'quick_picks',
+  'most_played_artists',
+};
+
+/// What is read from the whole library, once for each list of songs. Leaving
+/// Home and coming back does not read it again.
+class _LibraryNotes {
+  _LibraryNotes(List<Track> tracks)
+    : length = tracks.length,
+      ids = {
+        for (final t in tracks)
+          if (!t.libraryHidden) t.id,
+      };
+  static final _of = Expando<_LibraryNotes>();
+  static _LibraryNotes of(List<Track> tracks) {
+    final kept = _of[tracks];
+    return kept != null && kept.length == tracks.length
+        ? kept
+        : _of[tracks] = _LibraryNotes(tracks);
+  }
+
+  final int length;
+  final Set<String> ids;
+  final samples = <String, Track?>{};
+}
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -544,6 +575,7 @@ class HomePage extends StatefulWidget {
     this.memory,
     this.jobs,
     this.dailyMixes,
+    this.playsKey = '',
     this.mixKey = '',
     this.cacheKey,
     this.cacheScope = '',
@@ -577,6 +609,9 @@ class HomePage extends StatefulWidget {
   final Map<String, Future<HomeData>>? jobs;
   final Map<String, HomeData>? dailyMixes;
   final String mixKey;
+
+  /// Changes when a song was played, and nothing else of the library did.
+  final String playsKey;
   final String? cacheKey;
   final String cacheScope;
   final List<Track> tracks;
@@ -619,9 +654,11 @@ class _HomePageState extends State<HomePage> {
     quickFilter,
     homeSectionsShown(widget.settings),
   ]);
-  String get snapshotKey => '$snapshotScope:$dataSignature';
+  /// The same whatever was played since.
+  String get libraryKey => '$snapshotScope:$dataSignature';
+  String get snapshotKey => '$libraryKey:${widget.playsKey}';
   String? displayedScope;
-  String derivedSignature = '';
+  String derivedSignature = '', derivedLibrary = '';
   Map<String, List<Track>> derivedLists = {};
   List<(String, CatalogGroup)> exploreGroups = [];
   Map<String, List<CatalogGroup>> preparedCollections = {};
@@ -631,25 +668,18 @@ class _HomePageState extends State<HomePage> {
 
   // Home is built again each time a song starts, plays or pauses. What needs
   // the whole library is worked out once for each list, not in every build.
-  List<Track>? _eligibleOf, _checked, _visibleOf;
-  int _eligibleLength = 0;
-  Set<String> _eligible = {}, _visible = {};
-  final _samples = <String, Track?>{};
+  List<Track>? _checked, _visibleOf;
+  Set<String>? _checkedIds;
+  Set<String> _visible = {};
   (List<Track>, Set<String>, int, List<Track>)? _loved;
 
   Set<String> get eligibleIds {
-    final tracks = widget.tracks;
-    if (!identical(tracks, _eligibleOf) || tracks.length != _eligibleLength) {
-      _eligibleOf = tracks;
-      _eligibleLength = tracks.length;
+    final ids = _LibraryNotes.of(widget.tracks).ids;
+    if (!identical(ids, _checkedIds)) {
+      _checkedIds = ids;
       _checked = null;
-      _samples.clear();
-      _eligible = {
-        for (final t in tracks)
-          if (!t.libraryHidden) t.id,
-      };
     }
-    return _eligible;
+    return ids;
   }
 
   /// Every song of [values] is still in the library.
@@ -689,8 +719,7 @@ class _HomePageState extends State<HomePage> {
   /// A song with a cover that credits [artist], to stand for it.
   Track? sampleOf(String artist) {
     if (artist.isEmpty) return null;
-    eligibleIds;
-    return _samples.putIfAbsent(artist, () {
+    return _LibraryNotes.of(widget.tracks).samples.putIfAbsent(artist, () {
       // The names are pieces of these texts; only then are they taken apart.
       bool named(Track t) =>
           t.artist.contains(artist) ||
@@ -721,70 +750,119 @@ class _HomePageState extends State<HomePage> {
   @override
   void didUpdateWidget(covariant HomePage old) {
     super.didUpdateWidget(old);
-    if (dataSignature != signature) regenerate(refresh: false);
+    if (dataSignature != signature) {
+      regenerate(refresh: false);
+    } else if (old.playsKey != widget.playsKey) {
+      // Whatever was being prepared answers for the songs of before.
+      pendingHomeSignature = null;
+    }
   }
 
-  /// Mixes, radios and suggestions stay the same during the day. Before, each
-  /// song played changed the counts and shuffled the whole page again. The
-  /// refresh button and changes in the library still make new ones.
+  /// Mixes, radios and suggestions stay the same while the app is open. New
+  /// ones come with the refresh button or when the app is opened again: what
+  /// was played and the sections that are shown do not change them.
   HomeData keepDailyMixes(HomeData data) {
     final store = widget.dailyMixes;
     if (store == null) return data;
-    final now = DateTime.now();
     final key = jsonEncode([
       widget.mixKey,
-      snapshotScope,
-      '${now.year}-${now.month}-${now.day}',
-      homeSectionsShown(widget.settings),
+      widget.cacheScope,
       widget.settings.visualNumber('home_mix_size', 20).round(),
       widget.lastfmMix != null,
     ]);
+    const suggestions = [
+      'discover_albums',
+      'discover_artists',
+      'discover_album_artists',
+    ];
     final kept = store[key];
-    if (kept == null) {
-      // Discover may have prepared the mixes of the day before Home opened.
-      final shared = store[discoverMixesKey(now)];
-      final first = shared == null || data.mixes.isEmpty
-          ? data
-          : (
-              lists: data.lists,
-              mixes: shared.mixes,
-              explore: data.explore,
-              albums: data.albums,
-              collections: data.collections,
-            );
-      store
-        ..clear()
-        ..[key] = first;
-      return first;
+    // Discover may have prepared the mixes before Home opened.
+    final before = kept?.mixes ?? store[discoverMixesKey]?.mixes ?? const {};
+    // The songs of now, with what was corrected in them.
+    final now = widget.index.byId;
+    List<Track> fresh(List<Track> tracks) => [
+      for (final t in tracks) ?now[t.id],
+    ];
+    CatalogGroup? again(CatalogGroup g) {
+      final tracks = fresh(g.tracks);
+      return tracks.isEmpty ? null : CatalogGroup(g.id, g.name, tracks);
     }
-    return (
+
+    // A section that was not shown before has nothing kept.
+    final result = (
       lists: data.lists,
-      mixes: kept.mixes,
-      explore: kept.explore,
+      mixes: before.isEmpty
+          ? data.mixes
+          : {
+              for (final MapEntry(key: name, value: tracks) in before.entries)
+                name: fresh(tracks),
+            },
+      explore: kept == null || kept.explore.isEmpty
+          ? data.explore
+          : [
+              for (final (type, g) in kept.explore)
+                if (again(g) case final left?) (type, left),
+            ],
       albums: data.albums,
       collections: {
         ...data.collections,
-        for (final name in [
-          'discover_albums',
-          'discover_artists',
-          'discover_album_artists',
-        ])
-          if (kept.collections[name] case final groups?) name: groups,
+        for (final name in suggestions)
+          if (kept?.collections[name] case final groups?
+              when groups.isNotEmpty)
+            name: [for (final g in groups) ?again(g)],
       },
     );
+    store
+      ..clear()
+      ..[key] = result;
+    return result;
   }
 
   void regenerate({bool refresh = true}) {
     if (refresh) {
-      widget.memory?.remove(snapshotKey);
+      widget.memory?.clear();
       widget.dailyMixes?.clear();
       FavoriteShuffle.renew();
       MixOrder.renew();
+      derivedLibrary = '';
     }
     signature = dataSignature;
     derivedSignature = '';
     pendingHomeSignature = null;
     homeGeneration++;
+  }
+
+  /// [before] with what [played] says of the songs played since.
+  static HomeData withPlays(HomeData before, HomeData played, Set<String> of) =>
+      (
+        lists: {
+          ...before.lists,
+          'history': played.lists['history']!,
+          if (of.contains('popular')) 'popular': played.lists['popular']!,
+        },
+        mixes: before.mixes,
+        explore: before.explore,
+        albums: before.albums,
+        collections: {
+          ...before.collections,
+          for (final name in of)
+            if (played.collections[name] case final groups?) name: groups,
+        },
+      );
+
+  HomeData get shownData => (
+    lists: derivedLists,
+    mixes: mixes,
+    explore: exploreGroups,
+    albums: const [],
+    collections: preparedCollections,
+  );
+
+  void showData(HomeData data) {
+    derivedLists = data.lists;
+    mixes = data.mixes;
+    exploreGroups = data.explore;
+    preparedCollections = data.collections;
   }
 
   void all(String title, List<Track> values) {
@@ -1859,46 +1937,45 @@ class _HomePageState extends State<HomePage> {
         ),
       );
     }
-    final currentSignature = snapshotKey;
+    final currentSignature = snapshotKey, currentLibrary = libraryKey;
     bool reusable(HomeData data) => stillHere(data.lists['values']!);
     // Songs left the library: they leave what is on the screen at once, and
     // the rest stays while the new Home is prepared. Making even a small one
     // here would hold the interface in a big library.
-    if (displayedScope == snapshotScope &&
+    if (displayedScope == widget.cacheScope &&
         derivedLists.isNotEmpty &&
         !stillHere(derivedLists['values']!)) {
-      final left = homeWithout(
-        (
-          lists: derivedLists,
-          mixes: mixes,
-          explore: exploreGroups,
-          albums: const [],
-          collections: preparedCollections,
-        ),
-        eligibleIds,
-      );
-      derivedLists = left.lists['values']!.isEmpty ? {} : left.lists;
-      mixes = left.mixes;
-      exploreGroups = left.explore;
-      preparedCollections = left.collections;
-      derivedSignature = '';
+      final left = homeWithout(shownData, eligibleIds);
+      showData(left);
+      if (left.lists['values']!.isEmpty) derivedLists = {};
+      derivedSignature = derivedLibrary = '';
     }
-    if (displayedScope != snapshotScope) {
+    // Another filter has other songs. Choosing other sections does not: what
+    // is on the screen stays.
+    if (displayedScope != widget.cacheScope) {
       derivedLists = {};
       mixes = {};
       exploreGroups = [];
       preparedCollections = {};
-      derivedSignature = '';
+      derivedSignature = derivedLibrary = '';
     }
-    displayedScope = snapshotScope;
+    displayedScope = widget.cacheScope;
     final saved = widget.memory?[currentSignature];
     if (derivedSignature != currentSignature && saved != null) {
       homeGeneration++;
       derivedSignature = currentSignature;
-      derivedLists = saved.lists;
-      mixes = saved.mixes;
-      exploreGroups = saved.explore;
-      preparedCollections = saved.collections;
+      derivedLibrary = currentLibrary;
+      showData(saved);
+    }
+    // Coming back after some songs: the same Home, with other counts.
+    if (derivedLibrary != currentLibrary) {
+      final same = widget.memory?.entries
+          .where((entry) => entry.key.startsWith('$currentLibrary:'))
+          .lastOrNull;
+      if (same != null) {
+        derivedLibrary = currentLibrary;
+        showData(same.value);
+      }
     }
     // Reuse the latest compatible view while preparing its replacement.
     // Removed/hidden tracks and other filter scopes must never leak back in.
@@ -1907,15 +1984,12 @@ class _HomePageState extends State<HomePage> {
         (entry) =>
             entry.key.startsWith('$snapshotScope:') && reusable(entry.value),
       );
-      if (compatible.isNotEmpty) {
-        final previous = compatible.last.value;
-        derivedLists = previous.lists;
-        mixes = previous.mixes;
-        exploreGroups = previous.explore;
-        preparedCollections = previous.collections;
-      }
+      if (compatible.isNotEmpty) showData(compatible.last.value);
     }
-    final background = widget.tracks.length > 1000 || derivedLists.isNotEmpty;
+    final big = widget.tracks.length > 1000;
+    final background = big || derivedLists.isNotEmpty;
+    final onlyPlays =
+        derivedLibrary == currentLibrary && derivedLists.isNotEmpty;
     if (background && derivedSignature != currentSignature) {
       if (pendingHomeSignature != currentSignature) {
         pendingHomeSignature = currentSignature;
@@ -1928,11 +2002,16 @@ class _HomePageState extends State<HomePage> {
           limit: widget.settings.visualNumber('home_mix_size', 20).round(),
           lastfm: widget.lastfmMix != null,
         );
+        final before = shownData;
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           if (!mounted || request != homeGeneration) return;
           Future<HomeData>? job;
           try {
-            await Future<void>.delayed(const Duration(milliseconds: 180));
+            // Nobody waits for the counts of the last song: the page arrives
+            // and moves first.
+            await Future<void>.delayed(
+              Duration(milliseconds: onlyPlays ? 900 : 180),
+            );
             if (!mounted || request != homeGeneration) return;
             final active = activeHomeWork;
             if (active != null) {
@@ -1941,7 +2020,10 @@ class _HomePageState extends State<HomePage> {
               } catch (_) {}
             }
             if (!mounted || request != homeGeneration) return;
-            final sections = homeSectionsShown(widget.settings).toSet();
+            final shown = homeSectionsShown(widget.settings).toSet();
+            final sections = onlyPlays
+                ? {'history', ...shown.intersection(_playedSections)}
+                : shown;
             Future<HomeData> prepare() =>
                 homeInBackground(work, sections);
             final shared = widget.jobs;
@@ -1954,7 +2036,10 @@ class _HomePageState extends State<HomePage> {
                     }),
                   );
             activeHomeWork = job;
-            final result = keepDailyMixes(await job);
+            final made = await job;
+            final result = onlyPlays
+                ? withPlays(before, made, sections)
+                : keepDailyMixes(made);
             // Navigation may unmount this page, but the completed snapshot is
             // still reusable under its exact data/filter key on the next visit.
             final memory = widget.memory;
@@ -1967,10 +2052,8 @@ class _HomePageState extends State<HomePage> {
             if (!mounted || request != homeGeneration) return;
             setState(() {
               derivedSignature = currentSignature;
-              derivedLists = result.lists;
-              mixes = result.mixes;
-              exploreGroups = result.explore;
-              preparedCollections = result.collections;
+              derivedLibrary = currentLibrary;
+              showData(result);
             });
           } catch (_) {
             if (mounted && request == homeGeneration) {
@@ -1984,19 +2067,18 @@ class _HomePageState extends State<HomePage> {
           }
         });
       }
+      // Nothing to show yet. Putting the whole library in order here would
+      // hold the interface: the sections come when they are ready.
       if (derivedLists.isEmpty) {
-        final initial = prepareHome(
-          (
-            index: widget.index,
-            tracks: widget.tracks,
-            quick: quickFilter,
-            limit: widget.settings.visualNumber('home_mix_size', 20).round(),
-            lastfm: widget.lastfmMix != null,
-          ),
-          sections: homeSectionsShown(widget.settings).toSet(),
-          lightweight: true,
-        );
-        derivedLists = initial.lists;
+        derivedLists = {
+          'values': [
+            for (final t in widget.tracks)
+              if (!t.libraryHidden) t,
+          ],
+          'recent': const [],
+          'history': const [],
+          'popular': const [],
+        };
       }
     }
     if (!background && derivedSignature != currentSignature) {
@@ -2008,10 +2090,8 @@ class _HomePageState extends State<HomePage> {
         lastfm: widget.lastfmMix != null,
       ), sections: homeSectionsShown(widget.settings).toSet()));
       derivedSignature = currentSignature;
-      derivedLists = result.lists;
-      mixes = result.mixes;
-      exploreGroups = result.explore;
-      preparedCollections = result.collections;
+      derivedLibrary = currentLibrary;
+      showData(result);
       final memory = widget.memory;
       if (memory != null) {
         memory[currentSignature] = result;
@@ -2116,8 +2196,11 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 8),
         if (widget.activeFilters != null) widget.activeFilters!,
-        // What is on the screen stays in its place while it is made again.
-        if (derivedSignature != currentSignature && homeError == null)
+        // What is on the screen stays in its place while it is made again. New
+        // counts of plays arrive without a word.
+        if (derivedSignature != currentSignature &&
+            !onlyPlays &&
+            homeError == null)
           const PageBusy(key: ValueKey('home.updating')),
         for (final key in sections) ...[
           MediaCardSizeScope.homeSection(
@@ -2297,7 +2380,7 @@ class _HomePageState extends State<HomePage> {
                   }),
           ),
         ],
-        if (history.isEmpty)
+        if (history.isEmpty && derivedSignature == currentSignature)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: UiText(

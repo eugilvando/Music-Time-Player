@@ -3623,11 +3623,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         offline: widget.settings.visualBool('offline_only', fallback: false),
       );
 
-  /// "Made for you" for Discover: the mixes Home shows today or, when it was
+  /// "Made for you" for Discover: the mixes Home shows or, when it was
   /// not opened yet, new ones that Home will then show too.
   Future<Map<String, List<Track>>> madeForDiscover({bool fresh = false}) async {
-    final now = DateTime.now(), kept = catalogMemory.homeMixes;
-    final day = '${now.year}-${now.month}-${now.day}';
+    final kept = catalogMemory.homeMixes;
     if (fresh) {
       kept.clear();
       catalogMemory.home.clear();
@@ -3636,7 +3635,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     var mixes = kept.entries
         .where(
           (e) =>
-              e.key.contains(day) &&
               e.value.mixes.isNotEmpty &&
               // The ones of before the offline mode have other songs.
               (here == null ||
@@ -3672,7 +3670,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         lastfm: topMixes != null,
       );
       mixes = (await homeInBackground(work, {'mixes'})).mixes;
-      kept[discoverMixesKey(now)] = (
+      kept[discoverMixesKey] = (
         lists: const {},
         mixes: mixes,
         explore: const [],

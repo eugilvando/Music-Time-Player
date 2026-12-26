@@ -25,8 +25,21 @@ class UiWatch {
   }
 
   final stops = <UiStop>[];
-  void note(Duration time, {bool touch = false}) {
-    stops.add((at: now(), time: time, from: before, page: page, touch: touch));
+  void note(
+    Duration time, {
+    bool touch = false,
+    Duration built = Duration.zero,
+    Duration drawn = Duration.zero,
+  }) {
+    stops.add((
+      at: now(),
+      time: time,
+      from: before,
+      page: page,
+      touch: touch,
+      built: built,
+      drawn: drawn,
+    ));
     if (stops.length > _most) stops.removeAt(0);
   }
 
@@ -46,7 +59,11 @@ class UiWatch {
       // A computer that slept is not a screen that stopped.
       if (frame.totalSpan >= long &&
           frame.totalSpan < const Duration(minutes: 1)) {
-        note(frame.totalSpan);
+        note(
+          frame.totalSpan,
+          built: frame.buildDuration,
+          drawn: frame.rasterDuration,
+        );
       }
     }
   }
@@ -64,7 +81,8 @@ class UiWatch {
       for (final stop in stops.reversed.take(6))
         '${two(stop.at.hour)}:${two(stop.at.minute)} '
             '${stop.from.isEmpty ? '' : '${stop.from} > '}${stop.page} '
-            '${stop.touch ? (english ? 'clicks lost' : 'cliques perdidos') : time(stop.time)}',
+            '${stop.touch ? (english ? 'clicks lost' : 'cliques perdidos') : time(stop.time)}'
+            '${stop.built + stop.drawn == Duration.zero ? '' : english ? ' (${time(stop.built)} building, ${time(stop.drawn)} drawing)' : ' (${time(stop.built)} montando, ${time(stop.drawn)} desenhando)'}',
     ].join('; ');
   }
 }
@@ -75,6 +93,10 @@ typedef UiStop = ({
   String from,
   String page,
   bool touch,
+
+  /// How much of it was putting the page together, and drawing it.
+  Duration built,
+  Duration drawn,
 });
 
 /// Keeps the mouse working when something over the page was never measured,

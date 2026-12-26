@@ -16,6 +16,7 @@ import 'package:music_time/presentation/ui_language.dart';
 
 Track song(String id, String artist, String genre, {String? title}) => Track(
   id: id,
+  localPath: '$id.mp3',
   title: title ?? 'Song $id',
   artist: artist,
   genre: genre,
