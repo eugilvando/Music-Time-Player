@@ -65,8 +65,17 @@ const _portraits = {
 };
 const _songs = [
   'First Light', 'Moving Lines', 'Somewhere New', 'A Little Closer',
-  'Under the Sun', 'Coming Home', 'Slow Morning', 'Last Train', //
+  'Under the Sun', 'Coming Home', 'Slow Morning', 'Last Train',
+  'Paper Boats', 'City Lights', 'Blue Paint', 'Winter Road',
+  'Low Tide', 'Open Windows', 'Quiet Places', 'Two Rivers',
+  'Glass Garden', 'After Midnight', 'Northern Air', 'Small Hours',
+  'Wild Orange', 'Hollow Moon', 'Side Streets', 'Kite Weather',
+  'Amber Room', 'Long Way Down', 'Salt and Honey', 'Borrowed Time',
+  'Dancing Alone', 'Echo Lake', 'Velvet Sky', 'Junebug',
+  'Marble Stairs', 'Night Bus', 'Pocket Radio', 'Soft Landing',
+  'Tall Grass', 'Early Bird', 'Copper Rain', 'Firefly', //
 ];
+String _title(int album, int n) => _songs[(album * 8 + n + album ~/ 5 * 3) % _songs.length];
 
 Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, bool english) async {
   // Troca a biblioteca de exemplo do app pela do site.
@@ -76,9 +85,10 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
   final tracks = <Track>[];
   for (final (a, album) in _albums.indexed) {
     final cover = await File('test/site_covers/${album.$5}.webp').readAsBytes();
-    for (final (n, song) in _songs.indexed) {
+    for (var n = 0; n < 8; n++) {
+      final song = _title(a, n);
       // Um arquivo por música, para a página Pastas ter pastas de verdade.
-      final file = File('${root.path}/Coleção/${album.$2}/${album.$1}/0${n + 1} $song.${base.localPath!.split('.').last}');
+      final file = File('${root.path}/${english ? 'Music' : 'Músicas'}/${album.$2}/${album.$1}/0${n + 1} $song.${base.localPath!.split('.').last}');
       await file.parent.create(recursive: true);
       await File(base.localPath!).copy(file.path);
       if (n == 0) {
@@ -86,13 +96,13 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
             ? ['Morning opens every window', 'Gold is drifting on the floor', 'I put the old records in order', 'And one of them asks for more', 'Stay, first light, a little longer', 'There is time for one side more']
             : ['A manhã abre as janelas', 'O chão se enche de cor', 'Eu ponho os discos em ordem', 'E um deles pede mais som', 'Fica, luz, mais um pouquinho', 'Ainda cabe outra canção'];
         await File(file.path.replaceAll(RegExp(r'\.[^.]+$'), '.lrc')).writeAsString([
-          for (final (i, line) in lines.indexed) '[00:${(i == 0 ? 0 : 40 + i * 6).toString().padLeft(2, '0')}.00]$line',
+          for (final (i, line) in lines.indexed) '[00:${(i * 10).toString().padLeft(2, '0')}.00]$line',
         ].join('\n'));
       }
       tracks.add(Track(
         id: 'site:$a:$n', title: song, artist: album.$2, albumArtist: album.$2,
         album: album.$1, year: album.$3, genre: album.$4, trackNumber: n + 1,
-        discNumber: 1, localPath: file.path, sourcePath: '${root.path}/Coleção',
+        discNumber: 1, localPath: file.path, sourcePath: '${root.path}/${english ? 'Music' : 'Músicas'}',
         format: 'FLAC', cover: cover, duration: Duration(minutes: 3 + n % 2, seconds: 12 + n * 5),
         addedAt: now.subtract(Duration(days: a * 3)),
       ));
@@ -107,6 +117,14 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
   }
   await store.removeLocalSource(base.sourcePath!);
   await store.addTracks(tracks);
+  final top = '${root.path}/${english ? 'Music' : 'Músicas'}';
+  await store.database.insert('local_sources', {'id': top, 'label': english ? 'Music' : 'Músicas'},
+      conflictAlgorithm: ConflictAlgorithm.replace);
+  await store.database.delete('local_source_tracks');
+  for (final track in tracks) {
+    await store.database.insert('local_source_tracks', {'source_id': top, 'track_id': track.id},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
   for (final track in tracks.where((t) => t.trackNumber == 1)) {
     await store.setFavorite(track.id, true);
   }
@@ -299,6 +317,10 @@ void main() {
       await openLibrary('genres');
       await capture('genres');
       await openLibrary('folders');
+      await settle();
+      final source = find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('folders.source.'));
+      debugPrint('fontes: ${source.evaluate().length}');
+      if (source.evaluate().isNotEmpty) await tester.tap(source.first, warnIfMissed: false);
       await settle();
       await capture('folders');
       await tapKey('navigation.playlists');
