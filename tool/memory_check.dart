@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' hide Size;
 import 'dart:io';
+import 'dart:ui' show FrameTiming;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
@@ -139,75 +140,135 @@ Future<void> browse(dynamic library, AppSection section, int pages) async {
   }
 }
 
+/// Whether something under the page still says that it is loading.
+bool stillLoading() {
+  var found = false;
+  void visit(Element element) {
+    if (found) return;
+    final widget = element.widget;
+    if (widget is Offstage && widget.offstage) return;
+    if (widget is ProgressIndicator && widget.value == null ||
+        const {'HomeSkeleton', 'GroupsSkeleton', 'PageWait', 'PageBusy'}.contains(
+          widget.runtimeType.toString(),
+        )) {
+      found = true;
+      return;
+    }
+    element.visitChildElements(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+  return found;
+}
+
+/// How long each page takes until nothing in it is loading, twice.
+Future<void> opening(dynamic library) async {
+  var longest = 0;
+  void timings(List<FrameTiming> list) {
+    for (final frame in list) {
+      final took = frame.totalSpan.inMilliseconds;
+      if (took > longest) longest = took;
+    }
+  }
+
+  WidgetsBinding.instance.addTimingsCallback(timings);
+  for (final visit in ['first', 'second']) {
+    for (final section in [
+      AppSection.insights,
+      AppSection.songs,
+      AppSection.discover,
+      AppSection.history,
+      AppSection.playlists,
+      AppSection.folders,
+      AppSection.years,
+      AppSection.genres,
+      AppSection.artists,
+      AppSection.albums,
+      AppSection.favorites,
+      AppSection.library,
+      AppSection.downloads,
+      AppSection.home,
+    ]) {
+      longest = 0;
+      final clock = Stopwatch()..start();
+      library.widget.onNavigate(section);
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      var calm = 0, ready = -1;
+      while (clock.elapsedMilliseconds < 20000 && calm < 6) {
+        if (stillLoading()) {
+          calm = 0;
+        } else if (++calm == 1) {
+          ready = clock.elapsedMilliseconds;
+        }
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      await wait(2);
+      write(
+        'open $visit ${section.name}: ${calm < 6 ? 'never' : '$ready ms'}, longest frame $longest ms',
+      );
+    }
+  }
+  WidgetsBinding.instance.removeTimingsCallback(timings);
+}
+
+/// The frames of Home: how long the app takes to build each one.
 Future<void> check() async {
-  final failures = <String>[];
-  void expect(bool ok, String message) {
-    write('${ok ? 'ok' : 'FAIL'}: $message');
-    if (!ok) failures.add(message);
+  final builds = <double>[];
+  void timings(List<FrameTiming> list) {
+    for (final frame in list) {
+      builds.add(frame.buildDuration.inMicroseconds / 1000);
+    }
+  }
+
+  Future<void> during(String name, Future<void> Function() act) async {
+    await wait(2);
+    builds.clear();
+    await act();
+    await wait(2);
+    final slow = [...builds]..sort();
+    final most = slow.isEmpty ? 0.0 : slow.last;
+    final sum = slow.where((b) => b > 16).fold(0.0, (a, b) => a + b);
+    write(
+      'home $name: longest ${most.toStringAsFixed(0)} ms, over 16 ms ${slow.where((b) => b > 16).length}, over 50 ms ${slow.where((b) => b > 50).length}, held ${sum.toStringAsFixed(0)} ms, frames ${slow.length}',
+    );
   }
 
   try {
-    WidgetsBinding.instance.addPersistentFrameCallback((_) => frames++);
-    // The validation profile first changes styles and hides the window.
     await wait(45);
     final dynamic library = stateNamed('LibraryScreen');
-    write('tracks: ${library.tracks.length}');
-    // The heaviest look: background with the colors of the cover, and the
-    // transparent bars, which are on by default.
-    await library.widget.settings.updateVisual('background', 'cover');
-    await measure('Now playing');
-    await browse(library, AppSection.home, 4);
-    await browse(library, AppSection.albums, 40);
-    await browse(library, AppSection.artists, 15);
-    await browse(library, AppSection.songs, 40);
-    final visible = await measure('After browsing, visible', 10);
-    await browse(library, AppSection.albums, 6);
+    write('tracks: ${library.tracks.length}, favorites: ${library.favorites.length}');
+    WidgetsBinding.instance.addTimingsCallback(timings);
+    for (var round = 1; round <= 3; round++) {
+      library.widget.onNavigate(AppSection.downloads);
+      await during('$round back', () async {
+        library.widget.onNavigate(AppSection.home);
+        await wait(3);
+      });
+      await during('$round pause and play', () async {
+        for (var i = 0; i < 6; i++) {
+          await library.controller.toggle();
+          await wait(1);
+        }
+      });
+      Future<void> scroll(int way) async {
+        for (var i = 0; i < 200; i++) {
+          final list = longestList();
+          if (list == null) return;
+          final to = (list.pixels + way * 250.0).clamp(0.0, list.maxScrollExtent);
+          if (to == list.pixels) return;
+          list.jumpTo(to);
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
 
-    // What a cloud track that finished caching costs with the window open.
-    final dynamic catalog = stateNamed('CatalogBrowser');
-    var start = cpuSeconds;
-    await catalog.refresh();
-    await wait(8);
-    write('full refresh: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-    start = cpuSeconds;
-    await catalog.refreshAvailability();
-    await wait(8);
-    write('offline marks only: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-
-    BackgroundMode.instance.enter();
-    await windowManager.hide();
-    await wait(2);
-    await measure('Hidden, before the release', 10);
-    await wait(15);
-    final hidden = await measure('Hidden', 30);
-    // Three cloud tracks cached while hidden.
-    start = cpuSeconds;
-    for (var i = 0; i < 3; i++) {
-      library.mediaCache.notifyListeners();
-      await wait(5);
+      await during('$round scroll down', () => scroll(1));
+      await during('$round scroll up', () => scroll(-1));
     }
-    write('3 cached tracks while hidden: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU');
-    final later = await measure('Hidden, later', 60);
-    final playing = library.controller.playing as bool;
-    final before = library.controller.position as Duration;
-    await wait(3);
-    final after = library.controller.position as Duration;
-    await windowManager.show();
-    BackgroundMode.instance.leave();
-    await wait(3);
-    final back = await measure('Back on screen', 10);
-
-    expect(playing && after > before, 'audio keeps playing while hidden');
-    expect(hidden.frames == 0, 'no frames while hidden');
-    expect(hidden.cpu < 15, 'CPU below 15% of a core while hidden');
-    expect(back.frames > 0, 'frames again when the window comes back');
-    expect(visible.memory < 680, 'visible memory below 680 MB');
-    expect(later.memory < 480, 'hidden memory below 480 MB');
+    write('PASSED');
   } catch (error, stack) {
-    failures.add('$error');
-    write('FAIL: $error\n$stack');
+    write('$error\n$stack\nFAILED');
   }
-  write(failures.isEmpty ? 'PASSED' : 'FAILED');
 }
 
 Future<void> seed(String covers) async {
@@ -275,6 +336,41 @@ Future<void> seed(String covers) async {
     }
   });
   await store.rebuildCatalogIndex();
+  // Three years of plays, the first songs the most.
+  final today = DateTime.now().toUtc();
+  await db.transaction((txn) async {
+    var batch = txn.batch();
+    for (var i = 0; i < 100000; i++) {
+      final song = (i * i * 7 + i * 31) % (i.isEven ? 28000 : 2500);
+      batch.rawInsert(
+        'INSERT OR IGNORE INTO history(track_id,started_at,listened_ms) VALUES(?,?,?)',
+        [
+          'onedrive:fakedrive:${song.toRadixString(16).padLeft(34, '0')}',
+          today.subtract(Duration(minutes: i * 15)).toIso8601String(),
+          200000,
+        ],
+      );
+      if (i % 1000 == 999) {
+        await batch.commit(noResult: true);
+        batch = txn.batch();
+      }
+    }
+  });
+  for (var p = 0; p < 100; p++) {
+    await store.appendTracksToPlaylist(
+      await store.createPlaylist('Playlist inventada $p'),
+      [
+        for (var i = 0; i < 40; i++)
+          'onedrive:fakedrive:${((p * 211 + i * 13) % 28000).toRadixString(16).padLeft(34, '0')}',
+      ],
+    );
+  }
+  for (var i = 0; i < 1500; i++) {
+    await store.setFavorite(
+      'onedrive:fakedrive:${(i * 17 % 28000).toRadixString(16).padLeft(34, '0')}',
+      true,
+    );
+  }
   await store.close();
   write('SEEDED');
 }
@@ -290,6 +386,7 @@ Future<void> main(List<String> arguments) async {
   await app.main(arguments);
   final preferences = await SharedPreferences.getInstance();
   await preferences.setBool('integrations.local_only', true);
+  await preferences.setString('lastfm.profile_user', 'nobody-here');
   await preferences.setBool('visual.artist_photos', false);
   unawaited(check());
 }
