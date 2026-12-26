@@ -2,8 +2,16 @@
 # and opens the new version; when the app stays open, it changes nothing.
 $ErrorActionPreference = 'Stop'
 $setup = (Get-ChildItem dist/MusicTime-Setup-*.exe | Select-Object -First 1).FullName
-$target = Join-Path $env:LOCALAPPDATA 'Programs/Music Time/music_time.exe'
-if (Test-Path $target) { throw 'Already installed' }
+# The installer updates the copy that is already there, wherever it is.
+$folder = Join-Path $env:LOCALAPPDATA 'Programs/Music Time'
+$known = Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/MusicTime.Experimental_is1' -ErrorAction SilentlyContinue
+if ($known) { $folder = $known.InstallLocation }
+$target = Join-Path $folder 'music_time.exe'
+"Folder: $folder"
+# The program file alone may be equal in two versions; the Dart code never is.
+$code = Join-Path $folder 'data/app.so'
+function Code { if (Test-Path $code) { (Get-FileHash $code).Hash } else { '' } }
+$before = Code
 $env:MUSIC_TIME_NULL_AUDIO = '1'
 $log = Join-Path $env:TEMP 'music-time-setup.log'
 function Update([int]$id, [int]$reopen) {
@@ -12,9 +20,9 @@ function Update([int]$id, [int]$reopen) {
 $app = Start-Process pwsh -PassThru -ArgumentList '-NoProfile', '-Command', 'Start-Sleep 12'
 $process = Update $app.Id 1
 Start-Sleep 6
-if ($process.HasExited -or (Test-Path $target)) { throw 'Did not wait for the app' }
+if ($process.HasExited -or (Code) -ne $before) { throw 'Did not wait for the app' }
 if (-not $process.WaitForExit(120000)) { throw 'Did not finish' }
-if ($process.ExitCode -ne 0 -or -not (Test-Path $target)) {
+if ($process.ExitCode -ne 0 -or -not (Test-Path $target) -or (Code) -eq $before) {
     Get-Content $log | Select-Object -Last 80
     throw "Not installed: $($process.ExitCode)"
 }
