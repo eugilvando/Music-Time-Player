@@ -33,6 +33,7 @@ import '../settings/app_settings.dart';
 import 'catalog_browser.dart';
 import 'design_tokens.dart';
 import 'now_playing_artwork.dart';
+import 'page_wait.dart';
 import 'past_queues_view.dart';
 import 'first_run_guide.dart';
 import 'home_editor.dart';
@@ -2114,28 +2115,9 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 8),
         if (widget.activeFilters != null) widget.activeFilters!,
+        // What is on the screen stays in its place while it is made again.
         if (derivedSignature != currentSignature && homeError == null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              children: [
-                const SizedBox.square(
-                  dimension: 16,
-                  child: MtIcon(Icons.history, size: 16),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    uiFormat(
-                      context,
-                      'Atualizando seleções da biblioteca…',
-                      'Updating library selections…',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const PageBusy(key: ValueKey('home.updating')),
         for (final key in sections) ...[
           MediaCardSizeScope.homeSection(
             widget.settings,

@@ -15,6 +15,8 @@
 
 - *Songs* shows the first songs before counting the library and finding where each letter starts.
 - *Statistics* shows the numbers as soon as they are ready, before keeping them.
+- *Home* scrolls without stopping in big libraries, and does less when a song plays, pauses or changes.
+- *Home* stays in its place while its selections are updated: the message at the top moved the page down and up.
 
 ## Fixed
 
