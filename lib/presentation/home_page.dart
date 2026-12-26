@@ -626,6 +626,84 @@ class _HomePageState extends State<HomePage> {
   String? pendingHomeSignature, homeError;
   int homeGeneration = 0;
   Future<HomeData>? activeHomeWork;
+
+  // Home is built again each time a song starts, plays or pauses. What needs
+  // the whole library is worked out once for each list, not in every build.
+  List<Track>? _eligibleOf, _checked, _visibleOf;
+  int _eligibleLength = 0;
+  Set<String> _eligible = {}, _visible = {};
+  final _samples = <String, Track?>{};
+  (List<Track>, Set<String>, int, List<Track>)? _loved;
+
+  Set<String> get eligibleIds {
+    final tracks = widget.tracks;
+    if (!identical(tracks, _eligibleOf) || tracks.length != _eligibleLength) {
+      _eligibleOf = tracks;
+      _eligibleLength = tracks.length;
+      _checked = null;
+      _samples.clear();
+      _eligible = {
+        for (final t in tracks)
+          if (!t.libraryHidden) t.id,
+      };
+    }
+    return _eligible;
+  }
+
+  /// Every song of [values] is still in the library.
+  bool stillHere(List<Track> values) {
+    final ids = eligibleIds;
+    if (identical(values, _checked)) return true;
+    if (!values.every((t) => ids.contains(t.id))) return false;
+    _checked = values;
+    return true;
+  }
+
+  Set<String> visibleOf(List<Track> values) {
+    if (!identical(values, _visibleOf)) {
+      _visibleOf = values;
+      _visible = {for (final t in values) t.id};
+    }
+    return _visible;
+  }
+
+  /// The favorite songs of [values].
+  List<Track> lovedOf(List<Track> values) {
+    final ids = widget.index.favorites;
+    if (_loved case (final from, final by, final count, final found)
+        when identical(from, values) &&
+            identical(by, ids) &&
+            count == ids.length) {
+      return found;
+    }
+    final found = [
+      for (final t in values)
+        if (ids.contains(t.id)) t,
+    ];
+    _loved = (values, ids, ids.length, found);
+    return found;
+  }
+
+  /// A song with a cover that credits [artist], to stand for it.
+  Track? sampleOf(String artist) {
+    if (artist.isEmpty) return null;
+    eligibleIds;
+    return _samples.putIfAbsent(artist, () {
+      // The names are pieces of these texts; only then are they taken apart.
+      bool named(Track t) =>
+          t.artist.contains(artist) ||
+          t.albumArtist.contains(artist) ||
+          t.artists.any((a) => a.contains(artist)) ||
+          t.albumArtists.any((a) => a.contains(artist));
+      for (final t in widget.tracks) {
+        if (t.hasArtwork && named(t) && t.creditedArtists.contains(artist)) {
+          return t;
+        }
+      }
+      return null;
+    });
+  }
+
   @override
   void dispose() {
     homeGeneration++;
@@ -1780,22 +1858,13 @@ class _HomePageState extends State<HomePage> {
       );
     }
     final currentSignature = snapshotKey;
-    final eligibleIds = widget.tracks
-        .where(
-          (t) =>
-              !t.libraryHidden &&
-              (quickFilter != 'offline' || widget.index.offline.contains(t.id)),
-        )
-        .map((t) => t.id)
-        .toSet();
-    bool reusable(HomeData data) =>
-        data.lists['values']!.every((t) => eligibleIds.contains(t.id));
+    bool reusable(HomeData data) => stillHere(data.lists['values']!);
     // Songs left the library: they leave what is on the screen at once, and
     // the rest stays while the new Home is prepared. Making even a small one
     // here would hold the interface in a big library.
     if (displayedScope == snapshotScope &&
         derivedLists.isNotEmpty &&
-        !derivedLists['values']!.every((t) => eligibleIds.contains(t.id))) {
+        !stillHere(derivedLists['values']!)) {
       final left = homeWithout(
         (
           lists: derivedLists,
@@ -1957,7 +2026,7 @@ class _HomePageState extends State<HomePage> {
     final health = SourceHealth.shared?.outages.isEmpty ?? true
         ? null
         : SourceHealth.shared;
-    final visibleIds = values.map((t) => t.id).toSet();
+    final visibleIds = visibleOf(values);
     final sections = homeSectionsShown(widget.settings);
     return ListView(
       padding: topPadding(context, dockPadding(context)),
@@ -2084,13 +2153,7 @@ class _HomePageState extends State<HomePage> {
                             trackCount: widget.tracks.length,
                             onStats: widget.onStats,
                             photos: widget.settings.visualBool('artist_photos'),
-                            sampleOf: (artist) => widget.tracks
-                                .where(
-                                  (t) =>
-                                      t.hasArtwork &&
-                                      t.mainArtists.contains(artist),
-                                )
-                                .firstOrNull,
+                            sampleOf: sampleOf,
                           ),
                         )
                 : key == 'continue'
@@ -2143,15 +2206,7 @@ class _HomePageState extends State<HomePage> {
                               ))
                             entry.key: entry.value,
                         },
-                        sampleOf: (name) => widget.tracks
-                            .where(
-                              (t) =>
-                                  t.hasArtwork &&
-                                  t.creditedArtists.contains(
-                                    homeMixReference(name),
-                                  ),
-                            )
-                            .firstOrNull,
+                        sampleOf: (name) => sampleOf(homeMixReference(name)),
                         menuOf: (name, tracks) =>
                             menu(tracks, mixName: name),
                         onPlay: configureMix,
@@ -2248,15 +2303,13 @@ class _HomePageState extends State<HomePage> {
                 : section(key, switch (key) {
                     'again' || 'history' => history,
                     'recent' => recent,
-                    'favorite_tracks' =>
-                      values
-                          .where((t) => widget.index.favorites.contains(t.id))
-                          .toList(),
+                    'favorite_tracks' => lovedOf(values),
                     'popular' => popular,
-                    'offline' =>
-                      values
-                          .where((t) => widget.index.offline.contains(t.id))
-                          .toList(),
+                    // This set changes in its place as files come and go.
+                    'offline' => [
+                      for (final t in values)
+                        if (widget.index.offline.contains(t.id)) t,
+                    ],
                     _ => [],
                   }),
           ),

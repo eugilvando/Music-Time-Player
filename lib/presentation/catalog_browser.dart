@@ -147,6 +147,27 @@ class CatalogMemory {
   Map<String, List<Map<String, Object?>>> sources = {};
   List<Map<String, Object?>> playlists = [];
   Set<String> offline = {};
+
+  Set<String>? _favorites;
+  int _favoritesCount = 0, _favoritesVersion = 0;
+
+  /// A short name for these favorites: Home asks for it in every build, and
+  /// writing all of them each time was slow with many.
+  int favoritesKey(Set<String> favorites) {
+    final before = _favorites;
+    if (!identical(favorites, before) || favorites.length != _favoritesCount) {
+      // Read again and equal: Home stays as it is.
+      if (before == null ||
+          favorites.length != _favoritesCount ||
+          !setEquals(favorites, before)) {
+        _favoritesVersion++;
+      }
+      _favorites = favorites;
+      _favoritesCount = favorites.length;
+    }
+    return _favoritesVersion;
+  }
+
   void save(String key, CatalogPageSnapshot page) {
     pages.remove(key);
     pages[key] = page;
@@ -3082,7 +3103,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                           'offline_only',
                           fallback: false,
                         ),
-                        widget.favorites.toList()..sort(),
+                        memory.favoritesKey(widget.favorites),
                         widget.settings.collectionFavorites.toList()..sort(),
                         // The prepared catalog may still be replacing its result.
                         derivingCatalog,
