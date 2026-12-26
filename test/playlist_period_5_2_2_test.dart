@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/application/playlist_workshop.dart';
 import 'package:music_time/domain/track.dart';
@@ -114,7 +115,7 @@ void main() {
 
   test('each choice takes its own songs', () {
     PeriodPlaces of(PeriodPick pick) =>
-        made(base.copyWith(pick: pick, fewOfSimilar: false));
+        made(base.copyWith(pick: pick, fewOfSimilar: false, count: 20));
     final rising = of(PeriodPick.rising);
     expect(rising.ids.first, 'Ana0');
     expect(rising.notes.first, (why: PeriodWhy.more, number: 12));
@@ -226,8 +227,7 @@ void main() {
           supportedLocales: const [Locale('pt'), Locale('en')],
           localizationsDelegates: const [
             UiLanguageDelegate(),
-            DefaultMaterialLocalizations.delegate,
-            DefaultWidgetsLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
           ],
           home: Scaffold(
             body: Builder(

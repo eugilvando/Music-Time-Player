@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/catalog.dart';
@@ -77,8 +78,7 @@ void main() {
         supportedLocales: const [Locale('pt'), Locale('en')],
         localizationsDelegates: const [
           UiLanguageDelegate(),
-          DefaultMaterialLocalizations.delegate,
-          DefaultWidgetsLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         home: Scaffold(
           body: ValueListenableBuilder(
