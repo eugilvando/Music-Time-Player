@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.2.1"><b>Download 5.2.1</b></a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.2.2"><b>Download 5.2.2</b></a> ·
   <a href="https://eugilvando.github.io/Music-Time-Player/en/">Website</a> ·
   <a href="CHANGELOG.md">Release notes</a> ·
   <a href="README.pt-BR.md">Português</a>
@@ -68,9 +68,9 @@
 
 | System | Package | Notes |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-5.2.1.exe` | Main target. |
-| Ubuntu 24.04 amd64 | `music-time-preview_5.2.1-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel and Apple Silicon) | `MusicTime-5.2.1-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-5.2.2.exe` | Main target. |
+| Ubuntu 24.04 amd64 | `music-time-preview_5.2.2-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel and Apple Silicon) | `MusicTime-5.2.2-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
@@ -82,7 +82,7 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Current limits
 
-- 5.2.1 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
+- 5.2.2 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
 - Free Last.fm accounts can only scrobble and send the current track; rankings and recommendations come from ListenBrainz (optional) or from previously saved data.
 - macOS has not been validated on a real device.
 - No streaming service, bundled music or Music Time backend.

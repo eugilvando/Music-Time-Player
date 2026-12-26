@@ -123,6 +123,13 @@ class CatalogMemory {
   final tops = <String, (String, List<(CatalogGroup, int)>)>{};
   CatalogIndex? index;
   int indexRevision = -1;
+
+  /// Changes with the songs and with how they are put together, and not with
+  /// what is loved: the lists prepared for one serve the other.
+  int shape = 0;
+
+  /// The lists are being prepared before anyone asks for them.
+  bool preparing = false;
   bool ready = false;
   bool dirty = false;
 
@@ -527,7 +534,19 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     required String active,
     required bool activeDirection,
   }) =>
-      '${identityHashCode(index)}|${widget.revision}|$dataRevision|${statsKeyFor(active, listSort, listFilters.heard)}|${offlineKeyFor(list, listFilters)}|${widget.query}|$list|$active|$activeDirection|$listSort|$listDescending|${widget.settings.visualBool('offline_only', fallback: false)}|${jsonEncode(listFilters.toJson())}';
+      '${_shape()}|${widget.revision}|${_lovedKey(list, listFilters)}|${statsKeyFor(active, listSort, listFilters.heard)}|${offlineKeyFor(list, listFilters)}|${widget.query}|$list|$active|$activeDirection|$listSort|$listDescending|${widget.settings.visualBool('offline_only', fallback: false)}|${jsonEncode(listFilters.toJson())}';
+
+  int _shape() {
+    // Asked for first, so that it is the one of now.
+    index;
+    return memory.shape;
+  }
+
+  /// Only for the lists that choose by what is loved.
+  String _lovedKey(String list, CatalogFilters listFilters) =>
+      listFilters.favorites || list == 'favorites'
+      ? '$dataRevision.${memory.favoritesKey(widget.favorites)}.${identityHashCode(index)}'
+      : '';
 
   CatalogFilters effectiveFilters(String list, CatalogFilters listFilters) {
     final effective = CatalogFilters.fromJson(listFilters.toJson());
@@ -553,8 +572,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   }
 
   Future<void> prewarm() async {
-    if (!mounted || derivingCatalog || activeCatalogWork != null) return;
+    if (!mounted || memory.preparing) return;
+    // Coming back to the window asks again.
     if (BackgroundMode.instance.active) return;
+    // What is on the screen comes first; this waits for its turn.
+    if (derivingCatalog || activeCatalogWork != null || refreshingData) {
+      schedulePrewarm();
+      return;
+    }
     // The most used pages first.
     final lists = [
       'artists',
@@ -588,18 +613,26 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       ));
     }
     if (jobs.isEmpty) return;
-    final target = index;
+    // From here on it belongs to the app, not to this page: it goes on in the
+    // others, and stops only when the songs change.
+    final target = index, shape = memory.shape, kept = memory;
+    memory.preparing = true;
     try {
       for (final (i, job) in jobs.indexed) {
         final found = await LibraryDesk.shared.ask(target, placeCatalog, job);
-        if (!mounted || !identical(target, index)) return;
-        memory.derived[signatures[i]] = target.resolve(found);
+        if (kept.shape != shape) {
+          if (mounted) schedulePrewarm();
+          return;
+        }
+        kept.derived[signatures[i]] = target.resolve(found);
       }
       while (memory.derived.length > 20) {
         memory.derived.remove(memory.derived.keys.first);
       }
     } catch (_) {
       // Each page still prepares itself when opened.
+    } finally {
+      kept.preparing = false;
     }
   }
 
@@ -885,7 +918,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   List<Map<String, Object?>> playlists = [];
   int generation = 0;
   List<Track> pageTracks = [];
-  final alphabetScroll = ScrollController();
+  final alphabetScroll = _PlacedScroll();
   Map<String, int> pageLetters = {};
   String alphabetSignature = '';
   bool get alphabetEnabled =>
@@ -899,6 +932,14 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   /// The list of the page carries the heading with it. Songs and the tables
   /// have a list that moves by itself, under a heading that stays.
   bool headingInside = false;
+
+  /// Where each list was when something of it was opened.
+  String get listPlace => 'list.$category.$favoriteTab';
+  void keepPlace() {
+    if (selectedGroup != null || !headingInside) return;
+    if (alphabetScroll.positions.length != 1) return;
+    memory.scrollPositions[listPlace] = alphabetScroll.offset;
+  }
   int pageOffset = 0, pageTotal = 0, pageRequest = 0, dataRevision = 0;
   int loadedOffset = 0;
   bool pageLoading = true;
@@ -1247,6 +1288,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       // Songs that ended while another page was open.
       if (memory.played?.isNotEmpty ?? true) unawaited(refreshStats());
       if (memory.availabilityDirty) unawaited(refreshAvailability());
+      // The page before may have left before they were ready.
+      schedulePrewarm();
     }
   }
 
@@ -1375,7 +1418,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     BackgroundMode.instance.removeListener(backgroundChanged);
     availabilityTimer?.cancel();
     refreshTimer?.cancel();
-    prewarmTimer?.cancel();
+    if (prewarmTimer?.isActive ?? false) {
+      prewarmTimer!.cancel();
+      // Whoever leaves at once finds the other pages ready all the same.
+      if (memory.ready && !memory.dirty) unawaited(prewarm());
+      prewarmTimer!.cancel();
+    }
     inputTimer?.cancel();
     quickInput.dispose();
     if (pageCriteria.isNotEmpty && alphabetScroll.hasClients) {
@@ -1418,8 +1466,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     if (!mounted || BackgroundMode.instance.active) return;
     if (memory.dirty) {
       scheduleRefresh();
-    } else if (memory.availabilityDirty) {
-      scheduleAvailability();
+    } else {
+      if (memory.availabilityDirty) scheduleAvailability();
+      schedulePrewarm();
     }
   }
 
@@ -1582,7 +1631,20 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         cachedIndex!.mergeAlbums == mergeAlbums) {
       return cachedIndex!;
     }
-    memory.derived.clear();
+    final before = cachedIndex;
+    // A heart changes no list that does not choose by it. The prepared ones
+    // hold the same songs, so nothing that left the library stays in them.
+    final same = before != null &&
+        memory.indexRevision == widget.revision &&
+        identical(before.stats, stats) &&
+        identical(before.sources, sources) &&
+        before.mergeArtists == mergeArtists &&
+        before.mergeAlbums == mergeAlbums &&
+        listEquals(before.tracks, widget.tracks);
+    if (!same) {
+      memory.shape++;
+      memory.derived.clear();
+    }
     memory.favorites.clear();
     memory.indexRevision = widget.revision;
     return memory.index = cachedIndex = CatalogIndex(
@@ -1645,6 +1707,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   );
   int homeReset = 0;
   void resetRoot(String value) {
+    memory.scrollPositions.removeWhere((key, _) => key.startsWith('list.'));
     chooseCategory(value);
     setState(() {
       arrived = false;
@@ -2160,6 +2223,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     onAction: widget.onAddSource,
   );
   void openGroup(CatalogGroup g, {String? type}) => setState(() {
+    keepPlace();
     if (selectedGroup == null) arrived = false;
     if (selectedGroup != null || type != null && type != category) {
       groupHistory.add((category, selectedGroup, artistTab));
@@ -2976,6 +3040,10 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         ? folders(values)
         : groups(catalogGroups(values), category);
     if (widget.home || selectedGroup != null) headingInside = false;
+    // Read only by a list that is just appearing.
+    alphabetScroll.from = headingInside
+        ? memory.scrollPositions[listPlace] ?? 0
+        : 0;
     if (viewCategory == 'album_tracks') {
       body = MediaCardSizeScope(
         value: cardSizes.value,
@@ -3162,6 +3230,13 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       ),
     );
   }
+}
+
+/// Starts each new list from a place of its own.
+class _PlacedScroll extends ScrollController {
+  double from = 0;
+  @override
+  double get initialScrollOffset => from;
 }
 
 /// Keeps a square cover inside its corners while it grows under the pointer.

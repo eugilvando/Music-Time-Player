@@ -59,13 +59,16 @@ class PlaysMark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ExcludeSemantics(
-          child: Container(
-            width: most <= 0 ? 6 : (88.0 * plays / most).clamp(6.0, 88.0),
-            height: 7,
-            decoration: BoxDecoration(
-              color: color ?? Theme.of(context).colorScheme.primary,
-              borderRadius: BorderRadius.circular(4),
+        // The bar gives way to a long number.
+        Flexible(
+          child: ExcludeSemantics(
+            child: Container(
+              width: most <= 0 ? 6 : (88.0 * plays / most).clamp(6.0, 88.0),
+              height: 7,
+              decoration: BoxDecoration(
+                color: color ?? Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
           ),
         ),

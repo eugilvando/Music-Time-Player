@@ -149,3 +149,4 @@ test/favorite_twins_5_2_0_test.dart
 test/release_1_0_test.dart
 test/period_picker_5_2_2_test.dart
 test/playlist_period_5_2_2_test.dart
+test/library_5_2_2_test.dart

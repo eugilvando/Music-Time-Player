@@ -5,12 +5,42 @@ Everything that changed in Music Time, from the first public version to the late
 The packages are in [Releases](https://github.com/eugilvando/Music-Time-Player/releases). How to install, update or go back is in the notes of each version, in [docs/releases](docs/releases).
 
 <!-- versions -->
-- **5:** [5.2.1](#521) · [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
+- **5:** [5.2.2](#522) · [5.2.1](#521) · [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
 - **4:** [4.2.0](#420) · [4.1.1](#411) · [4.1.0](#410) · [4.0.0](#400)
 - **3:** [3.5.0](#350) · [3.3.0](#330) · [3.2.0](#320) · [3.1.0](#310) · [3.0.11](#3011) · [3.0.10](#3010) · [3.0.9](#309) · [3.0.8](#308) · [3.0.7](#307) · [3.0.6](#306) · [3.0.5](#305) · [3.0.4](#304) · [3.0.3](#303) · [3.0.2](#302) · [3.0.1](#301) · [3.0.0](#300)
 - **2:** [2.10.0](#2100) · [2.9.0](#290) · [2.8.0](#280) · [2.7.1](#271) · [2.7.0](#270) · [2.6.1](#261) · [2.6.0](#260) · [2.5.5](#255) · [2.5.4](#254) · [2.5.3](#253) · [2.5.2](#252) · [2.5.1](#251) · [2.5.0](#250) · [2.4.1](#241) · [2.4.0](#240) · [2.3.0](#230) · [2.2.1](#221) · [2.2.0](#220) · [2.0.0](#200)
 - **1:** [1.2.1](#121)
 <!-- /versions -->
+
+## 5.2.2
+
+*26 December 2026*
+
+### Fixed
+
+- With many favorite albums and artists, the screen could stop answering for some seconds on the way from one page to another, while the music went on. The favorites were looked through again for every artist on the page.
+
+### Library
+
+- The name of the page, its buttons and its filters scroll with the page in *Artists*, *Albums*, *Genres*, *Years*, *Playlists* and *Favorites*. *Songs* stays as it was: only the list moves.
+- Going back from an album or an artist returns to the same place of the list.
+- *Artists*, *Albums*, *Genres* and *Years* are prepared before you open them, whatever the page you are in, and loving a song no longer throws them away.
+
+### Statistics
+
+- The period is chosen in a panel under its button, over the page: ready periods, two months side by side, months and years at one click, or typed dates.
+- New periods: *This month*, *Last month*, *This year* and *Last year*.
+- The button says the dates that were chosen, such as *March 2026*.
+
+### Generate playlist
+
+- *Create playlist*, in Statistics, opens the same window as in Playlists, with the period of the page. Every song says why it is there, and can be kept or changed for another.
+- *Generate playlist* also starts from a *Period* or from a *Mood*, and can take only what plays offline.
+- A name that already exists is asked about before saving, also in the playlist of the year.
+
+### Playlist folder
+
+- Deleting a playlist also deletes its cover from the folder, whoever put it there, and not only the file. The option comes selected and can be turned off before deleting. *Undo* brings both back.
 
 ## 5.2.1
 
