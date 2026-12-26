@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' hide Size;
 import 'dart:io';
+import 'dart:ui' show FrameTiming;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
