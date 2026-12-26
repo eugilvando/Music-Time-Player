@@ -545,6 +545,51 @@ void main() {
       }
       await tapKey('navigation.insights');
       await shot('insights');
+      if (only.isEmpty || RegExp(only).hasMatch('period')) {
+        // The panel of the period and the playlist made from it.
+        final month = find.byWidgetPredicate(
+          (w) => '${w.key}'.contains('period.month.'),
+        );
+        await tapKey('insights.period');
+        await shot('period-days');
+        await tester.tap(month.first);
+        await settle();
+        await shot('period-months');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await settle();
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                {'Criar playlist', 'Create playlist'}.contains(w.data),
+          ).first,
+        );
+        for (var i = 0; i < 6; i++) {
+          await settle();
+        }
+        await shot('period-generate');
+        await tapKey('generate.pick.forgotten');
+        await settle();
+        await settle();
+        await shot('period-generate-forgotten');
+        await tester.tapAt(const Offset(5, 5));
+        await settle();
+        tester.view.physicalSize = const Size(480, 1060);
+        await settle();
+        await tapKey('insights.period');
+        await shot('period-narrow');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        tester.view.physicalSize = const Size(1440, 900);
+        await settle();
+        await tapKey('navigation.albums');
+        await settle();
+        await tester.drag(
+          find.byType(CustomScrollView).first,
+          const Offset(0, -260),
+        );
+        await shot('period-albums-scrolled');
+        await tapKey('navigation.insights');
+      }
       tester.view.physicalSize = const Size(1440, 3600);
       await settle();
       await shot('insights-whole');
