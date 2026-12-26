@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Music Time: um player para a música que é sua</title>
-<meta name="description" content="Player de música gratuito e de código aberto para Windows, Ubuntu e macOS. Toca a sua coleção e aprende com o que você ouve.">
+<title>Music Time: player de música para Windows, Ubuntu e Mac</title>
+<meta name="description" content="Player de música gratuito e de código aberto para a sua coleção. Toca MP3, FLAC e Opus, com playlists, letras, equalizador e modo offline, sem conta.">
 <link rel="canonical" href="https://eugilvando.github.io/Music-Time-Player/">
 <link rel="alternate" hreflang="pt-BR" href="https://eugilvando.github.io/Music-Time-Player/">
 <link rel="alternate" hreflang="en" href="https://eugilvando.github.io/Music-Time-Player/en/">
@@ -13,7 +13,9 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Music Time: um player para a música que é sua">
-<meta property="og:description" content="Player de música gratuito e de código aberto para Windows, Ubuntu e macOS. Toca a sua coleção e aprende com o que você ouve.">
+<meta property="og:description" content="Player de música gratuito e de código aberto para a sua coleção. Toca MP3, FLAC e Opus, com playlists, letras, equalizador e modo offline, sem conta.">
+<meta property="og:site_name" content="Music Time">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:url" content="https://eugilvando.github.io/Music-Time-Player/">
 <meta property="og:image" content="https://eugilvando.github.io/Music-Time-Player/img/compartilhar.png">
 <meta property="og:image:width" content="1200">
@@ -29,29 +31,203 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 </script>
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=cf06254c">
+<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="stylesheet" href="css/site.css?v=b86bb268">
 <script src="js/config.js?v=fa1cb81a" defer></script>
 <script src="js/site.js?v=293e1d1a" defer></script>
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Music Time",
-  "applicationCategory": "MultimediaApplication",
-  "operatingSystem": "Windows, Ubuntu 24.04, macOS 12",
-  "description": "Player de música gratuito e de código aberto para Windows, Ubuntu e macOS. Toca a sua coleção e aprende com o que você ouve.",
-  "url": "https://eugilvando.github.io/Music-Time-Player/",
-  "image": "https://eugilvando.github.io/Music-Time-Player/img/compartilhar.png",
-  "license": "https://github.com/eugilvando/Music-Time-Player/blob/main/LICENSE",
-  "author": {
-    "@type": "Person",
-    "name": "Gilvando Souza"
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://eugilvando.github.io/Music-Time-Player/#site",
+   "name": "Music Time",
+   "url": "https://eugilvando.github.io/Music-Time-Player/",
+   "inLanguage": "pt-BR",
+   "about": {
+    "@id": "https://eugilvando.github.io/Music-Time-Player/#app"
+   }
   },
-  "offers": {
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://eugilvando.github.io/Music-Time-Player/#app",
+   "name": "Music Time",
+   "description": "Player de música gratuito e de código aberto para a sua coleção. Toca MP3, FLAC e Opus, com playlists, letras, equalizador e modo offline, sem conta.",
+   "url": "https://eugilvando.github.io/Music-Time-Player/",
+   "inLanguage": [
+    "pt-BR",
+    "en"
+   ],
+   "applicationCategory": "MultimediaApplication",
+   "operatingSystem": "Windows, Ubuntu 24.04, macOS 12",
+   "softwareVersion": "5.2.0",
+   "dateModified": "2026-12-25",
+   "downloadUrl": "https://github.com/eugilvando/Music-Time-Player/releases/latest",
+   "releaseNotes": "https://eugilvando.github.io/Music-Time-Player/novidades/",
+   "isAccessibleForFree": true,
+   "license": "https://github.com/eugilvando/Music-Time-Player/blob/main/LICENSE",
+   "sameAs": "https://github.com/eugilvando/Music-Time-Player",
+   "image": "https://eugilvando.github.io/Music-Time-Player/img/compartilhar.png",
+   "screenshot": [
+    "https://eugilvando.github.io/Music-Time-Player/img/telas/inicio-claro-coral-1600.webp",
+    "https://eugilvando.github.io/Music-Time-Player/img/telas/biblioteca-1600.webp",
+    "https://eugilvando.github.io/Music-Time-Player/img/telas/albuns-1600.webp",
+    "https://eugilvando.github.io/Music-Time-Player/img/telas/estatisticas-1600.webp"
+   ],
+   "featureList": [
+    "Geradas de artistas, gênero, década, música ou favoritas",
+    "Capa desenhada para cada uma, em onze modelos e dezesseis cores",
+    "Mixes e rádios refeitos, vendo antes o que muda",
+    "Edição com ordem, limpeza de repetidas e adição em lote",
+    "União de playlists, sem repetidas",
+    "Recuperação de uma só playlist pelo backup",
+    "Músicas, álbuns e artistas fora dos mixes e das rádios",
+    "Manuais, com importação e exportação M3U8",
+    "Inteligentes, por regras",
+    "Automáticas: mais tocadas, esquecidas, nunca tocadas e outras",
+    "Pasta sincronizada nos dois sentidos, com as capas",
+    "Mix de artista",
+    "Rádios por gênero, década, faixa ou álbum",
+    "Playlists da sua escuta: em alta, novidades e lado B",
+    "Capas com a sua imagem",
+    "Sem pausa entre as faixas",
+    "Volume igual por faixa ou por álbum",
+    "Passagem suave entre faixas (crossfade)",
+    "Equalizador de 5 bandas com pré-amplificação",
+    "Perfis para fones, caixas e notebook, com importação AutoEQ",
+    "Um perfil para cada saída de áudio",
+    "Fila inteligente e Smart Flow",
+    "Filas anteriores, para retomar",
+    "Timer de 15 a 60 minutos ou até o fim da faixa",
+    "MP3, FLAC, Opus, OGG, M4A, AAC, WAV e WMA",
+    "Continuar ouvindo, na Início",
+    "Arquivos .aac do computador, do OneDrive e do Google Drive",
+    "Estilos Clássico, Vinil e Minimalista",
+    "Fundo liso, com as cores da capa ou com a capa desfocada",
+    "Letras do arquivo ou da internet, sincronizadas",
+    "Tela cheia com capa, letra ou as duas",
+    "Mini player sempre à vista, no Windows e no Linux",
+    "Dez modelos de barra",
+    "Barra em cinco blocos, com ordem sua",
+    "Músicas, álbuns, artistas, gêneros, anos e pastas",
+    "Pastas de cada fonte, com subpastas, para tocar ou virar playlist",
+    "Pastas ocultas da biblioteca, que voltam quando você quiser",
+    "Busca em toda a coleção",
+    "Filtros por artista, gênero, ano, formato, origem e escuta",
+    "Ordem e visualização próprias em cada lista",
+    "Artista do álbum e participações",
+    "Edição de uma música ou do álbum inteiro",
+    "União de artistas repetidos",
+    "Faixas sem dados, sem capa ou repetidas numa lista só",
+    "Arquivos convertidos com o histórico de antes",
+    "Desfazer, também com Ctrl+Z",
+    "Manutenção com um botão só, que procura tudo e não muda nada",
+    "Músicas ocultas numa lista só, para trazer de volta",
+    "Álbum do dia",
+    "Disco às cegas",
+    "Uma década ao acaso",
+    "Uma hora de músicas inéditas",
+    "Mapa de gêneros por década",
+    "Amados e esquecidos",
+    "Discografias por completar",
+    "Perto do que você tem ouvido",
+    "Seu mês em música, também na Início",
+    "Seu ano em música, com imagem",
+    "Histórico único com outros players",
+    "Rankings de artistas, álbuns e músicas",
+    "Relatórios por semana, mês ou ano",
+    "Comparação com o período anterior",
+    "Histórico dia a dia, com horários",
+    "Envio para Last.fm e ListenBrainz",
+    "Exportação em CSV",
+    "Favoritos iguais no app e no ListenBrainz",
+    "Tempo de escuta em minutos",
+    "Pastas do computador e da rede",
+    "WebDAV, Jellyfin e Emby",
+    "OneDrive e Google Drive com ID próprio, na opção avançada",
+    "Downloads e cache automático",
+    "Modo offline automático, só com o que toca sem conexão",
+    "Sincronização automática, de uma hora a um mês",
+    "Aviso quando um servidor para de responder",
+    "Downloads que esperam o servidor e continuam sozinhos",
+    "Tema claro, escuro ou do sistema",
+    "Dar um tchan: app colorido ou em tons de uma cor só",
+    "Oito cores, ou a cor da capa que está tocando",
+    "18 fontes e três pacotes de ícones",
+    "Tamanhos de texto ajustáveis",
+    "Menu no topo ou na lateral",
+    "Início com as seções que você escolhe",
+    "Português e inglês",
+    "Boas-vindas em etapas, que dá para refazer",
+    "Menu, abas e cards da biblioteca, cada um com a sua ordem",
+    "Músicas e pastas arrastadas para a janela",
+    "Músicas e playlists abertas com o app",
+    "Início junto com o Windows, na bandeja",
+    "Controles na barra de tarefas do Windows",
+    "Voltar pelo mouse ou pelo teclado",
+    "Teclas de mídia e atalhos de teclado",
+    "Atalhos globais no Windows",
+    "Backup automático e conferido",
+    "Limpeza de espaço numa lista só",
+    "Aviso de versão nova",
+    "Pesquisa de opinião na tela Sobre",
+    "Volume pelo teclado, também no numérico",
+    "Um ícone para cada formato no Windows"
+   ],
+   "author": {
+    "@type": "Person",
+    "@id": "https://eugilvando.github.io/Music-Time-Player/#autor",
+    "name": "Gilvando Souza",
+    "url": "https://github.com/eugilvando"
+   },
+   "offers": {
     "@type": "Offer",
     "price": "0",
     "priceCurrency": "BRL"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://eugilvando.github.io/Music-Time-Player/#perguntas",
+   "inLanguage": "pt-BR",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Preciso criar uma conta?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Não para ouvir as músicas do computador. O Music Time não tem servidor próprio. Last.fm e ListenBrainz são opcionais e usam as contas que você já tem."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Minhas músicas são enviadas para algum lugar?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Não. A biblioteca fica no seu computador. O app só fala com os serviços que você conectar, e as buscas de letra e de foto de artista mandam o nome da música ou do artista. Dá para desligar."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "O app muda meus arquivos?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Não. As correções de nome, gênero e capa ficam no app. Os arquivos originais continuam iguais."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Toca músicas do Spotify ou de outro streaming?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Não. O Music Time é para quem tem os próprios arquivos, no computador, na rede ou num servidor."
+     }
+    }
+   ]
   }
+ ]
 }
 </script>
 </head>
@@ -61,7 +237,7 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <header class="topo-secao"><div aria-hidden="true" class="topo-caixa"></div>
 <div aria-hidden="true" class="topo-caixa-2"></div>
 <div class="topo-caixa-3"><nav aria-label="Principal" class="topo-nav"><div class="marca topo-caixa-4"><img alt="Music Time" class="logo" height="40" src="img/logo.svg" width="169"/></div>
-<div class="idiomas" role="group" aria-label="Idioma / Language"><a href="./" lang="pt-BR" hreflang="pt-BR" data-idioma="pt" aria-label="Português" aria-current="page">PT</a><a href="en/" lang="en" hreflang="en" data-idioma="en" aria-label="English">EN</a></div>
+<div class="idiomas" role="group" aria-label="Idioma / Language"><a href="./" lang="pt-BR" hreflang="pt-BR" data-idioma="pt" aria-label="PT, português" aria-current="page">PT</a><a href="en/" lang="en" hreflang="en" data-idioma="en" aria-label="EN, English">EN</a></div>
 <div class="topo-caixa-5"><a class="topo-link" href="#gosto">Seu gosto</a>
 <a class="topo-link" href="#app">O app</a>
 <a class="topo-link" href="#processo">Como fiz</a>
@@ -81,7 +257,7 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <div class="chaves"><div aria-label="Tema" class="chave" role="group"><button aria-pressed="true" class="tema" data-tema="claro" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.800 16.800l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.800l-1.7 1.7"></path></svg>Claro</button><button aria-pressed="false" class="tema" data-tema="escuro" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"></path></svg>Escuro</button></div><div aria-label="Cores do app" class="chave" role="group"><button aria-pressed="true" class="modo" data-modo="tchan" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M10.5 4.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z"></path><path d="M18.5 3v4M16.5 5h4M19 17v3M17.5 18.5h3"></path></svg>Dar um tchan</button><button aria-pressed="false" class="modo" data-modo="menos" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M12 3.2s6.3 6.4 6.3 11a6.3 6.3 0 0 1-12.6 0c0-4.6 6.3-11 6.3-11z"></path><path d="M12 17.2a3 3 0 0 0 3-3"></path></svg>Menos cores</button></div></div>
 </div>
 </header>
-<div class="doca" role="group" aria-label="Aparência e idioma do site"><a class="doca-idioma" href="en/" hreflang="en" data-idioma="en" aria-label="Idioma: português. Mudar para inglês"><svg aria-hidden="true" class="bandeira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#009B3A"></circle><path d="M12 4l10 8-10 8L2 12z" fill="#FEDF00"></path><circle cx="12" cy="12" r="4.4" fill="#002776"></circle><path d="M7.9 11a11 11 0 0 1 8 3" fill="none" stroke="#FFFFFF" stroke-width="1.2"></path></svg><span>PT</span></a><button type="button" class="doca-tema" aria-label="Mudar para o tema escuro" data-para-escuro="Mudar para o tema escuro" data-para-claro="Mudar para o tema claro"><svg aria-hidden="true" class="doca-lua" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"></path></svg><svg aria-hidden="true" class="doca-sol" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 7.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 0 0 0-8.4zM12 2.8v1.8M12 19.4v1.8M2.8 12h1.8M19.4 12h1.8M5.5 5.5l1.3 1.3M17.2 17.2l1.3 1.3M18.5 5.5l-1.3 1.3M6.8 17.2l-1.3 1.3"></path></svg></button><span class="doca-linha" aria-hidden="true"></span><button type="button" class="doca-pop" role="switch" aria-checked="true"><span>Dar um tchan</span><span aria-hidden="true" class="doca-trilho"><span class="doca-bola"><svg viewBox="0 0 24 24"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"></path></svg></span></span></button></div>
+<div class="doca" role="group" aria-label="Aparência e idioma do site"><a class="doca-idioma" href="en/" hreflang="en" data-idioma="en" aria-label="Idioma: PT, português. Mudar para inglês"><svg aria-hidden="true" class="bandeira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#009B3A"></circle><path d="M12 4l10 8-10 8L2 12z" fill="#FEDF00"></path><circle cx="12" cy="12" r="4.4" fill="#002776"></circle><path d="M7.9 11a11 11 0 0 1 8 3" fill="none" stroke="#FFFFFF" stroke-width="1.2"></path></svg><span>PT</span></a><button type="button" class="doca-tema" aria-label="Mudar para o tema escuro" data-para-escuro="Mudar para o tema escuro" data-para-claro="Mudar para o tema claro"><svg aria-hidden="true" class="doca-lua" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"></path></svg><svg aria-hidden="true" class="doca-sol" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 7.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 0 0 0-8.4zM12 2.8v1.8M12 19.4v1.8M2.8 12h1.8M19.4 12h1.8M5.5 5.5l1.3 1.3M17.2 17.2l1.3 1.3M18.5 5.5l-1.3 1.3M6.8 17.2l-1.3 1.3"></path></svg></button><span class="doca-linha" aria-hidden="true"></span><button type="button" class="doca-pop" role="switch" aria-checked="true"><span>Dar um tchan</span><span aria-hidden="true" class="doca-trilho"><span class="doca-bola"><svg viewBox="0 0 24 24"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"></path></svg></span></span></button></div>
 
 <main class="fontes-main"><div class="fontes-caixa"><svg aria-hidden="true" class="fontes-icone" height="0" width="0"><symbol id="tocar" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"></path></symbol><symbol id="ant" viewBox="0 0 24 24"><path d="M14.5 6L8.5 12l6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></symbol><symbol id="prox" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></symbol><symbol id="sobe" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></symbol></svg><section class="gosto-secao" id="gosto"><div><h2 class="gosto-titulo">Ele aprende com o que você ouve</h2>
 <p class="gosto-texto">O Music Time repara no que você repete, no que favorita e no que deixou de lado. Com isso, monta mixes e traz de volta discos esquecidos, sempre com as músicas que você já tem.</p>
