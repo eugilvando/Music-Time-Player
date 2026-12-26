@@ -167,7 +167,7 @@ void main() {
     final result = await templates(source).rankedArtist('Band', tracks, 10);
     expect(result.remoteMatches, 0);
     expect(await source.relatedArtists('Band'), isEmpty);
-    expect(await source.tagTop('rock'), isEmpty);
+    expect(await source.tagged('rock', {'rock'}), isEmpty);
     expect(await source.userTopTracks('month'), isEmpty);
     expect(await source.albumPopularity('Band', 'Album'), isNull);
     expect(requests, isEmpty);
@@ -273,32 +273,40 @@ void main() {
     expect(requests, hasLength(1));
   });
 
-  test('tag playlists read names with a second query', () async {
+  test('a mood reads names with a second query, of songs and artists', () async {
     answer = (r) {
       if (r.url.path == '/1/lb-radio/tags') {
         return json([
-          {'recording_mbid': 'one'},
-          {'recording_mbid': 'two'},
+          {'recording_mbid': 'one', 'source': 'release-group'},
+          {'recording_mbid': 'two', 'source': 'artist'},
+          {'recording_mbid': 'gone', 'source': 'recording'},
         ]);
       }
-      expect(r.url.queryParameters['recording_mbids'], 'one,two');
+      expect(r.url.queryParameters['recording_mbids'], 'one,two,gone');
       return json({
         'one': {
           'recording': {'name': 'Second'},
           'artist': {'name': 'Band'},
         },
+        'two': {
+          'recording': {'name': 'Any'},
+          'artist': {'name': 'Singer'},
+        },
       });
     };
-    final report = await templates(catalog()).tagPlaylist(
-      'Calm',
-      tracks,
-      10,
-      genre: false,
-      offline: false,
-    );
-    expect(report.ids, ['b']);
+    final source = catalog();
+    final found = await source.tagged('calm', {'calm', 'chill'});
+    expect(found, [
+      (title: 'Second', artist: 'Band', ofArtist: false),
+      (title: 'Any', artist: 'Singer', ofArtist: true),
+    ]);
     expect(requests, hasLength(2));
-    expect(requests.first.url.queryParameters['tag'], 'calm');
+    final asked = requests.first.url;
+    expect(asked.queryParametersAll['tag'], ['calm', 'chill']);
+    expect(asked.queryParameters['operator'], 'OR');
+    // Kept for later, also without a connection.
+    expect(await source.tagged('calm', {'calm'}, offline: true), found);
+    expect(requests, hasLength(2));
   });
 
   test('album popularity matches the title or stays empty', () async {

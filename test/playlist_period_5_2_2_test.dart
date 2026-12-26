@@ -171,25 +171,6 @@ void main() {
     expect((old.from, old.offline, old.count), (MadeFrom.artist, false, 40));
   });
 
-  test('a mood keeps the order of the services, few of each artist', () {
-    List<String> of(PickBy by, {bool few = true}) => makePlaces(index, (
-      recipe: PlaylistRecipe(
-        from: MadeFrom.mood,
-        values: const ['calm'],
-        by: by,
-        count: 5,
-        fewOfSimilar: few,
-      ),
-      similar: const ['Ana1', 'Ana2', 'Ana3', 'Ana4', 'Bia1', 'Bia2', 'gone'],
-      rankings: const {},
-      without: const {'Ana2'},
-      kept: const [],
-      seed: 1,
-    )).ids;
-    expect(of(PickBy.popular).toSet(), {'Ana1', 'Ana3', 'Ana4', 'Bia1', 'Bia2'});
-    expect(of(PickBy.mine), hasLength(5));
-  });
-
   for (final (language, size) in const [
     ('pt', Size(1440, 900)),
     ('en', Size(1440, 900)),

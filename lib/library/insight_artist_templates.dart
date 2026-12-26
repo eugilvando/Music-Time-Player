@@ -15,6 +15,7 @@ import 'community_data.dart';
 import 'lastfm_profile.dart';
 import 'listening_insights.dart';
 import 'm3u8.dart';
+import 'mood_playlist.dart' show MoodTag, moodNamed, moodOf;
 import 'ranked_radio.dart';
 
 PlaylistImportReport artistPeriodPlaylist(
@@ -222,66 +223,66 @@ class InsightArtistTemplates {
           ),
       ]);
 
-  Future<PlaylistImportReport> tagPlaylist(
-    String tag,
-    List<Track> catalog,
-    int limit, {
-    required bool genre,
-    required bool offline,
-  }) async {
-    final local = genre
-        ? catalog
-              .where(
-                (t) => t.genreNames.any((g) => searchKey(g) == searchKey(tag)),
-              )
-              .toList()
-        : <Track>[];
-    Object? failure;
-    var answered = false;
-    Future<SourceList<LastFmTrack>> safe(
-      DataSource source,
-      Future<List<LastFmTrack>> Function() load,
-    ) async {
+  /// What the services say of a mood, the most played first: by its words and
+  /// by the kinds of music that have it. A service that fails is left out.
+  Future<List<MoodTag>> moodTags(String name, {required bool offline}) async {
+    final mood = moodNamed(name), key = moodOf(name);
+    Future<List<MoodTag>> safe(Future<List<MoodTag>> Function() load) async {
       try {
-        final values = await load();
-        answered = true;
-        return (source: source, values: values);
-      } catch (error) {
-        failure ??= error;
-        return (source: source, values: <LastFmTrack>[]);
+        return await load();
+      } catch (_) {
+        return const [];
       }
     }
 
     final lists = await Future.wait([
-      safe(
-        DataSource.lastfm,
-        () => _loadTopTracks(tag, offline: offline, tag: true),
-      ),
+      for (final word in mood.words.take(3))
+        safe(
+          () async => [
+            for (final t in await _loadTopTracks(
+              word,
+              offline: offline,
+              tag: true,
+            ))
+              (title: t.title, artist: t.artist, ofArtist: false),
+          ],
+        ),
       for (final s in community?.tags ?? const <TagTopSource>[])
-        if (s.enabled) safe(s.source, () => s.tagTop(tag, offline: offline)),
+        if (s.enabled) ...[
+          safe(() => s.tagged(key, mood.words, offline: offline)),
+          // By a kind of music, what is said is of the artist.
+          if (mood.genres.isNotEmpty)
+            safe(
+              () async => [
+                for (final t in await s.tagged(
+                  '$key.genres',
+                  mood.genres,
+                  offline: offline,
+                ))
+                  (title: t.title, artist: t.artist, ofArtist: true),
+              ],
+            ),
+        ],
     ]);
-    if (!answered && local.isEmpty) throw failure!;
-    final ranking = mergeSources(
-      bySourcePriority(lists, _priority),
-      _trackKey,
-    );
-    final matched = await compute(matchLastFmProfile, (ranking, catalog));
-    final ids = <String>{};
-    final entries = <PlaylistImportEntry>[
-      for (final e in matched.entries)
-        if (e.candidates.length == 1 && ids.add(e.candidates.single)) e,
-      for (final t in local)
-        if (ids.add(t.id))
-          PlaylistImportEntry(
-            ids.length,
-            t.id,
-            [t.id],
-            [],
-            title: t.title,
-            artist: t.artist,
-          ),
-    ];
-    return PlaylistImportReport(entries.take(limit).toList());
+    return [for (final list in lists) ...list];
+  }
+
+  /// Finer genres already known of the artists; nothing is asked for.
+  Future<Map<String, List<String>>> artistGenres() async {
+    try {
+      return {
+        for (final row in await store.database.query(
+          'musicbrainz_artist_cache',
+          columns: ['artist', 'genres'],
+        ))
+          '${row['artist']}': (jsonDecode('${row['genres']}') as List)
+              .map((g) => '$g')
+              .toList(),
+      };
+    } catch (_) {
+      // The table is only there after the first question to MusicBrainz.
+      return const {};
+    }
   }
 
   final _topJobs = <String, Future<List<LastFmTrack>>>{};

@@ -12,6 +12,7 @@ import '../library/library_desk.dart';
 import '../library/listening_insights.dart';
 import '../library/listening_playlist.dart';
 import '../library/mix_exclusions.dart';
+import '../library/mood_playlist.dart';
 import '../library/playlist_maker.dart';
 import '../persistence/library_store.dart';
 
@@ -25,7 +26,12 @@ typedef WorkshopResult = ({
   /// Of a period: why each song is here, what was heard and is not in the
   /// library, and the plays it was made with.
   PeriodResult? period,
+
+  /// Of a mood: why each song is here, and how many of the library have it.
+  MoodResult? mood,
 });
+
+typedef MoodResult = ({Map<String, MoodNote> notes, int fits});
 
 typedef PeriodResult = ({
   Map<String, PeriodNote> notes,
@@ -117,6 +123,27 @@ class PlaylistWorkshop {
     ).where((name) => !seen.contains(artistNameKey(name))).take(near).toList();
   }
 
+  /// Artists like [artists], with who each one is like.
+  Future<Map<String, String>> _like(List<String> artists, bool offline) async {
+    final seen = <String>{};
+    final from = [
+      for (final artist in artists)
+        if (seen.add(artistNameKey(artist))) artist,
+    ].take(10).toList();
+    final lists = await Future.wait([
+      for (final artist in from) _similar([artist], offline),
+    ]);
+    final result = <String, String>{};
+    for (final (i, names) in lists.indexed) {
+      for (final name in names) {
+        if (!seen.contains(artistNameKey(name))) {
+          result.putIfAbsent(artistNameKey(name), () => from[i]);
+        }
+      }
+    }
+    return result;
+  }
+
   /// First with what is on this computer; [better] comes later, when the
   /// services bring something else. [cancelled] stops the second part.
   Future<WorkshopResult> make(
@@ -169,6 +196,7 @@ class PlaylistWorkshop {
             missing: const <({String title, String artist})>[],
             report: plays,
           ),
+          mood: null,
         );
       }
       final made = await desk.ask(index, periodPlaces, (
@@ -189,33 +217,61 @@ class PlaylistWorkshop {
           missing: made.missing,
           report: plays,
         ),
+        mood: null,
       );
     }
     if (recipe.from == MadeFrom.mood) {
-      final found = await templates.tagPlaylist(
-        recipe.values.firstOrNull ?? 'calm',
-        [
-          for (final track in index.tracks)
-            if (!track.libraryHidden && !out.contains(track.id)) track,
-        ],
-        1000,
-        genre: false,
-        offline: offline(),
-      );
-      final made = await desk.ask(index, makePlaces, (
-        recipe: recipe,
-        similar: found.ids,
-        rankings: const <String, List<String>>{},
-        without: out,
-        kept: kept,
-        seed: draw,
-      ));
-      return (
-        tracks: [for (final id in made.ids) ?index.byId[id]],
-        reasons: made.reasons,
-        local: false,
-        period: null,
-      );
+      final name = recipe.values.firstOrNull ?? 'calm';
+      final genres = await templates.artistGenres();
+      Future<WorkshopResult> work(List<MoodTag> tags, bool offline) async {
+        Future<MoodPlaces> ask([Map<String, String> near = const {}]) =>
+            desk.ask(index, moodPlaces, (
+              recipe: recipe,
+              tags: tags,
+              artistGenres: genres,
+              near: near,
+              without: out,
+              kept: kept,
+              seed: draw,
+            ));
+        var made = await ask();
+        if (recipe.near && made.ids.length < recipe.count) {
+          final near = await _like(
+            [for (final id in made.ids) ?index.byId[id]?.mainArtist],
+            offline,
+          );
+          if (near.isNotEmpty) made = await ask(near);
+        }
+        return (
+          tracks: [for (final id in made.ids) ?index.byId[id]],
+          reasons: made.reasons,
+          local: tags.isEmpty,
+          period: null,
+          mood: (
+            notes: {
+              for (final (i, id) in made.ids.indexed) id: made.notes[i],
+            },
+            fits: made.fits,
+          ),
+        );
+      }
+
+      final atHand = await templates.moodTags(name, offline: true);
+      final first = await work(atHand, true);
+      if (better != null && !offline()) {
+        () async {
+          try {
+            final more = await templates.moodTags(name, offline: false);
+            if (cancelled?.call() ?? false) return;
+            if (listEquals(more, atHand) && !recipe.near) return;
+            final next = await work(more, false);
+            if (!(cancelled?.call() ?? false)) better(next);
+          } catch (_) {
+            // The first list stays.
+          }
+        }();
+      }
+      return first;
     }
     final radio = recipe.from == MadeFrom.song || recipe.radio;
     Future<(List<String>, Map<String, List<String>>)> known(
@@ -258,6 +314,7 @@ class PlaylistWorkshop {
         reasons: made.reasons,
         local: found.$2.isEmpty,
         period: null,
+        mood: null,
       );
     }
 

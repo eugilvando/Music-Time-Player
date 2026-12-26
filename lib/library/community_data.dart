@@ -1,4 +1,5 @@
 import '../infrastructure/lastfm.dart';
+import 'mood_playlist.dart' show MoodTag;
 
 /// Services that can provide recommendations. The user picks which comes first.
 enum DataSource {
@@ -45,7 +46,13 @@ abstract interface class RelatedArtistsSource implements RecommendationSource {
 }
 
 abstract interface class TagTopSource implements RecommendationSource {
-  Future<List<LastFmTrack>> tagTop(String tag, {bool offline = false});
+  /// Songs and artists with any of [tags]. [key] names the answer kept for
+  /// later.
+  Future<List<MoodTag>> tagged(
+    String key,
+    Set<String> tags, {
+    bool offline = false,
+  });
 }
 
 /// Values returned by one service.

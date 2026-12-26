@@ -5,6 +5,7 @@ import '../infrastructure/lastfm.dart';
 import '../persistence/library_store.dart';
 import 'catalog.dart';
 import 'community_data.dart';
+import 'mood_playlist.dart' show MoodTag;
 
 /// Community listening numbers of one album.
 typedef AlbumPopularity = ({int plays, int listeners});
@@ -125,27 +126,39 @@ class ListenBrainzCatalog
     },
   )).whereType<String>().toList();
 
+  /// Songs asked for in each query. Names come fifty at a time, one request
+  /// per second.
+  static const taggedSongs = 300;
+
   @override
-  Future<List<LastFmTrack>> tagTop(String tag, {bool offline = false}) async {
-    final name = tag.trim().toLowerCase();
-    final rows = await _cached('tag', name, offline: offline, () async {
+  Future<List<MoodTag>> tagged(
+    String key,
+    Set<String> tags, {
+    bool offline = false,
+  }) async {
+    final rows = await _cached('tagged', key, offline: offline, () async {
       final body = await _get(
-        '/1/lb-radio/tags',
-        query: {
-          'tag': name,
-          'pop_begin': '0',
-          'pop_end': '100',
-          'count': '100',
-        },
+        Uri(
+          path: '/1/lb-radio/tags',
+          queryParameters: {
+            'tag': tags.toList(),
+            if (tags.length > 1) 'operator': 'OR',
+            // The least known ones are seldom in a library.
+            'pop_begin': '40',
+            'pop_end': '100',
+            'count': '$taggedSongs',
+          },
+        ).toString(),
       );
       if (body is! List) throw const FormatException('Invalid tag radio');
-      final ids = <String>{
+      final sources = <String, String>{
         for (final row in body.whereType<Map>())
-          if (_text(row['recording_mbid']) != null)
-            row['recording_mbid'] as String,
-      }.toList();
+          if (_text(row['recording_mbid']) case final id?)
+            id: '${row['source']}',
+      };
+      final ids = sources.keys.take(taggedSongs).toList();
       // The tag answer has identifiers only; names need a second query.
-      final result = <Map<String, String>>[];
+      final result = <Map<String, Object>>[];
       for (var start = 0; start < ids.length; start += 50) {
         final batch = ids.skip(start).take(50).toList();
         final names = await _get(
@@ -161,7 +174,11 @@ class ListenBrainzCatalog
           final title = _text(recording['name']),
               credit = _text(artist['name']);
           if (title != null && credit != null) {
-            result.add({'title': title, 'artist': credit});
+            result.add({
+              'title': title,
+              'artist': credit,
+              if (sources[id] == 'artist') 'whole': true,
+            });
           }
         }
       }
@@ -169,7 +186,11 @@ class ListenBrainzCatalog
     });
     return [
       for (final row in rows.whereType<Map>())
-        LastFmTrack('${row['title']}', '${row['artist']}', '', null),
+        (
+          title: '${row['title']}',
+          artist: '${row['artist']}',
+          ofArtist: row['whole'] == true,
+        ),
     ];
   }
 

@@ -40,8 +40,12 @@ class PlaylistRecipe {
     this.period = '30',
     this.days,
     this.source = '',
+    this.near = false,
   });
   final MadeFrom from;
+
+  /// Of a mood: songs of similar artists complete the ones that have it.
+  final bool near;
 
   /// Artists, genres, decades ("1990"), a mood or the id of a song. The
   /// artists of a period; none for all of them.
@@ -80,7 +84,9 @@ class PlaylistRecipe {
     bool? offline,
     PeriodPick? pick,
     String? source,
+    bool? near,
   }) => PlaylistRecipe(
+    near: near ?? this.near,
     offline: offline ?? this.offline,
     pick: pick ?? this.pick,
     source: source ?? this.source,
@@ -116,6 +122,7 @@ class PlaylistRecipe {
 
   String encode() => jsonEncode({
     if (offline) 'offline': true,
+    if (near && from == MadeFrom.mood) 'near': true,
     if (from == MadeFrom.period) ...{
       'pick': pick.name,
       'period': period,
@@ -152,6 +159,7 @@ class PlaylistRecipe {
       }
       return PlaylistRecipe(
         offline: map['offline'] == true,
+        near: map['near'] == true,
         pick: PeriodPick.values.asNameMap()[map['pick']] ?? PeriodPick.top,
         period: period,
         source: '${map['source'] ?? ''}',
@@ -179,8 +187,7 @@ typedef MadePlaylist = ({List<Track> tracks, List<PickReason> reasons});
 typedef MakerQuestion = ({
   PlaylistRecipe recipe,
 
-  /// Similar artists of the ones asked for, the most similar first. For a
-  /// mood, the ids of the songs that have it, the most played first.
+  /// Similar artists of the ones asked for, the most similar first.
   List<String> similar,
 
   /// Titles of each artist ([artistNameKey]), the most played in the world
@@ -447,36 +454,9 @@ MadePlaylist makePlaylist(CatalogIndex index, MakerQuestion question) {
           ]);
         }
       }
-    case MadeFrom.mood:
-      final byId = index.byId, out = question.without;
-      final place = {
-        for (final (i, id) in question.similar.indexed) id: i,
-      };
-      final songs = [
-        for (final id in place.keys)
-          if (byId[id] case final t? when !t.libraryHidden && !out.contains(id)) t,
-      ];
-      int heard(Track t) => switch (recipe.by) {
-        PickBy.popular => 0,
-        PickBy.mine => -plays(t),
-        PickBy.discover => min(plays(t), 3),
-      };
-      songs.sort((a, b) {
-        final first = heard(a).compareTo(heard(b));
-        return first != 0 ? first : place[a.id]!.compareTo(place[b.id]!);
-      });
-      final drawn = stir(songs, needed);
-      final many = <String, int>{};
-      for (final most in [recipe.fewOfSimilar ? PlaylistRecipe.ofSimilar : null, null]) {
-        for (final t in drawn) {
-          if (chosen.length >= needed) break;
-          final artist = artistNameKey(t.mainArtist);
-          if (most != null && (many[artist] ?? 0) >= most) continue;
-          if (take(t)) many[artist] = (many[artist] ?? 0) + 1;
-        }
-      }
-    // Made by [periodPlaces], with the plays of the period.
-    case MadeFrom.period:
+    // Made by [periodPlaces], with the plays of the period, and by
+    // [moodPlaces], with what the services say.
+    case MadeFrom.period || MadeFrom.mood:
       break;
     case MadeFrom.favorites:
       around([(null, pool.where(index.isFavorite).toList(), null)]);

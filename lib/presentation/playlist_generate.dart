@@ -9,6 +9,7 @@ import '../library/catalog.dart';
 import '../library/listening_dates.dart';
 import '../library/listening_insights.dart';
 import '../library/listening_playlist.dart';
+import '../library/mood_playlist.dart';
 import '../library/playlist_cover.dart';
 import '../library/playlist_maker.dart';
 import '../persistence/library_store.dart';
@@ -284,34 +285,143 @@ String periodReason(BuildContext context, PeriodNote note, PickReason reason) {
   };
 }
 
-/// Moods that the services know, in Portuguese and in English.
-const playlistMoods = {
-  'calm': ('Calmo', 'Calm'),
-  'happy': ('Alegre', 'Happy'),
-  'energetic': ('Energético', 'Energetic'),
-  'focus': ('Foco', 'Focus'),
-  'workout': ('Treino', 'Workout'),
-  'nostalgic': ('Nostálgico', 'Nostalgic'),
-  'melancholic': ('Melancólico', 'Melancholic'),
-  'relax': ('Relaxante', 'Relaxing'),
-  'chillout': ('Descontraído', 'Chill'),
-  'study': ('Estudo', 'Study'),
-  'romantic': ('Romântico', 'Romantic'),
-  'dreamy': ('Sonhador', 'Dreamy'),
-  'uplifting': ('Motivador', 'Uplifting'),
-  'party': ('Festa', 'Party'),
-  'dance': ('Dançante', 'Dance'),
-  'sleep': ('Sono', 'Sleep'),
-  'meditation': ('Meditação', 'Meditation'),
-  'dark': ('Sombrio', 'Dark'),
-  'aggressive': ('Intenso', 'Aggressive'),
+/// The name of each mood and what it is good for, in Portuguese and English.
+const _moodNames = {
+  'calm': (
+    'Calmo',
+    'Calm',
+    'Leves e lentas, para relaxar ou dormir.',
+    'Light and slow, to relax or to sleep.',
+  ),
+  'happy': ('Alegre', 'Happy', 'Leves e animadas.', 'Light and cheerful.'),
+  'energetic': (
+    'Energético',
+    'Energetic',
+    'Para treinar ou ganhar ânimo.',
+    'To work out or to get going.',
+  ),
+  'aggressive': (
+    'Intenso',
+    'Intense',
+    'Pesadas e rápidas.',
+    'Heavy and fast.',
+  ),
+  'focus': (
+    'Foco',
+    'Focus',
+    'Discretas, para trabalhar ou estudar.',
+    'Unobtrusive, to work or to study.',
+  ),
+  'party': (
+    'Festa',
+    'Party',
+    'Dançantes, para juntar gente.',
+    'To dance and bring people together.',
+  ),
+  'romantic': ('Romântico', 'Romantic', 'Músicas de amor.', 'Love songs.'),
+  'melancholic': (
+    'Melancólico',
+    'Melancholic',
+    'Tristes ou sombrias.',
+    'Sad or dark.',
+  ),
 };
 
 String moodName(BuildContext context, String mood) =>
-    switch (playlistMoods[mood]) {
-      (final pt, final en) => uiFormat(context, pt, en),
+    switch (_moodNames[moodOf(mood)]) {
+      (final pt, final en, _, _) => uiFormat(context, pt, en),
+      // Of a playlist from before.
+      null when mood == 'nostalgic' => uiFormat(
+        context,
+        'Nostálgico',
+        'Nostalgic',
+      ),
       null => mood,
     };
+
+/// Why a song of a mood is in the list.
+String moodReason(
+  BuildContext context,
+  String mood,
+  MoodNote note,
+  PickReason reason,
+) {
+  final (song, tagged, artist, sings) =
+      _moodReasons[moodOf(mood)] ??
+      (
+        'Marcada com o humor',
+        'Tagged with this mood',
+        'Artista com o humor',
+        'Artist with this mood',
+      );
+  return switch (note.why) {
+      MoodWhy.song => uiFormat(context, song, tagged),
+      MoodWhy.artist => uiFormat(context, artist, sings),
+      MoodWhy.genre => uiFormat(
+        context,
+        'Gênero: ${note.text}',
+        'Genre: ${note.text}',
+      ),
+      MoodWhy.near => uiFormat(
+        context,
+        'Parecida com ${note.text}',
+        'Like ${note.text}',
+      ),
+      MoodWhy.none => pickReason(context, reason),
+    };
+}
+
+/// What is said of a song and of an artist with each mood.
+const _moodReasons = {
+  'calm': (
+    'Marcada como calma',
+    'Tagged as calm',
+    'Artista calmo',
+    'Calm artist',
+  ),
+  'happy': (
+    'Marcada como alegre',
+    'Tagged as happy',
+    'Artista alegre',
+    'Happy artist',
+  ),
+  'energetic': (
+    'Marcada como energética',
+    'Tagged as energetic',
+    'Artista energético',
+    'Energetic artist',
+  ),
+  'aggressive': (
+    'Marcada como intensa',
+    'Tagged as intense',
+    'Artista intenso',
+    'Intense artist',
+  ),
+  'focus': (
+    'Marcada como foco',
+    'Tagged as focus',
+    'Artista de foco',
+    'Focus artist',
+  ),
+  'party': (
+    'Marcada como festa',
+    'Tagged as party',
+    'Artista de festa',
+    'Party artist',
+  ),
+  'romantic': (
+    'Marcada como romântica',
+    'Tagged as romantic',
+    'Artista romântico',
+    'Romantic artist',
+  ),
+  'melancholic': (
+    'Marcada como melancólica',
+    'Tagged as melancholic',
+    'Artista melancólico',
+    'Melancholic artist',
+  ),
+};
 
 /// The name of a playlist made from [recipe].
 String recipeName(BuildContext context, PlaylistRecipe recipe, Track? song) {
@@ -399,6 +509,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
   /// The plays of each period already read here.
   final reports = <String, ListeningReport>{};
   PeriodResult? period;
+  MoodResult? mood;
   String _reportKey(PlaylistRecipe recipe) =>
       '${recipe.source}|${listeningKey(recipe.period, recipe.days, DateTime.now())}';
 
@@ -507,6 +618,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
       setState(() {
         tracks = const [];
         period = null;
+        mood = null;
         loading = false;
       });
       return;
@@ -526,6 +638,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
       setState(() {
         tracks = result.tracks;
         period = result.period;
+        mood = result.mood;
         if (result.period case final made?) {
           reports[_reportKey(asked)] = made.report;
         }
@@ -589,7 +702,7 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
         MadeFrom.artist => [?artists.firstOrNull],
         MadeFrom.genre => [?genres.firstOrNull],
         MadeFrom.decade => [?decades.lastOrNull],
-        MadeFrom.mood => [playlistMoods.keys.first],
+        MadeFrom.mood => [moods.keys.first],
         _ => const [],
       },
     ),
@@ -631,6 +744,12 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
             notes: {...now.notes, next.$1.id: ?made.notes[next.$1.id]},
             missing: now.missing,
             report: now.report,
+          );
+        }
+        if ((mood, result.mood) case (final now?, final made?)) {
+          mood = (
+            notes: {...now.notes, next.$1.id: ?made.notes[next.$1.id]},
+            fits: now.fits,
           );
         }
       }
@@ -814,8 +933,87 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
     ];
   }
 
+  /// Few songs have the mood: says so, and offers similar ones.
+  Widget? fewWithMood() {
+    final fits = mood?.fits;
+    if (recipe.from != MadeFrom.mood ||
+        loading ||
+        fits == null ||
+        fits >= recipe.count) {
+      return null;
+    }
+    final name = moodName(context, recipe.values.firstOrNull ?? '');
+    final others = [
+      for (final t in tracks)
+        if (mood?.notes[t.id]?.why == MoodWhy.near) t,
+    ].length;
+    final String text;
+    if (others > 0) {
+      text = uiFormat(
+        context,
+        '$fits combinam com $name e $others são parecidas.',
+        '$fits match $name and $others are similar.',
+      );
+    } else if (fits == 0) {
+      text = uiFormat(
+        context,
+        'Nenhuma música sua combina com $name.',
+        'None of your songs match $name.',
+      );
+    } else if (fits == 1) {
+      text = uiFormat(
+        context,
+        'Só 1 música sua combina com $name.',
+        'Only 1 of your songs matches $name.',
+      );
+    } else {
+      text = uiFormat(
+        context,
+        'Só $fits músicas suas combinam com $name.',
+        'Only $fits of your songs match $name.',
+      );
+    }
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            text,
+            key: const ValueKey('generate.few'),
+            style: TextStyle(
+              fontSize: 13.5,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        // Without any song there is no artist to look like.
+        if (fits > 0)
+          TextButton(
+            key: const ValueKey('generate.near'),
+            style: TextButton.styleFrom(
+              side: BorderSide.none,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            onPressed: () => change(recipe.copyWith(near: !recipe.near)),
+            child: Text(
+              recipe.near
+                  ? uiFormat(context, 'Tirar as parecidas', 'Remove similar')
+                  : uiFormat(
+                      context,
+                      'Completar com parecidas',
+                      'Complete with similar',
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// What was heard in the period and is not in the library.
   Widget? absent() {
+    if (fewWithMood() case final few?) return few;
     final missing = period?.missing ?? const [];
     if (missing.isEmpty || recipe.from != MadeFrom.period) return null;
     final colors = Theme.of(context).colorScheme;
@@ -889,9 +1087,15 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
           if (reasons[track.id] case final reason?
               when MediaQuery.sizeOf(context).width > 980)
             Text(
-              switch (period?.notes[track.id]) {
-                final note? => periodReason(context, note, reason),
-                null => pickReason(context, reason),
+              switch ((period?.notes[track.id], mood?.notes[track.id])) {
+                (final note?, _) => periodReason(context, note, reason),
+                (_, final note?) => moodReason(
+                  context,
+                  recipe.values.firstOrNull ?? '',
+                  note,
+                  reason,
+                ),
+                _ => pickReason(context, reason),
               },
               style: TextStyle(
                 fontSize: 12.5,
@@ -1015,18 +1219,34 @@ class GeneratePlaylistDialogState extends State<GeneratePlaylistDialog> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final mood in playlistMoods.keys)
+                  for (final mood in moods.keys)
                     ChoiceChip(
                       key: ValueKey('generate.mood.$mood'),
                       label: Text(moodName(context, mood)),
                       showCheckmark: false,
-                      selected: recipe.values.contains(mood),
-                      onSelected: (_) =>
-                          change(recipe.copyWith(values: [mood])),
+                      selected: recipe.values.map(moodOf).contains(mood),
+                      onSelected: (_) => change(
+                        recipe.copyWith(values: [mood], near: false),
+                      ),
                     ),
                 ],
               ),
             ),
+            if (_moodNames[moodOf(recipe.values.firstOrNull ?? '')]
+                case (_, _, final pt, final en))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 9, 6, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    uiFormat(context, pt, en),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
             gap,
           ],
           MadeFrom.period => periodOptions(),
