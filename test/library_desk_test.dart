@@ -118,6 +118,22 @@ void main() {
     );
   });
 
+  test('what is prepared ahead lets everything else go first', () async {
+    final index = indexOf(songs(300));
+    final order = <String>[];
+    Future<void> of(String name, {bool ahead = false}) =>
+        desk.ask(index, countSongs, 0, ahead: ahead).then((_) => order.add(name));
+    await Future.wait([
+      of('ahead 1', ahead: true),
+      of('ahead 2', ahead: true),
+      of('ahead 3', ahead: true),
+      of('page'),
+      of('home'),
+    ]);
+    // Only what had already begun comes before.
+    expect(order, ['ahead 1', 'page', 'home', 'ahead 2', 'ahead 3']);
+  });
+
   test('an error is of its question only', () async {
     final index = indexOf(songs(20));
     await expectLater(desk.ask(index, fails, 'no'), throwsA(isA<RemoteError>()));

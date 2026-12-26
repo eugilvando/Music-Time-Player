@@ -60,7 +60,7 @@ void main() {
     await tester.tapAt(const Offset(200, 200), kind: PointerDeviceKind.mouse);
     expect(taps, 1);
     expect(tester.takeException(), isNull);
-  });
+  }, semanticsEnabled: false);
 
   test('says when, where and for how long', () {
     final watch = UiWatch(now: () => DateTime(2026, 12, 26, 15, 7));

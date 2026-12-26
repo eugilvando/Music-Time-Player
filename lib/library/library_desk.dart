@@ -26,6 +26,9 @@ class LibraryDesk {
   static const _share = 500;
 
   final _waiting = Queue<_Question>();
+
+  /// What is prepared before anyone needs it.
+  final _calm = Queue<_Question>();
   _Question? _current;
   Iterator<Object>? _parts;
   Isolate? _worker;
@@ -66,12 +69,14 @@ class LibraryDesk {
   bool get awake => _worker != null;
 
   /// [work] over [index], in the worker. [work] has to be a function of its
-  /// own, without anything of the interface.
+  /// own, without anything of the interface. With [ahead], nobody waits for
+  /// it: everything else that is asked goes first.
   Future<R> ask<Q, R>(
     CatalogIndex index,
     R Function(CatalogIndex index, Q question) work,
-    Q question,
-  ) => _ask(index, true, work, question);
+    Q question, {
+    bool ahead = false,
+  }) => _ask(index, true, work, question, ahead: ahead);
 
   /// The same for a question that only needs the songs.
   Future<R> askTracks<Q, R>(
@@ -95,17 +100,20 @@ class LibraryDesk {
     CatalogIndex index,
     bool whole,
     R Function(CatalogIndex index, Q question) work,
-    Q question,
-  ) {
+    Q question, {
+    bool ahead = false,
+  }) {
     final asked = _Question<R>(index, whole, _Job<Q, R>(work, question));
-    _waiting.add(asked);
+    (ahead ? _calm : _waiting).add(asked);
     _next();
     return asked.answer.future;
   }
 
   void _next() {
-    if (_current != null || _waiting.isEmpty) return;
-    final question = _current = _waiting.removeFirst();
+    if (_current != null) return;
+    final line = _waiting.isNotEmpty ? _waiting : _calm;
+    if (line.isEmpty) return;
+    final question = _current = line.removeFirst();
     _parts = _pack(question).iterator;
     if (_port != null) return _send();
     if (_worker != null) return;
@@ -295,6 +303,7 @@ class LibraryDesk {
   /// Ends the worker, with what it was doing.
   void close() {
     _waiting.clear();
+    _calm.clear();
     _current = _parts = null;
     _forget();
   }

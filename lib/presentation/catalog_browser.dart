@@ -619,12 +619,24 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     memory.preparing = true;
     try {
       for (final (i, job) in jobs.indexed) {
-        final found = await LibraryDesk.shared.ask(target, placeCatalog, job);
+        final signature = signatures[i];
+        // Opened meanwhile, it is already there.
+        if (kept.derived.containsKey(signature)) continue;
+        // Whoever opens this page now waits for this same work.
+        final result = await kept.derivedJobs.putIfAbsent(
+          signature,
+          () => LibraryDesk.shared
+              .ask(target, placeCatalog, job, ahead: true)
+              .then(target.resolve)
+              .whenComplete(() {
+                kept.derivedJobs.remove(signature);
+              }),
+        );
         if (kept.shape != shape) {
           if (mounted) schedulePrewarm();
           return;
         }
-        kept.derived[signatures[i]] = target.resolve(found);
+        kept.derived[signature] = result;
       }
       while (memory.derived.length > 20) {
         memory.derived.remove(memory.derived.keys.first);

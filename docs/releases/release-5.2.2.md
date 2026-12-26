@@ -2,7 +2,8 @@
 
 ## Fixed
 
-- With many favorite albums and artists, the screen could stop answering for some seconds on the way from one page to another, while the music went on. The favorites were looked through again for every artist on the page.
+- The screen could refuse the scroll for some seconds on the way from one page to another, while the music went on. The page just opened waited behind pages that were being prepared and nobody had asked for. Now it goes first, and what is ready is not thrown away.
+- With many favorite albums and artists, some pages stopped for seconds: the favorites were looked through again for every artist.
 - The mouse goes on working when something over the page was left without a size: clicks and scroll were lost in the whole window until it went away.
 - Rows of cards, in *Home* and in other pages, begin at their start. The page scrolled down made them begin a little to the side, and moving one could take the page to another place on the next visit.
 
