@@ -544,7 +544,7 @@ class HomePastQueues extends StatefulWidget {
 
 class _HomePastQueuesState extends State<HomePastQueues> {
   static const gap = 16.0;
-  final scroll = ScrollController();
+  final scroll = ScrollController(keepScrollOffset: false);
 
   @override
   void dispose() {

@@ -45,7 +45,7 @@ class MtSegments<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     // One pill for each choice; the chosen one is filled with the text color.
-    return SingleChildScrollView(
+    return OwnPlace(child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -100,7 +100,7 @@ class MtSegments<T> extends StatelessWidget {
             ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -171,6 +171,18 @@ class TopInset extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<TopInset>()?.value ?? 0;
   @override
   bool updateShouldNotify(TopInset oldWidget) => value != oldWidget.value;
+}
+
+/// A list inside a page that remembers its place. Without this both write the
+/// place in the same line: the page scrolled down made each row of cards
+/// begin away from its start, and a row moved took the page elsewhere.
+class OwnPlace extends StatelessWidget {
+  const OwnPlace({super.key, required this.child});
+  final Widget child;
+  static final _nowhere = PageStorageBucket();
+  @override
+  Widget build(BuildContext context) =>
+      PageStorage(bucket: _nowhere, child: child);
 }
 
 /// [base] plus the room of the top bar.

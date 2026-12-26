@@ -2718,7 +2718,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         : view == 'detailed'
         ? 'detailed'
         : 'compact';
-    return SingleChildScrollView(
+    return OwnPlace(child: SingleChildScrollView(
       key: const ValueKey('catalog.controls'),
       scrollDirection: Axis.horizontal,
       reverse: true,
@@ -2866,7 +2866,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         ],
       ),
       ),
-    );
+    ));
   }
 
   Future<List<Track>> Function(String)? topMixLoader() =>

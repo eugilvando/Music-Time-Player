@@ -1,3 +1,4 @@
+import 'design_tokens.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
 
@@ -8,7 +9,7 @@ class InformationCards extends StatelessWidget {
   final Map<String, String> values;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
+    builder: (context, constraints) => OwnPlace(child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: SizedBox(
         width: constraints.maxWidth.clamp(640.0, double.infinity),
@@ -64,6 +65,6 @@ class InformationCards extends StatelessWidget {
           ],
         ),
       ),
-    ),
+    )),
   );
 }

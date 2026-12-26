@@ -1,6 +1,7 @@
 import 'vivid_dialog.dart';
 import 'media_card_size.dart';
 import 'design_icon.dart';
+import 'design_tokens.dart';
 import 'ui_language.dart';
 import 'item_action_region.dart';
 
@@ -100,7 +101,7 @@ class _MediaDetailsTableState extends State<MediaDetailsTable> {
   @override
   Widget build(BuildContext context) => ScrollConfiguration(
     behavior: ScrollConfiguration.of(context).copyWith(scrollbars: true),
-    child: LayoutBuilder(builder: table),
+    child: OwnPlace(child: LayoutBuilder(builder: table)),
   );
 
   Widget table(BuildContext context, BoxConstraints size) {

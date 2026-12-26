@@ -433,7 +433,8 @@ class HomeCarousel extends StatefulWidget {
 }
 
 class HomeCarouselState extends State<HomeCarousel> {
-  final controller = ScrollController();
+  // The place kept is the one of the page around it.
+  final controller = ScrollController(keepScrollOffset: false);
   @override
   void dispose() {
     controller.dispose();

@@ -741,7 +741,7 @@ class _DiscoverPageState extends State<DiscoverPage>
           borderRadius: BorderRadius.circular(36),
           border: Border.all(color: colors.outlineVariant),
         ),
-        child: SingleChildScrollView(
+        child: OwnPlace(child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -803,7 +803,7 @@ class _DiscoverPageState extends State<DiscoverPage>
                 ),
             ],
           ),
-        ),
+        )),
       ),
       const SizedBox(height: 16),
       Container(

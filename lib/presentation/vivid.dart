@@ -143,7 +143,8 @@ class CardCarousel extends StatefulWidget {
 }
 
 class _CardCarouselState extends State<CardCarousel> {
-  final scroll = ScrollController();
+  // The place kept is the one of the page around it.
+  final scroll = ScrollController(keepScrollOffset: false);
   static const gap = 20.0;
 
   @override

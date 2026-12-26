@@ -308,7 +308,7 @@ class LibraryHub extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ReorderableListView.builder(
+                OwnPlace(child: ReorderableListView.builder(
                   key: const ValueKey('library.organizer'),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -357,14 +357,14 @@ class LibraryHub extends StatelessWidget {
                     },
                     );
                   },
-                ),
+                )),
                 const SizedBox(height: 20),
                 Text(
                   uiFormat(context, 'Abaixo dos cards', 'Below the cards'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                ReorderableListView.builder(
+                OwnPlace(child: ReorderableListView.builder(
                   key: const ValueKey('library.organizer.below'),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -388,7 +388,7 @@ class LibraryHub extends StatelessWidget {
                       onChanged: (enabled) => showMore(name, enabled),
                     );
                   },
-                ),
+                )),
                 if (!usual)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -432,7 +432,7 @@ class LibraryHub extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      ReorderableListView.builder(
+      OwnPlace(child: ReorderableListView.builder(
         key: const ValueKey('library.organizer.tabs'),
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -459,7 +459,7 @@ class LibraryHub extends StatelessWidget {
             ]),
           );
         },
-      ),
+      )),
       if (settings.visualChoice(libraryTabsKey, '').isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,

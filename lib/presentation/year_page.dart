@@ -1151,10 +1151,10 @@ class _YearPageState extends State<YearPage> {
               );
               return width * 12 + gap * 11 <= box.maxWidth + .5
                   ? row
-                  : SingleChildScrollView(
+                  : OwnPlace(child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: row,
-                    );
+                    ));
             },
           ),
         ],
