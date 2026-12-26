@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.2.0"><b>Download 5.2.0</b></a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.2.1"><b>Download 5.2.1</b></a> ·
   <a href="https://eugilvando.github.io/Music-Time-Player/en/">Website</a> ·
   <a href="CHANGELOG.md">Release notes</a> ·
   <a href="README.pt-BR.md">Português</a>
@@ -61,16 +61,16 @@
 - **Offline:** downloads, automatic cache and an offline mode that shows only what plays without a connection and turns on by itself.
 - **Lyrics:** local, embedded and online, with synchronized scrolling.
 - **Extras:** Statistics, *Your year in music*, one history with what you played in other apps, weekly and library numbers, Last.fm, ListenBrainz, MusicBrainz, library health with CSV export and automatic or selective backups.
-- **Desktop:** music and playlists dragged over the window or opened with the app, start with the system, system media controls, tray, keyboard shortcuts (`F1`), global shortcuts on Windows and a mini player on Windows and Linux.
+- **Desktop:** music and playlists dragged over the window or opened with the app, start with the system, system media controls, tray, keyboard shortcuts (`F1`), global shortcuts on Windows and a mini player on Windows and Linux. New versions are downloaded and checked by the app when you ask, and installed by it on Windows.
 - **Appearance:** light, dark or system theme, eight accent colors, colorful or in shades of one color, or the color of the album playing, cover gradients, ten looks of the player bar, in blocks you organize, a vinyl style for Now playing, 18 bundled Google Fonts, three icon packs with adjustable size, English and Brazilian Portuguese.
 
 ## Install
 
 | System | Package | Notes |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-5.2.0.exe` | Main target. |
-| Ubuntu 24.04 amd64 | `music-time-preview_5.2.0-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel and Apple Silicon) | `MusicTime-5.2.0-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-5.2.1.exe` | Main target. |
+| Ubuntu 24.04 amd64 | `music-time-preview_5.2.1-0ubuntu1_amd64.deb` | [Guide](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel and Apple Silicon) | `MusicTime-5.2.1-macos-preview.zip` | Experimental. [Guide](docs/platform-previews.md) |
 
 Packages are **not code signed**, so your system may ask for confirmation. Check the SHA256 file in the release first.
 
@@ -82,7 +82,7 @@ OneDrive (personal accounts) and Google Drive need **your own OAuth Client ID**;
 
 ## Current limits
 
-- 5.2.0 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
+- 5.2.1 was validated on GitHub Actions and in Windows pre-releases. The playlist folder was tried on a real Windows computer with OneDrive. Not every screen, device and cloud account was.
 - Free Last.fm accounts can only scrobble and send the current track; rankings and recommendations come from ListenBrainz (optional) or from previously saved data.
 - macOS has not been validated on a real device.
 - No streaming service, bundled music or Music Time backend.
