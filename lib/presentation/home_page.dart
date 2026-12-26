@@ -659,6 +659,9 @@ class _HomePageState extends State<HomePage> {
   String get snapshotKey => '$libraryKey:${widget.playsKey}';
   String? displayedScope;
   String derivedSignature = '', derivedLibrary = '';
+
+  /// The filters and sections that what is on the screen was made for.
+  String derivedScope = '';
   Map<String, List<Track>> derivedLists = {};
   List<(String, CatalogGroup)> exploreGroups = [];
   Map<String, List<CatalogGroup>> preparedCollections = {};
@@ -824,7 +827,7 @@ class _HomePageState extends State<HomePage> {
       widget.dailyMixes?.clear();
       FavoriteShuffle.renew();
       MixOrder.renew();
-      derivedLibrary = '';
+      derivedLibrary = derivedScope = '';
     }
     signature = dataSignature;
     derivedSignature = '';
@@ -1957,7 +1960,7 @@ class _HomePageState extends State<HomePage> {
       mixes = {};
       exploreGroups = [];
       preparedCollections = {};
-      derivedSignature = derivedLibrary = '';
+      derivedSignature = derivedLibrary = derivedScope = '';
     }
     displayedScope = widget.cacheScope;
     final saved = widget.memory?[currentSignature];
@@ -1965,6 +1968,7 @@ class _HomePageState extends State<HomePage> {
       homeGeneration++;
       derivedSignature = currentSignature;
       derivedLibrary = currentLibrary;
+      derivedScope = snapshotScope;
       showData(saved);
     }
     // Coming back after some songs: the same Home, with other counts.
@@ -1974,6 +1978,7 @@ class _HomePageState extends State<HomePage> {
           .lastOrNull;
       if (same != null) {
         derivedLibrary = currentLibrary;
+        derivedScope = snapshotScope;
         showData(same.value);
       }
     }
@@ -1984,7 +1989,10 @@ class _HomePageState extends State<HomePage> {
         (entry) =>
             entry.key.startsWith('$snapshotScope:') && reusable(entry.value),
       );
-      if (compatible.isNotEmpty) showData(compatible.last.value);
+      if (compatible.isNotEmpty) {
+        derivedScope = snapshotScope;
+        showData(compatible.last.value);
+      }
     }
     final big = widget.tracks.length > 1000;
     final background = big || derivedLists.isNotEmpty;
@@ -2053,6 +2061,7 @@ class _HomePageState extends State<HomePage> {
             setState(() {
               derivedSignature = currentSignature;
               derivedLibrary = currentLibrary;
+              derivedScope = snapshotScope;
               showData(result);
             });
           } catch (_) {
@@ -2091,6 +2100,7 @@ class _HomePageState extends State<HomePage> {
       ), sections: homeSectionsShown(widget.settings).toSet()));
       derivedSignature = currentSignature;
       derivedLibrary = currentLibrary;
+      derivedScope = snapshotScope;
       showData(result);
       final memory = widget.memory;
       if (memory != null) {
@@ -2196,10 +2206,10 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 8),
         if (widget.activeFilters != null) widget.activeFilters!,
-        // What is on the screen stays in its place while it is made again. New
-        // counts of plays arrive without a word.
+        // What is on the screen stays in its place while it is made again,
+        // without a word: only a section that is still missing is waited for.
         if (derivedSignature != currentSignature &&
-            !onlyPlays &&
+            derivedScope != snapshotScope &&
             homeError == null)
           const PageBusy(key: ValueKey('home.updating')),
         for (final key in sections) ...[

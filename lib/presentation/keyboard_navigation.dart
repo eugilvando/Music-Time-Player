@@ -123,7 +123,7 @@ class _NavigationKeysState extends State<NavigationKeys> {
     super.dispose();
   }
 
-  static const _arrows = {
+  static final _arrows = {
     LogicalKeyboardKey.arrowUp,
     LogicalKeyboardKey.arrowDown,
     LogicalKeyboardKey.arrowLeft,
