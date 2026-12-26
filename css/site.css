@@ -2840,9 +2840,13 @@ a:hover {
   background: #14110F;
   color: #F4F0E8;
 }
-.d-tchan .novo-card {
+:is(.d-tchan, .d-ano, .d-historico, .d-barra) .novo-card {
   background: #8DB8FF;
   color: #14110F;
+}
+[data-tema-pagina="escuro"] .d-pausa .novo-card {
+  background: #1F5FE0;
+  color: #FFFFFF;
 }
 .d-tchan-modos {
   display: flex;
@@ -3210,6 +3214,11 @@ body > footer {
   line-height: 1.1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+}
+.nota-numero .novo {
+  font-family: var(--texto);
+  letter-spacing: 0;
+  vertical-align: 5px;
 }
 .nota-titulo {
   grid-column: 1;
