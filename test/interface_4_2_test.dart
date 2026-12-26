@@ -174,6 +174,10 @@ void main() {
           ),
         ),
       );
+      // The first time a category comes in pieces.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump();
+      }
       await tester.pump(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
     }

@@ -312,8 +312,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void more() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!mounted || _parts == null) return;
     setState(() {
-      _parts = _parts! + 1;
-      if (_parts! > 40) {
+      _parts = _parts! * 2 + 1;
+      if (_parts! > 20) {
         _parts = null;
         _known = true;
       }
