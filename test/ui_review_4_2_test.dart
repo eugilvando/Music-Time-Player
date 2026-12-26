@@ -538,7 +538,6 @@ void main() {
         await shot('playlists-synced');
         await tapKey('playlists.delete_several');
         await tapKey('playlists.delete.all');
-        await tapKey('playlists.delete.files');
         await shot('playlists-delete');
         await tester.tapAt(const Offset(5, 5));
         await settle();

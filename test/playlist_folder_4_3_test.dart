@@ -82,6 +82,48 @@ void main() {
     expect((await sync.sync())!.empty, isTrue);
   });
 
+  test('a deleted playlist takes its file and its cover, and they come back', () async {
+    await put('Mix X.m3u8', [1, 2]);
+    await file('Mix X.jpg').writeAsBytes(picture);
+    await put('Mix X (2).m3u8', [3]);
+    await file('Mix X (2).jpg').writeAsBytes(picture);
+    await sync.sync();
+    final id = (await names())['Mix X']!;
+    final when = await file('Mix X.jpg').lastModified();
+    final gone = (await sync.removeFile(id))!;
+    final copy = await store.copyPlaylists([id]);
+    await store.deletePlaylist(id);
+    expect(gone.pictureLeft, isFalse);
+    expect(await file('Mix X.m3u8').exists(), isFalse);
+    expect(await file('Mix X.jpg').exists(), isFalse);
+    // Only the same name, to the letter.
+    expect(await file('Mix X (2).m3u8').exists(), isTrue);
+    expect(await file('Mix X (2).jpg').exists(), isTrue);
+    expect((await sync.sync())!.empty, isTrue);
+    expect((await names()).keys, ['Mix X (2)']);
+    // Taken back.
+    await store.restorePlaylists(copy);
+    await sync.putBack([gone]);
+    expect(await file('Mix X.jpg').readAsBytes(), picture);
+    expect(
+      (await file('Mix X.jpg').lastModified()).difference(when).inSeconds,
+      0,
+    );
+    expect(await songs(id), ['1', '2']);
+    expect((await sync.sync())!.empty, isTrue);
+    expect((await names()).keys, unorderedEquals(['Mix X (2)', 'Mix X']));
+  });
+
+  test('a cover that another playlist file uses stays', () async {
+    await put('Mix X.m3u8', [1]);
+    await sync.sync();
+    await put('Mix X.m3u', [2]);
+    await file('Mix X.jpg').writeAsBytes(picture);
+    await sync.removeFile((await names())['Mix X']!);
+    expect(await file('Mix X.m3u8').exists(), isFalse);
+    expect(await file('Mix X.jpg').exists(), isTrue);
+  });
+
   test('a playlist created in the app goes to the folder and back', () async {
     final id = await store.createPlaylist('Treino: 100%?');
     await store.appendToPlaylist(id, song(3).id);

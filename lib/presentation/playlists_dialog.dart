@@ -687,7 +687,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     final id = selected;
     if (id == null) return;
     final inFolder = files.containsKey(id);
-    var both = false;
+    var both = inFolder;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => MtDialog(
@@ -708,7 +708,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
                   value: both,
                   onChanged: (value) => update(() => both = value ?? false),
                   title: const UiText(
-                    'Apagar também o arquivo da pasta de playlists',
+                    'Apagar também o arquivo e a capa da pasta de playlists',
+                  ),
+                  subtitle: const UiText(
+                    'Em uma pasta sincronizada, saem também dos outros aparelhos.',
                   ),
                 ),
               ),
@@ -728,7 +731,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     );
     if (confirmed == true && mounted) {
       await run(() async {
-        if (both) await widget.folder?.removeFile(id);
+        final gone = [if (both) ?await widget.folder?.removeFile(id)];
         final copy = await widget.store.copyPlaylists([id]);
         final marked =
             widget.settings?.collectionFavorites.contains('playlist:$id') ==
@@ -736,23 +739,32 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         await widget.store.deletePlaylist(id);
         if (marked) await widget.settings!.favoriteCollection('playlist:$id');
         selected = null;
-        offerPlaylists(copy, marked ? {id} : const {});
+        offerPlaylists(copy, marked ? {id} : const {}, gone);
       });
     }
   }
 
-  void offerPlaylists(PlaylistCopy copy, Set<int> marked) {
+  void offerPlaylists(
+    PlaylistCopy copy,
+    Set<int> marked, [
+    List<RemovedPlaylistFiles> gone = const [],
+  ]) {
     if (!mounted) return;
+    final folder = widget.folder;
+    final left = gone.any((one) => one.pictureLeft)
+        ? ' ${ui(context, 'A capa ficou na pasta: não foi possível apagar.')}'
+        : '';
     final settings = widget.settings, store = widget.store;
     final changed = widget.onChanged;
     final n = copy.playlists.length;
     Undo.offer(
       ScaffoldMessenger.maybeOf(context),
       n == 1
-          ? uiFormat(context, 'Playlist excluída.', 'Playlist deleted.')
-          : uiFormat(context, '$n playlists excluídas.', '$n playlists deleted.'),
+          ? '${uiFormat(context, 'Playlist excluída.', 'Playlist deleted.')}$left'
+          : '${uiFormat(context, '$n playlists excluídas.', '$n playlists deleted.')}$left',
       () async {
         await store.restorePlaylists(copy);
+        if (gone.isNotEmpty) await folder?.putBack(gone);
         for (final id in marked) {
           if (settings?.collectionFavorites.contains('playlist:$id') == false) {
             await settings!.favoriteCollection('playlist:$id');
@@ -900,11 +912,10 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
     if (choice == null || !mounted) return;
     picked.removeAll(choice.ids);
     await run(() async {
-      if (choice.files) {
-        for (final id in choice.ids) {
-          await widget.folder?.removeFile(id);
-        }
-      }
+      final gone = [
+        if (choice.files)
+          for (final id in choice.ids) ?await widget.folder?.removeFile(id),
+      ];
       final copy = await widget.store.copyPlaylists(choice.ids);
       final marked = {
         for (final id in choice.ids)
@@ -916,7 +927,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
       for (final id in marked) {
         await widget.settings!.favoriteCollection('playlist:$id');
       }
-      offerPlaylists(copy, marked);
+      offerPlaylists(copy, marked, gone);
     });
   }
 

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' show ConflictAlgorithm;
 
 import '../persistence/library_store.dart';
 import 'm3u8.dart';
@@ -77,6 +78,16 @@ class _Playlist {
 
 String _digest(String name, Iterable<String> items) =>
     sha256.convert(utf8.encode([name, ...items].join('\n'))).toString();
+
+/// A playlist's file and its picture, taken from the folder.
+class RemovedPlaylistFiles {
+  const RemovedPlaylistFiles._(this._row, this._files, this.pictureLeft);
+  final Map<String, Object?> _row;
+  final List<(String, Uint8List, DateTime)> _files;
+
+  /// The picture could not be deleted.
+  final bool pictureLeft;
+}
 
 /// Keeps the playlists of the app and the M3U8 files of a folder equal, in
 /// both directions. In a OneDrive folder, that is how they reach the phone:
@@ -338,27 +349,86 @@ class PlaylistFolder extends ChangeNotifier {
 
   final _forced = <int>{};
 
-  /// Removes a playlist's file, when the person asked for it together with
-  /// the playlist. The cover beside it goes too only if the app wrote it.
-  Future<void> removeFile(int id) async {
+  /// Removes a playlist's file and the picture with the same name beside it,
+  /// whoever put it there, when the person asked for it together with the
+  /// playlist. Returns what left, for [putBack].
+  Future<RemovedPlaylistFiles?> removeFile(int id) async {
     await _table();
     final row = (await store.database.query(
       'playlist_files',
       where: 'playlist_id=?',
       whereArgs: [id],
     )).firstOrNull;
-    if (row == null) return;
+    if (row == null) return null;
     final file = File(row['path'] as String);
-    if (await file.exists()) await file.delete();
-    if (row['cover_ours'] == 1) {
-      final cover = File('${p.withoutExtension(file.path)}.png');
-      if (await cover.exists()) await cover.delete();
+    final base = p.basenameWithoutExtension(file.path).toLowerCase();
+    final beside = <File>[];
+    var shared = false;
+    if (await file.parent.exists()) {
+      await for (final entity in file.parent.list(followLinks: false)) {
+        if (entity is! File || p.equals(entity.path, file.path)) continue;
+        if (p.basenameWithoutExtension(entity.path).toLowerCase() != base) {
+          continue;
+        }
+        final type = p.extension(entity.path).toLowerCase();
+        if (pictures.contains(type)) beside.add(entity);
+        // Another playlist with this name still uses the picture.
+        if (extensions.contains(type)) shared = true;
+      }
+    }
+    final gone = <(String, Uint8List, DateTime)>[];
+    Future<void> remove(File file) async {
+      final kept = (
+        file.path,
+        await file.readAsBytes(),
+        await file.lastModified(),
+      );
+      await file.delete();
+      gone.add(kept);
+    }
+
+    if (await file.exists()) await remove(file);
+    var left = false;
+    if (!shared) {
+      for (final cover in beside) {
+        try {
+          await remove(cover);
+        } catch (_) {
+          // In use or without permission: the playlist leaves all the same.
+          left = true;
+        }
+      }
     }
     await store.database.delete(
       'playlist_files',
       where: 'playlist_id=?',
       whereArgs: [id],
     );
+    return RemovedPlaylistFiles._(row, gone, left);
+  }
+
+  /// Brings back what [removeFile] took, as it was. A file made in the
+  /// meantime with the same name is not replaced.
+  Future<void> putBack(Iterable<RemovedPlaylistFiles> removed) async {
+    await _table();
+    for (final one in removed) {
+      var whole = true;
+      for (final (path, bytes, modified) in one._files) {
+        final file = File(path);
+        if (await file.exists()) {
+          whole = false;
+          continue;
+        }
+        await file.writeAsBytes(bytes, flush: true);
+        await file.setLastModified(modified);
+      }
+      if (!whole) continue;
+      await store.database.insert(
+        'playlist_files',
+        one._row,
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
   }
 
   Future<PlaylistFolderReport?> sync({bool quiet = false}) async {

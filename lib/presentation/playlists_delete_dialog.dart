@@ -28,7 +28,7 @@ class _DeletePlaylistsDialog extends StatefulWidget {
 class _DeletePlaylistsDialogState extends State<_DeletePlaylistsDialog> {
   late final chosen = {...widget.initial};
   String query = '';
-  bool files = false;
+  bool files = true;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +131,10 @@ class _DeletePlaylistsDialogState extends State<_DeletePlaylistsDialog> {
                 value: files,
                 onChanged: (value) => setState(() => files = value ?? false),
                 title: const UiText(
-                  'Apagar também os arquivos da pasta de playlists',
+                  'Apagar também os arquivos e as capas da pasta de playlists',
+                ),
+                subtitle: const UiText(
+                  'Em uma pasta sincronizada, saem também dos outros aparelhos.',
                 ),
               ),
             ],

@@ -2619,8 +2619,12 @@ const englishLabels = <String, String>{
   'Usar pasta': 'Use folder',
   'Pasta de playlists': 'Playlist folder',
   'Salvar na pasta de playlists': 'Save to the playlist folder',
-  'Apagar também o arquivo da pasta de playlists':
-      'Also delete the file in the playlist folder',
+  'Apagar também o arquivo e a capa da pasta de playlists':
+      'Also delete the file and the cover in the playlist folder',
+  'Em uma pasta sincronizada, saem também dos outros aparelhos.':
+      'In a synchronized folder, they leave the other devices too.',
+  'A capa ficou na pasta: não foi possível apagar.':
+      'The cover stayed in the folder: it could not be deleted.',
   'A pasta de playlists não foi encontrada.':
       'The playlist folder was not found.',
   'A pasta de playlists está vazia. Confira se o OneDrive terminou de carregar.':
@@ -2663,7 +2667,8 @@ const englishLabels = <String, String>{
       'Could not save a copy of how it is now, so nothing was restored. Check the disk space.',
   'Excluir várias playlists': 'Delete several playlists',
   'Buscar playlists': 'Search playlists',
-  'Apagar também os arquivos da pasta de playlists': 'Also delete the files in the playlist folder',
+  'Apagar também os arquivos e as capas da pasta de playlists':
+      'Also delete the files and the covers in the playlist folder',
   'As músicas não são apagadas.': 'Songs are not deleted.',
   'Suas seleções': 'Your selections',
   'Suas playlists': 'Your playlists',
