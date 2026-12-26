@@ -24,8 +24,8 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:music_time/presentation/library_screen.dart';
 import 'package:music_time/settings/app_settings.dart';
 
-/// Prints do site, com a biblioteca fictícia e as capas do site.
-/// Só na branch temporária screenshots/site-*, nunca na main.
+/// Pictures of the README, with the fictional library and covers of the website.
+/// Only in the temporary branch, never in main.
 const _accents = {
   'coral': 0xFFFF5B4A, 'ambar': 0xFFFF8A1F, 'verde': 0xFF1FC46A,
   'turquesa': 0xFF12C2B0, 'azul': 0xFF2F7BFF, 'violeta': 0xFF8B5CF6,
@@ -81,6 +81,14 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
       final file = File('${root.path}/Coleção/${album.$2}/${album.$1}/0${n + 1} $song.${base.localPath!.split('.').last}');
       await file.parent.create(recursive: true);
       await File(base.localPath!).copy(file.path);
+      if (n == 0) {
+        final lines = english
+            ? ['Morning opens every window', 'Gold is drifting on the floor', 'I put the old records in order', 'And one of them asks for more', 'Stay, first light, a little longer', 'There is time for one side more']
+            : ['A manhã abre as janelas', 'O chão se enche de cor', 'Eu ponho os discos em ordem', 'E um deles pede mais som', 'Fica, luz, mais um pouquinho', 'Ainda cabe outra canção'];
+        await File(file.path.replaceAll(RegExp(r'\.[^.]+$'), '.lrc')).writeAsString([
+          for (final (i, line) in lines.indexed) '[00:${(i == 0 ? 0 : 40 + i * 6).toString().padLeft(2, '0')}.00]$line',
+        ].join('\n'));
+      }
       tracks.add(Track(
         id: 'site:$a:$n', title: song, artist: album.$2, albumArtist: album.$2,
         album: album.$1, year: album.$3, genre: album.$4, trackNumber: n + 1,
@@ -138,7 +146,7 @@ Future<void> _fill(LibraryStore store, Directory root, SharedPreferences prefs, 
 void main() {
   for (final english in [false, true])
   testWidgets(
-    'prints do site ${english ? 'en' : 'pt'}',
+    'readme ${english ? 'en' : 'pt'}',
     (tester) async {
       await tester.runAsync(() async {
         final stale = File(
@@ -236,7 +244,7 @@ void main() {
                   as RenderRepaintBoundary;
           final image = await render.toImage(pixelRatio: 1.25);
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          final file = File('build/site/${english ? 'en' : 'pt'}/$name.png');
+          final file = File('build/readme/${english ? 'en' : 'pt'}/$name.png');
           await file.parent.create(recursive: true);
           await file.writeAsBytes(bytes!.buffer.asUint8List());
           image.dispose();
@@ -272,68 +280,53 @@ void main() {
       player.playing = true;
       player.notifyListeners();
       await settle();
-      // "-menos" é o modo de menos cores ("Dar um tchan" desligado).
-      Future<void> popOff(bool off) async {
-        await settings.updateVisual('make_it_pop', !off);
-        await settle();
-      }
-
-      // As páginas das abas do site, na cor e no tema de agora.
-      Future<void> pages(String end) async {
-        await tapKey('navigation.library');
-        await capture('biblioteca$end');
-        await openLibrary('albums');
-        await capture('albuns$end');
-        await openLibrary('artists');
-        final artist = find.text('Lina Vale');
-        if (artist.evaluate().isEmpty) debugPrint('SEM artista');
-        if (artist.evaluate().isNotEmpty) await tester.tap(artist.first, warnIfMissed: false);
-        await settle();
-        await capture('artista$end');
-        await openLibrary('genres');
-        await capture('generos$end');
-        await tapKey('navigation.playlists');
-        await capture('playlists$end');
-        await tapKey('navigation.insights');
-        await settle();
-        await settle();
-        await capture('estatisticas$end');
-      }
-
-      for (final dark in [false, true]) {
-        final end = dark ? '-escuro' : '';
-        await settings.update(theme: dark ? ThemeMode.dark : ThemeMode.light);
-        for (final off in [false, true]) {
-          await popOff(off);
-          await tapKey('navigation.home');
-          for (final MapEntry(key: name, value: color) in _accents.entries) {
-            await settings.update(color: color);
-            await settle();
-            await capture('inicio-${dark ? 'escuro' : 'claro'}-$name${off ? '-menos' : ''}');
-          }
-        }
-        for (final MapEntry(key: name, value: color) in _accents.entries) {
-          await settings.update(color: color);
-          await pages('$end-$name-menos');
-        }
-        await popOff(false);
-        await settings.update(color: _accents['coral']!);
-        await pages(end);
-        await openLibrary('folders');
-        await settle();
-        await capture('pastas$end');
-        await tapKey('navigation.discover');
-        await settle();
-        await settle();
-        await capture('descobrir$end');
-        // Só para comparar com o vinil interativo do site.
-        await tapKey('navigation.nowPlaying');
-        await settings.updateVisual('style', 'vinyl');
-        await settings.updateVisual('background', 'cover');
-        await settle();
-        await capture('vinil$end');
-        await settings.updateVisual('background', 'solid');
-      }
+      await capture('home');
+      await tapKey('navigation.discover');
+      await settle();
+      await settle();
+      await capture('discover');
+      await tapKey('navigation.library');
+      await capture('library');
+      await openLibrary('songs');
+      await capture('songs');
+      await openLibrary('albums');
+      await capture('albums');
+      await openLibrary('artists');
+      await capture('artists');
+      await tester.tap(find.text('Lina Vale').first, warnIfMissed: false);
+      await settle();
+      await capture('artist');
+      await openLibrary('genres');
+      await capture('genres');
+      await openLibrary('folders');
+      await settle();
+      await capture('folders');
+      await tapKey('navigation.playlists');
+      await capture('playlists');
+      await tapKey('navigation.insights');
+      await settle();
+      await settle();
+      await capture('statistics');
+      await tapKey('navigation.nowPlaying');
+      await settings.updateVisual('style', 'vinyl');
+      await settle();
+      await capture('now-playing');
+      await settings.updateVisual('style', 'classic');
+      await settle();
+      final lyrics = find.byTooltip(english ? 'Enable lyrics' : 'Ativar letras');
+      if (lyrics.evaluate().isEmpty) debugPrint('SEM letras');
+      if (lyrics.evaluate().isNotEmpty) await tester.tap(lyrics.first, warnIfMissed: false);
+      await settle();
+      await settle();
+      await capture('lyrics');
+      final close = find.byTooltip(english ? 'Disable lyrics' : 'Desativar letras');
+      if (close.evaluate().isNotEmpty) await tester.tap(close.first, warnIfMissed: false);
+      await tapKey('navigation.home');
+      await settings.updateVisual('make_it_pop', false);
+      await capture('home-calm');
+      await settings.updateVisual('make_it_pop', true);
+      await settings.update(theme: ThemeMode.dark);
+      await capture('home-dark');
       await tester.pumpWidget(const SizedBox());
       await settle();
       await tester.pump(const Duration(seconds: 6));

@@ -1,43 +1,55 @@
-# Converte os prints já gerados (execução 51855498009) para o tamanho do site.
+# README screenshots of the current design, from the fictional demonstration
+# library. Run manually or by pushing a screenshots/** branch.
 name: Screenshots
 on:
+  workflow_dispatch:
   push:
     branches: ['screenshots/**']
 permissions:
-  contents: read
-  actions: read
+  contents: write
 jobs:
-  leve:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 90
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          name: prints-do-site
-          path: grande
-          run-id: 51855498009
-          github-token: ${{ github.token }}
-      - run: pip install --break-system-packages pillow
-      - run: |
-          python3 - <<'P'
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Restore audio runtime
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/restore-audio-runtime.ps1
+      - name: Build Windows release (audio runtime)
+        run: flutter build windows --release
+      - name: Capture screenshots
+        shell: pwsh
+        run: |
+          $env:MUSIC_TIME_LIBMPV = Join-Path $PWD 'build/windows/x64/runner/Release/libmpv-2.dll'
+          $env:PATH = (Split-Path $env:MUSIC_TIME_LIBMPV) + ';' + $env:PATH
+          $env:MUSIC_TIME_NULL_AUDIO = '1'
+          $env:MUSIC_TIME_SCREENSHOTS = '1'
+          flutter test --no-pub test/readme_shots_test.dart --plain-name "readme pt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter test --no-pub test/readme_shots_test.dart --plain-name "readme en"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Commit the pictures to this branch
+        if: always()
+        shell: bash
+        run: |
+          pip install pillow
+          python - <<'P'
           from pathlib import Path
           from PIL import Image
-          import shutil
-          n = 0
-          for l in ('pt', 'en'):
-              out = Path('leve') / l
-              out.mkdir(parents=True)
-              for p in sorted((Path('grande') / l).glob('*.png')):
-                  im = Image.open(p).convert('RGB'); n += 1
-                  for w in (1600, 900):
-                      im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(out / f'{p.stem}-{w}.webp', quality=84, method=6)
-                  if p.stem == 'inicio-claro-coral' or p.stem.startswith('vinil'):
-                      shutil.copy(p, out)
-          print(n, 'prints')
+          for p in sorted(Path('build/readme').glob('*/*.png')):
+              out = Path('readme-shots') / p.parent.name / f'{p.stem}.webp'
+              out.parent.mkdir(parents=True, exist_ok=True)
+              Image.open(p).convert('RGB').save(out, quality=88, method=6)
           P
-          du -sh leve
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prints-do-site-leve
-          path: leve/
-          if-no-files-found: error
+          git add -f readme-shots
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Pictures [skip ci]"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
