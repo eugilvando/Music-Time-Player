@@ -16,35 +16,39 @@
   <a href="README.md">English</a>
 </p>
 
-![Início](docs/images/home.png)
+![Início](docs/images/pt/home.webp)
 
-![Descobrir: álbum do dia e quanto da biblioteca você já ouviu](docs/images/discover.png)
+![Descobrir: álbum do dia e quanto da biblioteca você já ouviu](docs/images/pt/discover.webp)
 
 ## Telas
 
 | Biblioteca | Músicas |
 | --- | --- |
-| ![Biblioteca](docs/images/library.png) | ![Músicas](docs/images/songs.png) |
+| ![Biblioteca](docs/images/pt/library.webp) | ![Músicas](docs/images/pt/songs.webp) |
 
 | Álbuns | Artistas |
 | --- | --- |
-| ![Álbuns](docs/images/albums.png) | ![Artistas](docs/images/artists.png) |
+| ![Álbuns](docs/images/pt/albums.webp) | ![Artistas](docs/images/pt/artists.webp) |
 
 | Gêneros | Um artista |
 | --- | --- |
-| ![Gêneros](docs/images/genres.png) | ![Página de um artista](docs/images/artist.png) |
+| ![Gêneros](docs/images/pt/genres.webp) | ![Página de um artista](docs/images/pt/artist.webp) |
 
 | Tocando agora | Letras |
 | --- | --- |
-| ![Tocando agora, estilo vinil](docs/images/now-playing.png) | ![Tocando agora com a letra](docs/images/lyrics.png) |
+| ![Tocando agora, estilo vinil](docs/images/pt/now-playing.webp) | ![Tocando agora com a letra](docs/images/pt/lyrics.webp) |
 
 | Estatísticas | Playlists |
 | --- | --- |
-| ![Estatísticas](docs/images/statistics.png) | ![Playlists](docs/images/playlists.png) |
+| ![Estatísticas](docs/images/pt/statistics.webp) | ![Playlists](docs/images/pt/playlists.webp) |
 
-![Início no tema escuro](docs/images/home-dark.png)
+| Pastas | Em tons de uma cor só |
+| --- | --- |
+| ![Pastas da biblioteca](docs/images/pt/folders.webp) | ![Início com Dar um tchan desligado](docs/images/pt/home-calm.webp) |
 
-<sub>Telas da versão 5.0.0 com uma biblioteca fictícia de demonstração.</sub>
+![Início no tema escuro](docs/images/pt/home-dark.webp)
+
+<sub>Telas da versão 5.2.0 com uma biblioteca fictícia de demonstração.</sub>
 
 ## Recursos
 

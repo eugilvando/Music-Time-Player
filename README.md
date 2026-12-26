@@ -16,35 +16,39 @@
   <a href="README.pt-BR.md">Português</a>
 </p>
 
-![Home](docs/images/home.png)
+![Home](docs/images/en/home.webp)
 
-![Discover: album of the day and how much of the library was heard](docs/images/discover.png)
+![Discover: album of the day and how much of the library was heard](docs/images/en/discover.webp)
 
 ## Screenshots
 
 | Library | Songs |
 | --- | --- |
-| ![Library](docs/images/library.png) | ![Songs](docs/images/songs.png) |
+| ![Library](docs/images/en/library.webp) | ![Songs](docs/images/en/songs.webp) |
 
 | Albums | Artists |
 | --- | --- |
-| ![Albums](docs/images/albums.png) | ![Artists](docs/images/artists.png) |
+| ![Albums](docs/images/en/albums.webp) | ![Artists](docs/images/en/artists.webp) |
 
 | Genres | An artist |
 | --- | --- |
-| ![Genres](docs/images/genres.png) | ![Page of an artist](docs/images/artist.png) |
+| ![Genres](docs/images/en/genres.webp) | ![Page of an artist](docs/images/en/artist.webp) |
 
 | Now Playing | Lyrics |
 | --- | --- |
-| ![Now Playing, vinyl style](docs/images/now-playing.png) | ![Now Playing with lyrics](docs/images/lyrics.png) |
+| ![Now Playing, vinyl style](docs/images/en/now-playing.webp) | ![Now Playing with lyrics](docs/images/en/lyrics.webp) |
 
 | Statistics | Playlists |
 | --- | --- |
-| ![Statistics](docs/images/statistics.png) | ![Playlists](docs/images/playlists.png) |
+| ![Statistics](docs/images/en/statistics.webp) | ![Playlists](docs/images/en/playlists.webp) |
 
-![Home in the dark theme](docs/images/home-dark.png)
+| Folders | In shades of one color |
+| --- | --- |
+| ![Folders of the library](docs/images/en/folders.webp) | ![Home with Make it pop turned off](docs/images/en/home-calm.webp) |
 
-<sub>Screenshots from version 5.0.0 with a fictional demonstration library.</sub>
+![Home in the dark theme](docs/images/en/home-dark.webp)
+
+<sub>Screenshots from version 5.2.0 with a fictional demonstration library.</sub>
 
 ## Features
 
