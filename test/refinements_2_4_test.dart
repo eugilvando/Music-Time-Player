@@ -110,6 +110,10 @@ void main() {
     var calls = 0;
     final api = LastFmClient(
       MockClient((r) async {
+        // The most popular songs of each artist come first in a radio.
+        if (r.url.queryParameters['method'] == 'artist.getTopTracks') {
+          return http.Response('{"toptracks":{"track":[]}}', 200);
+        }
         calls++;
         expect(r.url.queryParameters['method'], 'artist.getSimilar');
         return http.Response(

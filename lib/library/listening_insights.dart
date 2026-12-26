@@ -9,6 +9,10 @@ import 'catalog.dart';
 class ListeningCancelled implements Exception {}
 
 class ListeningRequest {
+  ListeningRequest({this.onReport});
+
+  /// Told of the report as soon as it is ready, before it is kept.
+  final void Function(ListeningReport report)? onReport;
   bool cancelled = false;
   void check() {
     if (cancelled) throw ListeningCancelled();
@@ -284,6 +288,9 @@ class ListeningInsightsRepository {
   /// A read that did not finish starts again on the next visit.
   void retryAutomaticRefresh(String user, String period) =>
       _sessionRefreshes.remove(_key(user, period));
+
+  /// The report of this period being made before anyone opened the page.
+  Future<ListeningReport?>? underway(String user, String period) => null;
 
   /// Progress is a percentage instead of a number of pages.
   bool get percentProgress => source == 'listenbrainz';

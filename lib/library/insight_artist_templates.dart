@@ -1,6 +1,7 @@
 import 'artist_ranking.dart';
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -8,13 +9,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../domain/track.dart';
 import '../infrastructure/lastfm.dart';
 import '../persistence/library_store.dart';
-import 'artist_selection.dart';
 import 'artist_similarity.dart';
 import 'catalog.dart';
 import 'community_data.dart';
 import 'lastfm_profile.dart';
 import 'listening_insights.dart';
 import 'm3u8.dart';
+import 'ranked_radio.dart';
 
 PlaylistImportReport artistPeriodPlaylist(
   (ListeningReport, List<Track>, String, int) work,
@@ -82,6 +83,24 @@ class InsightArtistTemplates {
           if (artistNameKey(track.artist) == artistNameKey(artist)) track.title,
       ];
 
+  /// [topTitles] of several artists, by [artistNameKey]; the ones without a
+  /// ranking are left out.
+  Future<Map<String, List<String>>> topTitlesOf(
+    List<String> artists, {
+    bool offline = false,
+  }) async {
+    final lists = await Future.wait([
+      for (final artist in artists)
+        topTitles(artist, offline: offline).catchError(
+          (Object _) => <String>[],
+        ),
+    ]);
+    return {
+      for (final (i, artist) in artists.indexed)
+        if (lists[i].isNotEmpty) artistNameKey(artist): lists[i],
+    };
+  }
+
   Future<ArtistRankedTracks> rankedArtist(
     String artist,
     List<Track> eligible,
@@ -140,16 +159,32 @@ class InsightArtistTemplates {
       return compute(artistPeriodPlaylist, (report, catalog, artist, limit));
     }
     if (criterion == 'artist_radio') {
-      final similar = await similarity.names(artist, offline: offline);
-      final tracks = await compute(prepareArtistSelection, (
-        tracks: catalog,
-        artist: artist,
-        count: limit,
-        radio: true,
-        similar: similar,
+      final similar = (await similarity.nearest(artist, offline: offline)).names;
+      if (similar.isEmpty) throw StateError('No known similar artists');
+      final made = await compute(prepareRankedRadio, (
+        work: (
+          tracks: catalog,
+          artist: artist,
+          count: limit,
+          radio: true,
+          local: false,
+          similar: similar,
+        ),
+        seeds: const <Track>[],
+        known: (
+          rankings: await topTitlesOf([
+            artist,
+            ...similar.take(radioArtists),
+          ], offline: offline),
+          stats: await store.listeningStats(),
+          favorites: await store.favoriteIds(),
+        ),
+        seed: Random().nextInt(1 << 30),
       ));
-      if (tracks.isEmpty) throw StateError('No known similar artists');
-      return _report(tracks);
+      if (made.fallbackMix || made.tracks.isEmpty) {
+        throw StateError('No known similar artists');
+      }
+      return _report(made.tracks);
     }
     final lists = await artistRankings(artist, offline: offline);
     final top = mergeSources(lists, _trackKey);

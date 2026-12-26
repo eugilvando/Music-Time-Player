@@ -123,6 +123,11 @@ class CatalogSqlQuery {
         [],
       );
     }
+    byTitle =
+        !_otherOrders.contains(sort) &&
+        clauses.length == (filters.visibility == 'all' ? 1 : 2);
+    titleOrder =
+        'c.title_key ${descending ? 'DESC' : 'ASC'},c.track_id ${descending ? 'DESC' : 'ASC'}';
     // Same order as CatalogIndex.compareCatalogTracks: the chosen field
     // follows the direction, empty values go last and the album order
     // (album, disc, track) stays ascending as a tie-breaker.
@@ -148,12 +153,29 @@ class CatalogSqlQuery {
   }
   final clauses = <String>[], arguments = <Object?>[];
   late final String order;
+
+  /// Whether the first songs can be taken straight from the index of the
+  /// titles: nothing filters them besides what is visible.
+  late final bool byTitle;
+  static const _otherOrders = {
+    'track',
+    'artist',
+    'album',
+    'year',
+    'duration',
+    'added',
+    'last',
+    'plays',
+  };
   void add(String clause, List<Object?> args) {
     clauses.add('($clause)');
     arguments.addAll(args);
   }
 
   String get where => clauses.join(' AND ');
+  late final String titleOrder;
+  static const fromTitles =
+      'FROM catalog_search c INDEXED BY catalog_title_key_idx CROSS JOIN tracks t ON t.id=c.track_id LEFT JOIN track_stats h ON h.track_id=t.id';
   static const from =
       'FROM tracks t JOIN catalog_search c ON c.track_id=t.id LEFT JOIN track_stats h ON h.track_id=t.id';
 }

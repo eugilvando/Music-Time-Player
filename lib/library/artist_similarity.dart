@@ -81,6 +81,60 @@ class ArtistSimilarity {
         /* Optional enrichment cannot prevent offline playback. */
       }
     }
+    return _outside(artist, offline, refresh);
+  }
+
+  /// Similar artists for a radio: first the ones that the services know and
+  /// that are in the library, then the ones of the library with the same
+  /// genres, and last the others that the services know.
+  Future<SimilarityResult> nearest(
+    String artist, {
+    bool offline = false,
+    bool refresh = false,
+  }) {
+    final key = 'near:${artistNameKey(artist)}:$offline:$refresh';
+    return _jobs.putIfAbsent(
+      key,
+      () => _nearest(artist, offline, refresh).whenComplete(() {
+        _jobs.remove(key);
+      }),
+    );
+  }
+
+  Future<SimilarityResult> _nearest(
+    String artist,
+    bool offline,
+    bool refresh,
+  ) async {
+    final outside = await _outside(artist, offline, refresh);
+    final local = await localSimilarArtists(store, artist);
+    if (outside.names.isEmpty) {
+      return local.isEmpty ? outside : SimilarityResult(local);
+    }
+    final library = await _artistsHere();
+    final names = _spelled(outside.names, library);
+    final known = library.values.toSet();
+    bool here(String name) => known.contains(artistNameKey(name));
+    final seen = {artistNameKey(artist)};
+    return SimilarityResult(
+      [
+        for (final name in [
+          ...names.where(here),
+          ...local,
+          ...names.where((name) => !here(name)),
+        ])
+          if (seen.add(artistNameKey(name))) name,
+      ],
+      cached: outside.cached,
+      issue: outside.issue,
+    );
+  }
+
+  Future<SimilarityResult> _outside(
+    String artist,
+    bool offline,
+    bool refresh,
+  ) async {
     final external = [
       for (final s in community?.related ?? const <RelatedArtistsSource>[])
         if (s.enabled) s,
@@ -123,13 +177,24 @@ class ArtistSimilarity {
   /// Online names may differ in punctuation or accents from the file tags.
   Future<List<String>> _librarySpelling(List<String> names) async {
     if (names.isEmpty) return names;
+    return _spelled(names, await _artistsHere());
+  }
+
+  /// The artists of the library, as in its index, by [matchKey].
+  Future<Map<String, String>> _artistsHere() async {
     final rows = await store.database.rawQuery(
       'SELECT DISTINCT a.value AS name FROM catalog_search c, json_each(c.artists) a',
     );
-    final library = <String, String>{
+    return {
       for (final row in rows)
         matchKey('${row['name']}'): '${row['name']}',
     };
+  }
+
+  static List<String> _spelled(
+    List<String> names,
+    Map<String, String> library,
+  ) {
     return [
       for (final name in names)
         if (library[matchKey(name)] case final String mine

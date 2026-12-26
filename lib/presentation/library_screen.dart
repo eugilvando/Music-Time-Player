@@ -20,6 +20,7 @@ import '../platform/output_equalizer.dart';
 import 'home_month.dart';
 import 'insights_sources_page.dart';
 import '../library/listening_insights.dart';
+import '../library/ranked_radio.dart';
 import 'resizable_side_panel.dart';
 import 'design_icon.dart';
 import 'backup_options.dart';
@@ -828,9 +829,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         showNews(
           context,
           preferences: preferences,
-          onNotes: () => openAddress(
-            Uri.parse('$publicRepository/releases/tag/v$newsVersion.0'),
-          ),
+          onNotes: () => openAddress(Uri.parse(allNotes)),
         ),
       );
     }
@@ -3551,6 +3550,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     offline: widget.settings.visualBool('offline_only', fallback: false),
     refresh: refresh,
   );
+
+  /// What orders the songs of a radio: the rankings of its artists, what was
+  /// heard here and the favorites.
+  Future<RadioKnown> radioKnown(List<String> artists, bool offline) async => (
+    rankings: await artistRankings.topTitlesOf(artists, offline: offline),
+    stats: await widget.store.listeningStats(),
+    favorites: favorites,
+  );
   late final artistSimilarity = ArtistSimilarity(
     widget.store,
     providers.lastfm,
@@ -3655,6 +3662,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       settings: widget.settings,
       similarity: artistSimilarity,
       ranking: rankedArtist,
+      known: radioKnown,
       onPlay: (values, index, title) async {
         if (!radio && controller.shuffle) controller.toggleShuffle();
         await playNamed(values, index, title);
@@ -3720,6 +3728,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         settings: widget.settings,
         similarity: artistSimilarity,
         ranking: rankedArtist,
+        known: radioKnown,
         onPlay: (values, index, title) async {
           if (!radio && controller.shuffle) controller.toggleShuffle();
           await playNamed(values, index, title);

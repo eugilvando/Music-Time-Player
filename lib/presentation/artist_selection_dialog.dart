@@ -2,12 +2,17 @@ import 'vivid_dialog.dart';
 import '../library/artist_ranking.dart';
 import 'design_icon.dart';
 
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../library/artist_selection.dart';
+import '../library/catalog.dart' show artistNameKey;
 import '../library/artist_similarity.dart';
+import '../library/ranked_radio.dart';
 import '../settings/app_settings.dart';
 import 'ui_language.dart';
 import 'artist_featured_tracks.dart' show rankingNote;
@@ -23,6 +28,7 @@ Future<void> showArtistSelection(
   required AppSettings settings,
   required ArtistSimilarity similarity,
   required ArtistRankingLoader ranking,
+  RadioLoader? known,
   required Future<void> Function(List<Track>, int, String) onPlay,
   required Future<void> Function(List<Track>) onSave,
 }) => showDialog<void>(
@@ -37,6 +43,7 @@ Future<void> showArtistSelection(
     settings: settings,
     similarity: similarity,
     ranking: ranking,
+    known: known,
     onPlay: onPlay,
     onSave: onSave,
   ),
@@ -53,6 +60,7 @@ class _ArtistSelectionDialog extends StatefulWidget {
     required this.settings,
     required this.similarity,
     required this.ranking,
+    required this.known,
     required this.onPlay,
     required this.onSave,
   });
@@ -65,6 +73,7 @@ class _ArtistSelectionDialog extends StatefulWidget {
   final AppSettings settings;
   final ArtistSimilarity similarity;
   final ArtistRankingLoader ranking;
+  final RadioLoader? known;
   final Future<void> Function(List<Track>, int, String) onPlay;
   final Future<void> Function(List<Track>) onSave;
   @override
@@ -111,6 +120,40 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
     generate();
   }
 
+  /// The similar artists and what orders their songs.
+  Future<(SimilarityResult, RadioKnown?)> learn({
+    required bool offline,
+    bool refresh = false,
+  }) async {
+    final similar = await widget.similarity.nearest(
+      widget.artist,
+      offline: offline,
+      refresh: refresh,
+    );
+    return (
+      similar,
+      await widget.known?.call([
+        widget.artist,
+        ...similar.names.take(radioArtists),
+      ], offline),
+    );
+  }
+
+  /// To play at once: with what is already on this computer, when there is a
+  /// ranking of the artist in it, while the rest arrives for the next time.
+  /// Otherwise the services have a moment to answer.
+  static const patience = Duration(seconds: 2);
+  Future<(SimilarityResult, RadioKnown?)> learnSoon() async {
+    final all = learn(offline: false);
+    // Used below or not at all.
+    unawaited(all.then((_) {}, onError: (_) {}));
+    final here = await learn(offline: true);
+    if (here.$2?.rankings.containsKey(artistNameKey(widget.artist)) ?? false) {
+      return here;
+    }
+    return all.timeout(patience, onTimeout: () => here);
+  }
+
   Future<void> generate({bool refresh = false}) async {
     final request = ++generation;
     setState(() {
@@ -121,16 +164,16 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
       final hasArtist = widget.eligible.any(
         (t) => trackByArtist(t, widget.artist),
       );
-      final response = radio && hasArtist
-          ? await widget.similarity.lookup(
-              widget.artist,
-              refresh: refresh,
-              offline: widget.settings.visualBool(
-                'offline_only',
-                fallback: false,
-              ),
-            )
-          : null;
+      final offline = widget.settings.visualBool(
+        'offline_only',
+        fallback: false,
+      );
+      final learned = !radio || !hasArtist
+          ? null
+          : !offline && firstGeneration && widget.action == 'play'
+          ? await learnSoon()
+          : await learn(offline: offline, refresh: refresh);
+      final response = learned?.$1, known = learned?.$2;
       if (!mounted || request != generation) return;
       final count = widget.settings.artistSelectionSize(radio: radio);
       final work = (
@@ -157,6 +200,13 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
           local: ranked.remoteMatches == 0,
           fallbackMix: false,
         );
+      } else if (known != null) {
+        result = await compute(prepareRankedRadio, (
+          work: work,
+          seeds: widget.seeds,
+          known: known,
+          seed: Random().nextInt(1 << 30),
+        ));
       } else {
         result = widget.seeds.isEmpty
             ? await compute(prepareArtistPreview, work)
@@ -241,6 +291,10 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
                         Text(
                           '$similarCount ${ui(context, localRadio ? 'related artists' : 'similar artists')} · $matchedCount ${ui(context, 'in your library')}',
                         ),
+                        if (widget.known != null && selection.isNotEmpty)
+                          const UiText(
+                            'As mais populares de cada artista. Sem ranking, as que você mais ouve.',
+                          ),
                         if (localRadio)
                           const UiText(
                             'Picked from your library by genres and guest appearances.',

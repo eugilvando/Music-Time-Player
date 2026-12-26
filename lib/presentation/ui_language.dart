@@ -931,6 +931,9 @@ const englishLabels = <String, String>{
       'The information could not be copied.',
   'Novidades da versão': "What's new",
   'Todas as notas': 'All notes',
+  'As mais populares de cada artista. Sem ranking, as que você mais ouve.':
+      'The most popular ones of each artist. Without a ranking, the ones you hear the most.',
+  'Notas de todas as versões': 'Notes of every version',
   'Verificar sozinho': 'Check by itself',
   'Nunca': 'Never',
   'Agora não': 'Not now',

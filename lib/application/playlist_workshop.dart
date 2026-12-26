@@ -80,7 +80,8 @@ class PlaylistWorkshop {
     final lists = await Future.wait([
       for (final artist in artists)
         similarity
-            .names(artist, offline: offline)
+            .nearest(artist, offline: offline)
+            .then((found) => found.names)
             .catchError((Object _) => <String>[]),
     ]);
     final seen = {for (final artist in artists) artistNameKey(artist)};

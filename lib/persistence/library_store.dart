@@ -781,6 +781,31 @@ END''';
     });
   }
 
+  /// The songs of a page, without counting all of them: what a list shows
+  /// first. In the order of the title they come straight from its index,
+  /// instead of after sorting the whole library.
+  Future<List<Track>> catalogStart(
+    CatalogSqlQuery query, {
+    int offset = 0,
+    int limit = 100,
+  }) async {
+    final columns =
+        "${metadataColumns.map((c) => 't.$c').join(',')}, ${ArtworkStorage.hasCover('t')} AS has_cover";
+    Future<List<Track>> read(String from, String order) async =>
+        (await database.rawQuery(
+          'SELECT $columns $from WHERE ${query.where} ORDER BY $order LIMIT ? OFFSET ?',
+          [...query.arguments, limit, offset],
+        )).map(trackFromRow).toList();
+    if (query.byTitle && offset < 1000) {
+      try {
+        return await read(CatalogSqlQuery.fromTitles, query.titleOrder);
+      } on DatabaseException {
+        // Without that index, the usual way.
+      }
+    }
+    return read(CatalogSqlQuery.from, query.order);
+  }
+
   Future<List<Track>> catalogResult(
     CatalogSqlQuery query,
   ) async => (await database.rawQuery(

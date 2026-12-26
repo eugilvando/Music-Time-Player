@@ -5,12 +5,38 @@ Everything that changed in Music Time, from the first public version to the late
 The packages are in [Releases](https://github.com/eugilvando/Music-Time-Player/releases). How to install, update or go back is in the notes of each version, in [docs/releases](docs/releases).
 
 <!-- versions -->
-- **5:** [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
+- **5:** [5.2.1](#521) · [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
 - **4:** [4.2.0](#420) · [4.1.1](#411) · [4.1.0](#410) · [4.0.0](#400)
 - **3:** [3.5.0](#350) · [3.3.0](#330) · [3.2.0](#320) · [3.1.0](#310) · [3.0.11](#3011) · [3.0.10](#3010) · [3.0.9](#309) · [3.0.8](#308) · [3.0.7](#307) · [3.0.6](#306) · [3.0.5](#305) · [3.0.4](#304) · [3.0.3](#303) · [3.0.2](#302) · [3.0.1](#301) · [3.0.0](#300)
 - **2:** [2.10.0](#2100) · [2.9.0](#290) · [2.8.0](#280) · [2.7.1](#271) · [2.7.0](#270) · [2.6.1](#261) · [2.6.0](#260) · [2.5.5](#255) · [2.5.4](#254) · [2.5.3](#253) · [2.5.2](#252) · [2.5.1](#251) · [2.5.0](#250) · [2.4.1](#241) · [2.4.0](#240) · [2.3.0](#230) · [2.2.1](#221) · [2.2.0](#220) · [2.0.0](#200)
 - **1:** [1.2.1](#121)
 <!-- /versions -->
+
+## 5.2.1
+
+*26 December 2026*
+
+### Radio
+
+- The radio of an artist, a song or an album plays the most popular songs of that artist and of the similar ones that are in your library, in turn. Before, only *Generate playlist* did it, and the other radios drew the songs.
+- The similar artists come first from ListenBrainz and Last.fm, when they are on, and the ones of the library with the same genres complete them.
+
+### Faster
+
+- *Songs* shows the first songs before counting the library and finding where each letter starts.
+- *Statistics* shows the numbers as soon as they are ready, before keeping them.
+
+### Fixed
+
+- Opening *Statistics* while the first report was being prepared showed the saved one, and the new one only on the next visit.
+
+### Library maintenance
+
+- What was checked and has nothing wrong has a green *All right* tag.
+
+### Notes of the versions
+
+- *Notes of every version*, in Settings, About, opens the notes of all versions in one page.
 
 ## 5.2.0
 

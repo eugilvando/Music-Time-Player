@@ -936,6 +936,24 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       });
     }
     try {
+      if (!append && !prepend && !pageHasData) {
+        // The first songs at once; how many there are and where each letter
+        // starts come right after.
+        final start = await widget.store.catalogStart(
+          sqlQuery,
+          offset: offset,
+          limit: pageSize,
+        );
+        if (!mounted || request != pageRequest) return;
+        if (start.isNotEmpty) {
+          setState(() {
+            pageTracks = start;
+            loadedOffset = offset;
+            pageTotal = math.max(pageTotal, offset + start.length);
+            pageHasData = true;
+          });
+        }
+      }
       var result = await widget.store.catalogPage(
         sqlQuery,
         offset: offset,

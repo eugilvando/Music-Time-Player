@@ -68,6 +68,11 @@ class AlternativeInsights extends ListeningInsightsRepository {
     super.retryAutomaticRefresh(user, period);
   }
 
+  final _underway = <String, Future<ListeningReport?>>{};
+  @override
+  Future<ListeningReport?>? underway(String user, String period) =>
+      _underway['$user|$period'];
+
   /// Makes the report of the period shown first before anyone opens the page.
   /// Only of what is on this computer.
   Future<ListeningReport?> warm() async {
@@ -77,6 +82,21 @@ class AlternativeInsights extends ListeningInsightsRepository {
     final now = DateTime.now();
     final key = '$selectedPeriod:zone:${now.timeZoneOffset.inMinutes}';
     if (!beginAutomaticRefresh(user, key)) return null;
+    final made = _warm(user, key, now, days);
+    _underway['$user|$key'] = made;
+    try {
+      return await made;
+    } finally {
+      _underway.remove('$user|$key');
+    }
+  }
+
+  Future<ListeningReport?> _warm(
+    String user,
+    String key,
+    DateTime now,
+    int days,
+  ) async {
     try {
       return await load(
         user: user,
@@ -336,6 +356,7 @@ class AlternativeInsights extends ListeningInsightsRepository {
       invalid: invalid,
     ));
     request.check();
+    request.onReport?.call(report);
     await saveReport(user, period, report);
     return report;
   }

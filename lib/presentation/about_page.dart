@@ -188,9 +188,14 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
                 key: const ValueKey('about.news'),
                 onPressed: () => showNews(
                   context,
-                  onNotes: () => open(context, '/releases'),
+                  onNotes: () => openPage(context, allNotes),
                 ),
                 child: const UiText('Novidades da versão'),
+              ),
+              OutlinedButton(
+                key: const ValueKey('about.notes'),
+                onPressed: () => openPage(context, allNotes),
+                child: const UiText('Notas de todas as versões'),
               ),
             ],
           ),
@@ -342,7 +347,7 @@ class _MusicTimeAboutState extends State<MusicTimeAbout> {
                 ),
                 OutlinedButton.icon(
                   icon: const MtIcon(Icons.open_in_new, size: 18),
-                  onPressed: () => open(context, '/releases'),
+                  onPressed: () => openPage(context, allNotes),
                   label: const UiText('Versões e notas'),
                 ),
               ],

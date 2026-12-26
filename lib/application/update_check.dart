@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const publicRepository = 'https://github.com/eugilvando/Music-Time-Player';
 
+/// The notes of every version, in one page.
+const allNotes = '$publicRepository/blob/main/CHANGELOG.md';
+
 /// Stable, platform-specific packages only; never offer source-only releases.
 class AppRelease {
   const AppRelease(this.version, this.page);

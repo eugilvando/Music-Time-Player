@@ -295,7 +295,18 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
     if (more && dataKey != cacheKey) return;
     request?.cancelled = true;
     final ticket = ++generation;
-    final token = ListeningRequest();
+    final token = ListeningRequest(
+      // The numbers show before the report is kept and crossed.
+      onReport: (report) {
+        if (!mounted || ticket != generation) return;
+        setState(() {
+          data = report;
+          dataKey = cacheKey;
+          matches = null;
+          offset = 0;
+        });
+      },
+    );
     request = token;
     final user = profile, key = cacheKey;
     if (user.isEmpty) {
@@ -338,6 +349,24 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
           );
         });
         return;
+      }
+      // Already being made since the app opened: the same one serves.
+      final underway = more || refresh
+          ? null
+          : widget.repository.underway(user, key);
+      if (underway != null) {
+        final ready = await underway;
+        if (!mounted || ticket != generation) return;
+        if (ready != null) {
+          setState(() {
+            data = ready;
+            dataKey = key;
+            matches = null;
+            loading = false;
+          });
+          await resolve(ready);
+          return;
+        }
       }
       if (!more &&
           !refresh &&

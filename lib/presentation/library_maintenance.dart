@@ -525,6 +525,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           ),
           care: MaintenanceCare.copy,
           rest: rest,
+          right: found != null,
         ),
       if (moved > 0)
         _Line(
@@ -574,6 +575,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           ),
           care: MaintenanceCare.copy,
           rest: rest,
+          right: found != null,
         ),
       if (repeated > 0)
         _Line(
@@ -627,6 +629,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           ),
           care: MaintenanceCare.copy,
           rest: rest,
+          right: found != null,
         ),
       if (similar > 0)
         _Line(
@@ -707,6 +710,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           ),
           care: MaintenanceCare.look,
           rest: rest,
+          right: found != null,
         ),
       if (incomplete > 0)
         _Line(
@@ -759,6 +763,7 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
           ),
           care: MaintenanceCare.look,
           rest: rest,
+          right: found != null,
         ),
     ];
   }
@@ -1140,6 +1145,42 @@ class LibraryMaintenanceState extends State<LibraryMaintenance> {
 }
 
 /// One problem or tool: what it is, what it does with the data and its button.
+/// What was checked and has nothing wrong. Always green, also with "Make it
+/// pop" turned off: it is a state and not a decoration.
+class RightTag extends StatelessWidget {
+  const RightTag(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = limeTone.fixed;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tone.paper,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 7, 16, 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MtIcon(Icons.check, size: 18, color: tone.ink),
+            const SizedBox(width: 8),
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: tone.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Line extends StatelessWidget {
   const _Line({
     required this.id,
@@ -1151,11 +1192,15 @@ class _Line extends StatelessWidget {
     this.action = '',
     this.onPressed,
     this.rest,
+    this.right = false,
   });
   final String id, title, about, action;
 
   /// In place of the button when there is nothing to do.
   final String? rest;
+
+  /// Whether [rest] says that it was checked and nothing is wrong.
+  final bool right;
   final IconData icon;
   final Tone tone;
   final MaintenanceCare care;
@@ -1235,7 +1280,9 @@ class _Line extends StatelessWidget {
         ),
       ],
     );
-    final Widget button = rest != null
+    final Widget button = rest != null && right
+        ? RightTag(rest!, key: ValueKey('maintenance.rest.$id'))
+        : rest != null
         ? Text(
             rest!,
             key: ValueKey('maintenance.rest.$id'),
