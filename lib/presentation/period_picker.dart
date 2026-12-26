@@ -64,6 +64,7 @@ class PeriodButton extends StatelessWidget {
         DateTime(1970);
     if (!context.mounted) return;
     final navigator = Navigator.of(context, rootNavigator: true);
+    if (!navigator.mounted) return;
     final themes = InheritedTheme.capture(from: context, to: navigator.context);
     final box = context.findRenderObject()! as RenderBox;
     final over = navigator.overlay!.context.findRenderObject()! as RenderBox;
