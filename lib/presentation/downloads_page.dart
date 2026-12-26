@@ -20,6 +20,7 @@ import 'ui_language.dart';
 import 'palette.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
+import 'page_wait.dart';
 
 /// Downloads, automatic copies and what was asked to stay offline.
 class OfflineCopies {
@@ -188,7 +189,7 @@ class _DownloadsSummaryState extends State<DownloadsSummary>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (loadingCopies) const LinearProgressIndicator(),
+        if (loadingCopies) const PageBusy(),
         if (copiesError != null) UiText(copiesError!),
         InformationCards(
           values: {
@@ -1222,7 +1223,7 @@ class _DownloadsPageState extends State<DownloadsPage>
 
   @override
   Widget build(BuildContext context) {
-    if (loadingCopies) return const Center(child: CircularProgressIndicator());
+    if (loadingCopies) return const PageWait.rows();
     final cached = tab == 'cache';
     final rows = tab == 'selections'
         ? const <(Map<String, Object?>, Track)>[]

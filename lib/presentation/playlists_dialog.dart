@@ -55,6 +55,7 @@ import 'playlist_recover.dart';
 import '../settings/app_settings.dart';
 import '../library/artwork.dart';
 import 'smart_playlists_dialog.dart';
+import 'page_wait.dart';
 
 class PlaylistsPage extends StatefulWidget {
   const PlaylistsPage({
@@ -1238,7 +1239,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
 
   Widget playlistContent() {
     if (loading && (selected != null ? entries.isEmpty : playlists.isEmpty)) {
-      return const Center(child: CircularProgressIndicator());
+      return const PageWait.rows();
     }
     if (selected == null) {
       if (playlists.isEmpty) {
@@ -1854,7 +1855,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
             error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-        if (busy || loading && !quiet) const LinearProgressIndicator(),
+        if (busy || loading && !quiet) const PageBusy(),
         if (importProgress != null)
           Text(
             '$importProgress - $importingName - ${ui(context, importingPhase)} - $importingFound ${ui(context, 'found')} / $importingPending ${ui(context, 'items not found')}',

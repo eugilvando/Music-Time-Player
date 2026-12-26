@@ -15,6 +15,7 @@ import 'settings_controls.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
+import 'page_wait.dart';
 
 /// One time a song was played.
 typedef _Play = HeardPlay;
@@ -224,7 +225,7 @@ class _HistoryPageState extends State<HistoryPage> {
               action: 'Tentar novamente',
               onAction: load,
             )
-          : const Center(child: CircularProgressIndicator());
+          : const PageWait.rows();
     }
     final words = searchKey(search.trim());
     final shown = words.isEmpty

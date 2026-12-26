@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:music_time/presentation/page_wait.dart';
 import 'package:music_time/settings/app_settings.dart';
 import 'package:music_time/presentation/settings_dialog.dart';
 import 'package:music_time/presentation/catalog_browser.dart';
@@ -146,6 +147,7 @@ void main() {
       tester,
       () =>
           find.text('Outro álbum').evaluate().isNotEmpty &&
+          find.byType(PageBusy).evaluate().isEmpty &&
           find.byType(LinearProgressIndicator).evaluate().isEmpty,
     );
     final toggle = find.byKey(const ValueKey('catalog.controls.toggle'));
@@ -193,6 +195,7 @@ void main() {
       tester,
       () =>
           actions.isNotEmpty &&
+          find.byType(PageBusy).evaluate().isEmpty &&
           find.byType(LinearProgressIndicator).evaluate().isEmpty,
     );
     expect(actions.last, 'play');
@@ -207,6 +210,7 @@ void main() {
       tester,
       () =>
           actions.length == 2 &&
+          find.byType(PageBusy).evaluate().isEmpty &&
           find.byType(LinearProgressIndicator).evaluate().isEmpty,
     );
     expect(actions.last, 'shuffle');

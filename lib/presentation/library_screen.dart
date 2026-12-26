@@ -147,6 +147,7 @@ import 'drop_overlay.dart';
 import '../library/discover.dart';
 import '../platform/incoming_files.dart';
 import '../application/loudness.dart';
+import 'page_wait.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
@@ -4003,6 +4004,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ),
         child,
+        const Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 4,
+          child: TopWaitLine(),
+        ),
       ],
     );
   }

@@ -11,6 +11,7 @@ import 'package:music_time/library/listening_insights.dart';
 import 'package:music_time/library/ranked_radio.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/library_maintenance.dart';
+import 'package:music_time/presentation/page_wait.dart';
 import 'package:music_time/presentation/palette.dart';
 
 Track song(String artist, int n, {String genre = 'Rock', String? title}) =>
@@ -80,17 +81,13 @@ void main() {
       for (var seed = 0; seed < 20; seed++) {
         final ids = {for (final t in radio(count: 9, seed: seed)) t.id};
         expect(ids, hasLength(9));
-        // The ranking first; without one, what was heard and the favorites.
-        expect(ids.where((id) => id.startsWith('Near')), {
-          'Near5',
-          'Near9',
-          'Near2',
-        });
-        expect(ids.where((id) => id.startsWith('Far')), {
-          'Far4',
-          'Far8',
-          'Far15',
-        });
+        // The ranking first; without one, what was heard. The third one is
+        // drawn among the next, so that two radios are not equal.
+        expect(ids, containsAll(['Main7', 'Main3', 'Near5', 'Near9']));
+        expect(ids, containsAll(['Far4', 'Far8']));
+        for (final artist in ['Near', 'Far']) {
+          expect(ids.where((id) => id.startsWith(artist)), hasLength(3));
+        }
         expect(ids.any((id) => id.startsWith('Apart')), isFalse);
       }
       final artists = [for (final t in radio(count: 9)) t.artist];
@@ -124,7 +121,8 @@ void main() {
         ),
       );
       final names = (await similarity.nearest('Main')).names;
-      expect(names.map(artistNameKey).take(3), ['apart', 'near', 'far']);
+      expect(artistNameKey(names.first), 'apart');
+      expect(names.map(artistNameKey).skip(1).take(2).toSet(), {'near', 'far'});
       expect(names.last, 'Nobody');
       // Discover and the page of the artist keep the ones of the library.
       expect(
@@ -224,5 +222,87 @@ void main() {
       expect(find.text('Tudo certo'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  group('waiting', () {
+    Future<void> show(
+      WidgetTester tester,
+      Widget page, {
+      bool still = false,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: still),
+          child: Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(child: page),
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: 4,
+                  child: TopWaitLine(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final line = find.byType(LinearProgressIndicator);
+
+    testWidgets('nothing at first, then the shape and one line, and both go', (
+      tester,
+    ) async {
+      for (final page in const [
+        PageWait.rows(),
+        PageWait.cards(),
+        PageWait.cards(tall: false),
+        PageWait.blocks(),
+      ]) {
+        await show(tester, page);
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.byType(WaitBlock), findsNothing);
+        expect(line, findsNothing);
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump();
+        expect(find.byType(WaitBlock), findsWidgets);
+        expect(line, findsOneWidget);
+        expect(tester.getTopLeft(line), Offset.zero);
+        expect(tester.takeException(), isNull);
+        await show(tester, const Text('ready'));
+        await tester.pump();
+        expect(line, findsNothing);
+      }
+      // What was quick never showed anything.
+      await show(tester, const PageWait.rows());
+      await tester.pump(const Duration(milliseconds: 100));
+      await show(tester, const Text('ready'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(line, findsNothing);
+    });
+
+    testWidgets('fits narrow windows and stays still when asked', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 480)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final page in const [
+        PageWait.rows(),
+        PageWait.cards(),
+        PageWait.blocks(height: 300),
+      ]) {
+        await show(tester, page, still: true);
+        await tester.pump(const Duration(milliseconds: 320));
+        await tester.pumpAndSettle();
+        expect(find.byType(WaitBlock), findsWidgets);
+        expect(tester.takeException(), isNull);
+        await show(tester, const SizedBox(), still: true);
+        await tester.pump();
+      }
+    });
   });
 }

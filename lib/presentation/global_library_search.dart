@@ -3,12 +3,13 @@ import 'design_icon.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../library/artist_selection.dart';
 import '../library/catalog.dart';
+import '../library/library_desk.dart';
 import '../library/local_metadata.dart';
 import '../persistence/library_store.dart';
 import 'now_playing_artwork.dart';
@@ -19,6 +20,7 @@ import 'item_action_region.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
+import 'page_wait.dart';
 
 typedef SearchWork = ({List<Track> tracks, String query});
 
@@ -76,6 +78,10 @@ GlobalSearchData searchLibrary(SearchWork work) {
   );
 }
 
+/// [searchLibrary] where the library already is, without copying it again.
+GlobalSearchData _searchAtDesk(CatalogIndex index, String query) =>
+    searchLibrary((tracks: index.tracks, query: query));
+
 class GlobalLibrarySearch extends StatefulWidget {
   const GlobalLibrarySearch({
     super.key,
@@ -114,7 +120,7 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
   Timer? timer;
   int generation = 0;
   GlobalSearchData? result;
-  bool failed = false;
+  bool failed = false, searching = false;
   String tab = 'all';
   List<Map<String, Object?>> playlists = [];
   @override
@@ -137,6 +143,7 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
     timer?.cancel();
     final request = ++generation;
     failed = false;
+    searching = true;
     timer = Timer(const Duration(milliseconds: 220), () async {
       try {
         final work = (
@@ -144,12 +151,17 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
           query: widget.query,
         );
         final data = widget.tracks.length >= 1000
-            ? await compute(searchLibrary, work)
+            ? await LibraryDesk.shared.askTracks(
+                work.tracks,
+                _searchAtDesk,
+                work.query,
+              )
             : searchLibrary(work);
         if (!mounted || request != generation) return;
         final rows = await widget.store.playlists();
         if (mounted && request == generation) {
           setState(() {
+            searching = false;
             result = data;
             playlists = rows
                 .where(
@@ -162,7 +174,10 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
           });
         }
       } catch (_) {
-        if (mounted && request == generation) setState(() => failed = true);
+        if (mounted && request == generation) setState(() {
+            failed = true;
+            searching = false;
+          });
       }
     });
   }
@@ -208,8 +223,22 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
     return found;
   }
 
+  /// What was found before stays until the new answer.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(child: found(context)),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: 4,
+        child: WaitLine(active: searching && result != null),
+      ),
+    ],
+  );
+
+  Widget found(BuildContext context) {
     if (failed) {
       return Center(
         child: TextButton(
@@ -219,7 +248,7 @@ class _GlobalLibrarySearchState extends State<GlobalLibrarySearch> {
       );
     }
     final data = result;
-    if (data == null) return const Center(child: CircularProgressIndicator());
+    if (data == null) return const PageWait.rows();
     final colors = Theme.of(context).colorScheme;
     final counts = {
       'all':

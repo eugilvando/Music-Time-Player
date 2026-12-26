@@ -26,6 +26,7 @@ import 'made_for_you.dart';
 import 'vivid_dialog.dart' show Notice;
 import 'palette.dart';
 import 'vivid.dart';
+import 'page_wait.dart';
 
 const _yellow = Tone(Color(0xfff2c14e), Color(0xff3a2503), Color(0xffd99b1e));
 const _purple = Tone(Color(0xff5b3fc4), Color(0xfff2edff), Color(0xff3c2a78));
@@ -392,11 +393,7 @@ class _DiscoverPageState extends State<DiscoverPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!empty && !failed) ...[
-                const SizedBox.square(
-                  dimension: 28,
-                  child: CircularProgressIndicator(strokeWidth: 3),
-                ),
-                const SizedBox(height: 16),
+                const PageBusy(),
               ],
               UiText(
                 empty

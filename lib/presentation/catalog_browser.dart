@@ -57,6 +57,7 @@ import 'media_indicators.dart';
 import 'selection_tools.dart';
 import 'vivid.dart';
 import 'vivid_rows.dart';
+import 'page_wait.dart';
 
 part 'catalog_vivid.dart';
 
@@ -1143,7 +1144,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
           TextButton(onPressed: () => loadPage(), child: UiText(pageError!)),
         Expanded(
           child: pageLoading && !pageHasData
-              ? const Center(child: CircularProgressIndicator())
+              ? const PageWait.rows()
               : NotificationListener<ScrollNotification>(
                   onNotification: (event) {
                     if (event.depth != 0 ||
@@ -2935,7 +2936,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         : awaitingGroups && !paged && !directHome
         ? GroupsSkeleton(tall: !{'years', 'genres'}.contains(category))
         : derivingCatalog && values.isEmpty
-        ? const Center(child: CircularProgressIndicator())
+        ? const PageWait.rows()
         : selectedGroup != null
         ? detail(values)
         : category == 'playlists'
@@ -3009,7 +3010,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                   refreshing ||
                   derivingCatalog ||
                   preparingFavorites))
-            const LinearProgressIndicator(),
+            const PageBusy(),
           if (error != null)
             TextButton(onPressed: refresh, child: UiText(error!)),
           if (!widget.home && selectedGroup == null) ...[

@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:music_time/presentation/page_wait.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/settings/app_settings.dart';
@@ -356,6 +357,7 @@ void main() {
       tester,
       () =>
           find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+          find.byType(PageBusy).evaluate().isEmpty &&
           find.byType(LinearProgressIndicator).evaluate().isEmpty,
     );
     await tester.pumpAndSettle();

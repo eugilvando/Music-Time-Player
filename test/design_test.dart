@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:music_time/presentation/page_wait.dart';
 import 'package:music_time/main.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/application/player_controller.dart';
@@ -338,6 +339,7 @@ void main() {
           );
           await tester.pump();
           if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+              find.byType(PageBusy).evaluate().isEmpty &&
               find.byType(LinearProgressIndicator).evaluate().isEmpty) {
             break;
           }

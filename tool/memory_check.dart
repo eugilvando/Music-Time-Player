@@ -148,7 +148,7 @@ bool stillLoading() {
     final widget = element.widget;
     if (widget is Offstage && widget.offstage) return;
     if (widget is ProgressIndicator && widget.value == null ||
-        const {'HomeSkeleton', 'GroupsSkeleton', 'PageWait'}.contains(
+        const {'HomeSkeleton', 'GroupsSkeleton', 'PageWait', 'PageBusy'}.contains(
           widget.runtimeType.toString(),
         )) {
       found = true;

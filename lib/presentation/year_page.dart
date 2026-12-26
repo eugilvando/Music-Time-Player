@@ -21,6 +21,7 @@ import 'vivid_rows.dart';
 import 'year_image.dart';
 import 'year_playlist.dart';
 import 'year_ring.dart';
+import 'page_wait.dart';
 
 /// The songs of the library a year talks about.
 class _Shelf {
@@ -1294,9 +1295,10 @@ class _YearPageState extends State<YearPage> {
           heading(shelf),
           if (loading && !reviews.local && !widget.offline && shelf == null) ...[
             const SizedBox(height: 20),
-            LinearProgressIndicator(
-              value: percent == null ? null : percent! / 100,
-            ),
+            if (percent == null)
+              const PageBusy()
+            else
+              LinearProgressIndicator(value: percent! / 100),
             const SizedBox(height: 8),
             Text(
               '${t('Lendo ${widget.year} de ${widget.sourceLabel}', 'Reading ${widget.year} from ${widget.sourceLabel}')}${percent == null ? '…' : ' · $percent%'}',
@@ -1311,7 +1313,9 @@ class _YearPageState extends State<YearPage> {
           const SizedBox(height: 24),
           if (shelf != null)
             cards(shelf)
-          else if (!loading)
+          else if (loading)
+            const PageWait.blocks(height: 580)
+          else
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 60),
               child: EmptyState(

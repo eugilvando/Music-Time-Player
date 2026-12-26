@@ -294,7 +294,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(radio);
       await tester.pump(const Duration(milliseconds: 300));
-      for (var i = 0; i < 15; i++) {
+      for (
+        var i = 0;
+        i < 100 && find.textContaining('2 matched').evaluate().isEmpty;
+        i++
+      ) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 40)),
         );

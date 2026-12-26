@@ -32,6 +32,7 @@ import 'year_page.dart';
 import '../library/year_review.dart';
 import '../library/year_reviews.dart';
 import '../library/insight_artist_templates.dart';
+import 'page_wait.dart';
 
 String listeningCsvCell(String text) {
   final safe = RegExp(r'^[\s]*[=+\-@]').hasMatch(text) ? "'$text" : text;
@@ -685,7 +686,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
             ),
           if (data != null)
             Text(
-              '${t('Updated', 'Atualizado')}: ${updatedText(data!.updatedAt.toLocal())}',
+              '${t('Updated', 'Atualizado')}: ${updatedText(data!.updatedAt.toLocal())}${loading ? t(' · updating', ' · atualizando') : ''}',
               style: muted,
             ),
           if (offline)
@@ -1665,7 +1666,7 @@ spacing: 10,
           reportToolbar(),
           if (loading) ...[
             const SizedBox(height: 12),
-            const LinearProgressIndicator(),
+            const PageBusy(),
             Row(
               children: [
                 Expanded(
@@ -1726,6 +1727,11 @@ spacing: 10,
                   'Informe usuário e chave Last.fm em Integrações. A leitura pública não exige uma sessão de scrobbling.',
                 ),
               ),
+            ),
+          if (report == null && loading && error == null && profile.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 24),
+              child: PageWait.blocks(height: 580),
             ),
           if (report != null) ...[
             const SizedBox(height: 16),
