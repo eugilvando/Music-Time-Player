@@ -47,7 +47,7 @@ void main() {
         home: _Forgetful(
           children: [
             Material(child: InkWell(onTap: () => taps++, child: const SizedBox.expand())),
-            const IgnorePointer(child: SizedBox.expand()),
+            const SizedBox.expand(),
           ],
         ),
       ),

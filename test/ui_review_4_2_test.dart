@@ -581,7 +581,7 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         tester.view.physicalSize = const Size(1440, 900);
         await settle();
-        await tapKey('navigation.albums');
+        await openLibrary('albums');
         await settle();
         await tester.drag(
           find.byType(CustomScrollView).first,
