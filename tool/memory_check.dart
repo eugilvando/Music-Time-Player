@@ -203,7 +203,9 @@ Future<void> opening(dynamic library) async {
         }
         await WidgetsBinding.instance.endOfFrame;
       }
-      await wait(2);
+      // Far enough from the next one: what a page leaves working would count
+      // as time of the page after it.
+      await wait(4);
       write(
         'open $visit ${section.name}: ${calm < 6 ? 'never' : '$ready ms'}, longest frame $longest ms',
       );
