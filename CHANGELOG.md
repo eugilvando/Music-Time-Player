@@ -5,12 +5,39 @@ Everything that changed in Music Time, from the first public version to the late
 The packages are in [Releases](https://github.com/eugilvando/Music-Time-Player/releases). How to install, update or go back is in the notes of each version, in [docs/releases](docs/releases).
 
 <!-- versions -->
-- **5:** [5.2.2](#522) · [5.2.1](#521) · [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
+- **5:** [5.2.3](#523) · [5.2.2](#522) · [5.2.1](#521) · [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
 - **4:** [4.2.0](#420) · [4.1.1](#411) · [4.1.0](#410) · [4.0.0](#400)
 - **3:** [3.5.0](#350) · [3.3.0](#330) · [3.2.0](#320) · [3.1.0](#310) · [3.0.11](#3011) · [3.0.10](#3010) · [3.0.9](#309) · [3.0.8](#308) · [3.0.7](#307) · [3.0.6](#306) · [3.0.5](#305) · [3.0.4](#304) · [3.0.3](#303) · [3.0.2](#302) · [3.0.1](#301) · [3.0.0](#300)
 - **2:** [2.10.0](#2100) · [2.9.0](#290) · [2.8.0](#280) · [2.7.1](#271) · [2.7.0](#270) · [2.6.1](#261) · [2.6.0](#260) · [2.5.5](#255) · [2.5.4](#254) · [2.5.3](#253) · [2.5.2](#252) · [2.5.1](#251) · [2.5.0](#250) · [2.4.1](#241) · [2.4.0](#240) · [2.3.0](#230) · [2.2.1](#221) · [2.2.0](#220) · [2.0.0](#200)
 - **1:** [1.2.1](#121)
 <!-- /versions -->
+
+## 5.2.3
+
+*26 December 2026*
+
+### Home
+
+- Going back to *Home* no longer makes it again. The library only changes when you synchronize, so what is on the screen stays, and the songs just played enter *Recently played* and the other lists by themselves, without the page stopping.
+- *Made for you* and the suggestions stay the same while the app is open. New ones come when you open the app again or click *Regenerate mixes*. Before, a new day, a song whose information was read again, or choosing other sections changed them.
+- Choosing the sections of *Home* keeps the others on the screen while the new ones arrive.
+
+### Playlists by mood
+
+- *Mood*, in *Generate playlist*, looks at your library. Before, it asked the services for songs of the whole world and kept the few you had. Now a song enters for being tagged with the mood, for its artist or for its genre, and each one says why.
+- It also works without a connection, with the genres of your songs and with what was already known.
+- Eight moods instead of nineteen: *Calm*, *Happy*, *Energetic*, *Intense*, *Focus*, *Party*, *Romantic* and *Melancholic*. Playlists made with one of the others can still be made again.
+- When few songs match, the window says how many, and *Complete with similar* adds songs of similar artists if you want.
+
+### Keyboard
+
+- The arrows go around cards and lists, with a ring where you are. `Enter` opens, and `Shift` + `F10` or the menu key opens the menu of the item.
+- `Page Up`, `Page Down`, `Home` and `End` move the page. `Alt` + `1` to `6` opens *Home*, *Now playing*, *Discover*, *Library*, *Playlists* and *Statistics*. `F6` goes between the page, the player and the menu.
+- What you choose never stays under the top bar or under the player. The keys that already existed are the same, and `F1` lists all of them.
+
+### Reports
+
+- *Copy information for a report*, in Settings, About, says how much of a stop was putting the page together and how much was drawing it.
 
 ## 5.2.2
 

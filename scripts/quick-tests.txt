@@ -153,3 +153,4 @@ test/library_5_2_2_test.dart
 test/carousel_5_2_2_test.dart
 test/ui_watch_5_2_2_test.dart
 test/mood_playlist_5_2_3_test.dart
+test/keyboard_5_2_3_test.dart

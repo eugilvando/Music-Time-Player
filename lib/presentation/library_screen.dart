@@ -150,6 +150,7 @@ import 'drop_overlay.dart';
 import '../library/discover.dart';
 import '../platform/incoming_files.dart';
 import '../application/loudness.dart';
+import 'keyboard_navigation.dart';
 import 'page_wait.dart';
 import 'update_notice.dart';
 import '../application/app_update.dart';
@@ -4085,7 +4086,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         child: DropOverlay(
           files: IncomingFiles.instance,
           onChoice: dropFiles,
-          child: PlaybackShortcuts(controller: controller, onBack: widget.onBack, onSettings: () => widget.onNavigate(AppSection.settings), child: playbackSurface(
+          child: PlaybackShortcuts(controller: controller, onBack: widget.onBack, onSettings: () => widget.onNavigate(AppSection.settings), child: NavigationKeys(onNavigate: widget.onNavigate, child: playbackSurface(
           besideMenu(dockLayout(
             Scaffold(
                         backgroundColor: Colors.transparent,
@@ -4254,7 +4255,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                   mainAxisSize:
                                                       MainAxisSize.min,
                                                   children: [
-                                                    widget.topNav!,
+                                                    KeyRegion(
+                                                      area: KeyArea.menu,
+                                                      child: widget.topNav!,
+                                                    ),
                                                     const SizedBox(width: 8),
                                                     SearchButton(
                                                       onOpen: openSearch,
@@ -4322,7 +4326,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   ),
                                 ),
                         ),
-                        body: pageFrame(SafeArea(
+                        body: pageFrame(KeyRegion(area: KeyArea.page, child: SafeArea(
                           top: !topBar,
                           child: Padding(
                             padding: EdgeInsets.zero,
@@ -4901,11 +4905,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               ],
                             ),
                           ),
-                        )),
+                        ))),
                       ),
-            reviewPlayerBar(),
+            KeyRegion(area: KeyArea.player, child: reviewPlayerBar()),
           )),
-        ))),
+        )))),
       )),
     ),
   );
@@ -4969,7 +4973,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget besideMenu(Widget content) => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (widget.sidebar != null) widget.sidebar!,
+      if (widget.sidebar case final menu?)
+        KeyRegion(area: KeyArea.menu, child: menu),
       Expanded(child: content),
     ],
   );

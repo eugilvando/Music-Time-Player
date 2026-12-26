@@ -221,6 +221,19 @@ void main() {
       for (final mood in moods.keys) {
         expect(find.byKey(ValueKey('generate.mood.$mood')), findsOneWidget);
       }
+      if (few.evaluate().isEmpty) {
+        // In a narrow window it comes after the songs.
+        await tester.scrollUntilVisible(
+          few,
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(GeneratePlaylistDialog),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+      }
       expect(few, findsOneWidget);
       expect(find.byKey(const ValueKey('generate.near')), findsOneWidget);
       expect(tester.takeException(), isNull);

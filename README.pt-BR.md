@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.2.2"><b>Baixar a 5.2.2</b></a> ·
+  <a href="https://github.com/eugilvando/Music-Time-Player/releases/tag/v5.2.3"><b>Baixar a 5.2.3</b></a> ·
   <a href="https://eugilvando.github.io/Music-Time-Player/">Site</a> ·
   <a href="CHANGELOG.md">Notas de todas as versões (inglês)</a> ·
   <a href="README.md">English</a>
@@ -68,9 +68,9 @@
 
 | Sistema | Pacote | Observações |
 | --- | --- | --- |
-| Windows x64 | `MusicTime-Setup-5.2.2.exe` | Plataforma principal. |
-| Ubuntu 24.04 amd64 | `music-time-preview_5.2.2-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
-| macOS 12+ (Intel e Apple Silicon) | `MusicTime-5.2.2-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
+| Windows x64 | `MusicTime-Setup-5.2.3.exe` | Plataforma principal. |
+| Ubuntu 24.04 amd64 | `music-time-preview_5.2.3-0ubuntu1_amd64.deb` | [Guia](docs/ubuntu-preview.md) |
+| macOS 12+ (Intel e Apple Silicon) | `MusicTime-5.2.3-macos-preview.zip` | Experimental. [Guia](docs/platform-previews.md) |
 
 Os pacotes **não têm assinatura de código**, então o sistema pode pedir confirmação. Confira antes o arquivo SHA256 da release.
 
@@ -82,7 +82,7 @@ OneDrive (contas pessoais) e Google Drive exigem **o seu próprio Client ID OAut
 
 ## Limites atuais
 
-- A 5.2.2 foi validada no GitHub Actions e em pré-releases no Windows. A pasta de playlists foi testada em um computador Windows real, com OneDrive. Nem todas as telas, aparelhos e contas de nuvem foram.
+- A 5.2.3 foi validada no GitHub Actions e em pré-releases no Windows. A pasta de playlists foi testada em um computador Windows real, com OneDrive. Nem todas as telas, aparelhos e contas de nuvem foram.
 - Contas grátis do Last.fm só fazem scrobbling e enviam a música atual; rankings e recomendações vêm do ListenBrainz (opcional) ou de dados já salvos.
 - O macOS ainda não foi validado em um Mac real.
 - Não há serviço de streaming, músicas incluídas nem servidor próprio do Music Time.
