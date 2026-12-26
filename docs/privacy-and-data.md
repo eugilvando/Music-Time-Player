@@ -29,7 +29,7 @@ Offline mode prevents new remote audio resolution/transfers and restricts playba
 
 Once a week, unless you choose another period or *Never* in **About**, the app reads the public list of versions of this project on GitHub to tell you that there is a new one. Nothing about you or your library is sent. It is not done in the offline mode. The new version is downloaded from the releases of this project only when you ask, or by itself if you turn on *Download by itself*; the app checks that it is the published file, and installs it only when you ask.
 
-The survey opens a form of Google in your browser; the app sends nothing to it. *Copy information for a report* puts in the clipboard the version, the system, the size of the window and of the library, and the kinds of sources, without names of songs, folders, addresses or accounts.
+The survey opens a form of Google in your browser; the app sends nothing to it. *Copy information for a report* puts in the clipboard the version, the system, the size of the window and of the library, the kinds of sources and when the screen stopped answering (time and pages), without names of songs, folders, addresses or accounts.
 
 While a server does not answer, the app asks it again with a single short question, from thirty seconds to fifteen minutes apart.
 
