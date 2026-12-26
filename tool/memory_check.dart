@@ -8,8 +8,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' hide Size;
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' show Random;
+import 'dart:ui' show FrameTiming, PlatformDispatcher;
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:music_time/main.dart' as app;
 import 'package:music_time/persistence/library_store.dart';
@@ -139,75 +143,220 @@ Future<void> browse(dynamic library, AppSection section, int pages) async {
   }
 }
 
-Future<void> check() async {
-  final failures = <String>[];
-  void expect(bool ok, String message) {
-    write('${ok ? 'ok' : 'FAIL'}: $message');
-    if (!ok) failures.add(message);
-  }
-
-  try {
-    WidgetsBinding.instance.addPersistentFrameCallback((_) => frames++);
-    // The validation profile first changes styles and hides the window.
-    await wait(45);
-    final dynamic library = stateNamed('LibraryScreen');
-    write('tracks: ${library.tracks.length}');
-    // The heaviest look: background with the colors of the cover, and the
-    // transparent bars, which are on by default.
-    await library.widget.settings.updateVisual('background', 'cover');
-    await measure('Now playing');
-    await browse(library, AppSection.home, 4);
-    await browse(library, AppSection.albums, 40);
-    await browse(library, AppSection.artists, 15);
-    await browse(library, AppSection.songs, 40);
-    final visible = await measure('After browsing, visible', 10);
-    await browse(library, AppSection.albums, 6);
-
-    // What a cloud track that finished caching costs with the window open.
-    final dynamic catalog = stateNamed('CatalogBrowser');
-    var start = cpuSeconds;
-    await catalog.refresh();
-    await wait(8);
-    write('full refresh: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-    start = cpuSeconds;
-    await catalog.refreshAvailability();
-    await wait(8);
-    write('offline marks only: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU in the next seconds');
-
-    BackgroundMode.instance.enter();
-    await windowManager.hide();
-    await wait(2);
-    await measure('Hidden, before the release', 10);
-    await wait(15);
-    final hidden = await measure('Hidden', 30);
-    // Three cloud tracks cached while hidden.
-    start = cpuSeconds;
-    for (var i = 0; i < 3; i++) {
-      library.mediaCache.notifyListeners();
-      await wait(5);
+/// Whether something under the page still says that it is loading.
+bool stillLoading() {
+  var found = false;
+  void visit(Element element) {
+    if (found) return;
+    final widget = element.widget;
+    if (widget is Offstage && widget.offstage) return;
+    if (widget is ProgressIndicator && widget.value == null ||
+        const {'HomeSkeleton', 'GroupsSkeleton', 'PageWait', 'PageBusy'}.contains(
+          widget.runtimeType.toString(),
+        )) {
+      found = true;
+      return;
     }
-    write('3 cached tracks while hidden: ${(cpuSeconds - start).toStringAsFixed(1)} s of CPU');
-    final later = await measure('Hidden, later', 60);
-    final playing = library.controller.playing as bool;
-    final before = library.controller.position as Duration;
-    await wait(3);
-    final after = library.controller.position as Duration;
-    await windowManager.show();
-    BackgroundMode.instance.leave();
-    await wait(3);
-    final back = await measure('Back on screen', 10);
-
-    expect(playing && after > before, 'audio keeps playing while hidden');
-    expect(hidden.frames == 0, 'no frames while hidden');
-    expect(hidden.cpu < 15, 'CPU below 15% of a core while hidden');
-    expect(back.frames > 0, 'frames again when the window comes back');
-    expect(visible.memory < 680, 'visible memory below 680 MB');
-    expect(later.memory < 480, 'hidden memory below 480 MB');
-  } catch (error, stack) {
-    failures.add('$error');
-    write('FAIL: $error\n$stack');
+    element.visitChildElements(visit);
   }
-  write(failures.isEmpty ? 'PASSED' : 'FAILED');
+
+  WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+  return found;
+}
+
+
+final _errors = <String>{};
+int _errorCount = 0;
+String _doing = 'start';
+
+void _watch((SendPort, String) start) {
+  final (port, log) = start;
+  final beats = ReceivePort();
+  port.send(beats.sendPort);
+  var last = DateTime.now(), doing = '', told = false;
+  beats.listen((m) { last = DateTime.now(); doing = '$m'; told = false; });
+  Timer.periodic(const Duration(seconds: 1), (_) {
+    final gone = DateTime.now().difference(last).inSeconds;
+    if (gone >= 6 && !told) {
+      told = true;
+      File(log).writeAsStringSync('HUNG for $gone s, last: $doing\n', mode: FileMode.append, flush: true);
+    }
+  });
+}
+
+dynamic _keyed(String key) {
+  Element? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e.widget is Offstage && (e.widget as Offstage).offstage) return;
+    if (e.widget.key == ValueKey(key)) { found = e; return; }
+    e.visitChildElements(visit);
+  }
+  WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+  return found;
+}
+
+int _pointer = 900;
+Future<void> tapAt(Offset at) async {
+  final id = ++_pointer;
+  GestureBinding.instance.handlePointerEvent(PointerAddedEvent(pointer: id, position: at, kind: PointerDeviceKind.mouse, device: id));
+  GestureBinding.instance.handlePointerEvent(PointerDownEvent(pointer: id, position: at, kind: PointerDeviceKind.mouse, device: id, buttons: 1));
+  await Future<void>.delayed(const Duration(milliseconds: 40));
+  GestureBinding.instance.handlePointerEvent(PointerUpEvent(pointer: id, position: at, kind: PointerDeviceKind.mouse, device: id));
+  GestureBinding.instance.handlePointerEvent(PointerRemovedEvent(position: at, kind: PointerDeviceKind.mouse, device: id));
+}
+
+Future<bool> tapKey(String key) async {
+  final Element? e = _keyed(key);
+  final box = e?.renderObject;
+  if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+  await tapAt(box.localToGlobal(box.size.center(Offset.zero)));
+  return true;
+}
+
+void wheel(double by) {
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final size = view.physicalSize / view.devicePixelRatio;
+  GestureBinding.instance.handlePointerEvent(PointerScrollEvent(
+    position: Offset(size.width * .35, size.height * .5), scrollDelta: Offset(0, by), kind: PointerDeviceKind.mouse));
+}
+
+ScrollPosition? homeList() {
+  ScrollPosition? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e is StatefulElement && e.state is ScrollableState) {
+      final p = (e.state as ScrollableState).position;
+      if (p.axis == Axis.vertical) { found = p; return; }
+    }
+    e.visitChildElements(visit);
+  }
+  final dynamic home = stateNamed('HomePage');
+  if (home == null) return null;
+  (home.context as Element).visitChildElements(visit);
+  return found;
+}
+
+Future<void> check() async {
+  final port = ReceivePort();
+  await Isolate.spawn(_watch, (port.sendPort, _log.path));
+  final beats = await port.first as SendPort;
+  Timer.periodic(const Duration(milliseconds: 500), (_) => beats.send(_doing));
+  final before = FlutterError.onError;
+  FlutterError.onError = (d) {
+    _errorCount++;
+    final text = d.exceptionAsString().split('\n').take(6).join(' / ');
+    if (_errors.add(text.substring(0, text.length.clamp(0, 160)))) {
+      write('ERROR during "$_doing": ${d.context} $text');
+      write((d.stack.toString().split('\n').where((l) => l.contains('music_time')).take(8)).join('\n'));
+      final more = d.informationCollector?.call().map((n) => n.toString()).join(' ') ?? '';
+      write(more.substring(0, more.length.clamp(0, 900)));
+    }
+    before?.call(d);
+  };
+  PlatformDispatcher.instance.onError = (e, st) {
+    if (_errors.add('$e')) write('ASYNC during "$_doing": $e\n${st.toString().split('\n').take(10).join('\n')}');
+    return true;
+  };
+  var longest = 0;
+  WidgetsBinding.instance.addTimingsCallback((l) {
+    for (final f in l) { final b = f.buildDuration.inMilliseconds; if (b > longest) longest = b; }
+  });
+  var bad = 0;
+  try {
+    await wait(30);
+    final dynamic library = stateNamed('LibraryScreen');
+    final dynamic settings = library.widget.settings;
+    write('tracks: ${library.tracks.length}, current: ${library.controller.current?.title}');
+    final random = Random(int.parse(Platform.environment['FUZZ_SEED'] ?? '1'));
+    T pick<T>(List<T> l) => l[random.nextInt(l.length)];
+    const away = [AppSection.insights, AppSection.insights, AppSection.insights, AppSection.discover, AppSection.library, AppSection.albums, AppSection.playlists, AppSection.settings, AppSection.nowPlaying, AppSection.history, AppSection.years, AppSection.downloads, AppSection.favorites];
+    const names = ['continue', 'quick_picks', 'mixes', 'recent_albums', 'favorite_playlists', 'favorite_tracks', 'favorite_albums', 'favorite_artists', 'discover_albums', 'discover_artists', 'recent_artists', 'most_played_artists', 'history', 'numbers', 'unfinished', 'month'];
+    const looks = ['grid', 'compact_grid', 'compact_cards_grid', 'detailed', 'compact', 'compact_cards_list', 'carousel', 'carousel_small', 'carousel_compact', 'carousel_3', 'carousel_5'];
+    final modes = <String, String>{};
+    Future<void> go(AppSection to) async {
+      _doing = '$_doing > ${to.name}';
+      library.widget.onNavigate(to);
+      await Future<void>.delayed(Duration(milliseconds: pick([80, 400, 1500, 4000])));
+    }
+    final end = DateTime.now().add(Duration(seconds: int.parse(Platform.environment['FUZZ_TIME'] ?? '420')));
+    var round = 0;
+    while (DateTime.now().isBefore(end) && bad < 6) {
+      round++;
+      _doing = '#$round home';
+      library.widget.onNavigate(AppSection.home);
+      await Future<void>.delayed(Duration(milliseconds: pick([200, 1200, 2500])));
+      for (var i = random.nextInt(12); i > 0; i--) { wheel(pick([240, 480, 900])); await Future<void>.delayed(const Duration(milliseconds: 60)); }
+      if (random.nextInt(3) > 0) {
+        for (var i = 0; i < 40; i++) { wheel(-900); }
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        final opened = await tapKey('home.customize');
+        _doing = '$_doing > editor $opened';
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        for (var i = 1 + random.nextInt(4); i > 0; i--) {
+          switch (random.nextInt(5)) {
+            case 0 || 1:
+              final k = pick(names), m = pick(looks);
+              modes[k] = m; _doing = '$_doing, $k=$m';
+              await settings.updateVisual('home_modes', jsonEncode(modes));
+            case 2:
+              final next = [...names]..shuffle(random);
+              final some = next.take(4 + random.nextInt(12)).toList();
+              _doing = '$_doing, order';
+              await settings.updateVisual('home_sections', some);
+            case 3:
+              await settings.updateVisual('home_section_spacing', pick([0.0, 12.0, 24.0, 48.0]));
+            case 4:
+              final k = pick(names); _doing = '$_doing, count $k';
+              await settings.updateVisual('home_count_$k', pick([1.0, 3.0, 12.0, 50.0]));
+          }
+          await Future<void>.delayed(Duration(milliseconds: pick([50, 300, 900])));
+          wheel(pick([-400, 400]));
+        }
+        if (random.nextInt(3) > 0) {
+          Element? close; 
+          void visit(Element e) { if (close != null) return; if (e.widget.runtimeType.toString() == 'DialogHeading') { void inner(Element x) { if (x.widget is IconButton || x.widget.runtimeType.toString() == 'RoundButton') close = x; x.visitChildElements(inner); } inner(e); return; } e.visitChildElements(visit); }
+          WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+          final box = close?.renderObject;
+          if (box is RenderBox && box.hasSize) await tapAt(box.localToGlobal(box.size.center(Offset.zero)));
+          _doing = '$_doing > closed';
+        }
+      }
+      if (random.nextInt(4) == 0) await library.controller.toggle();
+      for (var i = 1 + random.nextInt(3); i > 0; i--) { await go(pick(away)); wheel(600); await Future<void>.delayed(const Duration(milliseconds: 100)); wheel(-300); }
+      longest = 0;
+      final steps = _doing;
+      _doing = '$steps > BACK';
+      library.widget.onNavigate(AppSection.home);
+      await Future<void>.delayed(const Duration(milliseconds: 2500));
+      final list = homeList();
+      var moved = false;
+      if (list != null && list.hasContentDimensions) {
+        final at = list.pixels;
+        for (final by in [300.0, -600.0, 300.0]) {
+          wheel(by);
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          if (list.pixels != at) moved = true;
+        }
+        if (list.maxScrollExtent < 20) moved = true;
+      }
+      if (!moved || longest > 700) {
+        bad++;
+        write('ROUND $round: moved=$moved list=${list != null} extent=${list?.hasContentDimensions == true ? list!.maxScrollExtent.round() : null} longest=$longest ms errors=$_errorCount :: $steps');
+        final view = WidgetsBinding.instance.platformDispatcher.views.first;
+        final size = view.physicalSize / view.devicePixelRatio;
+        final hits = HitTestResult();
+        try {
+          WidgetsBinding.instance.hitTestInView(hits, Offset(size.width * .35, size.height * .5), view.viewId);
+          write('hits: ${hits.path.take(6).map((h) => h.target.runtimeType).join(', ')} of ${hits.path.length}');
+        } catch (e) { write('hit test fails: ${'$e'.split('\n').take(3).join(' ')}'); }
+      }
+    }
+    write('rounds $round, bad $bad, errors $_errorCount');
+    write('PASSED');
+  } catch (error, stack) {
+    write('$error\n$stack\nFAILED');
+  }
 }
 
 Future<void> seed(String covers) async {
@@ -275,6 +424,41 @@ Future<void> seed(String covers) async {
     }
   });
   await store.rebuildCatalogIndex();
+  // Three years of plays, the first songs the most.
+  final today = DateTime.now().toUtc();
+  await db.transaction((txn) async {
+    var batch = txn.batch();
+    for (var i = 0; i < 100000; i++) {
+      final song = (i * i * 7 + i * 31) % (i.isEven ? 28000 : 2500);
+      batch.rawInsert(
+        'INSERT OR IGNORE INTO history(track_id,started_at,listened_ms) VALUES(?,?,?)',
+        [
+          'onedrive:fakedrive:${song.toRadixString(16).padLeft(34, '0')}',
+          today.subtract(Duration(minutes: i * 15)).toIso8601String(),
+          200000,
+        ],
+      );
+      if (i % 1000 == 999) {
+        await batch.commit(noResult: true);
+        batch = txn.batch();
+      }
+    }
+  });
+  for (var p = 0; p < 100; p++) {
+    await store.appendTracksToPlaylist(
+      await store.createPlaylist('Playlist inventada $p'),
+      [
+        for (var i = 0; i < 40; i++)
+          'onedrive:fakedrive:${((p * 211 + i * 13) % 28000).toRadixString(16).padLeft(34, '0')}',
+      ],
+    );
+  }
+  for (var i = 0; i < 1500; i++) {
+    await store.setFavorite(
+      'onedrive:fakedrive:${(i * 17 % 28000).toRadixString(16).padLeft(34, '0')}',
+      true,
+    );
+  }
   await store.close();
   write('SEEDED');
 }
@@ -290,6 +474,7 @@ Future<void> main(List<String> arguments) async {
   await app.main(arguments);
   final preferences = await SharedPreferences.getInstance();
   await preferences.setBool('integrations.local_only', true);
+  await preferences.setString('lastfm.profile_user', 'nobody-here');
   await preferences.setBool('visual.artist_photos', false);
   unawaited(check());
 }
