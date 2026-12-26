@@ -160,9 +160,11 @@ void main() {
     expect(page().alphabetScroll.offset, 0);
 
     // A heart does not throw away what is ready.
-    var ready = false;
-    page().prewarm().then((_) => ready = true);
-    await waitForCatalog(tester, () => ready);
+    page().prewarm();
+    await waitForCatalog(
+      tester,
+      () => memory.derived.length >= 6 && !memory.preparing,
+    );
     final before = memory.derived.length;
     expect(before, greaterThanOrEqualTo(6));
     favorites.value = {'1', '2'};
