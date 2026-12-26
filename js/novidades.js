@@ -18,6 +18,11 @@
   window.addEventListener('hashchange', show);
   show();
 
+  // A barra flutuante só aparece depois que o topo da página sai da tela
+  new IntersectionObserver(([entry]) => {
+    document.querySelector('.doca').toggleAttribute('data-visivel', !entry.isIntersecting);
+  }, { rootMargin: '0px 0px 1000000px 0px' }).observe(document.querySelector('.notas-topo'));
+
   const root = document.documentElement;
   const theme = document.querySelector('.doca-tema');
   const label = () => theme.setAttribute('aria-label', root.dataset.temaPagina === 'escuro' ? theme.dataset.paraClaro : theme.dataset.paraEscuro);

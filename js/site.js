@@ -219,6 +219,11 @@
   const languages = all('[data-idioma]');
   const saved = read('music-time-idioma');
   languages.forEach((item) => item.addEventListener('click', () => save('music-time-idioma', item.dataset.idioma)));
+  // A barra flutuante só aparece depois que os botões de tema e cores do topo saem da tela
+  new IntersectionObserver(([entry]) => {
+    document.querySelector('.doca').toggleAttribute('data-visivel', !entry.isIntersecting);
+  }, { rootMargin: '0px 0px 1000000px 0px' }).observe(document.querySelector('.chaves'));
+
   // Trocar de idioma pela barra mantém a seção em que a pessoa está
   one('.doca-idioma').addEventListener('click', (event) => {
     const section = all('main section[id]').filter((item) => !item.hidden && item.getBoundingClientRect().top < innerHeight / 2).pop();

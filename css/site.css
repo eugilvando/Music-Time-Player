@@ -124,6 +124,38 @@ a:hover {
   opacity: 0.55;
   cursor: default;
 }
+
+/* Idioma: no topo, na linha do logo no celular e no fim do menu no computador */
+.idiomas {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.idiomas a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 36px;
+  border-radius: 18px;
+  color: var(--tinta-base);
+  text-decoration: none;
+}
+/* A área de toque é maior que o desenho */
+.idiomas a::after {
+  content: '';
+  position: absolute;
+  inset: -4px -1px;
+}
+.idiomas a:hover {
+  text-decoration: underline;
+}
+.idiomas a[aria-current] {
+  background: var(--tinta-base);
+  color: #FFFFFF;
+}
 @media (max-width: 400px) {
   nav .topo-caixa-5 {
     column-gap: 0;
@@ -134,6 +166,10 @@ a:hover {
   }
 }
 @media (min-width: 730px) {
+  .idiomas {
+    order: 1;
+    margin-left: 0;
+  }
   nav .topo-caixa-5 {
     margin-left: auto;
   }
@@ -2918,7 +2954,9 @@ a:hover {
   z-index: 20;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, 84px);
+  visibility: hidden;
+  transition: transform 0.28s ease-in, visibility 0s 0.28s;
   box-sizing: border-box;
   width: max-content;
   display: flex;
@@ -2930,6 +2968,12 @@ a:hover {
   background: #FFFFFF;
   box-shadow: 0 10px 36px rgba(22, 20, 15, 0.2);
   color: var(--tinta-base);
+}
+/* Aparece depois que os botões do topo saem da tela */
+.doca[data-visivel] {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: transform 0.35s cubic-bezier(0.2, 1.2, 0.4, 1), visibility 0s;
 }
 .doca :is(a, button) {
   display: flex;
@@ -3043,6 +3087,8 @@ body > footer {
   padding-bottom: 108px !important;
 }
 @media (prefers-reduced-motion: reduce) {
+  .doca,
+  .doca[data-visivel],
   .doca-bola {
     transition: none;
   }
@@ -3070,6 +3116,9 @@ body > footer {
 .notas-topo nav {
   display: flex;
   align-items: center;
+}
+.notas-topo .idiomas {
+  margin-left: auto;
 }
 .notas-topo h1 {
   margin: clamp(48px, 7vw, 96px) 0 20px;
