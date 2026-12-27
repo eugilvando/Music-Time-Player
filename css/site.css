@@ -489,35 +489,6 @@ a:hover {
 /* Recursos em cards neutros */
 
 /* Partes da página, na ordem em que aparecem */
-.topo-secao {
-  position: relative;
-  background: var(--destaque);
-  overflow: hidden;
-}
-.topo-caixa {
-  position: absolute;
-  width: 900px;
-  height: 900px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.24);
-  right: -220px;
-  top: -260px;
-}
-.topo-caixa-2 {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 22%;
-  max-height: 300px;
-  background: #F4F0E8;
-}
-.topo-caixa-3 {
-  position: relative;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 24px clamp(20px, 5vw, 64px) 0;
-}
 .topo-nav {
   display: flex;
   flex-wrap: wrap;
@@ -615,25 +586,6 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.topo-caixa-11 {
-  margin-top: clamp(40px, 5vw, 72px);
-  border-radius: clamp(12px, 2vw, 28px);
-  overflow: hidden;
-  background: #14110F;
-  box-shadow: rgba(20, 17, 15, 0.32) 0 32px 80px;
-}
-.topo-imagem {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1440 / 900;
-  object-fit: cover;
-}
-.topo-caixa-12 {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  padding: 32px 0 40px;
 }
 .fontes-main {
   position: relative;
@@ -1812,7 +1764,7 @@ a:hover {
   --linha: #5E564A;
   color-scheme: dark;
 }
-[data-tema-pagina="escuro"] :is(body, .topo-caixa-2, .fontes-main, .fontes-caixa) {
+[data-tema-pagina="escuro"] :is(body, .fontes-main, .fontes-caixa) {
   background: var(--fundo-pagina);
 }
 [data-tema-pagina="escuro"] :is(.fontes-caixa, .fontes-link, .testar-link-2, .testar-caixa-4) {
@@ -3363,6 +3315,144 @@ body > footer {
 @media (prefers-reduced-motion: reduce) {
   .notas summary svg {
     transition: none;
+  }
+}
+
+/* Topo: o card de cor flutua, com logo e menu no fundo da página */
+.topo {
+  box-sizing: border-box;
+  max-width: 1376px;
+  margin: 0 auto;
+  padding-inline: clamp(12px, 3.4vw, 48px);
+}
+.topo .topo-nav {
+  gap: 4px 24px;
+  padding-block: 18px;
+}
+.topo .marca,
+.topo .logo {
+  width: auto;
+  height: 44px;
+}
+.topo .logo-noite {
+  display: none;
+}
+.topo .idiomas {
+  font-size: 16px;
+}
+.topo .idiomas a {
+  text-underline-offset: 6px;
+}
+.topo .idiomas a[aria-current] {
+  background: none;
+  color: inherit;
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+}
+.topo-cartao {
+  position: relative;
+  overflow: hidden;
+  border-radius: 40px;
+  padding: clamp(32px, 5vw, 72px) clamp(20px, 5vw, 72px) 0;
+  background: var(--destaque);
+  color: var(--tinta-base);
+}
+.topo-disco {
+  position: absolute;
+  right: -12vw;
+  top: -20vw;
+  width: 62vw;
+  height: 62vw;
+  max-width: 900px;
+  max-height: 900px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+}
+.topo-conteudo {
+  position: relative;
+}
+.topo .topo-titulo {
+  margin: 0;
+  max-width: 960px;
+  font-size: clamp(46px, 8vw, 112px);
+  line-height: 0.95;
+}
+.topo .topo-caixa-6 {
+  margin-top: 28px;
+}
+.topo .topo-link-3 {
+  min-height: 56px;
+}
+.topo-tela {
+  position: relative;
+  margin-top: clamp(36px, 4.6vw, 64px);
+  border-radius: 28px 28px 0 0;
+  overflow: hidden;
+  background: #14110F;
+  box-shadow: 0 0 60px rgba(20, 17, 15, 0.22);
+}
+.topo-tela img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: left top;
+}
+[data-tema-pagina="escuro"] .topo :is(.topo-link, .idiomas a) {
+  color: var(--claro);
+}
+[data-tema-pagina="escuro"] .topo .logo {
+  display: none;
+}
+[data-tema-pagina="escuro"] .topo .logo-noite {
+  display: block;
+}
+@media (max-width: 760px) {
+  .topo .topo-nav {
+    padding-block: 14px 10px;
+  }
+  .topo .marca,
+  .topo .logo {
+    height: 40px;
+  }
+  .topo .idiomas {
+    order: 0;
+    margin-left: auto;
+  }
+  .topo .topo-caixa-5 {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    margin: 0 -4px;
+    font-size: 15px;
+  }
+  .topo .topo-link {
+    padding: 10px 4px;
+  }
+  .topo-cartao {
+    border-radius: 30px;
+  }
+  .topo-disco {
+    right: -50vw;
+    top: -30vw;
+    width: 130vw;
+    height: 130vw;
+  }
+  .topo-tela {
+    margin-inline: -4px;
+    border-radius: 20px 20px 0 0;
+  }
+  .topo-tela img {
+    aspect-ratio: 1;
+  }
+}
+@media (max-width: 350px) {
+  .topo .topo-caixa-5 {
+    column-gap: 0;
+    font-size: 14px;
+  }
+  .topo .topo-link {
+    padding-inline: 2px;
   }
 }
 

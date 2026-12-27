@@ -9,7 +9,7 @@
 <link rel="alternate" hreflang="pt-BR" href="https://eugilvando.github.io/Music-Time-Player/">
 <link rel="alternate" hreflang="en" href="https://eugilvando.github.io/Music-Time-Player/en/">
 <link rel="alternate" hreflang="x-default" href="https://eugilvando.github.io/Music-Time-Player/en/">
-<meta name="theme-color" content="#FF5B4A">
+<meta name="theme-color" content="#F4F0E8">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Music Time: um player para a música que é sua">
@@ -33,9 +33,9 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" href="img/icone-180.png">
-<link rel="stylesheet" href="css/site.css?v=b86bb268">
+<link rel="stylesheet" href="css/site.css?v=2b40adaa">
 <script src="js/config.js?v=fa1cb81a" defer></script>
-<script src="js/site.js?v=293e1d1a" defer></script>
+<script src="js/site.js?v=ff7b8483" defer></script>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -234,9 +234,8 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <body>
 <a class="pular" href="#gosto">Pular para o conteúdo</a>
 <div class="convite" id="convite" hidden><a href="en/" lang="en" hreflang="en" data-idioma="en">View this page in English</a><button type="button" aria-label="Fechar">×</button></div>
-<header class="topo-secao"><div aria-hidden="true" class="topo-caixa"></div>
-<div aria-hidden="true" class="topo-caixa-2"></div>
-<div class="topo-caixa-3"><nav aria-label="Principal" class="topo-nav"><div class="marca topo-caixa-4"><img alt="Music Time" class="logo" height="40" src="img/logo.svg" width="169"/></div>
+<header class="topo">
+<nav aria-label="Principal" class="topo-nav"><div class="marca topo-caixa-4"><img alt="Music Time" class="logo" height="40" src="img/logo.svg" width="169"/><img alt="Music Time" class="logo logo-noite" height="40" src="img/logo-escuro.svg" width="169"/></div>
 <div class="idiomas" role="group" aria-label="Idioma / Language"><a href="./" lang="pt-BR" hreflang="pt-BR" data-idioma="pt" aria-label="PT, português" aria-current="page">PT</a><a href="en/" lang="en" hreflang="en" data-idioma="en" aria-label="EN, English">EN</a></div>
 <div class="topo-caixa-5"><a class="topo-link" href="#gosto">Seu gosto</a>
 <a class="topo-link" href="#app">O app</a>
@@ -244,7 +243,8 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <a class="topo-link" href="#testar">Testar</a>
 <a class="topo-link" href="https://github.com/eugilvando/Music-Time-Player" rel="noopener">GitHub</a></div>
 </nav>
-<h1 class="topo-titulo">Um player para a música que é sua</h1>
+<div class="topo-cartao"><div aria-hidden="true" class="topo-disco"></div>
+<div class="topo-conteudo"><h1 class="topo-titulo">Um player para a música que é sua</h1>
 <div class="topo-caixa-6"><div class="topo-caixa-7"><p class="topo-texto">Fiz o Music Time do zero para cuidar da minha coleção. Ele junta as pastas do computador, a rede e seus servidores, aprende com o que você ouve e está aberto para quem gosta de música.</p>
 <div class="topo-caixa-8"><a class="topo-link-2" href="#testar">Baixar para testar</a><a class="topo-link-3" href="#processo">Ver como foi feito</a></div>
 </div>
@@ -252,10 +252,10 @@ try { if (localStorage.getItem('music-time-idioma') === 'en') location.replace('
 <div class="topo-caixa-10"><button aria-label="Coral" aria-pressed="true" class="cor" data-cor="coral" style="--cor: #FF5B4A" type="button"></button><button aria-label="Âmbar" aria-pressed="false" class="cor" data-cor="ambar" style="--cor: #FF8A1F" type="button"></button><button aria-label="Verde" aria-pressed="false" class="cor" data-cor="verde" style="--cor: #1FC46A" type="button"></button><button aria-label="Turquesa" aria-pressed="false" class="cor" data-cor="turquesa" style="--cor: #12C2B0" type="button"></button><button aria-label="Azul" aria-pressed="false" class="cor" data-cor="azul" style="--cor: #2F7BFF" type="button"></button><button aria-label="Índigo" aria-pressed="false" class="cor" data-cor="indigo" style="--cor: #5573FD" type="button"></button>
 <button aria-label="Violeta" aria-pressed="false" class="cor" data-cor="violeta" style="--cor: #8B5CF6" type="button"></button><button aria-label="Rosa" aria-pressed="false" class="cor" data-cor="rosa" style="--cor: #FF4F8B" type="button"></button></div>
 </div>
+</div></div>
+<div class="topo-tela"><img alt="Tela inicial do Music Time com a música tocando, a fila e as escolhas rápidas" class="topo-imagem" decoding="async" fetchpriority="high" height="1000" id="tela-inicio" sizes="(min-width: 1376px) 1136px, (min-width: 761px) 84vw, 150vw" src="img/telas/inicio-claro-coral-1600.webp" srcset="img/telas/inicio-claro-coral-900.webp 900w, img/telas/inicio-claro-coral-1600.webp 1600w" width="1600"/></div>
 </div>
-<div class="topo-caixa-11"><img alt="Tela inicial do Music Time com a música tocando, a fila e as escolhas rápidas" class="topo-imagem" decoding="async" fetchpriority="high" height="1000" id="tela-inicio" sizes="(min-width: 1280px) 1152px, 92vw" src="img/telas/inicio-claro-coral-1600.webp" srcset="img/telas/inicio-claro-coral-900.webp 900w, img/telas/inicio-claro-coral-1600.webp 1600w" width="1600"/></div>
 <div class="chaves"><div aria-label="Tema" class="chave" role="group"><button aria-pressed="true" class="tema" data-tema="claro" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.800 16.800l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.800l-1.7 1.7"></path></svg>Claro</button><button aria-pressed="false" class="tema" data-tema="escuro" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"></path></svg>Escuro</button></div><div aria-label="Cores do app" class="chave" role="group"><button aria-pressed="true" class="modo" data-modo="tchan" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M10.5 4.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z"></path><path d="M18.5 3v4M16.5 5h4M19 17v3M17.5 18.5h3"></path></svg>Dar um tchan</button><button aria-pressed="false" class="modo" data-modo="menos" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M12 3.2s6.3 6.4 6.3 11a6.3 6.3 0 0 1-12.6 0c0-4.6 6.3-11 6.3-11z"></path><path d="M12 17.2a3 3 0 0 0 3-3"></path></svg>Menos cores</button></div></div>
-</div>
 </header>
 <div class="doca" role="group" aria-label="Aparência e idioma do site"><a class="doca-idioma" href="en/" hreflang="en" data-idioma="en" aria-label="Idioma: PT, português. Mudar para inglês"><svg aria-hidden="true" class="bandeira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#009B3A"></circle><path d="M12 4l10 8-10 8L2 12z" fill="#FEDF00"></path><circle cx="12" cy="12" r="4.4" fill="#002776"></circle><path d="M7.9 11a11 11 0 0 1 8 3" fill="none" stroke="#FFFFFF" stroke-width="1.2"></path></svg><span>PT</span></a><button type="button" class="doca-tema" aria-label="Mudar para o tema escuro" data-para-escuro="Mudar para o tema escuro" data-para-claro="Mudar para o tema claro"><svg aria-hidden="true" class="doca-lua" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"></path></svg><svg aria-hidden="true" class="doca-sol" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 7.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 0 0 0-8.4zM12 2.8v1.8M12 19.4v1.8M2.8 12h1.8M19.4 12h1.8M5.5 5.5l1.3 1.3M17.2 17.2l1.3 1.3M18.5 5.5l-1.3 1.3M6.8 17.2l-1.3 1.3"></path></svg></button><span class="doca-linha" aria-hidden="true"></span><button type="button" class="doca-pop" role="switch" aria-checked="true"><span>Dar um tchan</span><span aria-hidden="true" class="doca-trilho"><span class="doca-bola"><svg viewBox="0 0 24 24"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"></path></svg></span></span></button></div>
 

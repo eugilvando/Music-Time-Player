@@ -70,6 +70,7 @@
     theme = value;
     if (theme === 'escuro') document.documentElement.dataset.temaPagina = 'escuro';
     else delete document.documentElement.dataset.temaPagina;
+    one('meta[name="theme-color"]').content = theme === 'escuro' ? '#2B2620' : '#F4F0E8';
     press(themes, themes.find((button) => button.dataset.tema === theme));
     themeSwitch.setAttribute('aria-label', theme === 'escuro' ? themeSwitch.dataset.paraClaro : themeSwitch.dataset.paraEscuro);
     updateHome();
