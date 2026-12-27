@@ -29,9 +29,9 @@ flutter test --no-pub --concurrency=1
 
 Machines without a sound device can run the native tests with `MUSIC_TIME_NULL_AUDIO=1`, which selects the silent audio output; the WASAPI output test is then skipped.
 
-The Windows CMake recipe verifies a pinned LGPL libmpv archive and DLL by SHA256. It first checks the unchanged archive attached to the unified Music Time 3.0.11 release, then the upstream daily release. This preserves reproducibility after upstream archive retention expires. The recipe also verifies and bundles the official x64 Vulkan loader required by libmpv; no system driver installation is needed. Keep the bundle directory on PATH when running native tests outside the application process.
+The Windows CMake recipe verifies a pinned LGPL libmpv archive and DLL by SHA256. Upstream keeps each daily archive for about 30 days, and the copy that was attached to the 3.0.11 release is gone, so the download may fail. The installer of a published release carries the same DLL: `scripts/restore-audio-runtime.ps1` (needs the GitHub CLI) takes it from there and checks it, as GitHub Actions does. Before building, point to it with `$env:MUSIC_TIME_MPV_DLL = "$env:TEMP\music-time-audio-runtime\libmpv-2.dll"`. The recipe also verifies and bundles the official x64 Vulkan loader required by libmpv; no system driver installation is needed. Keep the bundle directory on PATH when running native tests outside the application process.
 
-Current validation results are listed in the release manifest. `MUSIC_TIME_LIBMPV` selects the built playback library for native tests; build it first. Test fixtures use temporary or in-memory data. Material-icon test fonts are resolved from this checkout's active Flutter SDK rather than a developer-specific absolute path.
+Validation results are in the GitHub Actions runs. `MUSIC_TIME_LIBMPV` selects the built playback library for native tests; build it first. Test fixtures use temporary or in-memory data. Material-icon test fonts are resolved from this checkout's active Flutter SDK rather than a developer-specific absolute path.
 
 Optional native checks use temporary validation profiles:
 
@@ -48,7 +48,7 @@ Do not use an active personal profile for reset/restore tests. Do not interpret 
 .\scripts\build-installer.ps1 -FlutterSdk 'C:\path\to\flutter'
 ```
 
-The script checks formatting and analysis, builds Windows, runs tests/native checks, copies the C++ runtime, prepares notices and calls Inno Setup. Output: `dist/MusicTime-Setup-3.1.0.exe`.
+The script checks formatting and analysis, builds Windows, runs tests/native checks, copies the C++ runtime, prepares notices and calls Inno Setup. Output: `dist/MusicTime-Setup-<version>.exe`, with the version of `pubspec.yaml`.
 
 Application binaries live in `build/windows/x64/runner/Release/`. Distribute the complete bundle or the installer, not only `music_time.exe`. Keep third-party licenses/notices with the binaries. See [third-party notices](../THIRD_PARTY_NOTICES.md) and `LICENSES/`.
 
@@ -65,7 +65,7 @@ This renders the real application widgets with a fictional catalog, generated ar
 
 ## Structure
 
-`lib/` contains the application, `test/` the tests, `windows/` the runner, `assets/` production artwork, `installer/` the Inno definition, `scripts/` build/native tooling, `tool/` the screenshot harness and `docs/` the public guides. `release/` stores checksum/provenance/validation metadata; binaries are GitHub release assets instead of Git history.
+`lib/` contains the application, `test/` the tests, `windows/` the runner, `assets/` production artwork, `installer/` the Inno definition, `scripts/` build/native tooling, `tool/` the screenshot harness and `docs/` the public guides. `release/native-provenance.json` records where the audio library came from and goes into the installer; the validation files beside it are from 3.0.11, kept because old release notes link to them. Binaries are GitHub release assets instead of Git history.
 
 ## Release notes
 
