@@ -1,0 +1,54 @@
+name: Problem / Problema
+description: Something does not work as it should. / Algo não funciona como deveria.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Portuguese. This page is public: leave out passwords, keys and addresses of private servers.
+
+        Escreva em português ou inglês. Esta página é pública: não coloque senhas, chaves nem endereços de servidores privados.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: And what did you expect? / E o que você esperava?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again / Como repetir
+      placeholder: |
+        1. Open… / Abra…
+        2. Click… / Clique…
+  - type: dropdown
+    id: system
+    attributes:
+      label: System / Sistema
+      options:
+        - Windows
+        - Ubuntu
+        - macOS
+        - Other / Outro
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Music Time / Versão do Music Time
+      description: It is in Settings, About. / Está em Configurações, Sobre.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Information from the app / Informações do app
+      description: |
+        In Settings, About, click "Copy information for a report" and paste it here. It has no names of songs, folders or accounts.
+        Em Configurações, Sobre, clique em "Copiar informações para o relato" e cole aqui. Não leva nomes de músicas, pastas nem contas.
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures / Imagens
+      description: Drag them here, if they help. / Arraste para cá, se ajudarem.

@@ -4,8 +4,11 @@ on:
   workflow_call:
   push:
     branches: [main, 'release/**']
+    # Texts do not change the app. test/changelog_test.dart also runs in check.yml.
+    paths-ignore: ['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**']
   pull_request:
     branches: [main]
+    paths-ignore: ['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**']
 permissions:
   contents: read
 jobs:

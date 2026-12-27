@@ -1,0 +1,26 @@
+name: Idea / Sugestão
+description: Something new, or that could be better. / Algo novo, ou que poderia ser melhor.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Portuguese. One idea in each report is easier to follow.
+
+        Escreva em português ou inglês. Uma sugestão por relato é mais fácil de acompanhar.
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do? / O que você gostaria de fazer?
+      description: Tell when you miss it. / Conte em que momento isso faz falta.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work? / Como poderia funcionar?
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do today? / Como você faz hoje?
+      description: Another app, or another way in Music Time. / Outro app, ou outro jeito no Music Time.
