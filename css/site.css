@@ -3086,28 +3086,20 @@ body > footer {
 }
 
 /* Novidades de cada versão */
-.notas-topo {
-  background: var(--destaque);
-}
-.notas-topo > div,
 .pagina-notas main,
 .notas-rodape {
   max-width: 1280px;
   margin: 0 auto;
   padding-inline: clamp(20px, 5vw, 64px);
 }
-.notas-topo > div {
-  padding-block: 24px clamp(40px, 6vw, 80px);
+.notas-topo .topo-cartao {
+  padding-bottom: clamp(36px, 5vw, 72px);
 }
-.notas-topo nav {
-  display: flex;
-  align-items: center;
-}
-.notas-topo .idiomas {
-  margin-left: auto;
+.notas-topo .topo-disco {
+  top: -30vw;
 }
 .notas-topo h1 {
-  margin: clamp(48px, 7vw, 96px) 0 20px;
+  margin: 0 0 20px;
   max-width: 900px;
   font-family: var(--titulo);
   font-weight: 800;
@@ -3300,9 +3292,6 @@ body > footer {
 [data-tema-pagina="escuro"] .pagina-notas {
   color: var(--claro);
 }
-[data-tema-pagina="escuro"] .notas-topo {
-  color: var(--tinta-base);
-}
 [data-tema-pagina="escuro"] :is(.notas-barra, .nota-original, .notas-rodape) a {
   color: var(--claro);
 }
@@ -3336,18 +3325,6 @@ body > footer {
 }
 .topo .logo-noite {
   display: none;
-}
-.topo .idiomas {
-  font-size: 16px;
-}
-.topo .idiomas a {
-  text-underline-offset: 6px;
-}
-.topo .idiomas a[aria-current] {
-  background: none;
-  color: inherit;
-  text-decoration: underline 2px;
-  text-underline-offset: 6px;
 }
 .topo-cartao {
   position: relative;
@@ -3402,6 +3379,10 @@ body > footer {
 [data-tema-pagina="escuro"] .topo :is(.topo-link, .idiomas a) {
   color: var(--claro);
 }
+[data-tema-pagina="escuro"] .topo .idiomas a[aria-current] {
+  background: var(--claro);
+  color: var(--tinta-base);
+}
 [data-tema-pagina="escuro"] .topo .logo {
   display: none;
 }
@@ -3453,6 +3434,9 @@ body > footer {
   }
   .topo .topo-link {
     padding-inline: 2px;
+  }
+  .notas-barra nav a {
+    width: 34px;
   }
 }
 

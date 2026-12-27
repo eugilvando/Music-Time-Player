@@ -25,7 +25,11 @@
 
   const root = document.documentElement;
   const theme = document.querySelector('.doca-tema');
-  const label = () => theme.setAttribute('aria-label', root.dataset.temaPagina === 'escuro' ? theme.dataset.paraClaro : theme.dataset.paraEscuro);
+  const label = () => {
+    const dark = root.dataset.temaPagina === 'escuro';
+    theme.setAttribute('aria-label', dark ? theme.dataset.paraClaro : theme.dataset.paraEscuro);
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#2B2620' : '#F4F0E8';
+  };
   theme.addEventListener('click', () => {
     if (root.dataset.temaPagina === 'escuro') delete root.dataset.temaPagina;
     else root.dataset.temaPagina = 'escuro';
