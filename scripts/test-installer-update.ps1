@@ -11,6 +11,9 @@ $target = Join-Path $folder 'music_time.exe'
 # The program file alone may be equal in two versions; the Dart code never is.
 $code = Join-Path $folder 'data/app.so'
 function Code { if (Test-Path $code) { (Get-FileHash $code).Hash } else { '' } }
+# On main the copy that is there may be this same version, already published:
+# one more byte at its end makes it another file, which has to be replaced.
+if (Test-Path $code) { Add-Content -LiteralPath $code -Value ([byte]0) -AsByteStream }
 $before = Code
 $env:MUSIC_TIME_NULL_AUDIO = '1'
 $log = Join-Path $env:TEMP 'music-time-setup.log'
