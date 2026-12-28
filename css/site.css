@@ -3389,6 +3389,28 @@ body > footer {
 [data-tema-pagina="escuro"] .topo .logo-noite {
   display: block;
 }
+/* No computador a cor vai quase de ponta a ponta, e o conteúdo segue a largura das outras seções */
+@media (min-width: 1024px) {
+  .topo {
+    --fora: clamp(16px, 1.7vw, 24px);
+    --dentro: calc(clamp(20px, 5vw, 64px) - var(--fora));
+    max-width: none;
+    padding-inline: var(--fora);
+  }
+  .topo .topo-nav {
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: var(--dentro);
+  }
+  .topo-cartao {
+    padding-inline: var(--dentro);
+  }
+  .topo-conteudo,
+  .topo-tela {
+    max-width: 1280px;
+    margin-inline: auto;
+  }
+}
 @media (max-width: 760px) {
   .topo .topo-nav {
     padding-block: 14px 10px;
