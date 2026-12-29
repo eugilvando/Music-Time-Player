@@ -7,6 +7,10 @@ import 'package:flutter/foundation.dart';
 import '../domain/track.dart';
 import 'catalog.dart';
 
+/// For the measure.
+final deskLog = <String>[];
+int _sent = 0, _sendTime = 0, _sendMost = 0;
+
 /// Where the lists of the library are worked out, away from the interface.
 ///
 /// Before, each list copied the whole library to an isolate of its own, and
@@ -249,6 +253,7 @@ class LibraryDesk {
   }
 
   void _send() {
+    final clock = Stopwatch()..start();
     try {
       final parts = _parts;
       if (parts != null && parts.moveNext()) _port!.send(parts.current);
@@ -256,6 +261,7 @@ class LibraryDesk {
       // Something that cannot go to another isolate.
       _gone(error, stack);
     }
+    _sent++; _sendTime += clock.elapsedMicroseconds; if (clock.elapsedMicroseconds > _sendMost) _sendMost = clock.elapsedMicroseconds;
   }
 
   void _hear(Object? message) {
@@ -267,6 +273,7 @@ class LibraryDesk {
         _send();
       case _Answer(:final value):
         final question = _current!;
+        deskLog.add('$_sent parts ${_sendTime ~/ 1000} ms most ${_sendMost ~/ 1000}'); _sent = _sendTime = _sendMost = 0;
         _current = _parts = null;
         question.finish(value);
         _next();
