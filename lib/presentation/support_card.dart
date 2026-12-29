@@ -7,9 +7,10 @@ import 'ui_language.dart';
 import 'vivid.dart';
 import 'vivid_dialog.dart';
 
-/// The public PayPal page for donations. While it is empty the card does not
-/// show anywhere.
-const supportLink = '';
+/// The public PayPal pages for support, one for each language: in reais and in
+/// dollars. With an empty address the card does not show.
+const supportPortuguese = 'https://www.paypal.com/ncp/payment/ZWEPWG7AB8HZN';
+const supportEnglish = 'https://www.paypal.com/ncp/payment/7TLDZ2SPSLWVN';
 
 /// [link] as an address that may be opened, or null when it is not a page of
 /// PayPal.
@@ -33,15 +34,19 @@ Uri? supportPage(String link) {
 class SupportCard extends StatelessWidget {
   const SupportCard({
     super.key,
-    this.link = supportLink,
+    this.link,
     this.browser = openSystemBrowser,
   });
-  final String link;
+
+  /// Another address in place of the one of the language.
+  final String? link;
   final Future<bool> Function(Uri) browser;
 
   @override
   Widget build(BuildContext context) {
-    final page = supportPage(link);
+    final page = supportPage(
+      link ?? uiFormat(context, supportPortuguese, supportEnglish),
+    );
     if (page == null) return const SizedBox.shrink();
     const tone = roseTone;
     return Padding(
@@ -73,7 +78,7 @@ class SupportCard extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: UiText(
-                      'O app é gratuito e igual para todos. Se ele é útil para você, uma doação ajuda a mantê-lo. É voluntária e não libera nenhuma função.',
+                      'O app é gratuito e igual para todos. Se ele é útil para você, sua contribuição ajuda no desenvolvimento. É voluntária e não libera nenhuma função.',
                       style: TextStyle(
                         fontSize: 15,
                         height: 1.4,

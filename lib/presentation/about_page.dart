@@ -32,7 +32,7 @@ const surveyEnglish =
 class MusicTimeAbout extends StatefulWidget {
   const MusicTimeAbout({
     super.key,
-    this.support = supportLink,
+    this.support,
     this.updates,
     this.update,
     this.onInstall,
@@ -50,8 +50,9 @@ class MusicTimeAbout extends StatefulWidget {
   /// The text for a report, given the installed version.
   final Future<String> Function(String version)? report;
 
-  /// Address of the donation page. Empty: no card.
-  final String support;
+  /// Address of the support page. Without it, the one of the language; empty:
+  /// no card.
+  final String? support;
   @override
   State<MusicTimeAbout> createState() => _MusicTimeAboutState();
 }

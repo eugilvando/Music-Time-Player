@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ import 'package:music_time/presentation/additional_source_settings.dart';
 import 'package:music_time/presentation/own_cloud_switch.dart';
 import 'package:music_time/presentation/sources_dialog.dart';
 import 'package:music_time/presentation/support_card.dart';
+import 'package:music_time/presentation/ui_language.dart';
 import 'package:music_time/sources/additional_sources.dart';
 import 'package:music_time/sources/provider_connections.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -463,10 +465,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('the address of the app is empty or a page of PayPal', () {
-    expect(
-      supportLink.isEmpty || supportPage(supportLink) != null,
-      isTrue,
-    );
+  testWidgets('each language has its own page of PayPal', (tester) async {
+    expect(supportPage(supportPortuguese), isNotNull);
+    expect(supportPage(supportEnglish), isNotNull);
+    for (final (language, address) in const [
+      ('pt', supportPortuguese),
+      ('en', supportEnglish),
+    ]) {
+      final opened = <Uri>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(language),
+          locale: Locale(language),
+          supportedLocales: const [Locale('pt'), Locale('en')],
+          localizationsDelegates: const [
+            UiLanguageDelegate(),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: Scaffold(
+            body: SupportCard(
+              browser: (uri) async {
+                opened.add(uri);
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('about.support.open')));
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse(address)]);
+    }
   });
 }

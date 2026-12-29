@@ -1174,8 +1174,8 @@ const englishLabels = <String, String>{
   'Já há um segredo salvo para este ID. Deixe vazio para usá-lo.':
       'There is already a secret saved for this ID. Leave it empty to use it.',
   'Apoiar o Music Time': 'Support Music Time',
-  'O app é gratuito e igual para todos. Se ele é útil para você, uma doação ajuda a mantê-lo. É voluntária e não libera nenhuma função.':
-      'The app is free and the same for everyone. If it is useful to you, a donation helps to keep it going. It is voluntary and does not unlock anything.',
+  'O app é gratuito e igual para todos. Se ele é útil para você, sua contribuição ajuda no desenvolvimento. É voluntária e não libera nenhuma função.':
+      'The app is free and the same for everyone. If it is useful to you, your contribution helps its development. It is voluntary and does not unlock anything.',
   'Abrir o PayPal': 'Open PayPal',
   'O pagamento acontece no site do PayPal, no navegador. O app não recebe nem guarda dados de pagamento.':
       'The payment happens on the PayPal website, in the browser. The app does not receive or keep payment data.',
