@@ -41,18 +41,17 @@ void main() {
       artist: 'Artist 3',
       count: 500,
       radio: false,
-      local: true,
-      similar: const <String>[],
+      local: false,
+      similar: const ['Artist 4'],
     );
     final here = prepareArtistPreview(work);
     final there = await previewAway(work, const []);
-    // The songs are drawn each time: what is the same is how they are chosen.
-    expect(there.tracks, hasLength(here.tracks.length));
-    expect(there.tracks.map((t) => t.artist).toSet(), {'Artist 3'});
-    expect(
-      {for (final track in tracks) track.id},
-      containsAll([for (final track in there.tracks) track.id]),
-    );
+    // There is room for all the songs of the two: only their order is drawn.
+    expect(here.tracks, hasLength(289));
+    expect(there.tracks.map((t) => t.id).toSet(), {
+      for (final track in tracks)
+        if (track.artist == 'Artist 3' || track.artist == 'Artist 4') track.id,
+    });
     expect(there.similar, here.similar);
   });
 }
