@@ -46,9 +46,13 @@ void main() {
     );
     final here = prepareArtistPreview(work);
     final there = await previewAway(work, const []);
-    expect(there.tracks.map((t) => t.id).toSet(), {
-      for (final track in here.tracks) track.id,
-    });
+    // The songs are drawn each time: what is the same is how they are chosen.
+    expect(there.tracks, hasLength(here.tracks.length));
+    expect(there.tracks.map((t) => t.artist).toSet(), {'Artist 3'});
+    expect(
+      {for (final track in tracks) track.id},
+      containsAll([for (final track in there.tracks) track.id]),
+    );
     expect(there.similar, here.similar);
   });
 }
