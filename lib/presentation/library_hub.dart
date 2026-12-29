@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
+import '../library/library_totals.dart';
 import '../settings/app_settings.dart';
 import '../settings/sidebar_layout.dart' show libraryTabsKey, writeLibraryTabs;
 import 'design_tokens.dart';
@@ -520,14 +521,10 @@ class LibraryHub extends StatelessWidget {
       // Card size changes the columns and the card's own scale.
       final scale = (width / 240).clamp(.7, 1.4);
       final theme = Theme.of(context);
-      final albums = tracks
-          .where((t) => t.album.isNotEmpty)
-          .map((t) => '${t.albumArtist}|${t.album}')
-          .toSet()
-          .length;
-      final artists = tracks.expand((t) => t.mainArtists).toSet().length;
-      final minutes =
-          tracks.fold<int>(0, (sum, t) => sum + t.duration.inSeconds) ~/ 60;
+      final sums = LibraryTotals.of(tracks);
+      final (:albums, :artists, :genres, :years, albumsByArtists: _, :time) =
+          sums;
+      final minutes = time.inMinutes;
       final counts = <AppSection, String>{
         AppSection.history: uiFormat(
           context,
@@ -537,8 +534,8 @@ class LibraryHub extends StatelessWidget {
         AppSection.songs: uiCount(context, tracks.length, 'música', 'músicas'),
         AppSection.albums: uiCount(context, albums, 'álbum', 'álbuns'),
         AppSection.artists: uiCount(context, artists, 'artista', 'artistas'),
-        AppSection.years: uiCount(context, tracks.map((t) => t.year).whereType<int>().toSet().length, 'ano', 'anos'),
-        AppSection.genres: uiCount(context, tracks.expand((t) => t.genreNames).toSet().length, 'gênero', 'gêneros'),
+        AppSection.years: uiCount(context, years, 'ano', 'anos'),
+        AppSection.genres: uiCount(context, genres, 'gênero', 'gêneros'),
         AppSection.favorites: uiCount(context, tracks.where((t) => favorites.contains(t.id)).length, 'música favorita', 'músicas favoritas'),
         AppSection.playlists: uiFormat(
           context,
@@ -913,13 +910,7 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
     if (known != null && key == countsKey) return known!;
     countsKey = key;
     neverOf = null;
-    final artists = {for (final t in tracks) ...t.mainArtists}.length;
-    final albums = {
-      for (final t in tracks)
-        if (t.album.isNotEmpty) '${t.albumArtistNames.join(';')}|${t.album}',
-    }.length;
-    final genres = {for (final t in tracks) ...t.genreNames}.length;
-    final time = tracks.fold(Duration.zero, (sum, t) => sum + t.duration);
+    final sums = LibraryTotals.of(tracks);
     final favorites = [
       for (final t in tracks)
         if (widget.favorites.contains(t.id)) t,
@@ -930,10 +921,10 @@ class _LibraryNumbersState extends State<LibraryNumbers> {
         if (t.addedAt != null && t.addedAt!.isAfter(cutoff)) t,
     ]..sort((a, b) => b.addedAt!.compareTo(a.addedAt!));
     return known = (
-      artists: artists,
-      albums: albums,
-      genres: genres,
-      time: time,
+      artists: sums.artists,
+      albums: sums.albumsByArtists,
+      genres: sums.genres,
+      time: sums.time,
       favorites: favorites,
       recent: recent,
     );

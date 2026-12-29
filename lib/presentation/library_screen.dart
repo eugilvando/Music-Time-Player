@@ -22,6 +22,7 @@ import '../platform/output_equalizer.dart';
 import 'home_month.dart';
 import 'insights_sources_page.dart';
 import '../library/listening_insights.dart';
+import '../library/library_totals.dart';
 import '../library/ranked_radio.dart';
 import 'resizable_side_panel.dart';
 import 'design_icon.dart';
@@ -65,6 +66,7 @@ import 'whats_new.dart';
 import '../platform/native_memory.dart';
 import '../lyrics/library_lyrics.dart';
 import '../library/intelligent_queue.dart';
+import '../library/library_desk.dart';
 import '../library/catalog.dart' show artistNameKey;
 import '../library/artist_similarity.dart';
 import '../library/artist_selection.dart';
@@ -932,11 +934,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
       // After the lists are drawn, and once for several changes in a row.
       historyTimer = Timer(
         const Duration(seconds: 10),
-        () => unawaited(
-          playHistory.asked == null
-              ? playHistory.update()
-              : playHistory.libraryChanged(),
-        ),
+        () {
+          unawaited(prepareTotals());
+          unawaited(
+            UiWatch.instance.during(
+              'history',
+              playHistory.asked == null
+                  ? playHistory.update
+                  : playHistory.libraryChanged,
+            ),
+          );
+        },
       );
       return;
     }
@@ -950,16 +958,27 @@ class _LibraryScreenState extends State<LibraryScreen> {
       };
     BackgroundMode.instance.addListener(historyWakes);
     historyTimer = Timer(const Duration(seconds: 6), () async {
-      await playHistory.update();
+      await prepareTotals();
+      if (!mounted || shutdownRequested) return;
+      await UiWatch.instance.during('history', playHistory.update);
       if (!mounted || shutdownRequested) return;
       // After Home and Discover, with nothing else going on.
       historyTimer = Timer(const Duration(seconds: 14), () {
         if (!mounted || shutdownRequested || BackgroundMode.instance.active) {
           return;
         }
-        unawaited(warmStatistics());
+        unawaited(UiWatch.instance.during('statistics', warmStatistics));
       });
     });
+  }
+
+  /// The numbers of the Library page, ready before it opens.
+  Future<void> prepareTotals() async {
+    try {
+      await LibraryTotals.prepare(shownTracks);
+    } catch (_) {
+      // The page counts them when it opens.
+    }
   }
 
   /// The report shown first, already crossed with the library.
@@ -985,7 +1004,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// The window is back from the tray.
   void historyWakes() {
     if (!mounted || BackgroundMode.instance.active) return;
-    unawaited(playHistory.wake());
+    unawaited(UiWatch.instance.during('history', playHistory.wake));
   }
 
   Widget? cachedLibraryPage;
@@ -1088,14 +1107,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       autoSyncTimer = Timer.periodic(
         const Duration(minutes: 5),
         (_) {
-          unawaited(runAutoSync());
-          unawaited(syncFavorites());
+          unawaited(UiWatch.instance.during('sync', runAutoSync));
+          unawaited(UiWatch.instance.during('favorites', syncFavorites));
         },
       );
       // The first one some minutes after opening, when the app is at rest.
       backupTimer = Timer.periodic(
         const Duration(minutes: 4),
-        (_) => unawaited(autoBackup.tick()),
+        (_) => unawaited(
+          UiWatch.instance.during('backup', autoBackup.tick),
+        ),
       );
     }
     cacheTimer = Timer.periodic(const Duration(hours: 6), (_) {
@@ -1294,10 +1315,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     automatic: automatic,
                   )
                 : <String, Set<String>>{};
-            return compute(
-              prepareIntelligentQueue,
+            return LibraryDesk.shared.askTracks(
+              mixTracks,
+              queueFromDesk,
               IntelligentQueueWork(
-                mixTracks,
+                const [],
                 recent,
                 automatic: automatic,
                 similar: similar.values.expand((v) => v).toSet(),
@@ -1329,10 +1351,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         for (final i in anchors) queue[i],
                       ], offline)
                     : <String, Set<String>>{};
-                return compute(
-                  prepareSmartFlow,
+                return LibraryDesk.shared.askTracks(
+                  mixTracks,
+                  flowFromDesk,
                   SmartFlowWork(
-                    mixTracks,
+                    const [],
                     queue,
                     anchors,
                     mode: mode,
@@ -2907,11 +2930,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
       if (downloads.offlineOnly) return;
       try {
-        await warmDiscover(
-          widget.store,
-          List.of(tracks),
-          favoriteArtists: favoriteArtistKeys,
-          similar: similarForDiscover,
+        await UiWatch.instance.during(
+          'discover',
+          () => warmDiscover(
+            widget.store,
+            List.of(tracks),
+            favoriteArtists: favoriteArtistKeys,
+            similar: similarForDiscover,
+          ),
         );
       } catch (_) {
         // The page works it out when it opens.

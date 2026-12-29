@@ -24,13 +24,52 @@ class UiWatch {
     page = name;
   }
 
+  /// How many since the app opened, also the ones not kept any more.
+  int total = 0;
+
+  final _jobs = <(String name, DateTime from, DateTime? until)>[];
+
+  /// Remembers that [work], of the app and not of the person, was going on:
+  /// a stop at the same time says so.
+  Future<T> during<T>(String name, Future<T> Function() work) async {
+    final from = now();
+    _jobs.add((name, from, null));
+    if (_jobs.length > 12) _jobs.removeAt(0);
+    try {
+      return await work();
+    } finally {
+      final at = _jobs.indexOf((name, from, null));
+      if (at >= 0) {
+        // Most look and find nothing to do: those are not worth a word.
+        final until = now();
+        if (until.difference(from) < const Duration(milliseconds: 50)) {
+          _jobs.removeAt(at);
+        } else {
+          _jobs[at] = (name, from, until);
+        }
+      }
+    }
+  }
+
+  /// The ones of the last [time]. The frames are told up to a second later.
+  Set<String> _jobsOf(Duration time) {
+    final end = now(), start = end.subtract(time + const Duration(seconds: 1));
+    return {
+      for (final (name, _, until) in _jobs)
+        if (until == null || until.isAfter(start)) name,
+    };
+  }
+
   final stops = <UiStop>[];
   void note(
     Duration time, {
     bool touch = false,
     Duration built = Duration.zero,
     Duration drawn = Duration.zero,
+    Duration held = Duration.zero,
+    Duration queued = Duration.zero,
   }) {
+    total++;
     stops.add((
       at: now(),
       time: time,
@@ -39,6 +78,9 @@ class UiWatch {
       touch: touch,
       built: built,
       drawn: drawn,
+      held: held,
+      queued: queued,
+      jobs: _jobsOf(time),
     ));
     if (stops.length > _most) stops.removeAt(0);
   }
@@ -63,6 +105,12 @@ class UiWatch {
           frame.totalSpan,
           built: frame.buildDuration,
           drawn: frame.rasterDuration,
+          held: frame.vsyncOverhead,
+          queued:
+              frame.totalSpan -
+              frame.vsyncOverhead -
+              frame.buildDuration -
+              frame.rasterDuration,
         );
       }
     }
@@ -82,7 +130,14 @@ class UiWatch {
         '${two(stop.at.hour)}:${two(stop.at.minute)} '
             '${stop.from.isEmpty ? '' : '${stop.from} > '}${stop.page} '
             '${stop.touch ? (english ? 'clicks lost' : 'cliques perdidos') : time(stop.time)}'
-            '${stop.built + stop.drawn == Duration.zero ? '' : english ? ' (${time(stop.built)} building, ${time(stop.drawn)} drawing)' : ' (${time(stop.built)} montando, ${time(stop.drawn)} desenhando)'}',
+            '${stop.built + stop.drawn + stop.held + stop.queued == Duration.zero ? '' : ' (${[
+                '${time(stop.held)} ${english ? 'busy' : 'ocupado'}',
+                '${time(stop.built)} ${english ? 'building' : 'montando'}',
+                '${time(stop.queued)} ${english ? 'in line' : 'na fila'}',
+                '${time(stop.drawn)} ${english ? 'drawing' : 'desenhando'}',
+              ].join(', ')})'}'
+            '${stop.jobs.isEmpty ? '' : ' [${stop.jobs.join(', ')}]'}',
+      if (total > 6) english ? '$total in all' : '$total no total',
     ].join('; ');
   }
 }
@@ -97,6 +152,14 @@ typedef UiStop = ({
   /// How much of it was putting the page together, and drawing it.
   Duration built,
   Duration drawn,
+
+  /// The time before it started, with the app doing something else, and the
+  /// time put together and waiting to be drawn.
+  Duration held,
+  Duration queued,
+
+  /// What the app was doing by itself.
+  Set<String> jobs,
 });
 
 /// Keeps the mouse working when something over the page was never measured,

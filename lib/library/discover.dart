@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 
 import '../domain/track.dart';
 import '../persistence/library_store.dart';
 import '../persistence/scrobble_archive.dart';
 import 'catalog.dart';
+import 'library_desk.dart';
 import 'mix_exclusions.dart';
 import 'local_metadata.dart' show albumKey, compareAlbumTracks;
 import 'scrobble_match.dart';
@@ -466,11 +466,8 @@ Future<DiscoverResult> loadDiscover(
   final date = now ?? DateTime.now();
   final (local, online) = await readPlays(store);
   final (weekLocal, weekOnline) = await readPlays(store, week: date);
-  return compute(_discover, ((
-    tracks: [
-      for (final track in tracks)
-        if (!track.libraryHidden) track,
-    ],
+  return LibraryDesk.shared.askTracks(tracks, _discover, ((
+    tracks: const <Track>[],
     local: local,
     online: online,
     favoriteArtists: favoriteArtists,
@@ -525,8 +522,26 @@ Map<String, TrackPlays> _plays(
   return result;
 }
 
-DiscoverResult _discover((DiscoverInput, Set<String>) work) =>
-    prepareDiscover(work.$1, out: work.$2);
+/// The songs are the ones the worker already has.
+DiscoverResult _discover(
+  CatalogIndex index,
+  (DiscoverInput, Set<String>) work,
+) {
+  final (input, out) = work;
+  return prepareDiscover((
+    tracks: [
+      for (final track in index.tracks)
+        if (!track.libraryHidden) track,
+    ],
+    local: input.local,
+    online: input.online,
+    favoriteArtists: input.favoriteArtists,
+    seed: input.seed,
+    now: input.now,
+    weekLocal: input.weekLocal,
+    weekOnline: input.weekOnline,
+  ), out: out);
+}
 
 /// Songs of [out] count in the numbers, but are not suggested.
 DiscoverResult prepareDiscover(

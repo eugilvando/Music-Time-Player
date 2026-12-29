@@ -82,6 +82,21 @@ class IntelligentQueueWork {
 List<Track> prepareIntelligentQueue(IntelligentQueueWork work) =>
     intelligentTracks(work);
 
+/// [prepareIntelligentQueue] with the songs the worker already has.
+List<Track> queueFromDesk(CatalogIndex index, IntelligentQueueWork work) =>
+    prepareIntelligentQueue(
+      IntelligentQueueWork(
+        index.tracks,
+        work.queue,
+        automatic: work.automatic,
+        offline: work.offline,
+        offlineOnly: work.offlineOnly,
+        similar: work.similar,
+        mode: work.mode,
+        count: work.count,
+      ),
+    );
+
 List<Track> intelligentTracks(IntelligentQueueWork work, {Random? random}) {
   final context = QueueContext(work.queue, automatic: work.automatic)
     ..analyze();
@@ -148,6 +163,20 @@ class SmartFlowWork {
   final Set<String> offline;
   final bool offlineOnly;
 }
+
+/// [prepareSmartFlow] with the songs the worker already has.
+Map<int, Track> flowFromDesk(CatalogIndex index, SmartFlowWork work) =>
+    prepareSmartFlow(
+      SmartFlowWork(
+        index.tracks,
+        work.queue,
+        work.anchors,
+        mode: work.mode,
+        similar: work.similar,
+        offline: work.offline,
+        offlineOnly: work.offlineOnly,
+      ),
+    );
 
 Map<int, Track> prepareSmartFlow(SmartFlowWork work) {
   final used = work.queue.map((t) => t.id).toSet();

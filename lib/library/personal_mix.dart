@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../domain/track.dart';
 import '../infrastructure/lastfm.dart';
@@ -29,7 +28,7 @@ Future<List<Track>> personalTopMix({
     try {
       final remote = await source.load();
       if (remote.isEmpty) continue;
-      final report = await compute(matchLastFmProfile, (remote, tracks));
+      final report = await matchProfileAway(remote, tracks);
       final used = <String>{};
       final found = [
         for (final id in report.ids)

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'vivid.dart' show thousands;
 import 'vivid_dialog.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../library/community_data.dart';
@@ -113,7 +112,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
         includeCovers: false,
         includeHidden: true,
       );
-      final report = await compute(matchLastFmProfile, (remote, tracks));
+      final report = await matchProfileAway(remote, tracks);
       if (!mounted) return;
       if (report.entries.isEmpty) {
         throw StateError('Nenhum favorito retornado pelo ListenBrainz');

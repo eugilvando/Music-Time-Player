@@ -11,7 +11,6 @@ import 'additional_source_settings.dart';
 import '../sources/additional_sources.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../sources/provider_connections.dart';
@@ -733,7 +732,7 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
         includeCovers: false,
         includeHidden: true,
       );
-      final report = await compute(matchLastFmProfile, (remote, tracks));
+      final report = await matchProfileAway(remote, tracks);
       if (!mounted) return;
       if (report.entries.isEmpty) {
         throw StateError('Nenhuma faixa retornada pelo Last.fm');

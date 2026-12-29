@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import '../domain/track.dart';
 import '../persistence/library_store.dart';
+import 'catalog.dart';
 import 'converted_files.dart';
+import 'library_desk.dart';
 import 'library_health.dart';
 import 'repair_pairs.dart';
 
@@ -144,6 +144,14 @@ LibraryCheckup reviewLibrary(CheckupInput input) {
   );
 }
 
+LibraryCheckup _review(CatalogIndex index, CheckupInput input) => reviewLibrary((
+  catalog: index.tracks,
+  excluded: input.excluded,
+  linked: input.linked,
+  archived: input.archived,
+  together: input.together,
+));
+
 Future<LibraryCheckup> checkLibrary(
   LibraryStore store, {
   Set<String> together = const {},
@@ -153,8 +161,8 @@ Future<LibraryCheckup> checkLibrary(
     includeHidden: true,
   );
   final state = await store.conversionState();
-  return compute(reviewLibrary, (
-    catalog: catalog,
+  return LibraryDesk.shared.askTracks(catalog, _review, (
+    catalog: const <Track>[],
     excluded: state.excluded,
     linked: state.linked,
     archived: state.archived,

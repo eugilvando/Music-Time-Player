@@ -82,4 +82,31 @@ void main() {
     }
     expect(watch.stops, hasLength(30));
   });
+
+  test('says what held it and what the app was doing', () async {
+    var at = DateTime(2026, 12, 29, 9, 30);
+    final watch = UiWatch(now: () => at)..visit('home');
+    await watch.during('sync', () async {});
+    await watch.during('backup', () async {
+      at = at.add(const Duration(seconds: 3));
+      watch.note(
+        const Duration(milliseconds: 2700),
+        held: const Duration(milliseconds: 2100),
+        built: const Duration(milliseconds: 300),
+        queued: const Duration(milliseconds: 100),
+        drawn: const Duration(milliseconds: 200),
+      );
+    });
+    expect(
+      watch.summary(english: false),
+      '09:30 home 2,7 s (2,1 s ocupado, 0,3 s montando, 0,1 s na fila, 0,2 s desenhando) [backup]',
+    );
+    at = at.add(const Duration(minutes: 1));
+    watch.note(UiWatch.long);
+    expect(watch.stops.last.jobs, isEmpty);
+    for (var i = 0; i < 40; i++) {
+      watch.note(UiWatch.long);
+    }
+    expect(watch.summary(english: true), endsWith('42 in all'));
+  });
 }

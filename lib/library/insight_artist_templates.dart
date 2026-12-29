@@ -162,8 +162,8 @@ class InsightArtistTemplates {
     if (criterion == 'artist_radio') {
       final similar = (await similarity.nearest(artist, offline: offline)).names;
       if (similar.isEmpty) throw StateError('No known similar artists');
-      final made = await compute(prepareRankedRadio, (
-        work: (
+      final made = await previewAway(
+        (
           tracks: catalog,
           artist: artist,
           count: limit,
@@ -171,7 +171,7 @@ class InsightArtistTemplates {
           local: false,
           similar: similar,
         ),
-        seeds: const <Track>[],
+        const <Track>[],
         known: (
           rankings: await topTitlesOf([
             artist,
@@ -181,7 +181,7 @@ class InsightArtistTemplates {
           favorites: await store.favoriteIds(),
         ),
         seed: Random().nextInt(1 << 30),
-      ));
+      );
       if (made.fallbackMix || made.tracks.isEmpty) {
         throw StateError('No known similar artists');
       }
@@ -189,7 +189,7 @@ class InsightArtistTemplates {
     }
     final lists = await artistRankings(artist, offline: offline);
     final top = mergeSources(lists, _trackKey);
-    final matched = await compute(matchLastFmProfile, (top, catalog));
+    final matched = await matchProfileAway(top, catalog);
     final found = matched.entries
         .where((e) => e.candidates.isNotEmpty)
         .take(limit)

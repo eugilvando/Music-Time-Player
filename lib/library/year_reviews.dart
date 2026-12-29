@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
 
 import '../domain/track.dart';
 import '../persistence/scrobble_archive.dart';
 import 'alternative_insights.dart';
+import 'catalog.dart' show CatalogIndex;
 import 'library_desk.dart';
 import 'listening_insights.dart';
 import 'year_review.dart';
@@ -313,13 +313,22 @@ class YearReviews {
       );
     }
     if (plays.isEmpty) return null;
-    return compute(reviewYear, (
+    return LibraryDesk.shared.askTracks(library, _review, (
       year: year,
       now: now(),
       plays: plays,
       known: known,
       sinceEver: local,
-      library: List.of(library),
+      library: const <Track>[],
     ));
   }
 }
+
+YearReview? _review(CatalogIndex index, YearWork work) => reviewYear((
+  year: work.year,
+  now: work.now,
+  plays: work.plays,
+  known: work.known,
+  sinceEver: work.sinceEver,
+  library: index.tracks,
+));

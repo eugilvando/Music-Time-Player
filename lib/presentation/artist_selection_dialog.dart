@@ -5,7 +5,6 @@ import 'design_icon.dart';
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
@@ -200,20 +199,13 @@ class _ArtistSelectionDialogState extends State<_ArtistSelectionDialog> {
           local: ranked.remoteMatches == 0,
           fallbackMix: false,
         );
-      } else if (known != null) {
-        result = await compute(prepareRankedRadio, (
-          work: work,
-          seeds: widget.seeds,
+      } else {
+        result = await previewAway(
+          work,
+          widget.seeds,
           known: known,
           seed: Random().nextInt(1 << 30),
-        ));
-      } else {
-        result = widget.seeds.isEmpty
-            ? await compute(prepareArtistPreview, work)
-            : await compute(prepareItemPreview, (
-                work: work,
-                seeds: widget.seeds,
-              ));
+        );
       }
       if (!mounted || request != generation) return;
       if (mounted) {

@@ -1,6 +1,7 @@
 import '../domain/track.dart';
 import 'artist_selection.dart';
 import 'catalog.dart';
+import 'library_desk.dart';
 import 'playlist_maker.dart';
 
 /// What orders the songs of a radio: the titles of each artist
@@ -29,6 +30,48 @@ const radioArtists = 12;
 /// A radio with the most popular songs of the artist and of the similar ones
 /// that are in the library, in turn. Songs without a ranking follow the plays
 /// and the favorites. With [RankedRadioWork.seeds], the first one opens it.
+ArtistPreviewWork _with(List<Track> tracks, ArtistPreviewWork work) => (
+  tracks: tracks,
+  artist: work.artist,
+  count: work.count,
+  radio: work.radio,
+  local: work.local,
+  similar: work.similar,
+);
+
+/// The songs for an artist, a radio or an item, with the library sent to the
+/// worker in parts, or already there.
+Future<ArtistPreview> previewAway(
+  ArtistPreviewWork work,
+  List<Track> seeds, {
+  RadioKnown? known,
+  int seed = 0,
+}) => LibraryDesk.shared.askTracks(work.tracks, _preview, (
+  work: _with(const [], work),
+  seeds: seeds,
+  known: known,
+  seed: seed,
+));
+
+ArtistPreview _preview(
+  CatalogIndex index,
+  ({ArtistPreviewWork work, List<Track> seeds, RadioKnown? known, int seed})
+  input,
+) {
+  final work = _with(index.tracks, input.work);
+  if (input.known case final known?) {
+    return prepareRankedRadio((
+      work: work,
+      seeds: input.seeds,
+      known: known,
+      seed: input.seed,
+    ));
+  }
+  return input.seeds.isEmpty
+      ? prepareArtistPreview(work)
+      : prepareItemPreview((work: work, seeds: input.seeds));
+}
+
 ArtistPreview prepareRankedRadio(RankedRadioWork input) {
   final work = input.work;
   final plain = input.seeds.isEmpty
