@@ -202,7 +202,7 @@
   // Apoio pelo PayPal: sem link válido, a seção fica escondida no site publicado
   const support = one('#apoiar');
   const button = one('[data-paypal]');
-  const link = (window.MUSIC_TIME_SITE?.paypal ?? '').trim();
+  const link = (window.MUSIC_TIME_SITE?.paypal?.[english ? 'en' : 'pt'] ?? '').trim();
   const valid = /^https:\/\/(www\.)?(paypal\.com|paypal\.me)\/\S+$/.test(link);
   const published = window.location.hostname.endsWith('.github.io');
   const visible = valid || !published;

@@ -3410,6 +3410,39 @@ body > footer {
     max-width: 1280px;
     margin-inline: auto;
   }
+  /* Título e texto em duas colunas, cores no centro, acima da tela; a base do card passa só um pouco da dobra */
+  .topo-cartao {
+    padding-top: clamp(48px, 5vw, 72px);
+  }
+  .topo-conteudo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(500px, 42%);
+    align-items: center;
+    column-gap: clamp(32px, 5vw, 72px);
+  }
+  .notas-topo .topo-conteudo {
+    display: block;
+  }
+  .topo .topo-titulo {
+    font-size: clamp(46px, 6.4vw, 92px);
+  }
+  .topo .topo-caixa-6 {
+    display: contents;
+  }
+  .topo-caixa-6 > :last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: clamp(28px, 3vw, 44px);
+    text-align: center;
+  }
+  .topo-tela {
+    margin-top: 32px;
+  }
+  .topo-tela img {
+    aspect-ratio: auto;
+    height: clamp(420px, calc(100svh - 390px), 56.25vw);
+    max-height: 720px;
+  }
 }
 @media (max-width: 760px) {
   .topo .topo-nav {
