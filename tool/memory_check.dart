@@ -492,7 +492,7 @@ Future<void> check() async {
       if (slow.isNotEmpty && slow.first.totalSpan.inMilliseconds > 150 || gaps.isNotEmpty && gaps.first.$2 > 150000) await Isolate.run(_teller(_log.path, uri, from, until, true));
     }
     const his = [AppSection.nowPlaying, AppSection.settings, AppSection.home, AppSection.library, AppSection.home, AppSection.library, AppSection.albums, AppSection.home, AppSection.library, AppSection.artists, AppSection.home];
-    await library.controller.pause();
+    await library.controller.toggle();
     await tour('first', his, 1200);
     await tour('warm', his, 1200);
     await tour('warm fast', his, 350);
