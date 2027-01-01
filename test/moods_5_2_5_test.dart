@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/application/playlist_workshop.dart';
 import 'package:music_time/domain/track.dart';
@@ -12,6 +13,7 @@ import 'package:music_time/library/mood_playlist.dart';
 import 'package:music_time/library/song_versions.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/mood_cards.dart';
+import 'package:music_time/presentation/ui_language.dart';
 
 Future<LastFmClient> noApi() async => throw StateError('offline');
 
@@ -106,7 +108,7 @@ void main() {
             () => LibraryStore.open(':memory:'),
           ))!;
           final byId = {for (final t in library) t.id: t};
-          final player = ChangeNotifier();
+          final player = ValueNotifier(0);
           (String?, bool) state = (null, false);
           final played = <String>[], opened = <String>[];
           var toggled = 0;
@@ -115,8 +117,8 @@ void main() {
               locale: Locale(language),
               supportedLocales: const [Locale('pt'), Locale('en')],
               localizationsDelegates: const [
-                DefaultMaterialLocalizations.delegate,
-                DefaultWidgetsLocalizations.delegate,
+                UiLanguageDelegate(),
+                ...GlobalMaterialLocalizations.delegates,
               ],
               theme: ThemeData(brightness: brightness),
               home: Scaffold(
@@ -138,7 +140,7 @@ void main() {
                     onPlay: (tracks, title) {
                       played.add('$title ${tracks.length}');
                       state = (title, true);
-                      player.notifyListeners();
+                      player.value++;
                     },
                     onOpen: opened.add,
                     now: now,
@@ -147,7 +149,7 @@ void main() {
                     onToggle: () {
                       toggled++;
                       state = (state.$1, !state.$2);
-                      player.notifyListeners();
+                      player.value++;
                     },
                   ),
                 ),
