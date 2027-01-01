@@ -5,12 +5,33 @@ Everything that changed in Music Time, from the first public version to the late
 The packages are in [Releases](https://github.com/eugilvando/Music-Time-Player/releases). How to install, update or go back is in the notes of each version, in [docs/releases](docs/releases).
 
 <!-- versions -->
-- **5:** [5.2.4](#524) · [5.2.3](#523) · [5.2.2](#522) · [5.2.1](#521) · [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
+- **5:** [5.2.5](#525) · [5.2.4](#524) · [5.2.3](#523) · [5.2.2](#522) · [5.2.1](#521) · [5.2.0](#520) · [5.1.0](#510) · [5.0.1](#501) · [5.0.0](#500)
 - **4:** [4.2.0](#420) · [4.1.1](#411) · [4.1.0](#410) · [4.0.0](#400)
 - **3:** [3.5.0](#350) · [3.3.0](#330) · [3.2.0](#320) · [3.1.0](#310) · [3.0.11](#3011) · [3.0.10](#3010) · [3.0.9](#309) · [3.0.8](#308) · [3.0.7](#307) · [3.0.6](#306) · [3.0.5](#305) · [3.0.4](#304) · [3.0.3](#303) · [3.0.2](#302) · [3.0.1](#301) · [3.0.0](#300)
 - **2:** [2.10.0](#2100) · [2.9.0](#290) · [2.8.0](#280) · [2.7.1](#271) · [2.7.0](#270) · [2.6.1](#261) · [2.6.0](#260) · [2.5.5](#255) · [2.5.4](#254) · [2.5.3](#253) · [2.5.2](#252) · [2.5.1](#251) · [2.5.0](#250) · [2.4.1](#241) · [2.4.0](#240) · [2.3.0](#230) · [2.2.1](#221) · [2.2.0](#220) · [2.0.0](#200)
 - **1:** [1.2.1](#121)
 <!-- /versions -->
+
+## 5.2.5
+
+*1 January 2027*
+
+### New
+
+- **Moods in *Discover*.** *For the moment* has a card for each mood with enough songs in your library: calm, happy, energetic, intense, focus, party, romantic and melancholic. The button plays 30 songs, the ones you heard least first. The card opens *Make a playlist* with that mood. The songs are the same all day, and work offline.
+- **Swap a song in a playlist.** While editing a playlist, each song has a button that shows its other versions in your library (studio, live, acoustic, remix) or looks for another song. The new one goes in the same position, and nothing changes until you save. With several songs chosen, *Studio version* swaps all the ones that have it.
+- **Export what you heard to ListenBrainz.** In *Statistics*, *Export* saves a file in the format that ListenBrainz imports, with only what your account is missing or with everything that played here. Music Time sends nothing: you choose the file on their site. The spreadsheet (CSV) is still there.
+
+### Fixed
+
+- **A backup of Windows restores on Linux and macOS.** When the system did not accept to keep the passwords of the accounts, everything that had been restored was undone. Now songs, playlists and plays stay, and the app says which accounts to connect again. On macOS the app can keep those passwords.
+- Songs in folders of another system are not added as if they were on this computer. When you add the folder here and restore the backup again, they take their places in the playlists.
+- **Years imported later into ListenBrainz** show up in *All* in *Statistics*. Before, each period was read only once, and plays that arrived later with old dates stayed out. In Settings, Integrations, *Read everything again* reads the whole account.
+
+### Faster
+
+- *Favorites* is prepared before it opens, and never holds the screen in large libraries.
+- *Playlists* opens with its list and covers ready the first time.
 
 ## 5.2.4
 

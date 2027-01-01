@@ -1,0 +1,22 @@
+# Music Time 5.2.5
+
+## New
+
+- **Moods in *Discover*.** *For the moment* has a card for each mood with enough songs in your library: calm, happy, energetic, intense, focus, party, romantic and melancholic. The button plays 30 songs, the ones you heard least first. The card opens *Make a playlist* with that mood. The songs are the same all day, and work offline.
+- **Swap a song in a playlist.** While editing a playlist, each song has a button that shows its other versions in your library (studio, live, acoustic, remix) or looks for another song. The new one goes in the same position, and nothing changes until you save. With several songs chosen, *Studio version* swaps all the ones that have it.
+- **Export what you heard to ListenBrainz.** In *Statistics*, *Export* saves a file in the format that ListenBrainz imports, with only what your account is missing or with everything that played here. Music Time sends nothing: you choose the file on their site. The spreadsheet (CSV) is still there.
+
+## Fixed
+
+- **A backup of Windows restores on Linux and macOS.** When the system did not accept to keep the passwords of the accounts, everything that had been restored was undone. Now songs, playlists and plays stay, and the app says which accounts to connect again. On macOS the app can keep those passwords.
+- Songs in folders of another system are not added as if they were on this computer. When you add the folder here and restore the backup again, they take their places in the playlists.
+- **Years imported later into ListenBrainz** show up in *All* in *Statistics*. Before, each period was read only once, and plays that arrived later with old dates stayed out. In Settings, Integrations, *Read everything again* reads the whole account.
+
+## Faster
+
+- *Favorites* is prepared before it opens, and never holds the screen in large libraries.
+- *Playlists* opens with its list and covers ready the first time.
+
+## Going back
+
+- The library is not changed: 5.2.4 opens it as it is.
