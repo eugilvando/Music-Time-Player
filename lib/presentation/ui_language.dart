@@ -369,8 +369,9 @@ const englishLabels = <String, String>{
   'Adicionada': 'Added',
   'Favorita': 'Favorite',
   'Esquecer reproduções lidas': 'Forget listens already read',
-  'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.':
-      'Use it only if you edited or deleted old listens on the website: the next Statistics update reads everything again.',
+  'Apaga a cópia deste computador e lê a conta desde o início. As contagens caem e voltam aos poucos.':
+      'Deletes the copy on this computer and reads the account from the beginning. The counts drop and come back little by little.',
+  'Ler tudo de novo': 'Read everything again',
   'Desfoque na barra flutuante': 'Blur behind the floating bar',
   'Desfoca o que passa por baixo da barra. Desligue se a rolagem engasgar; a barra fica mais opaca.':
       'Blurs what scrolls under the bar. Turn it off if scrolling stutters; the bar becomes more opaque.',

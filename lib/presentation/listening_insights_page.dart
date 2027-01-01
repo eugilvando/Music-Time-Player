@@ -85,7 +85,13 @@ class ListeningInsightsPage extends StatefulWidget {
     this.year,
     this.month,
     this.arrived = 0,
+    this.onRefresh,
+    this.onRefreshed,
   });
+
+  /// Asked before the numbers are refreshed, and after they show: what is
+  /// already on this computer comes first, and then what is new elsewhere.
+  final Future<void> Function()? onRefresh, onRefreshed;
 
   /// The month to start with, taken once.
   final ValueNotifier<String?>? month;
@@ -375,6 +381,10 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         setState(() => loading = false);
         return;
       }
+      if (refresh) {
+        await widget.onRefresh?.call();
+        if (!mounted || ticket != generation) return;
+      }
       final reach = listeningReach(period, days, DateTime.now());
       final until = more && cached != null ? cached.until : reach.until;
       final from = more && cached != null ? cached.from : reach.from;
@@ -408,6 +418,7 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
         offset = 0;
       });
       await resolve(result);
+      if (refresh) unawaited(widget.onRefreshed?.call());
     } on ListeningCancelled {
       widget.repository.retryAutomaticRefresh(user, key);
       if (mounted && ticket == generation) setState(() => loading = false);

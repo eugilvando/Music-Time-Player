@@ -289,6 +289,139 @@ void main() {
     });
   }
 
+  test('an old year imported later arrives by itself', () async {
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    final library = songs(30);
+    await store.addTracks(library);
+    final archive = ScrobbleArchive(store.database, now: () => today);
+    int in2025(int i) => seconds(DateTime.utc(2025, 3)) + i * 3600;
+    // 2025 is empty the first time, and read.
+    var account = [
+      for (var i = 0; i < 30; i++)
+        play(i, seconds(DateTime.utc(2024, 6)) + i * 3600),
+      for (var i = 0; i < 30; i++)
+        play(i, seconds(DateTime.utc(2026, 6)) + i * 3600),
+    ];
+    final asked = <int>[];
+    final history = historyOf(
+      store,
+      () => library,
+      readers: () => [
+        OutsideReader(
+          source: 'listenbrainz',
+          user: 'gil',
+          first: (_) async => account.first.playedAt,
+          count: (_) async => account.length,
+          read: (from, until, request) async {
+            for (final gap in await archive.gaps(
+              'listenbrainz',
+              'gil',
+              seconds(from),
+              seconds(until),
+            )) {
+              asked.add(moment(gap.from).year);
+              await archive.save('listenbrainz', 'gil', gap, [
+                for (final p in account)
+                  if (seconds(p.playedAt!) case final at
+                      when at >= gap.from && at < gap.until)
+                    p,
+              ]);
+            }
+          },
+        ),
+      ],
+    );
+    addTearDown(history.dispose);
+    Future<int> of2025() async =>
+        (await store.database.rawQuery(
+              "SELECT COUNT(*) AS n FROM outside_plays WHERE started_at LIKE '2025%'",
+            )).single['n']
+            as int;
+    await history.update();
+    expect(history.plays, 60);
+    asked.clear();
+    await history.update();
+    expect(asked, isNot(contains(2025)));
+
+    account = [...account, for (var i = 0; i < 200; i++) play(i % 30, in2025(i))]
+      ..sort((a, b) => a.playedAt!.compareTo(b.playedAt!));
+    await history.update();
+    expect(await of2025(), 200);
+    expect(history.plays, 260);
+    expect(await state(store), await again(store, () => library));
+    // Once is enough.
+    asked.clear();
+    await history.update();
+    expect(asked, isNot(contains(2025)));
+  });
+
+  test('a service that counts more than it gives is not read forever', () async {
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    final library = songs(30);
+    await store.addTracks(library);
+    final archive = ScrobbleArchive(store.database, now: () => today);
+    var old = 0;
+    final history = historyOf(
+      store,
+      () => library,
+      readers: () => [
+        OutsideReader(
+          source: 'listenbrainz',
+          user: 'gil',
+          first: (_) async => DateTime.utc(2025),
+          count: (_) async => 500,
+          read: (from, until, request) async {
+            for (final gap in await archive.gaps(
+              'listenbrainz',
+              'gil',
+              seconds(from),
+              seconds(until),
+            )) {
+              if (moment(gap.from).year == 2025) old++;
+              await archive.save('listenbrainz', 'gil', gap, const []);
+            }
+          },
+        ),
+      ],
+    );
+    addTearDown(history.dispose);
+    for (var i = 0; i < 4; i++) {
+      await history.update();
+    }
+    expect(old, 2);
+  });
+
+  test('what a report read joins the rest without asking anyone', () async {
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    final library = songs(30);
+    await store.addTracks(library);
+    var reads = 0;
+    final history = historyOf(
+      store,
+      () => library,
+      readers: () => [
+        OutsideReader(
+          source: 'listenbrainz',
+          user: 'gil',
+          first: (_) async => null,
+          read: (_, _, _) async => reads++,
+        ),
+      ],
+    );
+    addTearDown(history.dispose);
+    await ScrobbleArchive(store.database, now: () => today).save(
+      'listenbrainz',
+      'gil',
+      (from: 1, until: 9000),
+      [play(1, 5000)],
+    );
+    await history.gathered();
+    expect((history.plays, reads), (1, 0));
+  });
+
   test('names for the reports are the same, asked once each', () async {
     final library = songs(40);
     final plays = [

@@ -94,6 +94,7 @@ class InsightsSourceRepositories {
     localApi,
     source: 'listenbrainz',
     catalog: catalog,
+    gathered: () => unawaited(providers.playHistory?.gathered()),
     transport: BrainzTransport(
       providers.client,
       'api.listenbrainz.org',
@@ -172,6 +173,8 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
               catalog: widget.catalog,
               catalogRevision: widget.catalogRevision,
               arrived: p.playHistory?.arrived ?? 0,
+              onRefresh: source == 'all' ? p.playHistory?.gathered : null,
+              onRefreshed: source == 'all' ? p.playHistory?.update : null,
               availableOffline: widget.availableOffline,
               onPlay: widget.onPlay,
               onSaved: widget.onSaved,

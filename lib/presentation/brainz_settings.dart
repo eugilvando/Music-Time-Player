@@ -345,7 +345,7 @@ class _BrainzSettingsState extends State<BrainzSettings> {
             SettingRow(
               label: 'Esquecer reproduções lidas',
               description:
-                  'Use só se você editou ou apagou reproduções antigas no site: a próxima atualização das Estatísticas lê tudo de novo.',
+                  'Apaga a cópia deste computador e lê a conta desde o início. As contagens caem e voltam aos poucos.',
               control: TextButton(
                 key: const ValueKey('listenbrainz.read_again'),
                 onPressed: p.busy
@@ -645,9 +645,23 @@ class _TogetherStatus extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            OutlinedButton(
-              onPressed: history.working ? null : history.update,
-              child: const UiText('Atualizar agora'),
+            Flexible(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  TextButton(
+                    key: const ValueKey('integrations.read_all'),
+                    onPressed: history.working ? null : history.readAgain,
+                    child: const UiText('Ler tudo de novo'),
+                  ),
+                  OutlinedButton(
+                    onPressed: history.working ? null : history.update,
+                    child: const UiText('Atualizar agora'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

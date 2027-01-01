@@ -714,6 +714,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             user: brainz,
             first: (request) =>
                 insightSources.brainz.firstPlay(brainz, request),
+            count: (request) =>
+                insightSources.brainz.countPlays(brainz, request),
             read: (from, until, request) => insightSources.brainz.readPeriod(
               brainz,
               from,

@@ -20,6 +20,7 @@ class AlternativeInsights extends ListeningInsightsRepository {
     this.transport,
     this.allowed,
     this.catalog,
+    this.gathered,
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 6),
@@ -32,6 +33,9 @@ class AlternativeInsights extends ListeningInsightsRepository {
   /// players with slightly different names.
   final List<Track> Function()? catalog;
   final List<Duration> retryDelays;
+
+  /// Called after a report read plays that were not here.
+  final void Function()? gathered;
   late final archive = ScrobbleArchive(store.database);
 
   /// Plays per request; the service accepts up to 1,000.
@@ -139,6 +143,25 @@ class AlternativeInsights extends ListeningInsightsRepository {
     return at is int && at > 0
         ? DateTime.fromMillisecondsSinceEpoch(at * 1000, isUtc: true)
         : null;
+  }
+
+  /// How many plays the account has; null when the service does not say.
+  Future<int?> countPlays(String user, ListeningRequest request) async {
+    request.check();
+    if (allowed != null && !allowed!()) return null;
+    try {
+      final body = await transport!.requestAny(
+        '/1/user/${Uri.encodeComponent(user)}/listen-count',
+        guard: () => !request.cancelled && (allowed?.call() ?? true),
+        timeout: const Duration(seconds: 20),
+      );
+      final payload = body is Map ? body['payload'] : null;
+      final count = payload is Map ? payload['count'] : null;
+      return count is int ? count : null;
+    } catch (_) {
+      // Only an extra check: the plays were already read.
+      return null;
+    }
   }
 
   /// Reads what the archive does not have yet, from the newest play to the
@@ -335,6 +358,7 @@ class AlternativeInsights extends ListeningInsightsRepository {
       }
       final first = previous.millisecondsSinceEpoch ~/ 1000;
       invalid = await _readMissing(user, first, cursor, request, onProgress);
+      gathered?.call();
       events.addAll(await archive.plays(source, user, first, cursor));
     }
     final library = catalog?.call();

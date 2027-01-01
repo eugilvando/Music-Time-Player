@@ -253,8 +253,12 @@ class OutsideReader {
     required this.user,
     required this.first,
     required this.read,
+    this.count,
   });
   final String source, user;
+
+  /// How many plays the account has; null when it is not known.
+  final Future<int?> Function(ListeningRequest request)? count;
 
   /// When the account began; null when it is not known.
   final Future<DateTime?> Function(ListeningRequest request) first;
@@ -359,6 +363,37 @@ class PlayHistory extends ChangeNotifier {
     await update();
   }
 
+  /// Plays were read for something else, like a report: they come in now.
+  /// Asks nothing of the services.
+  Future<void> gathered() async {
+    // What is being read puts everything together as it goes.
+    if (_job != null && !_onlyLibrary) return;
+    await libraryChanged();
+  }
+
+  /// Reads every year again. What is here stays until each part arrives.
+  Future<void> readAgain() async {
+    stop();
+    await _job;
+    for (final reader in readers()) {
+      await _forgetRanges(reader);
+    }
+    await update();
+  }
+
+  Future<void> _forgetRanges(OutsideReader reader) async {
+    final db = store.database;
+    for (final statement in ScrobbleArchive.createStatements) {
+      await db.execute(statement);
+    }
+    await db.delete(
+      'scrobble_ranges',
+      where: 'source=? AND user=?',
+      whereArgs: [reader.source, reader.user.toLowerCase()],
+    );
+    _firsts.remove('${reader.source}|${reader.user.toLowerCase()}');
+  }
+
   /// The library changed: plays may belong to other songs now. Asks nothing
   /// of the services.
   Future<void> libraryChanged() =>
@@ -451,6 +486,62 @@ class PlayHistory extends ChangeNotifier {
       'deep': brief ? deep : moment,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     await fold();
+    await _years(reader, request, today);
+    if (await _short(reader, request)) {
+      await _forgetRanges(reader);
+      await _years(reader, request, today);
+      await _short(reader, request, settled: true);
+    }
+  }
+
+  /// A difference this small is of plays told twice in the same second.
+  static const _slack = 20;
+
+  /// Whether the account has plays that are not here, though every year was
+  /// read: they were sent later with an old date, like an imported history.
+  /// What is still missing after reading all again is kept in mind, so that
+  /// it is not read every time.
+  Future<bool> _short(
+    OutsideReader reader,
+    ListeningRequest request, {
+    bool settled = false,
+  }) async {
+    final told = await reader.count?.call(request);
+    request.check();
+    if (told == null) return false;
+    final db = store.database, account = reader.user.toLowerCase();
+    final kept =
+        (await db.rawQuery(
+              'SELECT COUNT(*) AS plays FROM scrobble_archive WHERE source=? AND user=?',
+              [reader.source, account],
+            )).single['plays']
+            as int;
+    final name = '${reader.source}#count';
+    if (settled) {
+      await db.insert('scrobble_reads', {
+        'source': name,
+        'user': account,
+        'at': told,
+        'deep': kept,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      return false;
+    }
+    final last = (await db.query(
+      'scrobble_reads',
+      where: 'source=? AND user=?',
+      whereArgs: [name, account],
+    )).firstOrNull;
+    final usual = last == null
+        ? 0
+        : math.max(0, (last['at'] as int) - (last['deep'] as int));
+    return told - kept > usual + _slack;
+  }
+
+  Future<void> _years(
+    OutsideReader reader,
+    ListeningRequest request,
+    DateTime today,
+  ) async {
     final key = '${reader.source}|${reader.user.toLowerCase()}';
     if (!_firsts.containsKey(key)) _firsts[key] = await reader.first(request);
     request.check();
