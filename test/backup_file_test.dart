@@ -174,11 +174,12 @@ void main() {
     'playlist-only and legacy inline covers survive selective restore',
     () async {
       await from.addTracks([
-        const Track(
+        Track(
           id: 'legacy',
           title: 'Legacy',
           artist: 'Test',
-          localPath: 'C:/legacy.mp3',
+          // Of this system: one of another would stay out.
+          localPath: '${dir.path}/legacy.mp3',
         ),
       ]);
       final bytes = Uint8List.fromList([9, 8, 7]);
