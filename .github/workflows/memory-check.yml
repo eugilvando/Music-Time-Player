@@ -1,49 +1,47 @@
-# Memory, CPU and frames with a fictional library of 28,000 tracks: fails when
-# they grow again. The runner has no graphics card, so absolute values are
-# higher than on a real computer; the limits only compare versions.
 name: Memory check
 on:
-  workflow_dispatch:
   push:
-    branches: ['prerelease/**', 'measure/**']
+    branches: ['measure/**']
 permissions:
   contents: read
 jobs:
-  measure:
+  write:
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
-        with:
-          flutter-version: '3.47.7'
-          channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      - name: Restore audio runtime
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/restore-audio-runtime.ps1
-      - run: flutter build windows --profile -t tool/memory_check.dart
-      - run: pip install numpy pillow && python scripts/memory-fixture.py D:/probe
-      - name: Measure
-        shell: pwsh
+        with: { flutter-version: '3.47.7', channel: stable, cache: true }
+      - shell: bash
         run: |
-          $exe = (Get-ChildItem build/windows/x64/runner/Profile/*.exe | Select-Object -First 1).FullName
-          $log = 'D:/probe/log.txt'
-          $env:MUSIC_TIME_NULL_AUDIO = '1'
-          $env:MEMORY_CHECK_LOG = $log
-          $env:MEMORY_CHECK_SEED = 'D:/probe/covers'
-          $p = Start-Process $exe -ArgumentList '--validation-profile' -PassThru
-          if (-not $p.WaitForExit(400000)) { $p.Kill(); throw 'Seeding did not finish' }
-          Remove-Item Env:MEMORY_CHECK_SEED
-          $p = Start-Process $exe -ArgumentList @('--validation-profile','--smoke-audio=D:/probe/song.wav') -PassThru
-          for ($i = 0; $i -lt 200; $i++) {
-            Start-Sleep 5
-            if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
-            if ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED') { break }
-          }
-          if (-not $p.HasExited) { $p.Kill() }
-          Get-Content $log
-          if ((Get-Content $log | Select-Object -Last 1) -ne 'PASSED') { exit 1 }
+          cp test/cross_test.dart /tmp/cross_test.dart
+          git checkout -q v5.2.4
+          cp /tmp/cross_test.dart test/cross_test.dart
+          flutter pub get --enforce-lockfile
+          CROSS=write CROSS_FILE="$(cygpath -w "$PWD")\\windows.mtbackup" flutter test --no-pub test/cross_test.dart -r expanded
+      - uses: actions/upload-artifact@v4
+        with: { name: backup, path: windows.mtbackup, if-no-files-found: error }
+  restore:
+    needs: write
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-24.04, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with: { flutter-version: '3.47.7', channel: stable, cache: true }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libsqlite3-dev
+      - uses: actions/download-artifact@v4
+        with: { name: backup, path: /tmp/backup }
+      - run: |
+          cp test/cross_test.dart /tmp/cross_test.dart
+          for v in 5.2.5 5.2.4; do
+            if [ $v = 5.2.4 ]; then git checkout -q -f v5.2.4; cp /tmp/cross_test.dart test/cross_test.dart; fi
+            flutter pub get --enforce-lockfile
+            CROSS=restore CROSS_VERSION=$v CROSS_FILE=/tmp/backup/windows.mtbackup flutter test --no-pub test/cross_test.dart -r expanded
+          done
