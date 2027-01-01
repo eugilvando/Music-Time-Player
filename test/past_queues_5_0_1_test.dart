@@ -174,6 +174,8 @@ void main() {
 
     // Without a notice of its own, but in the list.
     kept.clear();
+    // While a song opens, another queue is not taken.
+    await player.opened();
     await past.quietly(() => player.playQueue(b, 1, title: 'List B'));
     await past.load();
     expect(kept, isEmpty);

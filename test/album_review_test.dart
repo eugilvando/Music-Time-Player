@@ -187,7 +187,8 @@ void main() {
         title: 'One',
         artist: 'Band',
         album: 'Album',
-        localPath: '/album/1.mp3',
+        // Of this system: one of another is not restored.
+        localPath: '${root.path}/1.mp3',
         cover: source,
       ),
     ]);
