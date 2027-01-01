@@ -112,9 +112,9 @@ class PlaylistWorkshop {
         recipe: momentRecipe(mood),
         tags: tags,
         artistGenres: genres,
-        near: const {},
+        near: const <String, String>{},
         without: without,
-        kept: const [],
+        kept: const <(int, String)>[],
         seed: seed + i,
       ), ahead: wider);
       result.add((mood: mood, ids: made.ids, fits: made.fits));

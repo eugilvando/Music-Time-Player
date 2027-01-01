@@ -154,7 +154,7 @@ class LibraryMatcher {
   List<Track> recordings(String title, Iterable<String> artists) {
     final names = artistKeys(artists);
     return [
-      for (final (track, _) in _titles[looseTitle(title).base] ?? const [])
+      for (final (track, _) in _titles[looseTitle(title).base] ?? const <(Track, String)>[])
         if (_artistsOf(track).any(names.contains)) track,
     ];
   }
