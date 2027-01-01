@@ -1723,8 +1723,8 @@ extension VividCatalog on CatalogBrowserState {
                       : names.firstOrNull ?? values.firstOrNull?.artist ?? '',
                   album: album ? original.name : null,
                   catalog: artist ? catalogItems : values,
-                  version: artist
-                      ? '${widget.revision}|${filters.visibility}|${identityHashCode(widget.tracks)}'
+                  book: artist && widget.tracks.length > 1000
+                      ? artistBook
                       : null,
                   onArtist: openArtist,
                 ),
@@ -2374,15 +2374,33 @@ extension VividCatalog on CatalogBrowserState {
     final own = searchKey(artist.name);
     final key = '$own|${widget.revision}|${filters.visibility}';
     if (appearances case final saved? when saved.$1 == key) return saved.$2;
-    // The same names come many times.
-    final keys = <String, String>{};
-    String plain(String name) => keys[name] ??= searchKey(name);
+    final Iterable<Track> songs;
+    if (widget.tracks.length > 1000) {
+      final book = readyArtistBook;
+      if (book == null) {
+        // It is being made, and brings them.
+        unawaited(
+          artistBook().then(
+            (_) {
+              if (mounted) change(() {});
+            },
+            onError: (Object _) {},
+          ),
+        );
+        return const [];
+      }
+      songs = book.performed(artist.name).where(
+        (t) =>
+            filters.visibility == 'all' ||
+            t.libraryHidden == (filters.visibility == 'hidden'),
+      );
+    } else {
+      songs = catalogItems.where(
+        (t) => t.artistNames.any((n) => searchKey(n) == own),
+      );
+    }
     final found = [
-      for (final g in index.groups('albums', [
-        for (final t in catalogItems)
-          if (plain(t.artist).contains(own) || t.artists.length > 1)
-            if (t.artistNames.any((n) => plain(n) == own)) t,
-      ]))
+      for (final g in index.groups('albums', songs.toList()))
         if (!creditedTo(g, artist.name)) g,
     ];
     appearances = (key, found);

@@ -15,6 +15,7 @@ import 'catalog_filters_dialog.dart';
 import 'design_icon.dart';
 import 'mix_exclusions_panel.dart';
 import 'design_tokens.dart';
+import '../library/artist_book.dart';
 import '../library/favorite_catalog.dart';
 import 'media_card_size.dart';
 import 'page_scrollbar.dart';
@@ -119,6 +120,10 @@ class CatalogMemory {
   final derivedJobs = <String, Future<CatalogResult>>{};
   final favorites = <String, FavoriteCatalog>{};
   final favoriteJobs = <String, Future<FavoriteCatalog>>{};
+
+  /// Who is in each song, of one list of songs.
+  (List<Track>, ArtistBook)? artistBook;
+  (List<Track>, Future<ArtistBook>)? artistBookJob;
 
   /// Groups of the cards over the lists of albums and artists.
   final tops = <String, (String, List<(CatalogGroup, int)>)>{};
@@ -613,6 +618,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         category: list,
       ));
     }
+    unawaited(
+      artistBook(ahead: true).then((_) {}, onError: (Object _) {
+        // The page of an artist asks for it.
+      }),
+    );
     final (lovedSort, lovedDescending) = savedSort('favorites');
     final lovedFilters = savedFilters('favorites');
     final lovedKey = _favoriteKey(lovedFilters, lovedSort, lovedDescending);
@@ -912,6 +922,33 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             kept.favoriteJobs.remove(key);
           }),
     );
+  }
+
+  /// Null until it is made.
+  ArtistBook? get readyArtistBook => switch (memory.artistBook) {
+    (final tracks, final book) when identical(tracks, widget.tracks) => book,
+    _ => null,
+  };
+
+  Future<ArtistBook> artistBook({bool ahead = false}) {
+    if (readyArtistBook case final book?) return Future.value(book);
+    final tracks = widget.tracks, kept = memory;
+    if (kept.artistBookJob case (
+      final of,
+      final job,
+    ) when identical(of, tracks)) {
+      return job;
+    }
+    final job = LibraryDesk.shared
+        .ask(index, artistPlaces, null, ahead: ahead)
+        .then((places) {
+          final book = ArtistBook(tracks, places);
+          kept.artistBook = (tracks, book);
+          return book;
+        })
+        .whenComplete(() => kept.artistBookJob = null);
+    kept.artistBookJob = (tracks, job);
+    return job;
   }
 
   /// The favorites are ready when the page opens; if not, they come from

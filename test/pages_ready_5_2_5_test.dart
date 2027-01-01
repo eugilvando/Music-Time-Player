@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
+import 'package:music_time/library/artist_book.dart';
 import 'package:music_time/library/catalog.dart';
 import 'package:music_time/library/favorite_catalog.dart';
 import 'package:music_time/library/library_desk.dart';
@@ -56,6 +57,43 @@ void main() {
       expect(a.map((g) => (g.id, g.name)), b.map((g) => (g.id, g.name)));
       expect(a.first.tracks.toSet(), b.first.tracks.toSet());
     }
+  });
+
+  test('who is in each song, separated once', () async {
+    final tracks = [
+      const Track(
+        id: 'a',
+        localPath: 'a.mp3',
+        title: 'A',
+        artist: 'Lina Vale; Mar',
+        albumArtist: 'Os Vizinhos',
+      ),
+      const Track(id: 'b', localPath: 'b.mp3', title: 'B', artist: 'LINA VALE'),
+      const Track(id: 'c', localPath: 'c.mp3', title: 'C', artist: 'Açaí'),
+    ];
+    final index = CatalogIndex(
+      tracks: tracks,
+      favorites: const {},
+      offline: const {},
+      stats: const {},
+      sources: const {},
+    );
+    final desk = LibraryDesk();
+    final book = ArtistBook(
+      tracks,
+      await desk.ask(index, artistPlaces, null),
+    );
+    desk.close();
+    List<String> ids(Iterable<Track> tracks) => [for (final t in tracks) t.id];
+    expect(ids(book.credited('lina vale')), ['a', 'b']);
+    expect(ids(book.credited('Os Vizinhos')), ['a']);
+    // Of the album, and not in the song.
+    expect(book.performed('Os Vizinhos'), isEmpty);
+    expect(ids(book.performed('mar')), ['a']);
+    expect(ids(book.performed('acai')), ['c']);
+    expect(book.written('açaí'), 'Açaí');
+    expect(book.written('Nobody'), 'Nobody');
+    expect(book.credited('Nobody'), isEmpty);
   });
 
   test('the covers of playlists are kept within a limit', () {
