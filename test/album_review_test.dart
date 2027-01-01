@@ -177,6 +177,9 @@ void main() {
   });
 
   test('manual cover round-trips in artwork backup and restoring the source image keeps source bytes', () async {
+    // The paths of these songs are not the ones of Windows.
+    BackupArchive.windows = false;
+    addTearDown(() => BackupArchive.windows = Platform.isWindows);
     final png = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5WQAAAAASUVORK5CYII=',
     );
@@ -187,8 +190,7 @@ void main() {
         title: 'One',
         artist: 'Band',
         album: 'Album',
-        // Of this system: one of another is not restored.
-        localPath: '${root.path}/1.mp3',
+        localPath: '/album/1.mp3',
         cover: source,
       ),
     ]);
