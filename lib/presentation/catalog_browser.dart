@@ -927,7 +927,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       return;
     }
     final job = _favoriteJob(filters, activeSort, activeDescending);
-    if (widget.tracks.length <= 1000) {
+    // Hearts of songs are found at once; the ones of artists and albums need
+    // the names of the whole library.
+    if (widget.tracks.length <= 1000 ||
+        !index.collectionFavorites.any(
+          (k) => k.startsWith('artist:') || k.startsWith('album:'),
+        )) {
       favoriteData = favoriteCatalog(index, job);
       _keepFavorites(key, favoriteData);
       return;
@@ -1690,6 +1695,8 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       memory.derived.clear();
     }
     memory.favorites.clear();
+    // A heart changed: the page of favorites is made again before it opens.
+    if (same) schedulePrewarm();
     memory.indexRevision = widget.revision;
     return memory.index = cachedIndex = CatalogIndex(
       tracks: widget.tracks,

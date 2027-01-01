@@ -615,8 +615,10 @@ class PlaylistEditorState extends State<PlaylistEditor> {
               if (song.before case final before?) back(i, song, before),
               if (repeated.contains(song))
                 TonePill(ui(context, 'Repetida'), amberTone),
-              const SizedBox(width: 14),
-              Text(clock(track?.duration ?? Duration.zero)),
+              if (MediaQuery.sizeOf(context).width >= 620) ...[
+                const SizedBox(width: 14),
+                Text(clock(track?.duration ?? Duration.zero)),
+              ],
               const SizedBox(width: 6),
               if (PlaylistWorkshop.shared != null)
                 IconButton(
