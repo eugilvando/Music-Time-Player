@@ -149,6 +149,16 @@ class LibraryMatcher {
     ]),
   );
 
+  /// Every recording of a song: the same title, whatever its edition, by one
+  /// of [artists].
+  List<Track> recordings(String title, Iterable<String> artists) {
+    final names = artistKeys(artists);
+    return [
+      for (final (track, _) in _titles[looseTitle(title).base] ?? const [])
+        if (_artistsOf(track).any(names.contains)) track,
+    ];
+  }
+
   static bool _sameAlbum(Track track, LastFmTrack play) =>
       play.album.trim().isNotEmpty &&
       track.album.trim().isNotEmpty &&

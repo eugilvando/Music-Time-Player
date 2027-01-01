@@ -15,6 +15,7 @@ import 'design_tokens.dart';
 import 'dialog_fields.dart';
 import 'playlist_generate.dart';
 import 'playlist_picker.dart';
+import 'playlist_swap.dart';
 import 'selection_tools.dart';
 import 'settings_controls.dart';
 import 'ui_language.dart';
@@ -25,7 +26,10 @@ import 'vivid_rows.dart';
 /// A song in the list that is being edited. The same song twice is two of
 /// these.
 class DraftSong {
-  DraftSong(this.track, [this.row]);
+  DraftSong(this.track, [this.row, this.before]);
+
+  /// What was in this place, for a song that took it.
+  final DraftSong? before;
   final Track? track;
 
   /// How it was in the playlist; null for what was added now.
@@ -54,7 +58,9 @@ class PlaylistEditor extends StatefulWidget {
     required this.picture,
     required this.onDone,
     this.onRedo,
+    this.onListen,
   });
+  final Listen? onListen;
   final LibraryStore store;
   final int id;
   final String name;
@@ -185,6 +191,62 @@ class PlaylistEditorState extends State<PlaylistEditor> {
     if (more == null || more.isEmpty || !mounted) return;
     edit([...songs, for (final t in more) DraftSong(t)]);
   }
+
+  static SwapPlace _place(DraftSong song) => (
+    track: song.track,
+    title: song.title,
+    artist: song.track?.mainArtist ?? song.detail,
+  );
+
+  /// Another song, or another recording of the same, in the place of [song].
+  Future<void> swap(DraftSong song) async {
+    final workshop = PlaylistWorkshop.shared;
+    final at = songs.indexOf(song);
+    if (workshop == null || at < 0) return;
+    final covers = coversOf(context);
+    final next = await showDialog<Track>(
+      context: context,
+      builder: (_) => covers(
+        SwapSongDialog(
+          workshop: workshop,
+          place: _place(song),
+          position: at,
+          here: [for (final s in songs) s.track?.id],
+          onListen: widget.onListen,
+        ),
+      ),
+    );
+    if (next == null || !mounted) return;
+    put({song: next});
+  }
+
+  /// The studio recording of the chosen songs that have one.
+  Future<void> studio() async {
+    final workshop = PlaylistWorkshop.shared;
+    if (workshop == null) return;
+    final from = [for (final s in songs) if (chosen.contains(s)) s];
+    final covers = coversOf(context);
+    final next = await showDialog<Map<int, Track>>(
+      context: context,
+      builder: (_) => covers(
+        StudioVersionDialog(
+          workshop: workshop,
+          places: [for (final s in from) _place(s)],
+        ),
+      ),
+    );
+    if (next == null || next.isEmpty || !mounted) return;
+    put({for (final MapEntry(:key, :value) in next.entries) from[key]: value});
+  }
+
+  void put(Map<DraftSong, Track> next) => edit([
+    for (final s in songs)
+      if (next[s] case final track?)
+        // Going back always brings the one that was saved.
+        DraftSong(track, null, s.before ?? s)
+      else
+        s,
+  ], order: order);
 
   Future<void> join() async {
     final lists = await widget.store.playlists();
@@ -474,6 +536,27 @@ class PlaylistEditorState extends State<PlaylistEditor> {
     );
   }
 
+  Widget back(int i, DraftSong song, DraftSong before) {
+    void act() => edit([
+      for (final s in songs) identical(s, song) ? before : s,
+    ], order: order);
+    final key = ValueKey('playlist.swap.back.$i');
+    const icon = MtIcon(Icons.undo, size: 18);
+    return MediaQuery.sizeOf(context).width < 900
+        ? IconButton(
+            key: key,
+            tooltip: ui(context, 'Voltar à anterior'),
+            onPressed: act,
+            icon: icon,
+          )
+        : TextButton.icon(
+            key: key,
+            onPressed: act,
+            icon: icon,
+            label: const UiText('Voltar à anterior'),
+          );
+  }
+
   Widget line(int i) {
     final song = songs[i], track = song.track;
     final colors = Theme.of(context).colorScheme;
@@ -529,11 +612,23 @@ class PlaylistEditorState extends State<PlaylistEditor> {
                   ],
                 ),
               ),
+              if (song.before case final before?) back(i, song, before),
               if (repeated.contains(song))
                 TonePill(ui(context, 'Repetida'), amberTone),
               const SizedBox(width: 14),
               Text(clock(track?.duration ?? Duration.zero)),
               const SizedBox(width: 6),
+              if (PlaylistWorkshop.shared != null)
+                IconButton(
+                  key: ValueKey('playlist.swap.open.$i'),
+                  tooltip: uiFormat(
+                    context,
+                    'Trocar ${song.title}',
+                    'Swap ${song.title}',
+                  ),
+                  onPressed: () => swap(song),
+                  icon: const MtIcon(Icons.swap_horiz, size: 20),
+                ),
               ReorderableDragStartListener(
                 index: i,
                 child: MouseRegion(
@@ -600,6 +695,13 @@ class PlaylistEditorState extends State<PlaylistEditor> {
           }
         },
       ),
+      if (PlaylistWorkshop.shared != null)
+        (
+          id: 'studio',
+          icon: Icons.swap_horiz,
+          label: 'Versão de estúdio',
+          onPressed: studio,
+        ),
       (
         id: 'remove',
         icon: Icons.delete_outline,

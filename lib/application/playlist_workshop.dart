@@ -12,6 +12,7 @@ import '../library/library_desk.dart';
 import '../library/listening_insights.dart';
 import '../library/listening_playlist.dart';
 import '../library/mix_exclusions.dart';
+import '../library/moment_moods.dart';
 import '../library/mood_playlist.dart';
 import '../library/playlist_maker.dart';
 import '../persistence/library_store.dart';
@@ -96,6 +97,37 @@ class PlaylistWorkshop {
     offline: const {},
     stats: await store.listeningStats(),
     sources: const {},
+  );
+
+  /// A few songs of each mood, with what is on this computer; with [wider],
+  /// with what the services say too, one mood after the other.
+  Future<List<MoodPick>> moments({required int seed, bool wider = false}) async {
+    final index = await this.index();
+    final without = {...await unusable(), ...?MixExclusions.shared?.ids};
+    final genres = await templates.artistGenres();
+    final result = <MoodPick>[];
+    for (final (i, mood) in moods.keys.indexed) {
+      final tags = await templates.moodTags(mood, offline: !wider || offline());
+      final made = await desk.ask(index, moodPlaces, (
+        recipe: momentRecipe(mood),
+        tags: tags,
+        artistGenres: genres,
+        near: const {},
+        without: without,
+        kept: const [],
+        seed: seed + i,
+      ), ahead: wider);
+      result.add((mood: mood, ids: made.ids, fits: made.fits));
+    }
+    return result;
+  }
+
+  /// What the card of a mood plays: the songs least heard first.
+  static PlaylistRecipe momentRecipe(String mood) => PlaylistRecipe(
+    from: MadeFrom.mood,
+    values: [mood],
+    by: PickBy.discover,
+    count: moodSongs,
   );
 
   /// The titles of an artist, the most heard in the world first.

@@ -66,6 +66,7 @@ class Palette {
     0xffb7e07a: 'l',
     0xff8a2f5e: 'u',
     0xff7a3e12: 'c',
+    0xff8c2a2a: 'u',
     // Discover.
     0xffb7a2ff: 'l',
     0xff7fd1c7: 'r',

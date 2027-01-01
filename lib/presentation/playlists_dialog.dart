@@ -77,7 +77,11 @@ class PlaylistsPage extends StatefulWidget {
     this.folder,
     this.closed = 0,
     this.onOpened,
+    this.onListen,
   });
+
+  /// Plays one song while choosing it, or pauses it.
+  final Future<bool> Function(Track track)? onListen;
 
   /// Changes when the page has to show every playlist again.
   final int closed;
@@ -1524,6 +1528,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
         tracks: playlistQueue,
         stats: stats,
         picture: artwork(opened, fallback: queue.firstOrNull),
+        onListen: widget.onListen,
         onRedo: PlaylistWorkshop.shared == null
             ? null
             : () {

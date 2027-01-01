@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/application/playlist_workshop.dart';
@@ -68,6 +70,7 @@ void main() {
     int id,
     void Function(bool) done, [
     Size size = const Size(1280, 860),
+    Future<bool> Function(Track track)? listen,
   ]) async {
     tester.view
       ..physicalSize = size
@@ -91,6 +94,7 @@ void main() {
             },
             picture: const SizedBox.expand(),
             onDone: done,
+            onListen: listen,
           ),
         ),
       ),
@@ -137,6 +141,99 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
   }
+
+  for (final size in const [Size(1280, 860), Size(480, 720)]) {
+    testWidgets('a song gives its place to another version, ${size.width}', (
+      tester,
+    ) async {
+      await open(tester);
+      final songs = ['Bia3', 'Ana7', 'Ana1', 'Caio7'];
+      final id = (await tester.runAsync(
+        () => store.importPlaylist('P', songs),
+      ))!;
+      final heard = <String>[];
+      final editor = await edit(tester, id, (_) {}, size, (track) async {
+        heard.add(track.id);
+        return true;
+      });
+      List<String> now() => [for (final s in editor.songs) s.track!.id];
+
+      await tester.tap(find.byKey(const ValueKey('playlist.swap.open.1')));
+      final studio = find.byKey(const ValueKey('playlist.swap.Ana6'));
+      await until(tester, () => studio.evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // Only the same song of the same artist, already chosen.
+      expect(find.byKey(const ValueKey('playlist.swap.Bia6')), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('playlist.swap.listen.Ana6')),
+      );
+      await tester.pump();
+      expect(heard, ['Ana6']);
+      await tester.tap(find.byKey(const ValueKey('playlist.swap.confirm')));
+      await tester.pumpAndSettle();
+      expect(now(), ['Bia3', 'Ana6', 'Ana1', 'Caio7']);
+      expect(await saved(tester, id), songs);
+      await tester.tap(find.byKey(const ValueKey('playlist.swap.back.1')));
+      await tester.pumpAndSettle();
+      expect(now(), songs);
+
+      // One without another version goes straight to the search.
+      await tester.tap(find.byKey(const ValueKey('playlist.swap.open.2')));
+      final field = find.byKey(const ValueKey('playlist.swap.search'));
+      await until(tester, () => field.evaluate().isNotEmpty);
+      await tester.enterText(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+        'bia song 3',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      final found = find.byKey(const ValueKey('playlist.swap.Bia3'));
+      final away = find.byKey(const ValueKey('playlist.swap.Ana3'));
+      await until(
+        tester,
+        () => found.evaluate().isNotEmpty && away.evaluate().isEmpty,
+      );
+      await tester.tap(found);
+      await tester.pumpAndSettle();
+      // It warns that the song is already in the playlist.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('playlist.swap.note')))
+            .data,
+        contains('1'),
+      );
+      await tester.tap(find.byKey(const ValueKey('playlist.swap.confirm')));
+      await tester.pumpAndSettle();
+      expect(now(), ['Bia3', 'Ana7', 'Bia3', 'Caio7']);
+      expect(tester.takeException(), isNull);
+      editor.discard();
+    });
+  }
+
+  testWidgets('the studio version of several at once', (tester) async {
+    await open(tester);
+    final id = (await tester.runAsync(
+      () => store.importPlaylist('P', ['Ana7', 'Bia1', 'Caio7']),
+    ))!;
+    final editor = await edit(tester, id, (_) {});
+    for (final song in List.of(editor.songs)) {
+      editor.pick(song);
+    }
+    await tester.pump();
+    unawaited(editor.studio());
+    final first = find.byKey(const ValueKey('playlist.studio.0'));
+    await until(tester, () => first.evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    // The one that is already of the studio is not in the list.
+    expect(find.byKey(const ValueKey('playlist.studio.1')), findsNothing);
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('playlist.studio.confirm')));
+    await tester.pumpAndSettle();
+    expect(editor.songs.map((s) => s.track!.id), ['Ana7', 'Bia1', 'Caio6']);
+    expect(tester.takeException(), isNull);
+    editor.discard();
+  });
 
   testWidgets('repeated ones are cleaned', (tester) async {
     await open(tester);

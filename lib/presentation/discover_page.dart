@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../domain/track.dart';
 import '../library/discover.dart';
 import '../library/home_catalog.dart' show isTopMix, monthTopMix;
+import '../library/moment_moods.dart';
 import '../library/smart_playlist.dart';
 import '../persistence/library_store.dart';
 import '../settings/app_settings.dart';
@@ -18,6 +19,7 @@ import 'design_icon.dart';
 import 'item_action_region.dart';
 import 'design_tokens.dart';
 import 'home_mix_picker.dart';
+import 'mood_cards.dart';
 import 'now_playing_artwork.dart';
 import 'playlists_dialog.dart';
 import 'remembered_builder.dart';
@@ -94,6 +96,11 @@ class DiscoverPage extends StatefulWidget {
     this.topMix,
     this.onArtistRadio,
     this.onAction,
+    this.moods,
+    this.onMood,
+    this.player,
+    this.playing,
+    this.onToggle,
     this.photos = true,
     this.loading = false,
     this.now,
@@ -126,6 +133,15 @@ class DiscoverPage extends StatefulWidget {
   /// `playlist`, `save` and `offline`.
   final Future<void> Function(String action, List<Track> tracks)? onAction;
 
+  /// The songs of each mood; without it that section is left out.
+  final MoodMaker? moods;
+  final ValueChanged<String>? onMood;
+
+  /// What plays now, for the button of the mood that is playing.
+  final Listenable? player;
+  final (String?, bool) Function()? playing;
+  final VoidCallback? onToggle;
+
   /// Pictures of artists may be fetched; otherwise only the ones kept.
   final bool photos;
   final bool loading;
@@ -142,7 +158,7 @@ class _DiscoverPageState extends State<DiscoverPage>
   int pick = 0, request = 0;
 
   /// Discography on top of the pile, and how many times the page was drawn.
-  int record = 0, draws = 0;
+  int record = 0, draws = 0, moodDraws = 0;
   (String, int)? selected;
   DiscoverAlbum? blind;
   String get _madeRead =>
@@ -427,6 +443,25 @@ class _DiscoverPageState extends State<DiscoverPage>
             width: width,
           ),
           ..._made(width),
+          if (widget.moods case final make? when !widget.loading)
+            MoodSection(
+              key: const ValueKey('discover.moods'),
+              memory: MomentMemory(widget.store, offline: offlineOnly),
+              songs: byId.length,
+              make: make,
+              find: found,
+              width: width,
+              heading: _heading('Para o seu momento'),
+              onPlay: (tracks, title) =>
+                  unawaited(widget.onPlay(tracks, 0, title)),
+              onOpen: (mood) => widget.onMood?.call(mood),
+              now: now,
+              draw: moodDraws,
+              revision: widget.revision,
+              player: widget.player,
+              playing: widget.playing,
+              onToggle: widget.onToggle,
+            ),
           ..._chance(value, width),
           ..._nearby(value, width),
           _selections(width),
@@ -440,6 +475,7 @@ class _DiscoverPageState extends State<DiscoverPage>
             child: TextButton.icon(
               key: const ValueKey('discover.renew'),
               onPressed: () {
+                setState(() => moodDraws++);
                 unawaited(load(fresh: true));
                 unawaited(loadMade(fresh: true));
               },

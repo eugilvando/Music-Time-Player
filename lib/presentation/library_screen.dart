@@ -39,7 +39,7 @@ import '../library/catalog.dart' show CatalogGroup, CatalogIndex;
 import '../application/playlist_workshop.dart';
 import '../library/mix_exclusions.dart';
 import '../library/offline_shelf.dart';
-import 'playlist_generate.dart' show savePlaylist;
+import 'playlist_generate.dart' show savePlaylist, showGeneratePlaylist;
 import 'playlist_covers.dart';
 import 'playlist_cover_dialog.dart';
 import 'playlist_recover.dart';
@@ -150,6 +150,7 @@ import 'past_queues_view.dart';
 import 'undo.dart';
 import 'drop_overlay.dart';
 import '../library/discover.dart';
+import '../library/moment_moods.dart';
 import '../platform/incoming_files.dart';
 import '../application/loudness.dart';
 import 'keyboard_navigation.dart';
@@ -2678,6 +2679,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await save();
   }
 
+  /// One song, to know which it is. The queue of before stays in the recent
+  /// ones. Says whether it is playing.
+  Future<bool> listenTo(Track track) async {
+    if (controller.current?.id == track.id) {
+      await controller.toggle();
+    } else {
+      await play([track], 0);
+    }
+    return controller.current?.id == track.id && controller.playing;
+  }
+
   /// Music from outside of the library: it plays, and nothing is added.
   Future<void> playFiles(List<String> paths, {bool queue = false}) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -2941,6 +2953,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             similar: similarForDiscover,
           ),
         );
+        if (mounted && !shutdownRequested) {
+          await UiWatch.instance.during('discover', prepareMoods);
+        }
       } catch (_) {
         // The page works it out when it opens.
       }
@@ -3651,6 +3666,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
         artist,
         offline: widget.settings.visualBool('offline_only', fallback: false),
       );
+
+  /// "Make a playlist" with a mood of Discover already chosen.
+  Future<void> openMood(String mood) async {
+    final id = await showGeneratePlaylist(
+      context,
+      workshop: workshop,
+      recipe: PlaylistWorkshop.momentRecipe(mood),
+      onPlay: (tracks, name) => playNamed(tracks, 0, name),
+    );
+    if (id == null || !mounted) return;
+    setState(() => selectedPlaylist = id);
+    widget.onNavigate(AppSection.playlists);
+  }
+
+  /// The moods of the day, ready before Discover opens.
+  Future<void> prepareMoods() async {
+    final memory = MomentMemory(widget.store), now = DateTime.now();
+    final songs = tracks.where((track) => !track.libraryHidden).length;
+    if (await memory.load(now, songs) != null) return;
+    final seed = MomentMemory.seed(now);
+    final found = await workshop.moments(seed: seed);
+    // Discover may have been opened in the meantime.
+    if (!mounted || memory.peek(now, songs) != null) return;
+    await memory.save(now, songs, found);
+    if (workshop.offline()) return;
+    final more = await workshop.moments(seed: seed, wider: true);
+    if (mounted && identical(memory.peek(now, songs), found)) {
+      await memory.save(now, songs, widerMoods(found, more));
+    }
+  }
 
   /// "Made for you" for Discover: the mixes Home shows or, when it was
   /// not opened yet, new ones that Home will then show too.
@@ -4591,6 +4636,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                               tracks,
                                                             ),
                                                             onPlay: play,
+                                                            onListen: listenTo,
                                                             onPlayNamed:
                                                                 playNamed,
                                                             onOffline:
@@ -4697,6 +4743,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             mixes:
                                                                 madeForDiscover,
                                                             topMix: topMixes,
+                                                            moods:
+                                                                workshop.moments,
+                                                            onMood: openMood,
+                                                            player: controller,
+                                                            playing: () => (
+                                                              controller
+                                                                  .queueTitle,
+                                                              controller.playing,
+                                                            ),
+                                                            onToggle:
+                                                                controller
+                                                                    .toggle,
                                                             onArtistRadio:
                                                                 (artist) =>
                                                                     openArtistSelection(
