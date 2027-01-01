@@ -176,6 +176,7 @@ class _InsightsSourcesPageState extends State<InsightsSourcesPage> {
               arrived: p.playHistory?.arrived ?? 0,
               onRefresh: source == 'all' ? p.playHistory?.gathered : null,
               onRefreshed: source == 'all' ? p.playHistory?.update : null,
+              brainzUser: p.listenBrainz.user,
               availableOffline: widget.availableOffline,
               onPlay: widget.onPlay,
               onSaved: widget.onSaved,

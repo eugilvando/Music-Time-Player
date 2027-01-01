@@ -1293,6 +1293,38 @@ const englishLabels = <String, String>{
   'Gerar de novo': 'Make again',
   'Gerar playlist': 'Make a playlist',
   'Para o seu momento': 'For the moment',
+  'Exportar':
+      'Export',
+  'Para o ListenBrainz':
+      'For ListenBrainz',
+  'As músicas que você ouviu, prontas para importar na sua conta':
+      'The songs you heard, ready to import into your account',
+  'Planilha (CSV)':
+      'Spreadsheet (CSV)',
+  'Os números desta tela, para abrir no Excel ou Planilhas':
+      'The numbers of this page, to open in Excel or Sheets',
+  'O que incluir':
+      'What to include',
+  'Só o que falta na sua conta':
+      'Only what your account is missing',
+  'Tudo o que tocou aqui':
+      'Everything played here',
+  'O que já foi enviado ao ListenBrainz fica de fora.':
+      'What was already sent to ListenBrainz is left out.',
+  'O que já está na conta pode aparecer duas vezes.':
+      'What is already in the account may show up twice.',
+  'Não foi possível preparar o arquivo.':
+      'The file could not be prepared.',
+  'Não foi possível salvar o arquivo.':
+      'The file could not be saved.',
+  'Salvar arquivo':
+      'Save file',
+  'Arquivo salvo':
+      'File saved',
+  'Abrir o ListenBrainz':
+      'Open ListenBrainz',
+  'Falta enviar. Abra a página de importar do ListenBrainz, entre na sua conta e escolha este arquivo. O Music Time não envia nada sozinho.':
+      'It still has to be sent. Open the import page of ListenBrainz, sign in and choose this file. Music Time sends nothing by itself.',
   'Trocar música': 'Swap song',
   'Outras versões': 'Other versions',
   'Outra música': 'Another song',

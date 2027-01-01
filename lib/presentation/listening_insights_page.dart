@@ -24,6 +24,7 @@ import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'listening_reports.dart';
 import 'rounded_select.dart';
+import 'export_dialog.dart';
 import 'playlist_generate.dart' show showGeneratePlaylist;
 import 'now_playing_artwork.dart';
 import 'artist_portrait.dart';
@@ -79,6 +80,7 @@ class ListeningInsightsPage extends StatefulWidget {
     required this.catalog,
     required this.catalogRevision,
     required this.availableOffline,
+    this.brainzUser = '',
     required this.onPlay,
     required this.onSaved,
     required this.onConfigure,
@@ -116,6 +118,9 @@ class ListeningInsightsPage extends StatefulWidget {
   final List<Track> catalog;
   final int catalogRevision;
   final Future<Set<String>> Function() availableOffline;
+
+  /// The connected account of ListenBrainz, to know what it is missing.
+  final String brainzUser;
   final Future<void> Function(List<Track>, int, String) onPlay;
   final VoidCallback onSaved, onConfigure;
   final void Function(String, CatalogGroup) onOpen;
@@ -483,6 +488,17 @@ class _ListeningInsightsPageState extends State<ListeningInsightsPage> {
       if (mounted) setState(() => openingPlaylist = false);
     }
   }
+
+  Future<void> openExport() => showDialog<void>(
+    context: context,
+    builder: (_) => ExportDialog(
+      store: widget.store,
+      library: widget.catalog,
+      user: widget.brainzUser,
+      first: () async => await widget.repository.firstDay(),
+      onSheet: export,
+    ),
+  );
 
   Future<void> export() async {
     if (data == null || exporting) return;
@@ -1576,9 +1592,9 @@ spacing: 10,
                       color: colors.onSurface.withValues(alpha: .22),
                     ),
                   ),
-                  onPressed: report == null || exporting ? null : export,
+                  onPressed: report == null || exporting ? null : openExport,
                   icon: const MtIcon(Icons.file_download, size: 18),
-                  label: Text(t('Export CSV', 'Exportar CSV')),
+                  label: Text(t('Export', 'Exportar')),
                 ),
                 PlayPill(
                   label: t('Create playlist', 'Criar playlist'),
