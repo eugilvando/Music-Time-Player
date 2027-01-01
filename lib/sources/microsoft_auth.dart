@@ -21,7 +21,12 @@ abstract interface class SecretVault {
 class SystemVault implements SecretVault {
   const SystemVault({this.prefix = 'music_time.'});
   final String prefix;
-  static const storage = FlutterSecureStorage();
+
+  /// The app for macOS has no certificate from Apple, and the newer keychain
+  /// refuses everything from it.
+  static const storage = FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
   @override
   Future<String?> read(String key) => storage.read(key: '$prefix$key');
   @override

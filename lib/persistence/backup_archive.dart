@@ -43,6 +43,12 @@ class RestoreReport {
 
   /// Preferences of another version that this one does not understand.
   int skippedPreferences = 0;
+
+  /// Accounts whose passwords this computer did not accept to keep.
+  int lostSecrets = 0;
+
+  /// Songs in folders of another system: they are not here.
+  int elsewhere = 0;
 }
 
 /// A playlist of a backup. What is not in the library goes with its names.
@@ -102,6 +108,19 @@ abstract class BackupArtworkSource {
 /// Archive credentials are only ever written inside authenticated encryption.
 /// Decrypted data is kept in memory and is never staged for a later restart.
 class BackupArchive {
+  /// Whether paths here are the ones of Windows. A test may change it.
+  static bool windows = Platform.isWindows;
+  static final _windowsPath = RegExp(r'^([A-Za-z]:[\\/]|\\\\)');
+
+  /// A file in a folder of another system, which cannot be found here.
+  static bool _foreign(Track track) {
+    final path = track.localPath;
+    if (path == null || track.itemId != null && track.driveId != null) {
+      return false;
+    }
+    return windows ? path.startsWith('/') : _windowsPath.hasMatch(path);
+  }
+
   static const magic = 'MTBACKUP2\n';
   static const iterations = 600000;
   static bool encrypted(List<int> bytes) =>
@@ -600,7 +619,11 @@ class BackupArchive {
     final oldSecrets = <String, String?>{};
     if (sections.contains('credentials')) {
       for (final key in secrets.keys) {
-        oldSecrets[key] = await vault.read(key);
+        try {
+          oldSecrets[key] = await vault.read(key).timeout(_vaultPatience);
+        } catch (_) {
+          // The system keeps no passwords for this app, or not now.
+        }
       }
     }
     var missing = 0;
@@ -633,6 +656,7 @@ class BackupArchive {
             },
         };
         final mapping = <String, String>{};
+        final elsewhere = <Object?>{};
         // A column of a newer version is left out instead of failing.
         Map<String, Object?> decodeRow(Map original, [String? table]) => {
           for (final e in original.entries)
@@ -708,6 +732,11 @@ class BackupArchive {
             continue;
           }
           if (!sections.contains('library')) continue;
+          if (_foreign(track)) {
+            elsewhere.add(track.id);
+            done.elsewhere++;
+            continue;
+          }
           if (ids.contains(track.id) || matches.length > 1) continue;
           if (!sections.contains('artwork')) {
             row.remove('cover');
@@ -720,10 +749,19 @@ class BackupArchive {
           byIdentity.putIfAbsent(_identity(track), () => []).add(track.id);
         }
         if (sections.contains('library')) {
+          // A folder of another system is not one of this computer.
+          final here = <Object?>{}, away = <Object?>{};
+          for (final row in tables['local_source_tracks'] as List) {
+            (elsewhere.contains((row as Map)['track_id']) ? away : here).add(
+              row['source_id'],
+            );
+          }
           for (final original in tables['local_sources'] as List) {
+            final id = (original as Map)['id'];
+            if (away.contains(id) && !here.contains(id)) continue;
             await txn.insert(
               'local_sources',
-              decodeRow(original as Map, 'local_sources'),
+              decodeRow(original, 'local_sources'),
               conflictAlgorithm: ConflictAlgorithm.ignore,
             );
           }
@@ -794,6 +832,10 @@ class BackupArchive {
                 ..remove('id');
               final oldTrack = entry['track_id'] as String?;
               entry['track_id'] = mapping[oldTrack];
+              if (entry['track_id'] != null && oldTrack != null) {
+                _references[entry] =
+                    (saved[oldTrack]?['path'] ?? oldTrack) as Object;
+              }
               if (entry['track_id'] == null) {
                 lost++;
                 if (entry['original_reference'] is! String ||
@@ -825,6 +867,14 @@ class BackupArchive {
                     whereArgs: [twin['id']],
                   );
                 }
+                done.playlistsKept++;
+                continue;
+              }
+              // The same one restored before its songs were here: they take
+              // their places.
+              if (await _complete(txn, twin['id'] as int, items)) {
+                playlistMap[oldId] = twin['id'] as int;
+                missing += lost;
                 done.playlistsKept++;
                 continue;
               }
@@ -942,11 +992,6 @@ class BackupArchive {
         for (final entry in changes.entries) {
           await AppData.writePreference(prefs, entry.key, entry.value);
         }
-        if (sections.contains('credentials')) {
-          for (final entry in secrets.entries) {
-            await vault.write(entry.key, entry.value);
-          }
-        }
         await store.rebuildCatalogIndex(executor: txn);
         if ((await txn.rawQuery('PRAGMA foreign_key_check')).isNotEmpty) {
           throw const FormatException("Referências de backup inválidas.");
@@ -960,14 +1005,24 @@ class BackupArchive {
           await AppData.writePreference(prefs, entry.key, entry.value!);
         }
       }
-      for (final entry in oldSecrets.entries) {
-        if (entry.value == null) {
-          await vault.delete(entry.key);
-        } else {
-          await vault.write(entry.key, entry.value!);
+      rethrow;
+    }
+    // Songs and playlists do not depend on the passwords: when the system
+    // refuses them, the accounts only need to be connected again.
+    if (sections.contains('credentials')) {
+      for (final entry in secrets.entries) {
+        if (oldSecrets[entry.key] == entry.value) continue;
+        try {
+          await vault.write(entry.key, entry.value).timeout(_vaultPatience);
+        } catch (_) {
+          done.lostSecrets++;
+          // Asking for each one would keep the person waiting.
+          if (done.lostSecrets > 2) {
+            done.lostSecrets = secrets.length;
+            break;
+          }
         }
       }
-      rethrow;
     }
     if (sections.contains('artwork') && onArtistImage != null) {
       final pictures = extras['artist_images'];
@@ -991,6 +1046,55 @@ class BackupArchive {
     }
     done.missing = missing;
     return missing;
+  }
+
+  /// The system may ask the person to unlock the place of the passwords.
+  static const _vaultPatience = Duration(seconds: 60);
+
+  /// What an entry with a song was called in the backup.
+  static final _references = Expando<Object>();
+
+  /// Puts the songs in the places without one of playlist [id], when nothing
+  /// else is different from [items].
+  static Future<bool> _complete(
+    Transaction txn,
+    int id,
+    List<Map<String, Object?>> items,
+  ) async {
+    final now = await txn.query(
+      'playlist_entries',
+      where: 'playlist_id=?',
+      whereArgs: [id],
+      orderBy: 'ordinal,id',
+    );
+    if (now.length != items.length) return false;
+    final found = <int, Object>{};
+    for (final (i, entry) in items.indexed) {
+      final there = now[i], song = entry['track_id'];
+      if (there['track_id'] != null || song == null) {
+        if (there['track_id'] != song) return false;
+        if (song == null &&
+            there['original_reference'] != entry['original_reference']) {
+          return false;
+        }
+        continue;
+      }
+      final reference = there['original_reference'];
+      if (reference != _references[entry] &&
+          reference != entry['original_reference']) {
+        return false;
+      }
+      found[there['id'] as int] = song;
+    }
+    for (final MapEntry(:key, :value) in found.entries) {
+      await txn.update(
+        'playlist_entries',
+        {'track_id': value, 'resolution_reason': null},
+        where: 'id=?',
+        whereArgs: [key],
+      );
+    }
+    return true;
   }
 
   /// Where the file is, and what was read from it, stay as they are now: the

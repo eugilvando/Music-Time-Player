@@ -350,8 +350,28 @@ Future<void> showRestoreReport(
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Text('$count ${uiFormat(context, pt, en)}'),
                 ),
-            if (lines.every((line) => line.$1 == 0))
+            if (lines.every((line) => line.$1 == 0) &&
+                report.elsewhere == 0 &&
+                report.lostSecrets == 0)
               const UiText('Tudo já estava como no backup.'),
+            if (report.elsewhere > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  uiFormat(
+                    context,
+                    '${report.elsewhere} músicas estão em pastas do outro computador e ficaram de fora. Adicione a pasta delas aqui e restaure de novo: nada se repete.',
+                    '${report.elsewhere} songs are in folders of the other computer and were left out. Add their folder here and restore again: nothing is repeated.',
+                  ),
+                ),
+              ),
+            if (report.lostSecrets > 0)
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: UiText(
+                  'As senhas não puderam ser guardadas neste computador. Conecte as contas de novo em Integrações e em Fontes.',
+                ),
+              ),
             if (saved)
               const Padding(
                 padding: EdgeInsets.only(top: 12),

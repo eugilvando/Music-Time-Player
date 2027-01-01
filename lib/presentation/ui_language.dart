@@ -2669,6 +2669,8 @@ const englishLabels = <String, String>{
   'Backup restaurado': 'Backup restored',
   'Tudo já estava como no backup.':
       'Everything was already as in the backup.',
+  'As senhas não puderam ser guardadas neste computador. Conecte as contas de novo em Integrações e em Fontes.':
+      'The passwords could not be kept on this computer. Connect the accounts again in Integrations and in Sources.',
   'Como estava antes ficou guardado na lista de backups.':
       'How it was before is kept in the list of backups.',
   'Reinicie o app antes de conectar as fontes restauradas.':
