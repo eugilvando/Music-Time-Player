@@ -29,6 +29,63 @@ void main() {
     'last_played': last.toIso8601String(),
   };
 
+  testWidgets('the fast sections do not wait for the mixes', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1280, 2400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({
+      'visual.home_sections': ['mixes', 'history', 'recent_albums'],
+      'visual.artist_photos': false,
+      'visual.home_month': false,
+      'visual.home_unfinished': false,
+      'visual.home_quick_picks': false,
+    });
+    final settings = AppSettings(await SharedPreferences.getInstance());
+    addTearDown(settings.dispose);
+    final memory = <String, HomeData>{};
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HomePage(
+            index: CatalogIndex(
+              tracks: tracks,
+              favorites: const {},
+              offline: const {},
+              stats: {'t1': plays('t1', 4, DateTime.utc(2026, 12))},
+              sources: const {},
+            ),
+            tracks: tracks,
+            settings: settings,
+            memory: memory,
+            dailyMixes: <String, HomeData>{},
+            cacheKey: '1',
+            playsKey: '0',
+            onAction: (_, _) async {},
+            onPlay: (_, _) async {},
+            trackActions: (_) => const SizedBox(),
+            onExplore: (_, _) {},
+            onAddSource: () {},
+            library: const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    final state = tester.state(find.byType(HomePage)) as dynamic;
+    await waitForCatalog(tester, () => state.waitingMixes == true);
+    expect(memory, isEmpty);
+    expect(find.byKey(const ValueKey('home.updating')), findsNothing);
+    expect((state.preparedCollections as Map)['recent_albums'], isNotEmpty);
+    await waitForCatalog(tester, () => memory.isNotEmpty);
+    await tester.pump();
+    expect(state.waitingMixes, isFalse);
+    expect(memory.values.single.mixes, isNotEmpty);
+    expect(memory.values.single.collections['recent_albums'], isNotEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('songs played and other sections do not make Home again', (
     tester,
   ) async {

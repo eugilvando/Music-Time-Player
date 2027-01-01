@@ -319,9 +319,10 @@ HomeData prepareHome(
   final chosen = usable(values);
   List<Track> mix(List<Track> tracks) =>
       index.mix(usable(tracks), work.limit, random);
-  final suggested = needsMixes && chosen.isNotEmpty && artists.isNotEmpty
-      ? suggestedMixArtists(index, chosen).firstOrNull
-      : null;
+  final suggestions = needsMixes && chosen.isNotEmpty && artists.isNotEmpty
+      ? suggestedMixArtists(index, chosen)
+      : const <String>[];
+  final suggested = suggestions.firstOrNull;
   final mixes = !needsMixes
       ? <String, List<Track>>{}
       : <String, List<Track>>{
@@ -346,7 +347,14 @@ HomeData prepareHome(
               count: 40,
             ),
           if (suggested != null) 'Artist radio · $suggested': [],
-          ...homeRadios(index, chosen, usable(history), work.limit, random),
+          ...homeRadios(
+            index,
+            chosen,
+            usable(history),
+            work.limit,
+            random,
+            suggested: suggestions,
+          ),
         };
   return (
     lists: {
@@ -381,13 +389,19 @@ Map<String, List<Track>> homeRadios(
   List<Track> values,
   List<Track> history,
   int limit,
-  Random random,
-) {
+  Random random, {
+  /// The artists of the person, when they are known already.
+  List<String>? suggested,
+}) {
   if (values.isEmpty) return {};
   final count = limit.clamp(10, 100);
+  // Each radio goes through the whole library: the genres are read once.
+  final lowered = Map<Track, List<String>>.identity();
+  List<String> genresIn(Track t) => lowered[t] ??= [
+    for (final g in t.genreNames) g.toLowerCase(),
+  ];
   Set<String> genresOf(Iterable<Track> tracks) => {
-    for (final t in tracks)
-      for (final g in t.genreNames) g.toLowerCase(),
+    for (final t in tracks) ...genresIn(t),
   };
   int? decade(Track t) => t.year == null || t.year! < 1900
       ? null
@@ -405,7 +419,7 @@ Map<String, List<Track>> homeRadios(
         if (!seedIds.contains(t.id) &&
             (keep == null || keep(t)) &&
             (era == null || decade(t) == null || (decade(t)! - era).abs() <= 10) &&
-            t.genreNames.any((g) => genres.contains(g.toLowerCase())))
+            genresIn(t).any(genres.contains))
           t,
     ];
     return index.mix(pool, count, random);
@@ -516,7 +530,9 @@ Map<String, List<Track>> homeRadios(
       around(favorites.take(40), keep: (t) => index.plays(t) < 3),
     );
   }
-  final top = suggestedMixArtists(index, values).take(5).toSet();
+  final top = (suggested ?? suggestedMixArtists(index, values))
+      .take(5)
+      .toSet();
   final known = [
     for (final t in values)
       if (t.creditedArtists.any(top.contains)) t,

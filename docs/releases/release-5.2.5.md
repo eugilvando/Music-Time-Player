@@ -15,6 +15,7 @@
 ## Faster
 
 - *Favorites* is prepared before it opens, and never holds the screen in large libraries.
+- *Home* shows its sections without waiting for the mixes when the app has just opened, and the mixes take less time.
 - *Playlists* opens with its list and covers ready the first time.
 
 ## Going back

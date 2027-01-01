@@ -8,6 +8,7 @@ import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'home_mix_picker.dart';
 import 'now_playing_artwork.dart';
+import 'page_wait.dart';
 import 'ui_language.dart';
 import 'vivid.dart';
 
@@ -25,7 +26,11 @@ class MadeForYou extends StatefulWidget {
     this.buttons = const [],
     this.headingSize = 30,
     this.headingTop = 24,
+    this.waiting = false,
   });
+
+  /// The mixes are still to come: their place is kept.
+  final bool waiting;
   final double width;
   final Map<String, List<Track>> mixes;
   final void Function(String name, List<Track> tracks) onPlay;
@@ -75,7 +80,14 @@ class _MadeForYouState extends State<MadeForYou> {
             onPlay: () => widget.onPlay(name, tracks),
           ),
     ];
-    if (cards.isEmpty) return const SizedBox.shrink();
+    if (cards.isEmpty) {
+      return widget.waiting
+          ? Padding(
+              padding: EdgeInsets.only(top: widget.headingTop),
+              child: const PageWait.blocks(height: 560),
+            )
+          : const SizedBox.shrink();
+    }
     final columns = widget.width >= 1100
         ? 6
         : widget.width >= 680

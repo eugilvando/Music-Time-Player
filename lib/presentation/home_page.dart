@@ -669,6 +669,9 @@ class _HomePageState extends State<HomePage> {
   int homeGeneration = 0;
   Future<HomeData>? activeHomeWork;
 
+  /// The rest of Home is there already; the mixes take longer.
+  bool waitingMixes = false;
+
   // Home is built again each time a song starts, plays or pauses. What needs
   // the whole library is worked out once for each list, not in every build.
   List<Track>? _checked, _visibleOf;
@@ -2032,8 +2035,37 @@ class _HomePageState extends State<HomePage> {
             final sections = onlyPlays
                 ? {'history', ...shown.intersection(_playedSections)}
                 : shown;
-            Future<HomeData> prepare() =>
-                homeInBackground(work, sections);
+            // Opened for the first time: the sections that are fast do not wait
+            // for the mixes (5.2.5).
+            final apart =
+                mixes.isEmpty &&
+                (widget.dailyMixes?.isEmpty ?? true) &&
+                derivedScope != snapshotScope &&
+                sections.contains('mixes') &&
+                sections.length > 1;
+            Future<HomeData> prepare() async {
+              if (!apart) return homeInBackground(work, sections);
+              final fast = await homeInBackground(
+                work,
+                sections.difference({'mixes'}),
+              );
+              if (mounted && request == homeGeneration) {
+                setState(() {
+                  derivedScope = snapshotScope;
+                  waitingMixes = true;
+                  showData(fast);
+                });
+              }
+              final late = await homeInBackground(work, {'mixes'});
+              return (
+                lists: fast.lists,
+                mixes: late.mixes,
+                explore: fast.explore,
+                albums: fast.albums,
+                collections: fast.collections,
+              );
+            }
+
             final shared = widget.jobs;
             job = shared == null
                 ? prepare()
@@ -2062,14 +2094,16 @@ class _HomePageState extends State<HomePage> {
               derivedSignature = currentSignature;
               derivedLibrary = currentLibrary;
               derivedScope = snapshotScope;
+              waitingMixes = false;
               showData(result);
             });
           } catch (_) {
             if (mounted && request == homeGeneration) {
-              setState(
-                () => homeError =
-                    'Não foi possível preparar o início. Tente novamente.',
-              );
+              setState(() {
+                waitingMixes = false;
+                homeError =
+                    'Não foi possível preparar o início. Tente novamente.';
+              });
             }
           } finally {
             if (identical(activeHomeWork, job)) activeHomeWork = null;
@@ -2255,6 +2289,7 @@ class _HomePageState extends State<HomePage> {
                       builder: (context, box) => MadeForYou(
                         width: box.maxWidth,
                         prefix: 'home.mixes',
+                        waiting: waitingMixes,
                         mixes: {
                           for (final entry in orderedHomeMixes(
                                 mixes,
