@@ -1723,6 +1723,9 @@ extension VividCatalog on CatalogBrowserState {
                       : names.firstOrNull ?? values.firstOrNull?.artist ?? '',
                   album: album ? original.name : null,
                   catalog: artist ? catalogItems : values,
+                  version: artist
+                      ? '${widget.revision}|${filters.visibility}|${identityHashCode(widget.tracks)}'
+                      : null,
                   onArtist: openArtist,
                 ),
               ),
@@ -2371,11 +2374,14 @@ extension VividCatalog on CatalogBrowserState {
     final own = searchKey(artist.name);
     final key = '$own|${widget.revision}|${filters.visibility}';
     if (appearances case final saved? when saved.$1 == key) return saved.$2;
+    // The same names come many times.
+    final keys = <String, String>{};
+    String plain(String name) => keys[name] ??= searchKey(name);
     final found = [
       for (final g in index.groups('albums', [
         for (final t in catalogItems)
-          if (searchKey(t.artist).contains(own) || t.artists.length > 1)
-            if (t.artistNames.any((n) => searchKey(n) == own)) t,
+          if (plain(t.artist).contains(own) || t.artists.length > 1)
+            if (t.artistNames.any((n) => plain(n) == own)) t,
       ]))
         if (!creditedTo(g, artist.name)) g,
     ];

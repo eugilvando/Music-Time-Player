@@ -15,6 +15,29 @@ import 'artist_portrait.dart';
 import 'ui_language.dart';
 import 'design_tokens.dart';
 
+/// [matchKey] of the names already seen: a library repeats each one many
+/// times, and the page of an artist looks through all of it.
+final _nameKeys = <String, String>{};
+String _nameKey(String name) {
+  if (_nameKeys.length > 60000) _nameKeys.clear();
+  return _nameKeys[name] ??= matchKey(name);
+}
+
+/// The artists of a library, kept while it is the same.
+(String, int, Set<String>)? _artistsHere;
+Set<String> _artistsOf(List<Track> catalog, String version) {
+  if (_artistsHere case (final String of, final int size, final names)
+      when of == version && size == catalog.length) {
+    return names;
+  }
+  final names = <String>{
+    for (final t in catalog) ...t.artistNames,
+    for (final t in catalog) ...t.albumArtistNames,
+  }.map(_nameKey).toSet();
+  _artistsHere = (version, catalog.length, names);
+  return names;
+}
+
 class LastFmInsights extends StatefulWidget {
   const LastFmInsights({
     super.key,
@@ -23,7 +46,11 @@ class LastFmInsights extends StatefulWidget {
     required this.catalog,
     this.album,
     this.onArtist,
+    this.version,
   });
+
+  /// Changes with [catalog]; without it the catalog is read in every build.
+  final String? version;
   final ProviderConnections providers;
   final String artist;
   final String? album;
@@ -41,6 +68,14 @@ class _LastFmInsightsState extends State<LastFmInsights> {
 
   Future<ArtistNumbers>? numbers;
 
+  /// The artists of the library, when there is something to compare.
+  Set<String> namesFor(List<Object?> rows) => rows.isEmpty
+      ? const {}
+      : _artistsOf(
+          widget.catalog,
+          widget.version ?? '${identityHashCode(widget.catalog)}',
+        );
+
   @override
   void initState() {
     super.initState();
@@ -53,8 +88,8 @@ class _LastFmInsightsState extends State<LastFmInsights> {
     final key = matchKey(widget.artist);
     final ids = [
       for (final t in widget.catalog)
-        if ([...t.artistNames, ...t.albumArtistNames]
-            .any((n) => matchKey(n) == key))
+        if (t.artistNames.any((n) => _nameKey(n) == key) ||
+            t.albumArtistNames.any((n) => _nameKey(n) == key))
           t.id,
     ];
     var mine = 0;
@@ -297,10 +332,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
               if (widget.album == null) {
                 final raw = body['similarartists']?['artist'];
                 final rows = raw is List ? raw : [];
-                final names = widget.catalog
-                    .expand((t) => [...t.artistNames, ...t.albumArtistNames])
-                    .map(matchKey)
-                    .toSet();
+                final names = namesFor(rows);
                 final known = rows
                     .where(
                       (row) =>
@@ -419,10 +451,7 @@ class _LastFmInsightsState extends State<LastFmInsights> {
         builder: (context, snapshot) {
           final raw = snapshot.data?['similarartists']?['artist'];
           final rows = raw is List ? raw : const [];
-          final names = widget.catalog
-              .expand((t) => [...t.artistNames, ...t.albumArtistNames])
-              .map(matchKey)
-              .toSet();
+          final names = namesFor(rows);
           final known = [
             for (final row in rows)
               if (row is Map &&
