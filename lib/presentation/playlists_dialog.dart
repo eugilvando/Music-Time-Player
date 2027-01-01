@@ -2028,12 +2028,12 @@ class PlaylistArtworkState extends State<PlaylistArtwork> {
   late Future<List<Track>> collage;
   void load() {
     cover = widget.hasCover
-        ? widget.store.playlistCover(widget.id)
+        ? widget.store.playlistPicture(widget.id)
         : Future.value();
     collage = widget.hasCover || widget.empty
         ? Future.value(<Track>[])
-        : widget.store.remembered.read(
-            'playlist.collage:${widget.id}',
+        : widget.store.playlistCollages.read(
+            '${widget.id}',
             () => widget.store.playlistArtworkTracks(widget.id),
           );
   }
@@ -2058,8 +2058,8 @@ class PlaylistArtworkState extends State<PlaylistArtwork> {
 
   Widget fallback() => FutureBuilder<List<Track>>(
     future: collage,
-    initialData: widget.store.remembered.peek<List<Track>>(
-      'playlist.collage:${widget.id}',
+    initialData: widget.store.playlistCollages.peek<List<Track>>(
+      '${widget.id}',
     ),
     builder: (context, snapshot) {
       final tracks = snapshot.data ?? <Track>[];
@@ -2101,6 +2101,10 @@ class PlaylistArtworkState extends State<PlaylistArtwork> {
       borderRadius: BorderRadius.circular(8),
       child: FutureBuilder<Uint8List?>(
         future: cover,
+        // What it was the last time, until it is read again.
+        initialData: widget.hasCover
+            ? widget.store.playlistPictures.peek(widget.id)
+            : null,
         builder: (context, snapshot) => snapshot.data == null
             // The collage must not appear before a chosen cover.
             ? widget.hasCover &&

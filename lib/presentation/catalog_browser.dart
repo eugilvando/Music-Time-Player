@@ -118,6 +118,7 @@ class CatalogMemory {
   final homeMixes = <String, HomeData>{};
   final derivedJobs = <String, Future<CatalogResult>>{};
   final favorites = <String, FavoriteCatalog>{};
+  final favoriteJobs = <String, Future<FavoriteCatalog>>{};
 
   /// Groups of the cards over the lists of albums and artists.
   final tops = <String, (String, List<(CatalogGroup, int)>)>{};
@@ -612,6 +613,20 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         category: list,
       ));
     }
+    final (lovedSort, lovedDescending) = savedSort('favorites');
+    final lovedFilters = savedFilters('favorites');
+    final lovedKey = _favoriteKey(lovedFilters, lovedSort, lovedDescending);
+    if (!memory.favorites.containsKey(lovedKey)) {
+      unawaited(
+        _askFavorites(
+          lovedKey,
+          _favoriteJob(lovedFilters, lovedSort, lovedDescending),
+          ahead: true,
+        ).then((_) {}, onError: (Object _) {
+          // The page does it when it opens.
+        }),
+      );
+    }
     if (jobs.isEmpty) return;
     // From here on it belongs to the app, not to this page: it goes on in the
     // others, and stops only when the songs change.
@@ -840,76 +855,93 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   FavoriteCatalog favoriteData = (tracks: [], artists: [], albums: []);
   bool preparingFavorites = false;
 
-  /// Favorites come straight from the favorite marks: only the favorite songs
-  /// and the tracks of favorite albums and artists are filtered, sorted and
-  /// grouped, so the page fills on its first frame instead of waiting for the
-  /// whole catalog to be prepared in the background.
-  void prepareFavorites() {
-    final full = index;
-    final offlineOnly = widget.settings.visualBool(
-      'offline_only',
-      fallback: false,
+  String _favoriteKey(CatalogFilters filters, String sort, bool descending) => [
+    identityHashCode(index),
+    identityHashCode(widget.tracks),
+    identityHashCode(stats),
+    identityHashCode(offline),
+    memory.favoritesKey(widget.favorites),
+    widget.settings.visualBool('offline_only', fallback: false)
+        ? memory.offlineVersion
+        : -1,
+    widget.query,
+    filters.visibility,
+    sort,
+    descending,
+    dataRevision,
+    statsKeyFor(sort, sort, filters.heard),
+  ].join('|');
+
+  FavoriteJob _favoriteJob(CatalogFilters filters, String sort, bool descending) {
+    final effective = CatalogFilters()..visibility = filters.visibility;
+    if (widget.settings.visualBool('offline_only', fallback: false)) {
+      effective.offline = true;
+    }
+    return (
+      filters: effective,
+      text: widget.query,
+      sort: sort,
+      descending: descending,
     );
-    final signature = [
-      identityHashCode(full),
-      identityHashCode(widget.tracks),
-      identityHashCode(stats),
-      identityHashCode(offline),
-      offlineOnly ? memory.offlineVersion : 0,
-      widget.query,
-      filters.visibility,
-      activeSort,
-      activeDescending,
-      offlineOnly,
-      dataRevision,
-      statsKey,
-    ].join('|');
-    if (favoriteDataKey == signature) return;
-    favoriteDataKey = signature;
-    final saved = memory.favorites[signature];
+  }
+
+  void _keepFavorites(String key, FavoriteCatalog value) {
+    memory.favorites[key] = value;
+    while (memory.favorites.length > 8) {
+      memory.favorites.remove(memory.favorites.keys.first);
+    }
+  }
+
+  /// Away from the interface: it goes through every song (5.2.5).
+  Future<FavoriteCatalog> _askFavorites(
+    String key,
+    FavoriteJob job, {
+    bool ahead = false,
+  }) {
+    final target = index, kept = memory;
+    return kept.favoriteJobs.putIfAbsent(
+      key,
+      () => LibraryDesk.shared
+          .ask(target, favoritePlaces, job, ahead: ahead)
+          .then((places) {
+            final found = favoritesAt(target, places);
+            _keepFavorites(key, found);
+            return found;
+          })
+          .whenComplete(() {
+            kept.favoriteJobs.remove(key);
+          }),
+    );
+  }
+
+  /// The favorites are ready when the page opens; if not, they come from
+  /// another isolate, with the ones of before on the screen meanwhile.
+  void prepareFavorites() {
+    final key = _favoriteKey(filters, activeSort, activeDescending);
+    if (favoriteDataKey == key) return;
+    favoriteDataKey = key;
+    preparingFavorites = false;
+    final saved = memory.favorites[key];
     if (saved != null) {
       favoriteData = saved;
       return;
     }
-    final artistNames = full.collectionFavorites
-        .where((k) => k.startsWith('artist:'))
-        .map((k) => artistNameKey(k.substring(7)))
-        .toSet();
-    final albums = full.collectionFavorites.any((k) => k.startsWith('album:'));
-    final candidates = [
-      for (final t in widget.tracks)
-        if (full.favorites.contains(t.id) ||
-            (artistNames.isNotEmpty &&
-                [
-                  ...t.artistNames,
-                  ...t.albumArtistNames,
-                ].any((name) => artistNames.contains(artistNameKey(name)))) ||
-            (albums && full.isAlbumFavorite(t)))
-          t,
-    ];
-    final small = CatalogIndex(
-      tracks: candidates,
-      favorites: full.favorites,
-      offline: offline,
-      stats: stats,
-      sources: sources,
-      collectionFavorites: full.collectionFavorites,
-      mergeArtists: full.mergeArtists,
-      mergeAlbums: full.mergeAlbums,
-    );
-    final effective = CatalogFilters()..visibility = filters.visibility;
-    if (offlineOnly) effective.offline = true;
-    final values = small.query(
-      effective,
-      text: widget.query,
-      sort: activeSort,
-      descending: activeDescending,
-    );
-    favoriteData = prepareFavoriteCatalog((index: small, tracks: values));
-    memory.favorites[signature] = favoriteData;
-    while (memory.favorites.length > 8) {
-      memory.favorites.remove(memory.favorites.keys.first);
+    final job = _favoriteJob(filters, activeSort, activeDescending);
+    if (widget.tracks.length <= 1000) {
+      favoriteData = favoriteCatalog(index, job);
+      _keepFavorites(key, favoriteData);
+      return;
     }
+    preparingFavorites = true;
+    void show(FavoriteCatalog? found) {
+      if (!mounted || favoriteDataKey != key) return;
+      setState(() {
+        preparingFavorites = false;
+        if (found != null) favoriteData = found;
+      });
+    }
+
+    _askFavorites(key, job).then(show, onError: (Object _) => show(null));
   }
 
   bool get favoritesPage => widget.initialCategory == 'favorites';
@@ -2969,6 +3001,12 @@ class CatalogBrowserState extends State<CatalogBrowser> {
   );
   Widget favoriteResults() {
     prepareFavorites();
+    if (preparingFavorites &&
+        favoriteData.tracks.isEmpty &&
+        favoriteData.artists.isEmpty &&
+        favoriteData.albums.isEmpty) {
+      return const PageWait.rows();
+    }
     final songs = favoriteData.tracks,
         albums = favoriteData.albums,
         artists = favoriteData.artists;

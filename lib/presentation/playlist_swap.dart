@@ -102,6 +102,9 @@ class _SwapSongDialogState extends State<SwapSongDialog> {
   int request = 0;
   Timer? soon;
 
+  /// Without room for the times.
+  bool get narrow => MediaQuery.sizeOf(context).width < 620;
+
   bool get searching => other || versions?.isEmpty == true;
 
   @override
@@ -213,8 +216,10 @@ class _SwapSongDialogState extends State<SwapSongDialog> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ?pill,
-                    const SizedBox(width: 12),
-                    Text(clock(track?.duration ?? Duration.zero)),
+                    if (!narrow) ...[
+                      const SizedBox(width: 12),
+                      Text(clock(track?.duration ?? Duration.zero)),
+                    ],
                   ],
                 ),
               ),
@@ -323,8 +328,10 @@ class _SwapSongDialogState extends State<SwapSongDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ?pill,
-            const SizedBox(width: 12),
-            Text(clock(track.duration)),
+            if (!narrow) ...[
+              const SizedBox(width: 12),
+              Text(clock(track.duration)),
+            ],
             if (widget.onListen case final listen?)
               IconButton(
                 key: ValueKey('playlist.swap.listen.${track.id}'),

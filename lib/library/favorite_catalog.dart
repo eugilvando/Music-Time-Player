@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../domain/track.dart';
 import 'catalog.dart';
 
@@ -38,5 +40,86 @@ FavoriteCatalog prepareFavoriteCatalog(
         .groups('albums', work.tracks)
         .where((g) => g.tracks.any(index.isAlbumFavorite))
         .toList(),
+  );
+}
+
+/// How the page of favorites is asked for.
+typedef FavoriteJob = ({
+  CatalogFilters filters,
+  String text,
+  String sort,
+  bool descending,
+});
+
+/// The page in places of the library, to come back from another isolate.
+typedef FavoritePlaces = ({
+  Uint32List tracks,
+  List<(String, String, Uint32List)> artists,
+  List<(String, String, Uint32List)> albums,
+});
+
+/// Favorites come from the marks: only the favorite songs and the ones of
+/// favorite albums and artists are filtered, sorted and grouped. Finding them
+/// goes through every song of the library.
+FavoriteCatalog favoriteCatalog(CatalogIndex full, FavoriteJob job) {
+  final names = {
+    for (final key in full.collectionFavorites)
+      if (key.startsWith('artist:')) artistNameKey(key.substring(7)),
+  };
+  final albums = full.collectionFavorites.any((k) => k.startsWith('album:'));
+  // The same names come many times.
+  final loved = <String, bool>{};
+  bool artist(String name) =>
+      loved.putIfAbsent(name, () => names.contains(artistNameKey(name)));
+  final tracks = [
+    for (final t in full.tracks)
+      if (full.favorites.contains(t.id) ||
+          names.isNotEmpty &&
+              (t.artistNames.any(artist) || t.albumArtistNames.any(artist)) ||
+          albums && full.isAlbumFavorite(t))
+        t,
+  ];
+  final small = CatalogIndex(
+    tracks: tracks,
+    favorites: full.favorites,
+    offline: full.offline,
+    stats: full.stats,
+    sources: full.sources,
+    collectionFavorites: full.collectionFavorites,
+    mergeArtists: full.mergeArtists,
+    mergeAlbums: full.mergeAlbums,
+  );
+  return prepareFavoriteCatalog((
+    index: small,
+    tracks: small.query(
+      job.filters,
+      text: job.text,
+      sort: job.sort,
+      descending: job.descending,
+    ),
+  ));
+}
+
+FavoritePlaces favoritePlaces(CatalogIndex index, FavoriteJob job) {
+  final found = favoriteCatalog(index, job);
+  List<(String, String, Uint32List)> places(List<CatalogGroup> groups) => [
+    for (final g in groups) (g.id, g.name, index.placesOf(g.tracks)),
+  ];
+  return (
+    tracks: index.placesOf(found.tracks),
+    artists: places(found.artists),
+    albums: places(found.albums),
+  );
+}
+
+FavoriteCatalog favoritesAt(CatalogIndex index, FavoritePlaces places) {
+  List<CatalogGroup> groups(List<(String, String, Uint32List)> found) =>
+      index.resolve((tracks: Uint32List(0), groups: found)).groups;
+  return (
+    tracks: index
+        .resolve((tracks: places.tracks, groups: const []))
+        .tracks,
+    artists: groups(places.artists),
+    albums: groups(places.albums),
   );
 }

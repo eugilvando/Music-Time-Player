@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'artwork_storage.dart';
 import 'cover_reader.dart';
+import 'picture_memory.dart';
 import 'remembered_reads.dart';
 
 import 'package:flutter/foundation.dart';
@@ -70,6 +71,10 @@ class LibraryStore {
 
   /// Last results shown by each page (see [RememberedReads]).
   final remembered = RememberedReads();
+
+  /// Covers of playlists and, for the ones without, their first songs.
+  final playlistPictures = PictureMemory();
+  final playlistCollages = RememberedReads(limit: 200);
 
   /// Changes when a play is recorded; pages about the history follow it.
   int historyVersion = 0;
@@ -1471,6 +1476,29 @@ END''';
 
   Future<Uint8List?> playlistCover(int id) =>
       _picture('SELECT cover FROM playlists WHERE id=?', id);
+
+  /// The same, kept for the next time it is shown.
+  Future<Uint8List?> playlistPicture(int id) async =>
+      playlistPictures.keep(id, await playlistCover(id));
+
+  /// The list of playlists and the pictures of the first ones, before the
+  /// page is opened. One at a time; [go] false stops it.
+  Future<void> preparePlaylists({bool Function()? go, int most = 40}) async {
+    final lists = await remembered.read('playlists', playlists);
+    for (final list in lists.take(most)) {
+      if (!(go?.call() ?? true)) return;
+      final id = list['id'] as int;
+      if (list['has_cover'] == 1) {
+        if (playlistPictures.has(id)) continue;
+        if (playlistPictures.room < 2 * 1024 * 1024) continue;
+        await playlistPicture(id);
+      } else if (list['track_count'] != 0 && !playlistCollages.has('$id')) {
+        await playlistCollages.read('$id', () => playlistArtworkTracks(id));
+      }
+      // Not in the way of what the person asks for.
+      await Future<void>.delayed(const Duration(milliseconds: 4));
+    }
+  }
 
   /// Told of each playlist made in the app; not of the imported ones.
   Future<void> Function(int id)? playlistMade;

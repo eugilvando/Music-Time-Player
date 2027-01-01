@@ -963,6 +963,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     historyTimer = Timer(const Duration(seconds: 6), () async {
       await prepareTotals();
       if (!mounted || shutdownRequested) return;
+      await preparePlaylists();
+      if (!mounted || shutdownRequested) return;
       await UiWatch.instance.during('history', playHistory.update);
       if (!mounted || shutdownRequested) return;
       // After Home and Discover, with nothing else going on.
@@ -981,6 +983,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
       await LibraryTotals.prepare(shownTracks);
     } catch (_) {
       // The page counts them when it opens.
+    }
+  }
+
+  /// The list of playlists and their covers, ready before that page opens.
+  Future<void> preparePlaylists() async {
+    try {
+      await widget.store.preparePlaylists(
+        go: () =>
+            mounted && !shutdownRequested && !BackgroundMode.instance.active,
+      );
+    } catch (_) {
+      // The page reads them when it opens.
     }
   }
 
@@ -1243,6 +1257,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     coverCache.clear();
     ArtistPhotos.instance.clearMemory();
     widget.store.remembered.clear();
+    widget.store.playlistPictures.clear();
+    widget.store.playlistCollages.clear();
     if (shutdownRequested || importingBackup) return;
     await widget.store.database.rawQuery('PRAGMA shrink_memory');
     await releaseNativeMemory();
