@@ -304,10 +304,9 @@ class _SwapSongDialogState extends State<SwapSongDialog> {
     if (track == null) return const SizedBox.shrink();
     final on = pick == version.id, colors = Theme.of(context).colorScheme;
     final sounding = listening == track.id;
-    final pill = kindPill(
-      context,
-      searching ? _kindOf(track, '') : version.kind,
-    );
+    final kind = searching ? _kindOf(track, '') : version.kind;
+    // Among any songs, only what is not of the studio is worth saying.
+    final pill = searching && kind == '' ? null : kindPill(context, kind);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: on,

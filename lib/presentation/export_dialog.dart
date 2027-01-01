@@ -309,6 +309,7 @@ class _ExportDialogState extends State<ExportDialog> {
                                     ),
                             )
                           : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
