@@ -104,10 +104,10 @@ void main() {
   });
 
   test('found by the search of Settings', () {
-    for (final text in ['sincronizar tudo', 'sync all', 'todas as fontes']) {
+    for (final text in ['sincronizar tudo', 'sync all', 'todas as fontes', 'automática', 'auto sync']) {
       expect(
         SettingsPage.matches(text),
-        contains((SettingsCategory.library, 'Sincronizar tudo')),
+        contains((SettingsCategory.library, 'Sincronização')),
         reason: text,
       );
     }

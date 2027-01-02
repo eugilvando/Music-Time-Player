@@ -166,10 +166,9 @@ class SettingsPage extends StatefulWidget {
       'Estabilidade do áudio',
     ],
     SettingsCategory.library: [
-      'Sincronizar tudo',
+      'Sincronização',
       'Fontes conectadas',
       'Disponibilidade das fontes',
-      'Sincronização automática',
       'Exibição da biblioteca',
       'Pasta de playlists',
       'Manutenção da biblioteca',
@@ -234,10 +233,8 @@ class SettingsPage extends StatefulWidget {
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain pré-amplificação preamp volume caixas speakers fone headphones graves bass',
     'Manutenção da biblioteca':
         'maintenance repair health converted convert opus mp3 flac relink moved missing duplicates format plays reparar saúde convertidos conversão formato movidos duplicadas repetidas parecidas ausentes não encontradas capa artwork tags csv export exportar catálogo catalog rebuild search index busca refazer reconstruir relatório resumo report sync arquivar fonte archive verificar check',
-    'Sincronizar tudo':
-        'sync all sources now sincronizar todas as fontes agora atualizar update onedrive google drive jellyfin pasta folder nuvem cloud músicas novas new songs',
-    'Sincronização automática':
-        'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
+    'Sincronização':
+        'sincronizar tudo automática automático intervalo periodo meses ano interval automatic months year auto sync all sources now sincronizar todas as fontes agora atualizar update onedrive google drive jellyfin pasta folder nuvem cloud músicas novas new songs',
     'Pasta de playlists':
         'playlists folder m3u8 onedrive symfonium sync pasta capas covers celular phone',
     'Fontes conectadas':
@@ -1466,8 +1463,29 @@ class _SettingsPageState extends State<SettingsPage> {
               style: settingLabel,
             ),
           const SizedBox(height: 20),
-          if (widget.syncAll case final panel?)
-            subsection('Sincronizar tudo', [panel]),
+          if (widget.syncAll != null || widget.providers != null)
+            subsection('Sincronização', [
+              ?widget.syncAll,
+              if (widget.providers != null) ...[
+                const SizedBox(height: 8),
+                choice('auto_sync_hours', 'Sincronização automática', {
+                  '0': 'Desligada',
+                  '1': 'A cada hora',
+                  '6': 'A cada 6 horas',
+                  '24': 'Uma vez por dia',
+                  '168': 'Uma vez por semana',
+                  '360': 'A cada 15 dias',
+                  '720': 'Uma vez por mês',
+                  '1440': 'A cada 2 meses',
+                  '2160': 'A cada 3 meses',
+                  '4320': 'A cada 6 meses',
+                  '8760': 'Uma vez por ano',
+                }, '0'),
+                const UiText(
+                  'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.',
+                ),
+              ],
+            ]),
           if (widget.providers != null)
             KeyedSubtree(
               key: sectionKeys.putIfAbsent(
@@ -1493,21 +1511,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 downloads: widget.downloads!,
                 settings: widget.settings,
                 onOpenDownloads: widget.onOpenDownloads,
-              ),
-            ]),
-          if (widget.providers != null)
-            subsection('Sincronização automática', [
-              choice('auto_sync_hours', 'Intervalo', {
-                '0': 'Desligada',
-                '1': 'A cada hora',
-                '6': 'A cada 6 horas',
-                '24': 'Uma vez por dia',
-                '168': 'Uma vez por semana',
-                '360': 'A cada 15 dias',
-                '720': 'Uma vez por mês',
-              }, '0'),
-              const UiText(
-                'Atualiza pastas locais e fontes conectadas com o app aberto. Só começa quando nada está tocando.',
               ),
             ]),
           libraryDisplay(),
