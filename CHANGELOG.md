@@ -14,13 +14,14 @@ The packages are in [Releases](https://github.com/eugilvando/Music-Time-Player/r
 
 ## 5.2.5
 
-*1 January 2027*
+*2 January 2027*
 
 ### New
 
 - **Moods in *Discover*.** *For the moment* has a card for each mood with enough songs in your library: calm, happy, energetic, intense, focus, party, romantic and melancholic. The button plays an hour of songs, drawn among all the ones with that mood. The card opens *Make a playlist* with that mood. Other songs come each time the app opens and each day, and it works offline.
 - **Swap a song in a playlist.** While editing a playlist, each song has a button that shows its other versions in your library (from another album, studio, live, acoustic, remix) or looks for another song. The new one goes in the same position, and nothing changes until you save. With several songs chosen, *Swap version* suggests the studio one for the ones that are not, and lets you choose another version or find another song for each of them.
 - **Export what you heard to ListenBrainz.** In *Statistics*, *Export* saves a file in the format that ListenBrainz imports, with only what your account is missing or with everything that played here. Music Time sends nothing: you choose the file on their site. The spreadsheet (CSV) is still there.
+- **Sync all sources with one button.** In Settings, *Sources and library*, *Sync everything* goes through every connected source, one after the other, shows which one it is reading and says how many new songs came. A source that does not answer does not stop the others, and it goes on while you use the app.
 
 ### Fixed
 
@@ -30,7 +31,8 @@ The packages are in [Releases](https://github.com/eugilvando/Music-Time-Player/r
 
 ### Faster
 
-- *Favorites* is prepared before it opens, and never holds the screen in large libraries.
+- **The pages of the library are kept from one opening of the app to the next**: artists, albums, genres, years, decades, *Favorites* and the moods. They are worked out again only when the library changes, and *Favorites* also when a heart changes here or in a connected service. Lists ordered by what you heard, or only with what is downloaded, still follow each play and each download.
+- *Favorites* and the moods take less time also when they have to be worked out, and the page you open goes ahead of what is being prepared.
 - **The page of an artist** read the whole library again each time it opened, and each time a song started or stopped with it on the screen. In large libraries the screen froze for a moment every time. Now it does not.
 - *Home* shows its sections without waiting for the mixes when the app has just opened, and the mixes take less time.
 - *Playlists* opens with its list and covers ready the first time.
