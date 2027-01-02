@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_time/application/mood_mixes.dart';
 import 'package:music_time/application/playlist_workshop.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/infrastructure/lastfm.dart';
@@ -13,7 +14,10 @@ import 'package:music_time/library/mood_playlist.dart';
 import 'package:music_time/library/playlist_maker.dart' show songKey;
 import 'package:music_time/library/song_versions.dart';
 import 'package:music_time/persistence/library_store.dart';
-import 'package:music_time/presentation/mood_cards.dart';
+import 'package:music_time/presentation/home_mix_picker.dart';
+import 'package:music_time/presentation/made_for_you.dart';
+import 'package:music_time/settings/app_settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:music_time/presentation/ui_language.dart';
 
 Future<LastFmClient> noApi() async => throw StateError('offline');
@@ -243,112 +247,140 @@ void main() {
     }
   });
 
-  test('what the services know only adds', () {
-    const before = [
-      (mood: 'calm', ids: ['a'], fits: 20),
-      (mood: 'party', ids: ['b'], fits: 3),
-    ];
-    const after = [
-      (mood: 'calm', ids: ['c'], fits: 20),
-      (mood: 'party', ids: ['d'], fits: 18),
-    ];
-    expect(widerMoods(before, after).map((m) => m.ids.single), ['a', 'd']);
+  test('the moods are mixes, others with each opening', () async {
+    final store = await LibraryStore.open(':memory:');
+    final seeds = <int>[];
+    var tracks = List.of(library), offline = false;
+    MoodMixes open() => MoodMixes(
+      store: store,
+      tracks: () => tracks,
+      offline: () => offline,
+      clock: () => now,
+      make: ({required seed, ahead}) async {
+        seeds.add(seed);
+        return [
+          (mood: 'calm', ids: ['bossa1', 'gone', 'bossa2'], fits: 40),
+          (mood: 'focus', ids: ['bossa${seeds.length + 2}'], fits: 40),
+          (mood: 'party', ids: ['punk1'], fits: 4),
+        ];
+      },
+    );
+    final mixes = open();
+    var told = 0;
+    mixes.addListener(() => told++);
+    final found = await mixes.read();
+    expect(found.keys, ['Humor · calm', 'Humor · focus']);
+    expect(found['Humor · calm']!.map((t) => t.id), ['bossa1', 'bossa2']);
+    expect(mixes.now, same(found));
+    // The same while the app is open; asked twice at once, made once.
+    await Future.wait([mixes.read(), mixes.read(ahead: true)]);
+    expect((seeds.length, told), (1, 1));
+    final fresh = await mixes.read(fresh: true);
+    expect(fresh['Humor · focus']!.single.id, 'bossa4');
+    expect((seeds.length, told), (2, 2));
+    // A song that left the library leaves the mix.
+    tracks = [for (final t in library) if (t.id != 'bossa1') t];
+    expect((await mixes.read())['Humor · calm']!.single.id, 'bossa2');
+    offline = true;
+    await mixes.read();
+    expect(seeds, hasLength(3));
+    mixes.dispose();
+    await store.close();
   });
 
-  for (final width in [420.0, 760.0, 1440.0]) {
+  test('a mood has its group and its place among the models', () async {
+    SharedPreferences.setMockInitialValues({
+      // Chosen before the moods were there.
+      'visual.home_mix_types': ['favorites'],
+      'visual.home_mix_types_40': true,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final mixes = {
+      'Mix de favoritos': library,
+      'Mix · Rock': library,
+      'Humor · calm': library,
+    };
+    expect(
+      orderedHomeMixes(mixes, AppSettings(preferences)).keys,
+      ['Mix de favoritos', 'Humor · calm'],
+    );
+    expect(mixInGroup('Humor · calm', 'moods'), isTrue);
+    expect(mixInGroup('Humor · calm', 'mixes'), isFalse);
+    expect(mixInGroup('Mix · Rock', 'moods'), isFalse);
+    // Turned off after that, they stay off.
+    await preferences.setBool('visual.home_mix_types_525', true);
+    expect(
+      orderedHomeMixes(mixes, AppSettings(preferences)).keys,
+      ['Mix de favoritos'],
+    );
+  });
+
+  for (final width in [380.0, 760.0, 1440.0]) {
     for (final brightness in Brightness.values) {
       for (final language in ['pt', 'en']) {
-        testWidgets('the cards of moods at $width, ${brightness.name}, $language', (
-          tester,
-        ) async {
-          tester.view
-            ..physicalSize = Size(width, 2600)
-            ..devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          final store = (await tester.runAsync(
-            () => LibraryStore.open(':memory:'),
-          ))!;
-          final byId = {for (final t in library) t.id: t};
-          final player = ValueNotifier(0);
-          (String?, bool) state = (null, false);
-          final played = <String>[], opened = <String>[];
-          var toggled = 0;
-          await tester.pumpWidget(
-            MaterialApp(
-              locale: Locale(language),
-              supportedLocales: const [Locale('pt'), Locale('en')],
-              localizationsDelegates: const [
-                UiLanguageDelegate(),
-                ...GlobalMaterialLocalizations.delegates,
-              ],
-              theme: ThemeData(brightness: brightness),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  child: MoodSection(
-                    memory: MomentMemory(store, offline: true),
-                    songs: library.length,
-                    make: ({required seed, wider = false}) async => [
-                      for (final mood in moods.keys)
-                        (
-                          mood: mood,
-                          ids: [for (var i = 0; i < 30; i++) 'bossa$i'],
-                          fits: mood == 'party' ? 5 : 1180,
+        testWidgets(
+          'moods in Made for you at $width, ${brightness.name}, $language',
+          (tester) async {
+            tester.view
+              ..physicalSize = Size(width, 900)
+              ..devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            final played = <String>[];
+            await tester.pumpWidget(
+              MaterialApp(
+                locale: Locale(language),
+                supportedLocales: const [Locale('pt'), Locale('en')],
+                localizationsDelegates: const [
+                  UiLanguageDelegate(),
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                theme: ThemeData(brightness: brightness),
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Builder(
+                      builder: (context) => MadeForYou(
+                        width: width,
+                        mixes: {
+                          'Mix de favoritos': library,
+                          'Descobertas da biblioteca': library,
+                          for (final mood in moods.keys)
+                            'Humor · $mood': library.take(17).toList(),
+                        },
+                        onPlay: (name, tracks) => played.add(
+                          '${homeMixTitle(context, name)} ${tracks.length}',
                         ),
-                    ],
-                    find: (ids) => [for (final id in ids) ?byId[id]],
-                    width: width,
-                    heading: const Text('heading'),
-                    onPlay: (tracks, title) {
-                      played.add('$title ${tracks.length}');
-                      state = (title, true);
-                      player.value++;
-                    },
-                    onOpen: opened.add,
-                    now: now,
-                    player: player,
-                    playing: () => state,
-                    onToggle: () {
-                      toggled++;
-                      state = (state.$1, !state.$2);
-                      player.value++;
-                    },
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 100));
-          expect(tester.takeException(), isNull);
-          Finder card(String mood) =>
-              find.byKey(ValueKey('discover.mood.$mood'));
-          expect(card('calm'), findsOneWidget);
-          expect(card('party'), findsNothing);
-          expect(tester.getSize(card('calm')).height, greaterThanOrEqualTo(264));
-          final button = find.byKey(const ValueKey('discover.mood.focus.play'));
-          await tester.tap(button);
-          await tester.pump();
-          expect(played.single, endsWith(' 30'));
-          expect(
-            find.text(language == 'pt' ? 'Tocando agora' : 'Playing now'),
-            findsOneWidget,
-          );
-          await tester.tap(button);
-          await tester.pump();
-          expect(toggled, 1);
-          expect(
-            find.text(language == 'pt' ? 'Tocando agora' : 'Playing now'),
-            findsNothing,
-          );
-          await tester.tap(
-            find.byKey(const ValueKey('discover.mood.calm.open')),
-          );
-          expect(opened, ['calm']);
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox());
-          player.dispose();
-          await tester.runAsync(store.close);
-        });
+            );
+            await tester.tap(
+              find.byKey(const ValueKey('discover.made.filter.moods')),
+            );
+            await tester.pumpAndSettle();
+            final names = <String>{};
+            for (var page = 0; page < 3; page++) {
+              names.addAll([
+                for (final card in tester.widgetList<MadeCard>(
+                  find.byType(MadeCard),
+                ))
+                  card.name,
+              ]);
+              final next = find.byKey(const ValueKey('discover.made.next'));
+              if (next.evaluate().isEmpty) break;
+              await tester.tap(next);
+              await tester.pumpAndSettle();
+            }
+            expect(names, {for (final mood in moods.keys) 'Humor · $mood'});
+            final card = tester.widget<MadeCard>(find.byType(MadeCard).first);
+            card.onPlay();
+            expect(played.single, startsWith('Mix '));
+            expect(played.single, isNot(contains('Humor')));
+            expect(played.single, endsWith(' 17'));
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
     }
   }

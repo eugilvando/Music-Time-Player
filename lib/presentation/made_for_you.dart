@@ -7,6 +7,7 @@ import '../library/home_catalog.dart';
 import 'design_icon.dart';
 import 'design_tokens.dart';
 import 'home_mix_picker.dart';
+import 'mood_cards.dart';
 import 'now_playing_artwork.dart';
 import 'page_wait.dart';
 import 'ui_language.dart';
@@ -38,7 +39,7 @@ class MadeForYou extends StatefulWidget {
 
   /// Lends a cover to a mix that is put together when it plays.
   final Track? Function(String name)? sampleOf;
-  final Widget Function(String name, List<Track> tracks)? menuOf;
+  final Widget? Function(String name, List<Track> tracks)? menuOf;
 
   /// After the arrows.
   final List<Widget> buttons;
@@ -58,6 +59,7 @@ class _MadeForYouState extends State<MadeForYou> {
       'all': 'Todos',
       for (final (id, label) in const [
         ('mixes', 'Mixes'),
+        ('moods', 'Humores'),
         ('radios', 'Rádios'),
         ('smart', 'Inteligentes'),
         ('lastfm', 'Scrobbles'),
@@ -528,6 +530,7 @@ class MadeCard extends StatelessWidget {
     'favorites',
     'personal',
     'rediscover',
+    'moods',
   }.contains(homeMixType(name));
 
   /// The drawing for a place of [size].
@@ -619,7 +622,9 @@ class MadeCard extends StatelessWidget {
     final count = tracks.isEmpty
         ? null
         : uiCount(context, tracks.length, 'faixa', 'faixas');
-    final about = reference.isNotEmpty
+    final about = mixMood(name) != null
+        ? moodAbout(context, mixMood(name)!)
+        : reference.isNotEmpty
         ? reference
         : parts.length > 1 && type != 'genres'
         ? parts.skip(1).join(' · ')
@@ -651,7 +656,24 @@ class MadeCard extends StatelessWidget {
                   child: ExcludeSemantics(
                     child: Stack(
                       clipBehavior: Clip.none,
-                      children: [picture(size, big, wide)],
+                      children: [
+                        // Each mood has a wave of its own, behind the covers.
+                        if (mixMood(name) case final mood?)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: big
+                                ? size.height * .2
+                                : wide
+                                ? 22
+                                : 14,
+                            height: big ? 150 : 96,
+                            child: CustomPaint(
+                              painter: MoodWave(mood, tone.ghost),
+                            ),
+                          ),
+                        picture(size, big, wide),
+                      ],
                     ),
                   ),
                 ),

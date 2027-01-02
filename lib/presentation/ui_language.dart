@@ -1306,7 +1306,6 @@ const englishLabels = <String, String>{
   'Gerada': 'Made for you',
   'Gerar de novo': 'Make again',
   'Gerar playlist': 'Make a playlist',
-  'Para o seu momento': 'For the moment',
   'Exportar':
       'Export',
   'Para o ListenBrainz':
@@ -3037,6 +3036,8 @@ const englishLabels = <String, String>{
   'Recolher faixa confirmada': 'Collapse confirmed track',
   'Escolher modelos': 'Choose templates',
   'Modelos do Feito para você': 'Made for you templates',
+  'Mixes por humor': 'Mood mixes',
+  'Humores': 'Moods',
 
   'Escolher capa da playlist': 'Choose playlist cover',
   'Remover capa personalizada': 'Remove custom cover',

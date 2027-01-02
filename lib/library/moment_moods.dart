@@ -12,6 +12,9 @@ import 'playlist_maker.dart';
 /// ones of the library have it.
 typedef MoodPick = ({String mood, List<String> ids, int fits});
 
+/// How the mix of a mood is called among the others, before the mood.
+const moodMix = 'Humor · ';
+
 /// How long the queue of a mood plays.
 const moodTime = Duration(minutes: 60);
 
@@ -115,13 +118,6 @@ List<MoodPick> shownMoods(List<MoodPick> all) {
   ];
   return shown.length < 2 ? const [] : shown;
 }
-
-/// [found] with the moods the services know more songs of; the others stay
-/// as they were on the screen.
-List<MoodPick> widerMoods(List<MoodPick> found, List<MoodPick> more) => [
-  for (final (i, pick) in more.indexed)
-    i < found.length && found[i].fits >= pick.fits ? found[i] : pick,
-];
 
 /// Keeps the moods while the app is open, as the mixes of Home: others come
 /// when it is opened again, on another day or with the button of the page.

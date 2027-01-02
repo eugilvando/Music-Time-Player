@@ -101,6 +101,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../application/auto_sync.dart';
+import '../application/mood_mixes.dart';
 import '../application/sync_all.dart';
 import '../application/past_queues.dart';
 import '../application/player_controller.dart';
@@ -1003,6 +1004,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         const Duration(seconds: 10),
         () {
           unawaited(prepareTotals());
+          unawaited(moodMixes.read(ahead: true));
           unawaited(
             UiWatch.instance.during(
               'history',
@@ -1213,6 +1215,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     controller.addListener(cachePlayback);
     PlaylistWorkshop.shared = workshop..recover = recoverFromBackup;
     HomeMonth.shared = homeMonth;
+    MoodMixes.shared = moodMixes;
     MixExclusions.shared = mixExclusions
       ..onToggle = toggleExclusion
       ..addListener(exclusionsChanged);
@@ -3020,13 +3023,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void prepareDiscoverAhead() {
     if (discoverPrepared || widget.validation || widget.designPreview) return;
     discoverPrepared = true;
-    // Nothing that is open waits for them: they have the end of the line.
+    unawaited(moodMixes.read(ahead: true));
     moodsTimer = Timer(const Duration(seconds: 5), () async {
       if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
       try {
-        await UiWatch.instance.during('moods', prepareMoods);
+        await UiWatch.instance.during('moods', learnMoods);
       } catch (_) {
-        // The page works them out when it opens.
+        // The next opening asks again.
       }
     });
     discoverTimer = Timer(const Duration(seconds: 12), () async {
@@ -3282,10 +3285,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     syncAll.dispose();
     discoverTimer?.cancel();
     moodsTimer?.cancel();
+    moodMixes.dispose();
     historyTimer?.cancel();
     if (identical(MixExclusions.shared, mixExclusions)) {
       MixExclusions.shared = null;
       PlaylistWorkshop.shared = null;
+      MoodMixes.shared = null;
     }
     mixExclusions.dispose();
     if (historyFollowed) {
@@ -3768,35 +3773,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
     widget.onNavigate(AppSection.playlists);
   }
 
-  /// The moods being prepared, and whether Discover already waits for them.
-  Future<List<MoodPick>>? momentsJob;
-  bool momentsWanted = false;
+  /// The moods among the mixes of "Made for you".
+  late final moodMixes = MoodMixes(
+    store: widget.store,
+    tracks: () => tracks,
+    make: workshop.moments,
+    offline: () => downloads.offlineOnly,
+  );
 
-  Future<List<MoodPick>> moments({required int seed, bool wider = false}) {
-    final job = momentsJob;
-    if (wider || job == null) return workshop.moments(seed: seed, wider: wider);
-    momentsWanted = true;
-    LibraryDesk.shared.hurry(PlaylistWorkshop.moodsName);
-    return job;
-  }
-
-  /// The moods of now, ready before Discover opens.
-  Future<void> prepareMoods() async {
-    final memory = MomentMemory(widget.store), now = DateTime.now();
-    final songs = tracks.where((track) => !track.libraryHidden).length;
-    if (memory.peek(now, songs) != null) return;
-    final seed = MomentMemory.seed();
-    final found = await (momentsJob ??= workshop
-        .moments(seed: seed, ahead: () => !momentsWanted)
-        .whenComplete(() => momentsJob = null));
-    // Discover may have been opened in the meantime.
-    if (!mounted || memory.peek(now, songs) != null) return;
-    memory.save(now, songs, found);
-    if (workshop.offline()) return;
-    final more = await workshop.moments(seed: seed, wider: true);
-    if (mounted && identical(memory.peek(now, songs), found)) {
-      memory.save(now, songs, widerMoods(found, more));
-    }
+  /// What the services know of the moods is kept for the next opening: the
+  /// mixes on the screen stay as they are.
+  Future<void> learnMoods() async {
+    await moodMixes.read(ahead: true);
+    if (!mounted || workshop.offline()) return;
+    await workshop.moments(seed: MomentMemory.seed(), wider: true);
   }
 
   /// "Made for you" for Discover: the mixes Home shows or, when it was
@@ -3855,7 +3845,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
     }
     if (fresh) MixOrder.renew();
-    return orderedHomeMixes(mixes, widget.settings, page: 'discover');
+    return orderedHomeMixes(
+      {...mixes, ...await moodMixes.read(fresh: fresh)},
+      widget.settings,
+      page: 'discover',
+    );
   }
 
   Future<List<Track>> Function(String)? get topMixes =>
@@ -4845,17 +4839,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             mixes:
                                                                 madeForDiscover,
                                                             topMix: topMixes,
-                                                            moods: moments,
                                                             onMood: openMood,
-                                                            player: controller,
-                                                            playing: () => (
-                                                              controller
-                                                                  .queueTitle,
-                                                              controller.playing,
-                                                            ),
-                                                            onToggle:
-                                                                controller
-                                                                    .toggle,
                                                             onArtistRadio:
                                                                 (artist) =>
                                                                     openArtistSelection(

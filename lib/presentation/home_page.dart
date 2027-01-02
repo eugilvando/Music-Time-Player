@@ -16,6 +16,7 @@ import 'dart:async';
 
 import 'ui_language.dart';
 import 'home_mix_picker.dart';
+import '../application/mood_mixes.dart';
 
 import 'dart:convert';
 import 'dart:math';
@@ -744,6 +745,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     homeGeneration++;
+    MoodMixes.shared?.removeListener(_moodsCame);
     super.dispose();
   }
 
@@ -751,6 +753,11 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     regenerate(refresh: false);
+    MoodMixes.shared?.addListener(_moodsCame);
+  }
+
+  void _moodsCame() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -830,6 +837,7 @@ class _HomePageState extends State<HomePage> {
       widget.dailyMixes?.clear();
       FavoriteShuffle.renew();
       MixOrder.renew();
+      unawaited(MoodMixes.shared?.read(fresh: true));
       derivedLibrary = derivedScope = '';
     }
     signature = dataSignature;
@@ -1111,7 +1119,10 @@ class _HomePageState extends State<HomePage> {
       } else {
         pool = initial;
       }
-      final result = pool.take(count.round()).toList();
+      // A mood is an hour, whatever the size of the others.
+      final result = mixMood(name) != null
+          ? List.of(pool)
+          : pool.take(count.round()).toList();
       if (!mounted) return;
       if (result.isEmpty) throw StateError('Sem faixas correspondentes');
       if (action == 'play' ||
@@ -2292,7 +2303,12 @@ class _HomePageState extends State<HomePage> {
                         waiting: waitingMixes,
                         mixes: {
                           for (final entry in orderedHomeMixes(
-                                mixes,
+                                {
+                                  ...mixes,
+                                  // They come together with the others.
+                                  if (!waitingMixes)
+                                    ...?MoodMixes.shared?.now,
+                                },
                                 widget.settings,
                               )
                               .entries

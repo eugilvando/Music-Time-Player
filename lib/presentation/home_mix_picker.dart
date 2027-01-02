@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../domain/track.dart';
 import '../library/home_catalog.dart';
+import '../library/moment_moods.dart' show moodMix;
 import '../settings/app_settings.dart';
+import 'mood_cards.dart';
 import 'ui_language.dart';
 
 const homeMixTypes = <String, String>{
@@ -20,6 +22,7 @@ const homeMixTypes = <String, String>{
   'personal': 'Mix pessoal',
   'genres': 'Mixes por gênero',
   'decades': 'Mixes por década',
+  'moods': 'Mixes por humor',
   ...homeRadioPrefixes,
 };
 
@@ -30,6 +33,7 @@ bool isHomeRadio(String type) =>
 const mixGroupIcons = <String, IconData>{
   'all': Icons.grid_view,
   'mixes': Icons.queue_music,
+  'moods': Icons.palette_outlined,
   'radios': Icons.graphic_eq,
   'smart': Icons.auto_awesome,
   'lastfm': Icons.bar_chart,
@@ -40,11 +44,13 @@ bool mixInGroup(String name, String group) {
   final type = homeMixType(name);
   return switch (group) {
     'radios' => isHomeRadio(type),
+    'moods' => type == 'moods',
     'smart' => type == 'discover' || type == 'rediscover',
     'lastfm' => isTopMix(name),
     'mixes' =>
       !isHomeRadio(type) &&
           !isTopMix(name) &&
+          type != 'moods' &&
           type != 'discover' &&
           type != 'rediscover',
     _ => true,
@@ -57,6 +63,7 @@ String homeMixType(String name) {
       return entry.key;
     }
   }
+  if (name.startsWith(moodMix)) return 'moods';
   if (name.startsWith('Artist mix · ')) return 'artists';
   if (name.startsWith('Artist radio · ')) return 'artist_radio';
   if (name == 'Mixes por artista') return 'artists';
@@ -102,6 +109,9 @@ Map<String, List<Track>> orderedHomeMixes(
     // Radios arrived in 4.0: lists saved before them still show them once.
     if (settings.preferences.getBool('visual.home_mix_types_40') != true)
       ...homeRadioPrefixes.keys,
+    // And the moods in 5.2.5.
+    if (settings.preferences.getBool('visual.home_mix_types_525') != true)
+      'moods',
   };
   return {
     for (final name in MixOrder.draw(
@@ -112,8 +122,14 @@ Map<String, List<Track>> orderedHomeMixes(
   };
 }
 
+/// The mood of a mix, when it is of one.
+String? mixMood(String name) =>
+    name.startsWith(moodMix) ? name.substring(moodMix.length) : null;
+
 String homeMixLabel(BuildContext context, String name) =>
-    homeRadioPrefixes.containsKey(homeMixType(name))
+    mixMood(name) != null
+    ? moodQueue(context, mixMood(name)!)
+    : homeRadioPrefixes.containsKey(homeMixType(name))
     ? ui(context, homeRadioPrefixes[homeMixType(name)]!)
     : name.startsWith('Artist mix ')
     ? ui(context, 'Artist mix')
@@ -137,6 +153,9 @@ Future<void> customizeHomeMixes(
       .visualList('home_mix_types', homeMixTypes.keys.toList())
       .where(homeMixTypes.containsKey)
       .toSet();
+  if (settings.preferences.getBool('visual.home_mix_types_525') != true) {
+    selected.add('moods');
+  }
   final accepted = await showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -179,6 +198,7 @@ Future<void> customizeHomeMixes(
       homeMixTypes.keys.where(selected.contains).toList(),
     );
     await settings.updateVisual('home_mix_types_40', true);
+    await settings.updateVisual('home_mix_types_525', true);
   }
 }
 
@@ -189,6 +209,8 @@ String homeMixTitle(BuildContext context, String name) {
   return homeRadioPrefixes.containsKey(homeMixType(name)) && reference.isNotEmpty
       ? '${homeMixLabel(context, name)} · $reference'
       : homeRadioPrefixes.containsKey(homeMixType(name))
+      ? homeMixLabel(context, name)
+      : mixMood(name) != null
       ? homeMixLabel(context, name)
       : ui(context, name);
 }
