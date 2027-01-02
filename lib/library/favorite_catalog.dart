@@ -71,11 +71,16 @@ FavoriteCatalog favoriteCatalog(CatalogIndex full, FavoriteJob job) {
   final loved = <String, bool>{};
   bool artist(String name) =>
       loved.putIfAbsent(name, () => names.contains(artistNameKey(name)));
+  // And the same artists are written in every song of an album.
+  final credits = <String, bool>{};
+  bool credited(Track t) => credits.putIfAbsent(
+    creditsText(t),
+    () => t.artistNames.any(artist) || t.albumArtistNames.any(artist),
+  );
   final tracks = [
     for (final t in full.tracks)
       if (full.favorites.contains(t.id) ||
-          names.isNotEmpty &&
-              (t.artistNames.any(artist) || t.albumArtistNames.any(artist)) ||
+          names.isNotEmpty && credited(t) ||
           albums && full.isAlbumFavorite(t))
         t,
   ];

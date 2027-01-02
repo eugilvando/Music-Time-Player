@@ -55,13 +55,34 @@ Set<String> albumFavoriteAliases(Track track) => {
 Set<String> canonicalAlbumFavorites(
   List<Track> tracks,
   Set<String> favorites,
-) => !favorites.any((key) => key.startsWith('album:'))
-    ? <String>{}
-    : {
-        for (final track in tracks)
-          if (albumFavoriteAliases(track).any(favorites.contains))
-            'album:${albumKey(track)}',
-      };
+) {
+  final maybe = albumFavoriteGuess(favorites);
+  return maybe == null
+      ? {}
+      : {
+          for (final track in tracks)
+            if (maybe(track) &&
+                albumFavoriteAliases(track).any(favorites.contains))
+              'album:${albumKey(track)}',
+        };
+}
+
+/// A cheap question before the keys of an album, that take long for a whole
+/// library: false for the songs that are surely of no favorite album. Null
+/// when there is none.
+bool Function(Track)? albumFavoriteGuess(Set<String> favorites) {
+  // Every key without an id starts with the title.
+  final titles = {
+    for (final key in favorites)
+      if (key.startsWith('album:')) key.substring(6).split('|').first,
+  };
+  return titles.isEmpty
+      ? null
+      : (track) =>
+            track.albumId.isNotEmpty ||
+            track.album.trim().isEmpty ||
+            titles.contains(track.album.trim().toLowerCase().split('|').first);
+}
 
 Uint8List? folderArtwork(String value) {
   for (final name in [

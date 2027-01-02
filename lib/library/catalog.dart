@@ -110,6 +110,15 @@ CatalogPlaces placeCatalog(CatalogIndex index, CatalogJob job) {
   );
 }
 
+/// Everything a song has written about its artists: two with the same text
+/// have the same names.
+String creditsText(Track t) => [
+  t.artist,
+  t.albumArtist,
+  t.artists.join('\u0001'),
+  t.albumArtists.join('\u0001'),
+].join('\u0000');
+
 String artistNameKey(String value) =>
     value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
@@ -324,7 +333,9 @@ class CatalogIndex {
     for (final track in tracks)
       albumKey(track, combineDiscs: false): albumKey(track),
   };
+  late final _maybeFavorite = albumFavoriteGuess(collectionFavorites);
   bool isAlbumFavorite(Track t) =>
+      (_maybeFavorite?.call(t) ?? false) &&
       favoriteAlbumKeys.contains('album:${albumKey(t)}');
   late final sortKeys = {
     for (final t in tracks)

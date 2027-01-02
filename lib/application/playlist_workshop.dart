@@ -101,27 +101,32 @@ class PlaylistWorkshop {
 
   /// An hour of each mood, with what is on this computer; with [wider],
   /// with what the services say too, one mood after the other.
-  Future<List<MoodPick>> moments({required int seed, bool wider = false}) async {
-    final index = await this.index();
+  Future<List<MoodPick>> moments({
+    required int seed,
+    bool wider = false,
+    bool Function()? ahead,
+  }) async {
     final without = {...await unusable(), ...?MixExclusions.shared?.ids};
     final genres = await templates.artistGenres();
-    final result = <MoodPick>[];
-    for (final (i, mood) in moods.keys.indexed) {
-      final tags = await templates.moodTags(mood, offline: !wider || offline());
-      final made = await desk.ask(index, momentPlaces, (
-        // All of them: the hour is drawn among every song with the mood.
-        recipe: momentRecipe(mood).copyWith(count: index.tracks.length),
-        tags: tags,
-        artistGenres: genres,
-        near: const <String, String>{},
-        without: without,
-        kept: const <(int, String)>[],
-        seed: seed + i,
-      ), ahead: wider);
-      result.add((mood: mood, ids: made.ids, fits: made.fits));
+    final tags = <List<MoodTag>>[];
+    for (final mood in moods.keys) {
+      tags.add(
+        await templates.moodTags(mood, offline: !wider || offline()),
+      );
     }
-    return result;
+    // Only the songs: with counts of its own, all of them would be sent
+    // again, and once more for the next page.
+    return desk.askTracks(
+      List.of(library()),
+      momentPlaces,
+      (tags: tags, artistGenres: genres, without: without, seed: seed),
+      ahead: wider || (ahead?.call() ?? false),
+      name: moodsName,
+    );
   }
+
+  /// The moods in the line of the desk.
+  static const moodsName = 'moods';
 
   /// What the window opens with from the card of a mood.
   static PlaylistRecipe momentRecipe(String mood) => PlaylistRecipe(

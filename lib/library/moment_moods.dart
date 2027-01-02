@@ -19,15 +19,54 @@ Duration _lasts(Track track) => track.duration > Duration.zero
     ? track.duration
     : const Duration(minutes: 4);
 
-/// An hour of a mood, drawn among every song of the library that has it. Runs
-/// away from the interface.
-({List<String> ids, int fits}) momentPlaces(
-  CatalogIndex index,
-  MoodQuestion question,
+typedef MomentQuestion = ({
+  /// What the services say of each mood, in the order of [moods].
+  List<List<MoodTag>> tags,
+
+  /// Finer genres of some artists ([artistNameKey]).
+  Map<String, List<String>> artistGenres,
+  Set<String> without,
+  int seed,
+});
+
+/// An hour of each mood, drawn among every song of the library that has it.
+/// Runs away from the interface, and reads the library only once for all.
+List<MoodPick> momentPlaces(CatalogIndex index, MomentQuestion question) {
+  final reader = MoodReader();
+  final tracks = [
+    for (final t in index.tracks)
+      if (!t.libraryHidden && !question.without.contains(t.id)) t,
+  ];
+  return [
+    for (final (i, MapEntry(key: name, value: mood)) in moods.entries.indexed)
+      _hour(
+        name,
+        tracks,
+        MoodJudge(mood, question.tags[i], question.artistGenres, reader),
+        Random(question.seed + i),
+      ),
+  ];
+}
+
+MoodPick _hour(
+  String name,
+  List<Track> tracks,
+  MoodJudge judge,
+  Random random,
 ) {
-  final made = moodPlaces(index, question);
-  final all = [for (final id in made.ids) ?index.byId[id]]
-    ..shuffle(Random(question.seed));
+  final reader = judge.reader;
+  // One of each song, rather the one of the studio.
+  final songs = <String, Track>{};
+  for (final track in tracks) {
+    if (judge.fit(track) == null) continue;
+    final key = reader.songOf(track), other = songs[key];
+    if (other == null ||
+        reader.titleOf(other.title).kind.isNotEmpty &&
+            reader.titleOf(track.title).kind.isEmpty) {
+      songs[key] = track;
+    }
+  }
+  final all = songs.values.toList()..shuffle(random);
   const most = Duration(minutes: 2);
   final picked = <Track>{}, many = <String, int>{};
   var time = Duration.zero;
@@ -36,7 +75,7 @@ Duration _lasts(Track track) => track.duration > Duration.zero
   for (final strict in [true, false]) {
     for (final track in all) {
       if (time >= moodTime - most) break;
-      final artist = artistNameKey(track.mainArtist), lasts = _lasts(track);
+      final artist = reader.artistOf(track), lasts = _lasts(track);
       if (picked.contains(track) ||
           time + lasts > moodTime + most ||
           strict &&
@@ -49,7 +88,7 @@ Duration _lasts(Track track) => track.duration > Duration.zero
       time += lasts;
     }
   }
-  return (ids: [for (final t in picked) t.id], fits: made.fits);
+  return (mood: name, ids: [for (final t in picked) t.id], fits: songs.length);
 }
 
 /// A mood with fewer songs than this says little, and is left out.

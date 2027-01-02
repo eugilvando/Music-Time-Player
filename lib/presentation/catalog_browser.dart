@@ -618,11 +618,6 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         category: list,
       ));
     }
-    unawaited(
-      artistBook(ahead: true).then((_) {}, onError: (Object _) {
-        // The page of an artist asks for it.
-      }),
-    );
     final (lovedSort, lovedDescending) = savedSort('favorites');
     final lovedFilters = savedFilters('favorites');
     final lovedKey = _favoriteKey(lovedFilters, lovedSort, lovedDescending);
@@ -637,6 +632,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         }),
       );
     }
+    unawaited(
+      artistBook(ahead: true).then((_) {}, onError: (Object _) {
+        // The page of an artist asks for it.
+      }),
+    );
     if (jobs.isEmpty) return;
     // From here on it belongs to the app, not to this page: it goes on in the
     // others, and stops only when the songs change.
@@ -651,7 +651,13 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         final result = await kept.derivedJobs.putIfAbsent(
           signature,
           () => LibraryDesk.shared
-              .ask(target, placeCatalog, job, ahead: true)
+              .ask(
+                target,
+                placeCatalog,
+                job,
+                ahead: true,
+                name: 'list:$signature',
+              )
               .then(target.resolve)
               .whenComplete(() {
                 kept.derivedJobs.remove(signature);
@@ -908,11 +914,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     FavoriteJob job, {
     bool ahead = false,
   }) {
-    final target = index, kept = memory;
-    return kept.favoriteJobs.putIfAbsent(
+    final target = index, kept = memory, name = 'favorites:$key';
+    final found = kept.favoriteJobs.putIfAbsent(
       key,
       () => LibraryDesk.shared
-          .ask(target, favoritePlaces, job, ahead: ahead)
+          .ask(target, favoritePlaces, job, ahead: ahead, name: name)
           .then((places) {
             final found = favoritesAt(target, places);
             _keepFavorites(key, found);
@@ -922,6 +928,9 @@ class CatalogBrowserState extends State<CatalogBrowser> {
             kept.favoriteJobs.remove(key);
           }),
     );
+    // Already asked for, and now the page is open.
+    if (!ahead) LibraryDesk.shared.hurry(name);
+    return found;
   }
 
   /// Null until it is made.
@@ -937,10 +946,11 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       final of,
       final job,
     ) when identical(of, tracks)) {
+      if (!ahead) LibraryDesk.shared.hurry('artists.book');
       return job;
     }
     final job = LibraryDesk.shared
-        .ask(index, artistPlaces, null, ahead: ahead)
+        .ask(index, artistPlaces, null, ahead: ahead, name: 'artists.book')
         .then((places) {
           final book = ArtistBook(tracks, places);
           kept.artistBook = (tracks, book);
@@ -1908,13 +1918,15 @@ class CatalogBrowserState extends State<CatalogBrowser> {
                       sort: work.sort,
                       descending: work.descending,
                       category: work.category,
-                    ))
+                    ), name: 'list:$signature')
                     .then(target.resolve)
                     .whenComplete(() {
                       memory.derivedJobs.remove(signature);
                     });
               },
             );
+            // It may have been asked for before anyone needed it.
+            LibraryDesk.shared.hurry('list:$signature');
             activeCatalogWork = job;
             final result = await job;
             memory.derived[signature] = result;

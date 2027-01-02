@@ -2949,13 +2949,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   bool discoverPrepared = false;
-  Timer? discoverTimer;
+  Timer? discoverTimer, moodsTimer;
 
   /// Discover takes a moment to find what to show: it is ready before the
   /// first visit of the day.
   void prepareDiscoverAhead() {
     if (discoverPrepared || widget.validation || widget.designPreview) return;
     discoverPrepared = true;
+    // Nothing that is open waits for them: they have the end of the line.
+    moodsTimer = Timer(const Duration(seconds: 5), () async {
+      if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
+      try {
+        await UiWatch.instance.during('moods', prepareMoods);
+      } catch (_) {
+        // The page works them out when it opens.
+      }
+    });
     discoverTimer = Timer(const Duration(seconds: 12), () async {
       if (!mounted || loading || tracks.isEmpty || shutdownRequested) return;
       if (downloads.offlineOnly) return;
@@ -2969,9 +2978,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
             similar: similarForDiscover,
           ),
         );
-        if (mounted && !shutdownRequested) {
-          await UiWatch.instance.during('discover', prepareMoods);
-        }
       } catch (_) {
         // The page works it out when it opens.
       }
@@ -3210,6 +3216,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     playlistFolder.dispose();
     backupTimer?.cancel();
     discoverTimer?.cancel();
+    moodsTimer?.cancel();
     historyTimer?.cancel();
     if (identical(MixExclusions.shared, mixExclusions)) {
       MixExclusions.shared = null;
@@ -3696,13 +3703,27 @@ class _LibraryScreenState extends State<LibraryScreen> {
     widget.onNavigate(AppSection.playlists);
   }
 
+  /// The moods being prepared, and whether Discover already waits for them.
+  Future<List<MoodPick>>? momentsJob;
+  bool momentsWanted = false;
+
+  Future<List<MoodPick>> moments({required int seed, bool wider = false}) {
+    final job = momentsJob;
+    if (wider || job == null) return workshop.moments(seed: seed, wider: wider);
+    momentsWanted = true;
+    LibraryDesk.shared.hurry(PlaylistWorkshop.moodsName);
+    return job;
+  }
+
   /// The moods of now, ready before Discover opens.
   Future<void> prepareMoods() async {
     final memory = MomentMemory(widget.store), now = DateTime.now();
     final songs = tracks.where((track) => !track.libraryHidden).length;
     if (memory.peek(now, songs) != null) return;
     final seed = MomentMemory.seed();
-    final found = await workshop.moments(seed: seed);
+    final found = await (momentsJob ??= workshop
+        .moments(seed: seed, ahead: () => !momentsWanted)
+        .whenComplete(() => momentsJob = null));
     // Discover may have been opened in the meantime.
     if (!mounted || memory.peek(now, songs) != null) return;
     memory.save(now, songs, found);
@@ -4759,8 +4780,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                             mixes:
                                                                 madeForDiscover,
                                                             topMix: topMixes,
-                                                            moods:
-                                                                workshop.moments,
+                                                            moods: moments,
                                                             onMood: openMood,
                                                             player: controller,
                                                             playing: () => (

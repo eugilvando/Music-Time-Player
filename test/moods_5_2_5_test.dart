@@ -10,6 +10,7 @@ import 'package:music_time/library/insight_artist_templates.dart';
 import 'package:music_time/library/library_desk.dart';
 import 'package:music_time/library/moment_moods.dart';
 import 'package:music_time/library/mood_playlist.dart';
+import 'package:music_time/library/playlist_maker.dart' show songKey;
 import 'package:music_time/library/song_versions.dart';
 import 'package:music_time/persistence/library_store.dart';
 import 'package:music_time/presentation/mood_cards.dart';
@@ -100,30 +101,21 @@ void main() {
       of(900, 'Concert', const Duration(minutes: 55)),
       of(901, 'Unknown', Duration.zero),
     ];
-    ({List<String> ids, int fits}) draw(List<Track> tracks, int seed) =>
-        momentPlaces(
-          CatalogIndex(
-            tracks: tracks,
-            favorites: const {},
-            offline: const {},
-            // Heard a lot: it has the same chance as the others.
-            stats: const {
-              '5': {'play_count': 900},
-            },
-            sources: const {},
-          ),
-          (
-            recipe: PlaylistWorkshop.momentRecipe(
-              'calm',
-            ).copyWith(count: tracks.length),
-            tags: const [],
-            artistGenres: const {},
-            near: const {},
-            without: const {},
-            kept: const [],
-            seed: seed,
-          ),
-        );
+    MoodPick draw(List<Track> tracks, int seed) => momentPlaces(
+      CatalogIndex(
+        tracks: tracks,
+        favorites: const {},
+        offline: const {},
+        stats: const {},
+        sources: const {},
+      ),
+      (
+        tags: [for (final _ in moods.keys) const []],
+        artistGenres: const {},
+        without: const {},
+        seed: seed,
+      ),
+    ).first;
     final byId = {for (final t in tracks) t.id: t};
     final seen = <String>{};
     for (var seed = 0; seed < 150; seed++) {
@@ -147,6 +139,60 @@ void main() {
     expect(seen.length, greaterThan(250));
     // Few songs: all of them, in a shorter queue.
     expect(draw(tracks.take(6).toList(), 1).ids, hasLength(6));
+  });
+
+  test('the cards and the playlist window find the same songs', () {
+    final genres = [
+      'Bossa Nova', 'Heavy Metal; Jazz', 'Forró/Axé', 'Rock', 'Punk, Dance',
+      'Christmas', 'R&B', 'Blues', 'Classical', //
+    ];
+    final tracks = [
+      for (var i = 0; i < 400; i++)
+        song(
+          's$i',
+          genres[i % genres.length],
+          title: 'Song ${i % 150}${i.isEven ? ' - Live' : ''}',
+        ),
+    ];
+    final index = CatalogIndex(
+      tracks: tracks,
+      favorites: const {},
+      offline: const {},
+      stats: const {},
+      sources: const {},
+    );
+    final tags = <MoodTag>[
+      (title: 'Song 3', artist: tracks[3].artist, ofArtist: false),
+      (title: '', artist: tracks[7].artist, ofArtist: true),
+    ];
+    final finer = {
+      tracks[12].artist.toLowerCase(): ['ambient', 'shoegaze'],
+    };
+    final all = momentPlaces(index, (
+      tags: [for (final _ in moods.keys) tags],
+      artistGenres: finer,
+      without: const {'s5'},
+      seed: 3,
+    ));
+    for (final pick in all) {
+      final made = moodPlaces(index, (
+        recipe: PlaylistWorkshop.momentRecipe(
+          pick.mood,
+        ).copyWith(count: tracks.length),
+        tags: tags,
+        artistGenres: finer,
+        near: const {},
+        without: const {'s5'},
+        kept: const [],
+        seed: 3,
+      ));
+      expect(pick.fits, made.fits, reason: pick.mood);
+      expect(pick.ids, isNotEmpty);
+      // The same songs, also when the version chosen is another.
+      final byId = index.byId;
+      final known = {for (final id in made.ids) songKey(byId[id]!)};
+      expect(pick.ids.every((id) => known.contains(songKey(byId[id]!))), isTrue);
+    }
   });
 
   test('what the services know only adds', () {

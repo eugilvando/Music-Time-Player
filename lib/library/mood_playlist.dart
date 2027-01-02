@@ -175,54 +175,92 @@ typedef MoodPlaces = ({
   int fits,
 });
 
-/// The songs of the library that have a mood. Runs away from the interface.
-MoodPlaces moodPlaces(CatalogIndex index, MoodQuestion question) {
-  final recipe = question.recipe, random = Random(question.seed);
-  final mood = moodNamed(recipe.values.firstOrNull ?? 'calm');
+/// What is written in the songs, separated only once: the same genres,
+/// artists and titles come thousands of times, and for every mood.
+class MoodReader {
+  final _kinds = <String, Set<String>>{},
+      _known = <String, Set<String>>{},
+      _genres = <String, List<String>>{},
+      _artists = <String, ({List<String> main, String key})>{},
+      _titles = <String, LooseTitle>{};
 
-  String songOf(String artist, String title) =>
-      '$artist\u0000${looseTitle(title).base}';
-  final songs = <String, int>{}, artists = <String, int>{};
-  final songsOf = <String, Set<String>>{};
-  for (final (i, tag) in question.tags.indexed) {
-    for (final artist in artistKeys([tag.artist])) {
-      if (tag.ofArtist) {
-        artists.putIfAbsent(artist, () => i);
-      } else {
-        songs.putIfAbsent(songOf(artist, tag.title), () => i);
-        (songsOf[artist] ??= {}).add(looseTitle(tag.title).base);
+  Set<String> kindsOf(String genre) =>
+      _kinds.putIfAbsent(genre, () => genreKinds(genre));
+  Set<String> keysOf(String artist) =>
+      _known.putIfAbsent(artist, () => artistKeys([artist]));
+  List<String> genresOf(Track t) => _genres.putIfAbsent(
+    t.genres.isEmpty ? t.genre : t.genres.join('\u0000'),
+    () => t.genreNames,
+  );
+  ({List<String> main, String key}) _artistsOf(Track t) =>
+      _artists.putIfAbsent(
+        creditsText(t),
+        () => (main: t.mainArtists, key: artistNameKey(t.mainArtist)),
+      );
+  List<String> artistsOf(Track t) => _artistsOf(t).main;
+
+  /// [artistNameKey] of the main artist.
+  String artistOf(Track t) => _artistsOf(t).key;
+  LooseTitle titleOf(String title) =>
+      _titles.putIfAbsent(title, () => looseTitle(title));
+
+  /// The same as [songKey].
+  String songOf(Track t) => '${artistOf(t)}\u0000${titleOf(t.title).base}';
+}
+
+/// Tells how well a song fits [mood].
+class MoodJudge {
+  MoodJudge(
+    this.mood,
+    this.tags,
+    Map<String, List<String>> artistGenres,
+    this.reader,
+  ) {
+    for (final (i, tag) in tags.indexed) {
+      for (final artist in reader.keysOf(tag.artist)) {
+        if (tag.ofArtist) {
+          _artists.putIfAbsent(artist, () => i);
+        } else {
+          final base = reader.titleOf(tag.title).base;
+          _songs.putIfAbsent('$artist\u0000$base', () => i);
+          (_songsOf[artist] ??= {}).add(base);
+        }
       }
     }
-  }
-  // Two songs of the same artist with the mood say it of the artist.
-  for (final MapEntry(:key, :value) in songsOf.entries) {
-    if (value.length > 1) artists.putIfAbsent(key, () => question.tags.length);
+    // Two songs of the same artist with the mood say it of the artist.
+    for (final MapEntry(:key, :value) in _songsOf.entries) {
+      if (value.length > 1) _artists.putIfAbsent(key, () => tags.length);
+    }
+    for (final MapEntry(:key, :value) in artistGenres.entries) {
+      if (value.any(_has)) _finer.add(key);
+    }
   }
 
-  // The same genres and artists come thousands of times.
-  final kinds = <String, Set<String>>{};
-  Set<String> kindsOf(String genre) =>
-      kinds.putIfAbsent(genre, () => genreKinds(genre));
-  final known = <String, Set<String>>{};
-  Set<String> keysOf(String artist) =>
-      known.putIfAbsent(artist, () => artistKeys([artist]));
-  final finer = {
-    for (final MapEntry(:key, :value) in question.artistGenres.entries)
-      if (value.any((g) => kindsOf(g).any(mood.genres.contains))) key,
-  };
+  final Mood mood;
+  final List<MoodTag> tags;
+  final MoodReader reader;
+  final _songs = <String, int>{}, _artists = <String, int>{};
+  final _songsOf = <String, Set<String>>{};
+  final _finer = <String>{};
 
-  bool against(Track t) => t.genreNames.any(
-    (g) => kindsOf(g).any((k) => mood.against.contains(k) || _never.contains(k)),
+  bool _has(String genre) => reader.kindsOf(genre).any(mood.genres.contains);
+
+  bool against(Track t) => reader.genresOf(t).any(
+    (g) => reader
+        .kindsOf(g)
+        .any((k) => mood.against.contains(k) || _never.contains(k)),
   );
 
   /// How well [t] fits, and why; null when it does not.
   (double, MoodNote)? fit(Track t) {
-    if (songs.isNotEmpty) {
-      for (final artist in t.mainArtists.expand(keysOf)) {
-        if (!songsOf.containsKey(artist)) continue;
-        if (songs[songOf(artist, t.title)] case final place?) {
+    final main = reader.artistsOf(t);
+    if (_songs.isNotEmpty) {
+      for (final artist in main.expand(reader.keysOf)) {
+        if (!_songsOf.containsKey(artist)) continue;
+        final song = '$artist\u0000${reader.titleOf(t.title).base}';
+        if (_songs[song] case final place?) {
           return (
-            4 - place / max(1, question.tags.length),
+            4 - place / max(1, tags.length),
             (why: MoodWhy.song, text: ''),
           );
         }
@@ -230,12 +268,12 @@ MoodPlaces moodPlaces(CatalogIndex index, MoodQuestion question) {
     }
     if (against(t)) return null;
     final genres = [
-      for (final g in t.genreNames)
-        if (kindsOf(g).any(mood.genres.contains)) g,
+      for (final g in reader.genresOf(t))
+        if (_has(g)) g,
     ];
     final sung =
-        t.mainArtists.take(1).expand(keysOf).any(artists.containsKey) ||
-        finer.contains(artistNameKey(t.mainArtist));
+        main.take(1).expand(reader.keysOf).any(_artists.containsKey) ||
+        _finer.contains(reader.artistOf(t));
     if (sung) {
       return (2 + min(genres.length, 2) * .4, (why: MoodWhy.artist, text: ''));
     }
@@ -246,6 +284,19 @@ MoodPlaces moodPlaces(CatalogIndex index, MoodQuestion question) {
             (why: MoodWhy.genre, text: genres.first),
           );
   }
+}
+
+/// The songs of the library that have a mood. Runs away from the interface.
+MoodPlaces moodPlaces(CatalogIndex index, MoodQuestion question) {
+  final recipe = question.recipe, random = Random(question.seed);
+  final reader = MoodReader();
+  final judge = MoodJudge(
+    moodNamed(recipe.values.firstOrNull ?? 'calm'),
+    question.tags,
+    question.artistGenres,
+    reader,
+  );
+  final fit = judge.fit, songKey = reader.songOf;
 
   final found = <String, (double, MoodNote)>{};
   final byId = index.byId;
@@ -267,8 +318,8 @@ MoodPlaces moodPlaces(CatalogIndex index, MoodQuestion question) {
       found[t.id] = why;
       fitting.add(t);
       different.add(recipe.oneVersion ? songKey(t) : t.id);
-    } else if (question.near[artistNameKey(t.mainArtist)] case final like?
-        when !against(t)) {
+    } else if (question.near[reader.artistOf(t)] case final like?
+        when !judge.against(t)) {
       found.putIfAbsent(t.id, () => (0, (why: MoodWhy.near, text: like)));
       nearby.add(t);
     }
@@ -285,7 +336,7 @@ MoodPlaces moodPlaces(CatalogIndex index, MoodQuestion question) {
     // what the person hears.
     int step(Track t) => found[t.id]!.$1.floor();
     int liked(Track t) => -index.plays(t) - (index.isFavorite(t) ? 5 : 0);
-    int studio(Track t) => looseTitle(t.title).kind.isEmpty ? 0 : 1;
+    int studio(Track t) => reader.titleOf(t.title).kind.isEmpty ? 0 : 1;
     return List.of(tracks)..sort((a, b) {
       for (final result in [
         heard(a).compareTo(heard(b)),
@@ -318,7 +369,7 @@ MoodPlaces moodPlaces(CatalogIndex index, MoodQuestion question) {
     ]) {
       for (final t in sorted) {
         if (picked.length >= needed) break;
-        final artist = artistNameKey(t.mainArtist);
+        final artist = reader.artistOf(t);
         if (most != null && (many[artist] ?? 0) >= most ||
             used.contains(t.id) ||
             recipe.oneVersion && sung.contains(songKey(t))) {

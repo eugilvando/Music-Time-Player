@@ -70,20 +70,36 @@ class LibraryDesk {
 
   /// [work] over [index], in the worker. [work] has to be a function of its
   /// own, without anything of the interface. With [ahead], nobody waits for
-  /// it: everything else that is asked goes first.
+  /// it: everything else that is asked goes first. [name] is for [hurry].
   Future<R> ask<Q, R>(
     CatalogIndex index,
     R Function(CatalogIndex index, Q question) work,
     Q question, {
     bool ahead = false,
-  }) => _ask(index, true, work, question, ahead: ahead);
+    String? name,
+  }) => _ask(index, true, work, question, ahead: ahead, name: name);
+
+  /// Somebody is looking at a page that waits for the question of this
+  /// [name]: it is the next one, whatever it was asked for.
+  void hurry(String name) {
+    for (final line in [_calm, _waiting]) {
+      for (final question in line) {
+        if (question.name != name) continue;
+        line.remove(question);
+        _waiting.addFirst(question);
+        return;
+      }
+    }
+  }
 
   /// The same for a question that only needs the songs.
   Future<R> askTracks<Q, R>(
     List<Track> tracks,
     R Function(CatalogIndex index, Q question) work,
-    Q question,
-  ) => _ask(
+    Q question, {
+    bool ahead = false,
+    String? name,
+  }) => _ask(
     CatalogIndex(
       tracks: tracks,
       favorites: const {},
@@ -94,6 +110,8 @@ class LibraryDesk {
     false,
     work,
     question,
+    ahead: ahead,
+    name: name,
   );
 
   Future<R> _ask<Q, R>(
@@ -102,8 +120,9 @@ class LibraryDesk {
     R Function(CatalogIndex index, Q question) work,
     Q question, {
     bool ahead = false,
+    String? name,
   }) {
-    final asked = _Question<R>(index, whole, _Job<Q, R>(work, question));
+    final asked = _Question<R>(index, whole, _Job<Q, R>(work, question), name);
     (ahead ? _calm : _waiting).add(asked);
     _next();
     return asked.answer.future;
@@ -310,10 +329,11 @@ class LibraryDesk {
 }
 
 class _Question<R> {
-  _Question(this.index, this.whole, this.job);
+  _Question(this.index, this.whole, this.job, this.name);
   final CatalogIndex index;
   final bool whole;
   final _Job<Object?, R> job;
+  final String? name;
   final answer = Completer<R>();
   void finish(Object? value) => answer.complete(value as R);
 }
