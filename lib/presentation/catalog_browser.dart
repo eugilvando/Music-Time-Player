@@ -122,8 +122,8 @@ class CatalogMemory {
   final favorites = <String, FavoriteCatalog>{};
   final favoriteJobs = <String, Future<FavoriteCatalog>>{};
 
-  /// The ones the page waits for, while they are only being prepared.
-  String? favoritesWanted;
+  /// What the page waits for, while it is only being prepared.
+  String? wanted;
 
   /// Who is in each song, of one list of songs.
   (List<Track>, ArtistBook)? artistBook;
@@ -654,15 +654,7 @@ class CatalogBrowserState extends State<CatalogBrowser> {
         // Whoever opens this page now waits for this same work.
         final result = await kept.derivedJobs.putIfAbsent(
           signature,
-          () => LibraryDesk.shared
-              .ask(
-                target,
-                placeCatalog,
-                job,
-                ahead: true,
-                name: 'list:$signature',
-              )
-              .then(target.resolve)
+          () => _askList(target, job, 'list:$signature', ahead: true)
               .whenComplete(() {
                 kept.derivedJobs.remove(signature);
               }),
@@ -912,6 +904,37 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     }
   }
 
+  /// A list of the library, in the places it had in another opening of the
+  /// app when nothing changed since: most of the days nothing is added.
+  Future<CatalogResult> _askList(
+    CatalogIndex target,
+    CatalogJob job,
+    String name, {
+    bool ahead = false,
+  }) async {
+    final kept = memory;
+    final usual = CatalogFilters.fromJson(job.filters.toJson())
+      ..visibility = 'visible';
+    return target.resolve(
+      await ReadyLists(widget.store).once(
+        'list:${job.category}',
+        target.tracks,
+        catalogMarks(target, job),
+        from: catalogFrom,
+        to: catalogKept,
+        // Of each page only the usual one: a filter is for a moment.
+        keep: ahead || !usual.active,
+        make: () => LibraryDesk.shared.ask(
+          target,
+          placeCatalog,
+          job,
+          ahead: ahead && kept.wanted != name,
+          name: name,
+        ),
+      ),
+    );
+  }
+
   /// Away from the interface: it goes through every song (5.2.5).
   Future<FavoriteCatalog> _askFavorites(
     String key,
@@ -919,33 +942,22 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     bool ahead = false,
   }) {
     final target = index, kept = memory, name = 'favorites:$key';
-    final lists = ReadyLists(widget.store);
-    if (!ahead) kept.favoritesWanted = key;
+    if (!ahead) kept.wanted = name;
     Future<FavoriteCatalog> make() async {
-      // They change only with the library or the hearts: what was worked out
-      // in another opening of the app is still good.
-      final marks = favoriteMarks(target, job);
-      final stamp = marks == null
-          ? null
-          : await lists.stamp(target.tracks, marks);
-      FavoritePlaces? places;
-      if (stamp != null) {
-        if (await lists.read('favorites', stamp) case final saved?) {
-          places = favoritesFrom(saved);
-        }
-      }
-      if (places == null) {
-        places = await LibraryDesk.shared.ask(
+      final places = await ReadyLists(widget.store).once(
+        'favorites',
+        target.tracks,
+        favoriteMarks(target, job),
+        from: favoritesFrom,
+        to: favoritesKept,
+        make: () => LibraryDesk.shared.ask(
           target,
           favoritePlaces,
           job,
-          ahead: ahead && kept.favoritesWanted != key,
+          ahead: ahead && kept.wanted != name,
           name: name,
-        );
-        if (stamp != null && await lists.stamp(target.tracks, marks!) == stamp) {
-          unawaited(lists.save('favorites', stamp, favoritesKept(places)));
-        }
-      }
+        ),
+      );
       final found = favoritesAt(target, places);
       _keepFavorites(key, found);
       return found;
@@ -975,11 +987,29 @@ class CatalogBrowserState extends State<CatalogBrowser> {
       final of,
       final job,
     ) when identical(of, tracks)) {
-      if (!ahead) LibraryDesk.shared.hurry('artists.book');
+      if (!ahead) {
+        kept.wanted = 'artists.book';
+        LibraryDesk.shared.hurry('artists.book');
+      }
       return job;
     }
-    final job = LibraryDesk.shared
-        .ask(index, artistPlaces, null, ahead: ahead, name: 'artists.book')
+    final target = index;
+    if (!ahead) kept.wanted = 'artists.book';
+    final job = ReadyLists(widget.store)
+        .once(
+          'artists.book',
+          tracks,
+          const [],
+          from: artistsFrom,
+          to: artistsKept,
+          make: () => LibraryDesk.shared.ask(
+            target,
+            artistPlaces,
+            null,
+            ahead: ahead && kept.wanted != 'artists.book',
+            name: 'artists.book',
+          ),
+        )
         .then((places) {
           final book = ArtistBook(tracks, places);
           kept.artistBook = (tracks, book);
@@ -1940,21 +1970,19 @@ class CatalogBrowserState extends State<CatalogBrowser> {
               signature,
               () {
                 final target = work.index;
-                return LibraryDesk.shared
-                    .ask(target, placeCatalog, (
-                      filters: work.filters,
-                      text: work.text,
-                      sort: work.sort,
-                      descending: work.descending,
-                      category: work.category,
-                    ), name: 'list:$signature')
-                    .then(target.resolve)
-                    .whenComplete(() {
-                      memory.derivedJobs.remove(signature);
-                    });
+                return _askList(target, (
+                  filters: work.filters,
+                  text: work.text,
+                  sort: work.sort,
+                  descending: work.descending,
+                  category: work.category,
+                ), 'list:$signature').whenComplete(() {
+                  memory.derivedJobs.remove(signature);
+                });
               },
             );
             // It may have been asked for before anyone needed it.
+            memory.wanted = 'list:$signature';
             LibraryDesk.shared.hurry('list:$signature');
             activeCatalogWork = job;
             final result = await job;

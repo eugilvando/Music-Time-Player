@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
+import 'package:music_time/library/artist_book.dart';
 import 'package:music_time/library/catalog.dart';
 import 'package:music_time/library/favorite_catalog.dart';
 import 'package:music_time/library/library_desk.dart';
@@ -180,5 +181,90 @@ void main() {
       )),
       isNull,
     );
+  });
+
+  test('the pages of the Library come back as they were', () async {
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    await store.addTracks([
+      for (var i = 0; i < 90; i++)
+        Track(
+          id: 's$i',
+          localPath: '/m/$i.mp3',
+          title: 'Song $i',
+          artist: 'Artist ${i % 7}; Guest ${i % 4}',
+          album: 'Álbum "${i % 12}"',
+          genres: [i.isEven ? 'Rock' : 'Forró/Axé'],
+          year: 1970 + i % 30,
+        ),
+    ]);
+    final lists = ReadyLists(store);
+    Future<CatalogIndex> read() async => CatalogIndex(
+      tracks: await store.loadTracks(includeCovers: false),
+      favorites: const {},
+      offline: const {},
+      stats: const {},
+      sources: const {},
+    );
+    CatalogJob job(String category, {String sort = 'name'}) => (
+      filters: CatalogFilters(),
+      text: '',
+      sort: sort,
+      descending: false,
+      category: category,
+    );
+    var made = 0;
+    Future<CatalogPlaces> open(CatalogIndex index, CatalogJob job) =>
+        lists.once(
+          'list:${job.category}',
+          index.tracks,
+          catalogMarks(index, job),
+          from: catalogFrom,
+          to: catalogKept,
+          make: () async {
+            made++;
+            return placeCatalog(index, job);
+          },
+        );
+    Iterable<Object> flat(CatalogPlaces places) => [
+      ...places.tracks,
+      for (final (id, name, songs) in places.groups) ...[id, name, ...songs],
+    ];
+    const pages = [
+      'artists', 'albumArtists', 'albums', 'genres', 'years', 'decades', //
+    ];
+    final index = await read();
+    for (final page in pages) {
+      final first = await open(index, job(page));
+      expect(first.groups, isNotEmpty, reason: page);
+      // It is written in the background.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final again = await open(await read(), job(page));
+      expect(flat(again), flat(first), reason: page);
+    }
+    expect(made, pages.length);
+    // Another order is another list, and by plays it is never kept.
+    await open(index, job('albums', sort: 'added'));
+    expect(made, pages.length + 1);
+    expect(catalogMarks(index, job('albums', sort: 'plays')), isNull);
+    // A new song: worked out again.
+    await store.addTracks(const [
+      Track(id: 'new', localPath: '/m/n.mp3', title: 'N', artist: 'Newcomer'),
+    ]);
+    final after = await open(await read(), job('artists'));
+    expect(made, pages.length + 2);
+    expect(after.groups.map((g) => g.$2), contains('Newcomer'));
+
+    final book = ArtistBook(index.tracks, artistPlaces(index, null));
+    await lists.save('book', 'x', artistsKept(artistPlaces(index, null)));
+    final kept = ArtistBook(
+      index.tracks,
+      artistsFrom((await lists.read('book', 'x'))!),
+    );
+    for (final name in ['artist 3', 'Guest 1', 'nobody']) {
+      expect(kept.written(name), book.written(name));
+      expect(kept.credited(name), book.credited(name));
+      expect(kept.performed(name), book.performed(name));
+    }
   });
 }

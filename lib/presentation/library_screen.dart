@@ -110,6 +110,7 @@ import '../domain/queue_navigation.dart';
 import '../domain/scrobble_policy.dart';
 import '../domain/history_policy.dart';
 import '../persistence/library_store.dart';
+import '../persistence/ready_lists.dart';
 import '../settings/app_settings.dart';
 import 'settings_dialog.dart';
 import 'local_sources_panel.dart';
@@ -980,7 +981,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// The numbers of the Library page, ready before it opens.
   Future<void> prepareTotals() async {
     try {
-      await LibraryTotals.prepare(shownTracks);
+      await LibraryTotals.prepare(shownTracks, ReadyLists(widget.store));
     } catch (_) {
       // The page counts them when it opens.
     }

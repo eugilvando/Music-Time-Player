@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:path/path.dart' as path;
 
 import '../domain/track.dart';
+import '../persistence/ready_lists.dart';
 import 'local_metadata.dart';
 
 final _accentCharacters = RegExp('[áàâãäåéèêëíìîïóòôõöúùûüçñ]');
@@ -109,6 +110,36 @@ CatalogPlaces placeCatalog(CatalogIndex index, CatalogJob job) {
     ],
   );
 }
+
+/// What a list is made of besides the songs of the library; null when it also
+/// depends on what was heard, typed or downloaded.
+List<String>? catalogMarks(CatalogIndex index, CatalogJob job) =>
+    job.text.isNotEmpty ||
+        job.filters.offline ||
+        job.filters.heard != 'all' ||
+        job.category == 'offline' ||
+        {'plays', 'last'}.contains(job.sort)
+    ? null
+    : [
+        job.category,
+        job.sort,
+        '${job.descending}|${index.mergeArtists}|${index.mergeAlbums}',
+        jsonEncode(job.filters.toJson()),
+        if (job.filters.favorites || job.category == 'favorites') ...[
+          ...index.favorites.toList()..sort(),
+          '',
+          ...index.collectionFavorites.toList()..sort(),
+        ],
+      ];
+
+Map<String, Object?> catalogKept(CatalogPlaces found) => {
+  'tracks': placesText(found.tracks),
+  'groups': groupsKept(found.groups),
+};
+CatalogPlaces catalogFrom(Map<String, dynamic> kept) => (
+  tracks: placesOfText(kept['tracks']),
+  groups: groupsFrom(kept['groups']),
+);
 
 /// Everything a song has written about its artists: two with the same text
 /// have the same names.

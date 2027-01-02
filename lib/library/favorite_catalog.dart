@@ -146,25 +146,13 @@ List<String>? favoriteMarks(CatalogIndex index, FavoriteJob job) =>
         ...index.collectionFavorites.toList()..sort(),
       ];
 
-Map<String, Object?> favoritesKept(FavoritePlaces places) {
-  List<List<String>> groups(List<(String, String, Uint32List)> found) => [
-    for (final (id, name, songs) in found) [id, name, placesText(songs)],
-  ];
-  return {
-    'tracks': placesText(places.tracks),
-    'artists': groups(places.artists),
-    'albums': groups(places.albums),
-  };
-}
-
-FavoritePlaces favoritesFrom(Map<String, dynamic> kept) {
-  List<(String, String, Uint32List)> groups(Object? found) => [
-    for (final group in found! as List)
-      (group[0] as String, group[1] as String, placesOfText(group[2])),
-  ];
-  return (
-    tracks: placesOfText(kept['tracks']),
-    artists: groups(kept['artists']),
-    albums: groups(kept['albums']),
-  );
-}
+Map<String, Object?> favoritesKept(FavoritePlaces places) => {
+  'tracks': placesText(places.tracks),
+  'artists': groupsKept(places.artists),
+  'albums': groupsKept(places.albums),
+};
+FavoritePlaces favoritesFrom(Map<String, dynamic> kept) => (
+  tracks: placesOfText(kept['tracks']),
+  artists: groupsFrom(kept['artists']),
+  albums: groupsFrom(kept['albums']),
+);

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../domain/track.dart';
+import '../persistence/ready_lists.dart';
 import 'catalog.dart';
 
 /// Who is in each song, in places of the library. Separating the names of a
@@ -42,6 +43,28 @@ ArtistPlaces artistPlaces(CatalogIndex index, Object? _) {
     names: names,
     credited: credited.map((k, v) => MapEntry(k, Uint32List.fromList(v))),
     performed: performed.map((k, v) => MapEntry(k, Uint32List.fromList(v))),
+  );
+}
+
+Map<String, Object?> artistsKept(ArtistPlaces places) {
+  Map<String, Object?> songs(Map<String, Uint32List> found) => groupsKept([
+    for (final MapEntry(:key, :value) in found.entries) (key, '', value),
+  ]);
+  return {
+    'names': places.names,
+    'credited': songs(places.credited),
+    'performed': songs(places.performed),
+  };
+}
+
+ArtistPlaces artistsFrom(Map<String, dynamic> kept) {
+  Map<String, Uint32List> songs(Object? found) => {
+    for (final (name, _, places) in groupsFrom(found)) name: places,
+  };
+  return (
+    names: (kept['names'] as Map).cast<String, String>(),
+    credited: songs(kept['credited']),
+    performed: songs(kept['performed']),
   );
 }
 
