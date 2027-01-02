@@ -240,6 +240,7 @@ void main() {
 
       // Without another version, any song can be looked for.
       await tester.ensureVisible(key('versions.choose.3'));
+      await tester.pumpAndSettle();
       await tester.tap(key('versions.choose.3'));
       final field = key('swap.search');
       await until(tester, () => field.evaluate().isNotEmpty);
