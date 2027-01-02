@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/application/sync_all.dart';
 import 'package:music_time/presentation/settings_dialog.dart';
 import 'package:music_time/presentation/sync_all_panel.dart';
+import 'package:music_time/presentation/ui_language.dart';
 
 void main() {
   final order = <String>[];
@@ -140,7 +141,10 @@ void main() {
           MaterialApp(
             locale: Locale(language),
             supportedLocales: const [Locale('pt'), Locale('en')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            localizationsDelegates: const [
+              UiLanguageDelegate(),
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             home: Scaffold(
               body: SyncAllPanel(
                 sync: sync,
