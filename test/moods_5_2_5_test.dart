@@ -355,9 +355,13 @@ void main() {
                 ),
               ),
             );
-            await tester.tap(
-              find.byKey(const ValueKey('discover.made.filter.moods')),
+            // In a narrow window the filter scrolls sideways.
+            final filter = find.byKey(
+              const ValueKey('discover.made.filter.moods'),
             );
+            await tester.ensureVisible(filter);
+            await tester.pumpAndSettle();
+            await tester.tap(filter);
             await tester.pumpAndSettle();
             final names = <String>{};
             for (var page = 0; page < 3; page++) {
