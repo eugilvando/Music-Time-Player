@@ -240,22 +240,55 @@
 
   // Downloads dos instaladores desde a 5.0, contados pelo GitHub. Sem resposta, fica o número gravado na página
   const downloads = one('[data-downloads]');
-  const showDownloads = (total) => { downloads.textContent = total.toLocaleString(english ? 'en' : 'pt-BR'); };
-  showDownloads(Number(downloads.dataset.downloads));
-  new IntersectionObserver(async ([entry], observer) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
+  const savedTotal = Number(downloads.dataset.downloads);
+  const written = (total) => total.toLocaleString(english ? 'en' : 'pt-BR');
+  const countDownloads = async () => {
     try {
       const answer = await fetch('https://api.github.com/repos/eugilvando/Music-Time-Player/releases?per_page=100');
-      if (!answer.ok) return;
+      if (!answer.ok) return savedTotal;
       const total = (await answer.json())
         .filter((release) => !release.draft && !release.prerelease && parseInt(release.tag_name.slice(1), 10) >= 5)
         .flatMap((release) => release.assets)
         .filter((file) => /\.(exe|deb|zip)$/.test(file.name))
         .reduce((sum, file) => sum + file.download_count, 0);
-      showDownloads(Math.max(total, Number(downloads.dataset.downloads)));
-    } catch { /* sem conexão com o GitHub */ }
+      return Math.max(total, savedTotal);
+    } catch { return savedTotal; }
+  };
+  // Cada algarismo rola de 0 até o valor, e o disco gira junto, uma vez
+  const drawDigits = (total) => {
+    const digits = [...written(total)];
+    const columns = digits.map((digit, index) => {
+      if (!/\d/.test(digit)) return `<span class="contador-ponto">${digit}</span>`;
+      const last = Math.min(index, 2) * 10 + Number(digit);
+      return `<span data-ate="${last}">${Array.from({ length: last + 1 }, (_, n) => `<i>${n % 10}</i>`).join('')}</span>`;
+    }).join('');
+    downloads.innerHTML = `<span class="contador-lido">${written(total)}</span><span class="contador-rolo" aria-hidden="true">${columns}</span>`;
+  };
+  const rollTo = (total) => {
+    drawDigits(total);
+    const timing = { duration: 2200, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' };
+    all('[data-ate]', downloads).forEach((column, index) => {
+      column.animate([{ transform: 'none' }, { transform: `translateY(-${column.dataset.ate}em)` }], { ...timing, delay: index * 120 });
+    });
+    one('.contador-disco').animate([{ rotate: '0deg' }, { rotate: '720deg' }], { ...timing, duration: 2800 });
+  };
+  let counting;
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    counting = countDownloads();
+    if (calm.matches) counting.then((total) => { downloads.textContent = written(total); });
   }, { rootMargin: '600px' }).observe(downloads);
+  if (!calm.matches) {
+    drawDigits(savedTotal);
+    new IntersectionObserver(async ([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      counting ??= countDownloads();
+      const patience = new Promise((resolve) => { setTimeout(resolve, 1500, savedTotal); });
+      rollTo(await Promise.race([counting, patience]));
+    }, { threshold: 0.6 }).observe(one('.contador'));
+  }
 
   function read(key) {
     try { return localStorage.getItem(key); } catch { return null; }

@@ -1544,19 +1544,79 @@ a:hover {
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
-.testar-total {
+.contador {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 24px;
+  padding: clamp(28px, 3.4vw, 48px) clamp(28px, 4vw, 56px);
+}
+.contador p {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
-  margin: 0 0 24px;
+  gap: 8px 20px;
+  margin: 0;
 }
-.testar-total strong {
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: clamp(40px, 4.4vw, 60px);
+.contador-numero {
+  font-family: var(--titulo);
+  font-size: clamp(72px, 9vw, 128px);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
+}
+/* Cada algarismo é uma coluna de 0 a 9 que rola até o valor */
+.contador-rolo {
+  display: inline-flex;
+  height: 1em;
+  overflow: hidden;
+}
+.contador-rolo > span {
+  display: block;
+  width: 0.62em;
+  text-align: center;
+}
+.contador-rolo > .contador-ponto {
+  width: 0.28em;
+}
+.contador-rolo i {
+  display: block;
+  height: 1em;
+  font-style: normal;
+}
+.contador-lido {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.contador-disco {
+  position: absolute;
+  top: 50%;
+  right: clamp(-90px, -5vw, -40px);
+  width: clamp(190px, 24vw, 320px);
+  height: auto;
+  translate: 0 -50%;
+}
+.contador p > span {
+  font-size: clamp(18px, 1.8vw, 24px);
+}
+@media (max-width: 760px) {
+  .contador-numero {
+    font-size: 64px;
+  }
+  .contador-disco {
+    right: -56px;
+    width: 112px;
+  }
+}
+@media (max-width: 350px) {
+  .contador-disco {
+    display: none;
+  }
 }
 .testar-caixa {
   display: flex;
