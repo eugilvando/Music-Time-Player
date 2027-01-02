@@ -6,8 +6,10 @@ import 'playlist_generate.dart' show moodName;
 import 'ui_language.dart';
 
 /// The name of the queue of a mood, and of its card.
-String moodQueue(BuildContext context, String mood) =>
-    'Mix ${moodName(context, mood)}';
+String moodQueue(BuildContext context, String mood) {
+  final name = moodName(context, mood);
+  return uiFormat(context, 'Mix $name', '$name mix');
+}
 
 const _about = <String, (String, String)>{
   'calm': ('Para relaxar ou dormir', 'To relax or to sleep'),

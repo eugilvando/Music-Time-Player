@@ -375,7 +375,10 @@ void main() {
             expect(names, {for (final mood in moods.keys) 'Humor · $mood'});
             final card = tester.widget<MadeCard>(find.byType(MadeCard).first);
             card.onPlay();
-            expect(played.single, startsWith('Mix '));
+            expect(
+              played.single,
+              language == 'pt' ? startsWith('Mix ') : contains(' mix '),
+            );
             expect(played.single, isNot(contains('Humor')));
             expect(played.single, endsWith(' 17'));
             expect(tester.takeException(), isNull);

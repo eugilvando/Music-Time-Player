@@ -707,7 +707,8 @@ class MadeCard extends StatelessWidget {
                         SizedBox(height: big ? 10 : 6),
                         Text(
                           detail,
-                          maxLines: 1,
+                          // What a mood is good for does not fit in one.
+                          maxLines: mixMood(name) == null ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: big
