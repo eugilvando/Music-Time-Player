@@ -38,12 +38,16 @@ jobs:
           $p = Start-Process $exe -ArgumentList '--validation-profile' -PassThru
           if (-not $p.WaitForExit(400000)) { $p.Kill(); throw 'Seeding did not finish' }
           Remove-Item Env:MEMORY_CHECK_SEED
-          $p = Start-Process $exe -ArgumentList @('--validation-profile','--smoke-audio=D:/probe/song.wav') -PassThru
-          for ($i = 0; $i -lt 200; $i++) {
-            Start-Sleep 5
-            if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
-            if ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED') { break }
+          foreach ($stage in 'hearts','favorites-300','favorites-300','favorites-4000','discover-300','discover-300','discover-5000') {
+            $env:EARLY = $stage
+            Add-Content $log 'NEXT'
+            $p = Start-Process $exe -ArgumentList '--validation-profile' -PassThru
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep 3
+              if ($p.HasExited) { "App exited: $($p.ExitCode)"; break }
+              if ((Get-Content $log | Select-Object -Last 1) -in 'PASSED','FAILED') { break }
+            }
+            if (-not $p.HasExited) { $p.Kill(); Start-Sleep 3 }
           }
-          if (-not $p.HasExited) { $p.Kill() }
           Get-Content $log
           if ((Get-Content $log | Select-Object -Last 1) -ne 'PASSED') { exit 1 }

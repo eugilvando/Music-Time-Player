@@ -7,6 +7,10 @@ import 'package:flutter/foundation.dart';
 import '../domain/track.dart';
 import 'catalog.dart';
 
+/// For the measure.
+final deskLog = <String>[];
+final _since = Stopwatch()..start();
+
 /// Where the lists of the library are worked out, away from the interface.
 ///
 /// Before, each list copied the whole library to an isolate of its own, and
@@ -133,6 +137,7 @@ class LibraryDesk {
     final line = _waiting.isNotEmpty ? _waiting : _calm;
     if (line.isEmpty) return;
     final question = _current = line.removeFirst();
+    question.began = _since.elapsedMilliseconds;
     _parts = _pack(question).iterator;
     if (_port != null) return _send();
     if (_worker != null) return;
@@ -270,7 +275,7 @@ class LibraryDesk {
   void _send() {
     try {
       final parts = _parts;
-      if (parts != null && parts.moveNext()) _port!.send(parts.current);
+      if (parts != null && parts.moveNext()) { if (parts.current is _Job) _current!.sent = _since.elapsedMilliseconds; _port!.send(parts.current); }
     } catch (error, stack) {
       // Something that cannot go to another isolate.
       _gone(error, stack);
@@ -286,6 +291,8 @@ class LibraryDesk {
         _send();
       case _Answer(:final value):
         final question = _current!;
+        final now = _since.elapsedMilliseconds;
+        deskLog.add('${RegExp(r"'([^']+)'").firstMatch('${question.job.name}')?[1]}: asked ${question.asked}, waited ${question.began - question.asked}, copy ${question.sent - question.began}, work ${now - question.sent}');
         _current = _parts = null;
         question.finish(value);
         _next();
@@ -333,6 +340,8 @@ class _Question<R> {
   final CatalogIndex index;
   final bool whole;
   final _Job<Object?, R> job;
+  final asked = _since.elapsedMilliseconds;
+  int began = 0, sent = 0;
   final String? name;
   final answer = Completer<R>();
   void finish(Object? value) => answer.complete(value as R);
@@ -342,6 +351,7 @@ class _Job<Q, R> {
   const _Job(this.work, this.question);
   final R Function(CatalogIndex index, Q question) work;
   final Q question;
+  Object get name => work;
   R run(CatalogIndex index) => work(index, question);
 }
 
