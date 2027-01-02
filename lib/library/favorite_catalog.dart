@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../domain/track.dart';
+import '../persistence/ready_lists.dart';
 import 'catalog.dart';
 
 typedef FavoriteCatalog = ({
@@ -126,5 +127,44 @@ FavoriteCatalog favoritesAt(CatalogIndex index, FavoritePlaces places) {
         .tracks,
     artists: groups(places.artists),
     albums: groups(places.albums),
+  );
+}
+
+/// What the page is made of besides the songs of the library; null when it
+/// also depends on what was heard or is on this computer.
+List<String>? favoriteMarks(CatalogIndex index, FavoriteJob job) =>
+    job.text.isNotEmpty ||
+        job.filters.offline ||
+        {'plays', 'last'}.contains(job.sort)
+    ? null
+    : [
+        job.filters.visibility,
+        job.sort,
+        '${job.descending}|${index.mergeArtists}|${index.mergeAlbums}',
+        ...index.favorites.toList()..sort(),
+        '',
+        ...index.collectionFavorites.toList()..sort(),
+      ];
+
+Map<String, Object?> favoritesKept(FavoritePlaces places) {
+  List<List<String>> groups(List<(String, String, Uint32List)> found) => [
+    for (final (id, name, songs) in found) [id, name, placesText(songs)],
+  ];
+  return {
+    'tracks': placesText(places.tracks),
+    'artists': groups(places.artists),
+    'albums': groups(places.albums),
+  };
+}
+
+FavoritePlaces favoritesFrom(Map<String, dynamic> kept) {
+  List<(String, String, Uint32List)> groups(Object? found) => [
+    for (final group in found! as List)
+      (group[0] as String, group[1] as String, placesOfText(group[2])),
+  ];
+  return (
+    tracks: placesOfText(kept['tracks']),
+    artists: groups(kept['artists']),
+    albums: groups(kept['albums']),
   );
 }

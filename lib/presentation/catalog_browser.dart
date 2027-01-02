@@ -48,6 +48,7 @@ import '../library/catalog_query.dart';
 import '../library/local_metadata.dart';
 import '../offline/download_manager.dart';
 import '../persistence/library_store.dart';
+import '../persistence/ready_lists.dart';
 import '../settings/app_settings.dart';
 import 'artist_portrait.dart';
 import 'artist_biography.dart';
@@ -120,6 +121,9 @@ class CatalogMemory {
   final derivedJobs = <String, Future<CatalogResult>>{};
   final favorites = <String, FavoriteCatalog>{};
   final favoriteJobs = <String, Future<FavoriteCatalog>>{};
+
+  /// The ones the page waits for, while they are only being prepared.
+  String? favoritesWanted;
 
   /// Who is in each song, of one list of songs.
   (List<Track>, ArtistBook)? artistBook;
@@ -915,18 +919,43 @@ class CatalogBrowserState extends State<CatalogBrowser> {
     bool ahead = false,
   }) {
     final target = index, kept = memory, name = 'favorites:$key';
+    final lists = ReadyLists(widget.store);
+    if (!ahead) kept.favoritesWanted = key;
+    Future<FavoriteCatalog> make() async {
+      // They change only with the library or the hearts: what was worked out
+      // in another opening of the app is still good.
+      final marks = favoriteMarks(target, job);
+      final stamp = marks == null
+          ? null
+          : await lists.stamp(target.tracks, marks);
+      FavoritePlaces? places;
+      if (stamp != null) {
+        if (await lists.read('favorites', stamp) case final saved?) {
+          places = favoritesFrom(saved);
+        }
+      }
+      if (places == null) {
+        places = await LibraryDesk.shared.ask(
+          target,
+          favoritePlaces,
+          job,
+          ahead: ahead && kept.favoritesWanted != key,
+          name: name,
+        );
+        if (stamp != null && await lists.stamp(target.tracks, marks!) == stamp) {
+          unawaited(lists.save('favorites', stamp, favoritesKept(places)));
+        }
+      }
+      final found = favoritesAt(target, places);
+      _keepFavorites(key, found);
+      return found;
+    }
+
     final found = kept.favoriteJobs.putIfAbsent(
       key,
-      () => LibraryDesk.shared
-          .ask(target, favoritePlaces, job, ahead: ahead, name: name)
-          .then((places) {
-            final found = favoritesAt(target, places);
-            _keepFavorites(key, found);
-            return found;
-          })
-          .whenComplete(() {
-            kept.favoriteJobs.remove(key);
-          }),
+      () => make().whenComplete(() {
+        kept.favoriteJobs.remove(key);
+      }),
     );
     // Already asked for, and now the page is open.
     if (!ahead) LibraryDesk.shared.hurry(name);

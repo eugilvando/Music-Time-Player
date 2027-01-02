@@ -85,6 +85,52 @@ void main() {
     await store.close();
   });
 
+  test('the library is read again only when it changed', () async {
+    final store = await LibraryStore.open(':memory:');
+    await store.addTracks(library);
+    Future<(List<MoodPick>, int)> opened(int seed) async {
+      // Another opening of the app: nothing in memory.
+      final desk = LibraryDesk();
+      final tracks = await store.loadTracks(includeCovers: false);
+      final workshop = PlaylistWorkshop(
+        store: store,
+        library: () => tracks,
+        favorites: () => const {},
+        templates: InsightArtistTemplates(store, noApi),
+        similarity: ArtistSimilarity(store, noApi),
+        offline: () => true,
+        unusable: () async => const {},
+        desk: desk,
+      );
+      final found = await workshop.moments(seed: seed);
+      final copies = desk.copies;
+      desk.close();
+      return (found, copies);
+    }
+
+    final (first, work) = await opened(1);
+    expect(work, 1);
+    expect(first.first.fits, 40);
+    final (second, none) = await opened(2);
+    expect(none, 0);
+    expect(second.map((m) => m.fits), first.map((m) => m.fits));
+    // The songs are others all the same.
+    expect(second.first.ids, isNot(first.first.ids));
+    expect((await opened(1)).$1.first.ids, first.first.ids);
+    // A play changes nothing; a new song does.
+    await store.database.rawInsert(
+      'INSERT INTO history(track_id,started_at,listened_ms) VALUES(?,?,?)',
+      ['bossa1', '2027-01-01T10:00:00Z', 180000],
+    );
+    expect((await opened(3)).$2, 0);
+    await store.addTracks([song('bossa99', 'Bossa Nova')]);
+    final (more, again) = await opened(4);
+    expect(again, 1);
+    expect(more.first.fits, 41);
+    expect((await opened(5)).$2, 0);
+    await store.close();
+  });
+
   test('the hour is close to sixty minutes, with a few of each artist', () {
     Track of(int i, String artist, Duration time) => Track(
       id: '$i',
@@ -101,20 +147,20 @@ void main() {
       of(900, 'Concert', const Duration(minutes: 55)),
       of(901, 'Unknown', Duration.zero),
     ];
-    MoodPick draw(List<Track> tracks, int seed) => momentPlaces(
-      CatalogIndex(
-        tracks: tracks,
-        favorites: const {},
-        offline: const {},
-        stats: const {},
-        sources: const {},
-      ),
-      (
+    CatalogIndex index(List<Track> tracks) => CatalogIndex(
+      tracks: tracks,
+      favorites: const {},
+      offline: const {},
+      stats: const {},
+      sources: const {},
+    );
+    MoodPick draw(List<Track> tracks, int seed) => drawMoments(
+      tracks,
+      moodSongs(index(tracks), (
         tags: [for (final _ in moods.keys) const []],
         artistGenres: const {},
-        without: const {},
-        seed: seed,
-      ),
+      )),
+      seed: seed,
     ).first;
     final byId = {for (final t in tracks) t.id: t};
     final seen = <String>{};
@@ -168,12 +214,14 @@ void main() {
     final finer = {
       tracks[12].artist.toLowerCase(): ['ambient', 'shoegaze'],
     };
-    final all = momentPlaces(index, (
-      tags: [for (final _ in moods.keys) tags],
-      artistGenres: finer,
-      without: const {'s5'},
+    final all = drawMoments(
+      tracks,
+      moodSongs(index, (
+        tags: [for (final _ in moods.keys) tags],
+        artistGenres: finer,
+      )),
       seed: 3,
-    ));
+    );
     for (final pick in all) {
       final made = moodPlaces(index, (
         recipe: PlaylistWorkshop.momentRecipe(
@@ -182,7 +230,7 @@ void main() {
         tags: tags,
         artistGenres: finer,
         near: const {},
-        without: const {'s5'},
+        without: const {},
         kept: const [],
         seed: 3,
       ));

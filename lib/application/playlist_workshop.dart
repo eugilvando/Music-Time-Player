@@ -16,6 +16,7 @@ import '../library/moment_moods.dart';
 import '../library/mood_playlist.dart';
 import '../library/playlist_maker.dart';
 import '../persistence/library_store.dart';
+import '../persistence/ready_lists.dart';
 
 /// Songs chosen for a playlist and why. [local] while the rankings of the
 /// services did not arrive, or when there is none.
@@ -100,29 +101,69 @@ class PlaylistWorkshop {
   );
 
   /// An hour of each mood, with what is on this computer; with [wider],
-  /// with what the services say too, one mood after the other.
+  /// with what the services say too. Only the draw is new each time: the
+  /// songs of each mood are kept until the library or the services have
+  /// something else.
   Future<List<MoodPick>> moments({
     required int seed,
     bool wider = false,
     bool Function()? ahead,
   }) async {
+    final tracks = List.of(library());
     final without = {...await unusable(), ...?MixExclusions.shared?.ids};
-    final genres = await templates.artistGenres();
-    final tags = <List<MoodTag>>[];
-    for (final mood in moods.keys) {
-      tags.add(
-        await templates.moodTags(mood, offline: !wider || offline()),
-      );
+    final lists = ReadyLists(store), stamp = await lists.stamp(tracks);
+    final kept = stamp == null ? null : await lists.read(moodsName, stamp);
+    var songs = _moodsKept(kept);
+    if (songs == null || wider) {
+      final genres = await templates.artistGenres();
+      final tags = <List<MoodTag>>[];
+      for (final mood in moods.keys) {
+        tags.add(
+          await templates.moodTags(mood, offline: !wider || offline()),
+        );
+      }
+      final known = '${textsMark([
+        for (final list in tags) ...[
+          for (final t in list) '${t.artist}\u0000${t.title}\u0000${t.ofArtist}',
+          '',
+        ],
+        for (final MapEntry(:key, :value) in genres.entries)
+          '$key\u0000${value.join('\u0000')}',
+      ])}';
+      if (songs == null || kept?['known'] != known) {
+        // Only the songs: with counts of its own, all of them would be sent
+        // again, and once more for the next page.
+        final found = await desk.askTracks(
+          tracks,
+          moodSongs,
+          (tags: tags, artistGenres: genres),
+          ahead: wider || (ahead?.call() ?? false),
+          name: moodsName,
+        );
+        int all(List<Uint32List> lists) =>
+            lists.fold(0, (sum, list) => sum + list.length);
+        // A service that did not answer takes nothing away.
+        if (songs == null || all(found) >= all(songs)) {
+          songs = found;
+          if (stamp != null && await lists.stamp(tracks) == stamp) {
+            await lists.save(moodsName, stamp, {
+              'known': known,
+              'moods': moods.keys.toList(),
+              'songs': [for (final list in found) placesText(list)],
+            });
+          }
+        }
+      }
     }
-    // Only the songs: with counts of its own, all of them would be sent
-    // again, and once more for the next page.
-    return desk.askTracks(
-      List.of(library()),
-      momentPlaces,
-      (tags: tags, artistGenres: genres, without: without, seed: seed),
-      ahead: wider || (ahead?.call() ?? false),
-      name: moodsName,
-    );
+    return drawMoments(tracks, songs, seed: seed, without: without);
+  }
+
+  static List<Uint32List>? _moodsKept(Map<String, dynamic>? kept) {
+    // Another version of the app may have other moods.
+    if (kept == null || !listEquals(kept['moods'] as List?, [...moods.keys])) {
+      return null;
+    }
+    return [for (final text in kept['songs'] as List) placesOfText(text)];
   }
 
   /// The moods in the line of the desk.

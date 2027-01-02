@@ -98,6 +98,9 @@ class LibraryStore {
       (await database.rawQuery('SELECT n FROM catalog_version')).single['n']
           as int;
 
+  /// [catalogVersion] of the library as it was last read whole.
+  int? listedVersion;
+
   static Future<LibraryStore> open(
     String path, {
     void Function(String)? onProgress,
@@ -1278,6 +1281,10 @@ END''';
     bool includeCovers = true,
     bool includeHidden = false,
   }) async {
+    // Before the songs: a change in the meantime makes it an older one.
+    final version = includeCovers || includeHidden
+        ? null
+        : await catalogVersion();
     final rows = includeCovers
         ? await database.rawQuery(
             "SELECT ${trackColumns('tracks', includeCovers: true)} FROM tracks ${includeHidden ? '' : 'WHERE ${catalogVisibility('tracks')}'} ORDER BY rowid",
@@ -1285,9 +1292,11 @@ END''';
         : await database.rawQuery(
             'SELECT ${metadataColumns.join(',')},${ArtworkStorage.hasCover('tracks')} AS has_cover FROM tracks INDEXED BY tracks_catalog_read_idx ${includeHidden ? '' : 'WHERE ${catalogVisibility('tracks')}'} ORDER BY rowid',
           );
-    return !includeCovers && rows.length > 1000
+    final tracks = !includeCovers && rows.length > 1000
         ? await compute(decodeCatalogRows, rows)
         : decodeCatalogRows(rows);
+    if (version != null) listedVersion = version;
+    return tracks;
   }
 
   /// Only the songs of [ids] that are in the library, as [loadTracks].

@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_time/domain/track.dart';
 import 'package:music_time/library/catalog.dart';
+import 'package:music_time/library/favorite_catalog.dart';
 import 'package:music_time/library/library_desk.dart';
 import 'package:music_time/library/local_metadata.dart';
+import 'package:music_time/persistence/library_store.dart';
+import 'package:music_time/persistence/ready_lists.dart';
 
 String _name(CatalogIndex index, String name) => name;
 
@@ -87,5 +90,95 @@ void main() {
         });
       }
     }
+  });
+
+  test('favorites are kept until the library or a heart changes', () async {
+    final store = await LibraryStore.open(':memory:');
+    addTearDown(store.close);
+    await store.addTracks([
+      for (var i = 0; i < 60; i++)
+        Track(
+          id: 's$i',
+          localPath: '/m/$i.mp3',
+          title: 'Song $i',
+          artist: 'Artist ${i % 6}; Guest ${i % 4}',
+          album: 'Album ${i % 12}',
+        ),
+    ]);
+    final lists = ReadyLists(store);
+    Future<CatalogIndex> read(Set<String> hearts) async => CatalogIndex(
+      tracks: await store.loadTracks(includeCovers: false),
+      favorites: const {'s1', 's2'},
+      offline: const {},
+      stats: const {},
+      sources: const {},
+      collectionFavorites: hearts,
+    );
+    final job = (
+      filters: CatalogFilters(),
+      text: '',
+      sort: 'title',
+      descending: false,
+    );
+    var index = await read({'artist:Guest 2'});
+    index = await read({
+      'artist:Guest 2',
+      'album:${albumKey(index.tracks[7])}',
+    });
+    final stamp = (await lists.stamp(
+      index.tracks,
+      favoriteMarks(index, job)!,
+    ))!;
+    final places = favoritePlaces(index, job);
+    await lists.save('favorites', stamp, favoritesKept(places));
+    // Another opening.
+    final next = await read(index.collectionFavorites);
+    final same = await lists.stamp(next.tracks, favoriteMarks(next, job)!);
+    expect(same, stamp);
+    final kept = favoritesAt(
+      next,
+      favoritesFrom((await lists.read('favorites', same!))!),
+    );
+    final made = favoriteCatalog(next, job);
+    expect(made.tracks, isNotEmpty);
+    expect(made.artists.single.name, 'Guest 2');
+    expect(kept.tracks.map((t) => t.id), made.tracks.map((t) => t.id));
+    for (final (a, b) in [
+      (kept.artists, made.artists),
+      (kept.albums, made.albums),
+    ]) {
+      expect(a.map((g) => (g.id, g.name)), b.map((g) => (g.id, g.name)));
+      expect(
+        [for (final g in a) ...g.tracks.map((t) => t.id)],
+        [for (final g in b) ...g.tracks.map((t) => t.id)],
+      );
+    }
+    // A heart that came from a service.
+    final loved = await read({...index.collectionFavorites, 'artist:Artist 3'});
+    expect(
+      await lists.read(
+        'favorites',
+        (await lists.stamp(loved.tracks, favoriteMarks(loved, job)!))!,
+      ),
+      isNull,
+    );
+    // The library changed, and these songs are the ones of before.
+    await store.addTracks(const [
+      Track(id: 'new', localPath: '/m/n.mp3', title: 'N', artist: 'Artist 1'),
+    ]);
+    expect(await lists.stamp(next.tracks), isNull);
+    final after = await read(index.collectionFavorites);
+    final other = await lists.stamp(after.tracks, favoriteMarks(after, job)!);
+    expect(other, isNot(stamp));
+    // By what was heard, it is worked out each time.
+    expect(
+      favoriteMarks(after, (
+        filters: CatalogFilters(),
+        text: '',
+        sort: 'plays',
+        descending: true,
+      )),
+      isNull,
+    );
   });
 }
