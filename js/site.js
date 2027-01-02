@@ -238,6 +238,25 @@
     invite.hidden = true;
   });
 
+  // Downloads dos instaladores desde a 5.0, contados pelo GitHub. Sem resposta, fica o número gravado na página
+  const downloads = one('[data-downloads]');
+  const showDownloads = (total) => { downloads.textContent = total.toLocaleString(english ? 'en' : 'pt-BR'); };
+  showDownloads(Number(downloads.dataset.downloads));
+  new IntersectionObserver(async ([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    try {
+      const answer = await fetch('https://api.github.com/repos/eugilvando/Music-Time-Player/releases?per_page=100');
+      if (!answer.ok) return;
+      const total = (await answer.json())
+        .filter((release) => !release.draft && !release.prerelease && parseInt(release.tag_name.slice(1), 10) >= 5)
+        .flatMap((release) => release.assets)
+        .filter((file) => /\.(exe|deb|zip)$/.test(file.name))
+        .reduce((sum, file) => sum + file.download_count, 0);
+      showDownloads(Math.max(total, Number(downloads.dataset.downloads)));
+    } catch { /* sem conexão com o GitHub */ }
+  }, { rootMargin: '600px' }).observe(downloads);
+
   function read(key) {
     try { return localStorage.getItem(key); } catch { return null; }
   }

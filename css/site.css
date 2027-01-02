@@ -1544,6 +1544,20 @@ a:hover {
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
+.testar-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 24px;
+}
+.testar-total strong {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(40px, 4.4vw, 60px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
 .testar-caixa {
   display: flex;
   flex-wrap: wrap;
