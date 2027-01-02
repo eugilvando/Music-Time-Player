@@ -133,7 +133,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('mix-type.personal')));
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
-      expect(settings.visualList('home_mix_types', []), ['favorites']);
+      // The moods came after that choice: they are on until turned off.
+      expect(settings.visualList('home_mix_types', []), ['favorites', 'moods']);
       expect(orderedHomeMixes(mixes, AppSettings(settings.preferences)).keys, [
         'Mix de favoritos',
       ]);
