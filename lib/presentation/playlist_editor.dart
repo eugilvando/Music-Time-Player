@@ -220,8 +220,8 @@ class PlaylistEditorState extends State<PlaylistEditor> {
     put({song: next});
   }
 
-  /// The studio recording of the chosen songs that have one.
-  Future<void> studio() async {
+  /// Another version, or another song, in the place of the chosen ones.
+  Future<void> versions() async {
     final workshop = PlaylistWorkshop.shared;
     if (workshop == null) return;
     final from = [for (final s in songs) if (chosen.contains(s)) s];
@@ -229,9 +229,12 @@ class PlaylistEditorState extends State<PlaylistEditor> {
     final next = await showDialog<Map<int, Track>>(
       context: context,
       builder: (_) => covers(
-        StudioVersionDialog(
+        SwapVersionsDialog(
           workshop: workshop,
           places: [for (final s in from) _place(s)],
+          positions: [for (final s in from) songs.indexOf(s)],
+          here: [for (final s in songs) s.track?.id],
+          onListen: widget.onListen,
         ),
       ),
     );
@@ -699,10 +702,10 @@ class PlaylistEditorState extends State<PlaylistEditor> {
       ),
       if (PlaylistWorkshop.shared != null)
         (
-          id: 'studio',
+          id: 'versions',
           icon: Icons.swap_horiz,
-          label: 'Versão de estúdio',
-          onPressed: studio,
+          label: 'Trocar versão',
+          onPressed: versions,
         ),
       (
         id: 'remove',

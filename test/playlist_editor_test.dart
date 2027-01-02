@@ -210,30 +210,67 @@ void main() {
     });
   }
 
-  testWidgets('the studio version of several at once', (tester) async {
-    await open(tester);
-    final id = (await tester.runAsync(
-      () => store.importPlaylist('P', ['Ana7', 'Bia1', 'Caio7']),
-    ))!;
-    final editor = await edit(tester, id, (_) {});
-    for (final song in List.of(editor.songs)) {
-      editor.pick(song);
-    }
-    await tester.pump();
-    unawaited(editor.studio());
-    final first = find.byKey(const ValueKey('playlist.studio.0'));
-    await until(tester, () => first.evaluate().isNotEmpty);
-    await tester.pumpAndSettle();
-    // The one that is already of the studio is not in the list.
-    expect(find.byKey(const ValueKey('playlist.studio.1')), findsNothing);
-    await tester.tap(first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('playlist.studio.confirm')));
-    await tester.pumpAndSettle();
-    expect(editor.songs.map((s) => s.track!.id), ['Ana7', 'Bia1', 'Caio6']);
-    expect(tester.takeException(), isNull);
-    editor.discard();
-  });
+  for (final size in const [Size(1280, 860), Size(480, 860)]) {
+    testWidgets('versions of several at once, ${size.width}', (tester) async {
+      await open(tester);
+      final id = (await tester.runAsync(
+        () => store.importPlaylist('P', ['Ana7', 'Bia6', 'Caio7', 'Bia1']),
+      ))!;
+      final editor = await edit(tester, id, (_) {}, size);
+      for (final song in List.of(editor.songs)) {
+        editor.pick(song);
+      }
+      await tester.pump();
+      unawaited(editor.versions());
+      Finder key(String name) => find.byKey(ValueKey('playlist.$name'));
+      await until(tester, () => key('versions.0').evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      // The studio is suggested for the live ones, and only for them.
+      expect(key('versions.1'), findsNothing);
+      await tester.tap(key('versions.0'));
+      await tester.pumpAndSettle();
+
+      // One of the studio may change to another version.
+      await tester.tap(key('versions.choose.1'));
+      await until(tester, () => key('swap.Bia7').evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      await tester.tap(key('swap.confirm'));
+      await tester.pumpAndSettle();
+      expect(key('versions.1'), findsOneWidget);
+
+      // Without another version, any song can be looked for.
+      await tester.ensureVisible(key('versions.choose.3'));
+      await tester.tap(key('versions.choose.3'));
+      final field = key('swap.search');
+      await until(tester, () => field.evaluate().isNotEmpty);
+      await tester.enterText(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+        'caio song 20',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await until(
+        tester,
+        () =>
+            key('swap.Caio20').evaluate().isNotEmpty &&
+            key('swap.Ana3').evaluate().isEmpty,
+      );
+      await tester.tap(key('swap.Caio20'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('swap.confirm'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(key('versions.confirm'));
+      await tester.pumpAndSettle();
+      expect(editor.songs.map((s) => s.track!.id), [
+        'Ana7',
+        'Bia7',
+        'Caio6',
+        'Caio20',
+      ]);
+      expect(tester.takeException(), isNull);
+      editor.discard();
+    });
+  }
 
   testWidgets('repeated ones are cleaned', (tester) async {
     await open(tester);

@@ -374,26 +374,35 @@ class _SwapSongDialogState extends State<SwapSongDialog> {
   }
 }
 
-/// The studio recording of several songs at once: what to put in each of
-/// [places].
-class StudioVersionDialog extends StatefulWidget {
-  const StudioVersionDialog({
+/// Another version of several songs at once: what to put in each of
+/// [places]. The studio is suggested for the ones that are not of it; for the
+/// others, an edition of another album or any song may be chosen.
+class SwapVersionsDialog extends StatefulWidget {
+  const SwapVersionsDialog({
     super.key,
     required this.workshop,
     required this.places,
+    required this.positions,
+    required this.here,
+    this.onListen,
   });
   final PlaylistWorkshop workshop;
   final List<SwapPlace> places;
+
+  /// Where each of [places] is in the playlist.
+  final List<int> positions;
+  final List<String?> here;
+  final Listen? onListen;
   @override
-  State<StudioVersionDialog> createState() => _StudioVersionDialogState();
+  State<SwapVersionsDialog> createState() => _SwapVersionsDialogState();
 }
 
-class _StudioVersionDialogState extends State<StudioVersionDialog> {
-  CatalogIndex? index;
+class _SwapVersionsDialogState extends State<SwapVersionsDialog> {
+  /// How many other versions each place has; null until they are read.
+  List<int>? others;
 
-  /// What each place changes to, null without a studio recording. The ones
-  /// that are already of the studio are not here.
-  Map<int, Track?>? changes;
+  /// What goes in each place, suggested or chosen.
+  final next = <int, Track>{};
   final off = <int>{};
   bool failed = false;
 
@@ -411,27 +420,42 @@ class _StudioVersionDialogState extends State<StudioVersionDialog> {
       ]);
       if (!mounted) return;
       setState(() {
-        index = all;
-        changes = {
-          for (final (i, place) in widget.places.indexed)
-            if (place.track == null || _kindOf(place.track, '') != '')
-              i: all.byId[found[i].where((v) => v.kind == '').firstOrNull?.id],
-        };
+        others = [for (final versions in found) versions.length];
+        for (final (i, place) in widget.places.indexed) {
+          if (place.track != null && _kindOf(place.track, '') == '') continue;
+          final studio = found[i].where((v) => v.kind == '').firstOrNull;
+          if (all.byId[studio?.id] case final track?) next[i] = track;
+        }
       });
     } catch (_) {
       if (mounted) setState(() => failed = true);
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> choose(int i) async {
+    final covers = coversOf(context);
+    final track = await showDialog<Track>(
+      context: context,
+      builder: (_) => covers(
+        SwapSongDialog(
+          workshop: widget.workshop,
+          place: widget.places[i],
+          position: widget.positions[i],
+          here: widget.here,
+          onListen: widget.onListen,
+        ),
+      ),
+    );
+    if (track == null || !mounted) return;
+    setState(() {
+      next[i] = track;
+      off.remove(i);
+    });
+  }
+
+  Widget song(Track? track, String title, String detail) {
     final colors = Theme.of(context).colorScheme;
-    final list = changes?.entries.toList() ?? const <MapEntry<int, Track?>>[];
-    final going = {
-      for (final MapEntry(:key, :value) in list)
-        if (value != null && !off.contains(key)) key: value,
-    };
-    Widget song(Track? track, String title, String detail) => Row(
+    return Row(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(13),
@@ -463,104 +487,143 @@ class _StudioVersionDialogState extends State<StudioVersionDialog> {
         ),
       ],
     );
+  }
+
+  /// Nothing suggested: what there is to choose from.
+  Widget open(int i) {
+    final n = others![i];
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        key: ValueKey('playlist.versions.choose.$i'),
+        onPressed: () => choose(i),
+        icon: MtIcon(n == 0 ? Icons.search : Icons.swap_horiz, size: 18),
+        label: Text(
+          n == 0
+              ? uiFormat(context, 'Buscar outra faixa', 'Find another song')
+              : n == 1
+              ? uiFormat(context, 'Ver 1 outra versão', 'See 1 other version')
+              : uiFormat(
+                  context,
+                  'Ver $n outras versões',
+                  'See $n other versions',
+                ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+
+  Widget line(int i, bool narrow) {
+    final place = widget.places[i], track = next[i];
+    final from = song(
+      place.track,
+      place.title,
+      [
+        if (place.artist.isNotEmpty) place.artist,
+        if (place.track?.album.isNotEmpty ?? false) place.track!.album,
+      ].join(' · '),
+    );
+    final to = track == null
+        ? open(i)
+        : Row(
+            children: [
+              Expanded(
+                child: Opacity(
+                  opacity: off.contains(i) ? .45 : 1,
+                  child: song(
+                    track,
+                    track.title,
+                    [
+                      if (track.album.isNotEmpty)
+                        track.album
+                      else
+                        track.mainArtist,
+                      if (track.year case final year?) '$year',
+                      clock(track.duration),
+                    ].where((t) => t.isNotEmpty).join(' · '),
+                  ),
+                ),
+              ),
+              IconButton(
+                key: ValueKey('playlist.versions.choose.$i'),
+                tooltip: uiFormat(
+                  context,
+                  'Escolher outra no lugar de ${place.title}',
+                  'Choose another in place of ${place.title}',
+                ),
+                onPressed: () => choose(i),
+                icon: const MtIcon(Icons.search, size: 20),
+              ),
+              Semantics(
+                label: uiFormat(
+                  context,
+                  'Trocar ${place.title}',
+                  'Swap ${place.title}',
+                ),
+                child: Switch(
+                  key: ValueKey('playlist.versions.$i'),
+                  value: !off.contains(i),
+                  onChanged: (on) =>
+                      setState(() => on ? off.remove(i) : off.add(i)),
+                ),
+              ),
+            ],
+          );
+    const arrow = MtIcon(Icons.arrow_forward, size: 20);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: narrow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                from,
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    arrow,
+                    const SizedBox(width: 12),
+                    Expanded(child: to),
+                  ],
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(flex: 4, child: from),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14),
+                  child: arrow,
+                ),
+                Expanded(flex: 5, child: to),
+              ],
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final going = {
+      for (final MapEntry(:key, :value) in next.entries)
+        if (!off.contains(key)) key: value,
+    };
     return MtDialog(
       tone: tealTone,
-      title: const UiText('Usar versão de estúdio'),
+      title: const UiText('Trocar versões'),
       content: SizedBox(
-        width: 820,
-        height: min(460, MediaQuery.sizeOf(context).height * .6),
-        child: changes == null && !failed
+        width: 860,
+        height: min(480, MediaQuery.sizeOf(context).height * .6),
+        child: failed
+            ? const Center(child: UiText('Não foi possível ler a biblioteca.'))
+            : others == null
             ? const PageWait.rows()
-            : list.isEmpty
-            ? Center(
-                child: UiText(
-                  failed
-                      ? 'Não foi possível ler a biblioteca.'
-                      : 'As músicas escolhidas já são de estúdio.',
+            : LayoutBuilder(
+                builder: (_, box) => ListView.separated(
+                  itemCount: widget.places.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, i) => line(i, box.maxWidth < 620),
                 ),
-              )
-            : ListView.separated(
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, i) {
-                  final MapEntry(key: at, value: next) = list[i];
-                  final place = widget.places[at];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: song(
-                            place.track,
-                            place.title,
-                            [
-                              place.artist,
-                              if (place.track?.album.isNotEmpty ?? false)
-                                place.track!.album,
-                            ].join(' · '),
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 14),
-                          child: MtIcon(Icons.arrow_forward, size: 20),
-                        ),
-                        Expanded(
-                          child: next == null
-                              ? Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const UiText(
-                                      'Sem versão de estúdio',
-                                      style: TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    UiText(
-                                      'Continua como está',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Opacity(
-                                  opacity: off.contains(at) ? .45 : 1,
-                                  child: song(
-                                    next,
-                                    next.title,
-                                    [
-                                      if (next.album.isNotEmpty) next.album,
-                                      if (next.year case final year?) '$year',
-                                      clock(next.duration),
-                                    ].where((t) => t.isNotEmpty).join(' · '),
-                                  ),
-                                ),
-                        ),
-                        SizedBox(
-                          width: 66,
-                          child: next == null
-                              ? null
-                              : Semantics(
-                                  label: uiFormat(
-                                    context,
-                                    'Trocar ${place.title}',
-                                    'Swap ${place.title}',
-                                  ),
-                                  child: Switch(
-                                    key: ValueKey('playlist.studio.$at'),
-                                    value: !off.contains(at),
-                                    onChanged: (on) => setState(
-                                      () => on ? off.remove(at) : off.add(at),
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
               ),
       ),
       actions: [
@@ -569,7 +632,7 @@ class _StudioVersionDialogState extends State<StudioVersionDialog> {
           child: const UiText('Cancelar'),
         ),
         FilledButton(
-          key: const ValueKey('playlist.studio.confirm'),
+          key: const ValueKey('playlist.versions.confirm'),
           onPressed: going.isEmpty ? null : () => Navigator.pop(context, going),
           child: Text(
             [
