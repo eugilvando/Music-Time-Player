@@ -101,6 +101,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../application/auto_sync.dart';
+import '../application/sync_all.dart';
 import '../application/past_queues.dart';
 import '../application/player_controller.dart';
 import '../application/playback_save_coordinator.dart';
@@ -114,6 +115,7 @@ import '../persistence/ready_lists.dart';
 import '../settings/app_settings.dart';
 import 'settings_dialog.dart';
 import 'local_sources_panel.dart';
+import 'sync_all_panel.dart';
 import 'playlists_dialog.dart';
 import 'navigation.dart';
 import 'player_bar.dart';
@@ -122,6 +124,7 @@ import 'now_playing_page.dart';
 
 import 'package:window_manager/window_manager.dart';
 
+import '../sources/additional_sources.dart';
 import '../sources/provider_connections.dart';
 import '../offline/download_manager.dart';
 import 'discover_page.dart';
@@ -308,6 +311,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         mounted &&
         !shutdownRequested &&
         !loading &&
+        !syncAll.running &&
         !localSync.running &&
         !providers.anyMicrosoftBusy &&
         !providers.anyMicrosoftLoginPending &&
@@ -322,21 +326,80 @@ class _LibraryScreenState extends State<LibraryScreen> {
     tasks: autoSyncTasks,
   );
 
-  Future<List<Future<void> Function()>> autoSyncTasks() async {
+  Future<List<Future<void> Function()>> autoSyncTasks() async => [
+    for (final task in await syncTasks()) task.run,
+  ];
+
+  /// Every connected source, for the automatic synchronization and for the
+  /// button of Settings.
+  Future<List<SyncTask>> syncTasks() async {
     final folders = await widget.store.localSources();
     await providers.refreshStatus();
+    final more = providers.additional;
     return [
       for (final row in folders)
-        if (row['id'] != 'legacy' &&
-            !(row['id'] as String).startsWith('files:'))
-          () => localSync.sync(row['id'] as String),
+        if (row['id'] case final String id
+            when id != 'legacy' && !id.startsWith('files:'))
+          (
+            name:
+                '${row['label']}'
+                    .split(RegExp(r'[\\/]'))
+                    .where((part) => part.isNotEmpty)
+                    .lastOrNull ??
+                '${row['label']}',
+            run: () => localSync.sync(id),
+            cancel: localSync.cancel,
+            error: () => localSync.error,
+            done: () => localSync.processed,
+            follow: localSync,
+          ),
       for (final source in providers.microsoftSources)
         if (source.microsoftConnected && source.microsoftFolderSelected)
-          source.importMicrosoft,
-      for (final source in providers.additional.connections)
-        if (source.connected) () => providers.additional.sync(source),
+          (
+            name: source.microsoftSourceLabel,
+            run: source.importMicrosoft,
+            cancel: source.cancelMicrosoftSync,
+            error: () => source.error,
+            done: () => source.imported,
+            follow: source,
+          ),
+      for (final source in more.connections)
+        if (source.connected) _syncServer(more, source),
     ];
   }
+
+  SyncTask _syncServer(AdditionalSources more, SourceConnection source) {
+    String? problem;
+    return (
+      name: source.label,
+      run: () async {
+        problem = null;
+        try {
+          await more.sync(source);
+        } catch (_) {
+          // The source says it in its own words.
+          problem = more.messages[source.id];
+          rethrow;
+        }
+      },
+      cancel: () => more.cancel(source.id),
+      error: () => problem,
+      done: () => 0,
+      follow: providers,
+    );
+  }
+
+  late final SyncAll syncAll = SyncAll(
+    tasks: syncTasks,
+    version: widget.store.catalogVersion,
+    songs: () => tracks.length,
+    reload: reloadCatalog,
+    // The automatic one counts from here too.
+    onFinished: () => widget.settings.preferences.setString(
+      AutoSync.lastKey,
+      DateTime.now().toIso8601String(),
+    ),
+  );
 
   /// Once a day, the favorites of the app and of ListenBrainz.
   Future<void> syncFavorites() async {
@@ -3216,6 +3279,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BackgroundMode.instance.removeTrim(trimMemory);
     playlistFolder.dispose();
     backupTimer?.cancel();
+    syncAll.dispose();
     discoverTimer?.cancel();
     moodsTimer?.cancel();
     historyTimer?.cancel();
@@ -4877,6 +4941,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                                   }
                                                                 });
                                                           },
+                                                          syncAll: SyncAllPanel(
+                                                            sync: syncAll,
+                                                            canStart: () =>
+                                                                !loading &&
+                                                                !autoSync
+                                                                    .running &&
+                                                                !localSync
+                                                                    .running &&
+                                                                !providers
+                                                                    .anyMicrosoftBusy &&
+                                                                !providers
+                                                                    .anyMicrosoftLoginPending &&
+                                                                providers
+                                                                    .additional
+                                                                    .busy
+                                                                    .isEmpty &&
+                                                                !downloads
+                                                                    .running,
+                                                            last: () =>
+                                                                DateTime.tryParse(
+                                                                  widget
+                                                                          .settings
+                                                                          .preferences
+                                                                          .getString(
+                                                                            AutoSync
+                                                                                .lastKey,
+                                                                          ) ??
+                                                                      '',
+                                                                ),
+                                                          ),
                                                           localSources:
                                                               LocalSourcesPanel(
                                                                 sync: localSync,

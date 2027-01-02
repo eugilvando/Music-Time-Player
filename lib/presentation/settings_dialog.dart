@@ -91,6 +91,7 @@ class SettingsPage extends StatefulWidget {
     this.onOpenDownloads,
     this.downloads,
     this.localSources,
+    this.syncAll,
     this.onCustomizeHome,
     this.controller,
     this.outputEqualizer,
@@ -126,6 +127,9 @@ class SettingsPage extends StatefulWidget {
   final Future<void> Function()? onBackup, onRestore, onReset;
   final VoidCallback? onCustomizeHome;
   final Widget? localSources;
+
+  /// Every source at once.
+  final Widget? syncAll;
   final AppSettings settings;
   final VoidCallback onAddFiles;
   final VoidCallback? onAddFolder, onImported;
@@ -162,6 +166,7 @@ class SettingsPage extends StatefulWidget {
       'Estabilidade do áudio',
     ],
     SettingsCategory.library: [
+      'Sincronizar tudo',
       'Fontes conectadas',
       'Disponibilidade das fontes',
       'Sincronização automática',
@@ -229,6 +234,8 @@ class SettingsPage extends StatefulWidget {
     'Equalizador': 'equalizer eq áudio audio preset autoeq ganho gain pré-amplificação preamp volume caixas speakers fone headphones graves bass',
     'Manutenção da biblioteca':
         'maintenance repair health converted convert opus mp3 flac relink moved missing duplicates format plays reparar saúde convertidos conversão formato movidos duplicadas repetidas parecidas ausentes não encontradas capa artwork tags csv export exportar catálogo catalog rebuild search index busca refazer reconstruir relatório resumo report sync arquivar fonte archive verificar check',
+    'Sincronizar tudo':
+        'sync all sources now sincronizar todas as fontes agora atualizar update onedrive google drive jellyfin pasta folder nuvem cloud músicas novas new songs',
     'Sincronização automática':
         'auto sync sincronizar sincronização automática intervalo nuvem cloud pasta folder',
     'Pasta de playlists':
@@ -1459,6 +1466,8 @@ class _SettingsPageState extends State<SettingsPage> {
               style: settingLabel,
             ),
           const SizedBox(height: 20),
+          if (widget.syncAll case final panel?)
+            subsection('Sincronizar tudo', [panel]),
           if (widget.providers != null)
             KeyedSubtree(
               key: sectionKeys.putIfAbsent(
