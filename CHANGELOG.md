@@ -18,7 +18,7 @@ The packages are in [Releases](https://github.com/eugilvando/Music-Time-Player/r
 
 ### New
 
-- **Moods in *Discover*.** *For the moment* has a card for each mood with enough songs in your library: calm, happy, energetic, intense, focus, party, romantic and melancholic. The button plays 30 songs, the ones you heard least first. The card opens *Make a playlist* with that mood. The songs are the same all day, and work offline.
+- **Moods in *Discover*.** *For the moment* has a card for each mood with enough songs in your library: calm, happy, energetic, intense, focus, party, romantic and melancholic. The button plays an hour of songs, drawn among all the ones with that mood. The card opens *Make a playlist* with that mood. Other songs come each time the app opens and each day, and it works offline.
 - **Swap a song in a playlist.** While editing a playlist, each song has a button that shows its other versions in your library (studio, live, acoustic, remix) or looks for another song. The new one goes in the same position, and nothing changes until you save. With several songs chosen, *Studio version* swaps all the ones that have it.
 - **Export what you heard to ListenBrainz.** In *Statistics*, *Export* saves a file in the format that ListenBrainz imports, with only what your account is missing or with everything that played here. Music Time sends nothing: you choose the file on their site. The spreadsheet (CSV) is still there.
 

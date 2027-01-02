@@ -1,15 +1,56 @@
-import 'dart:convert';
 import 'dart:math';
 
+import '../domain/track.dart';
 import '../persistence/library_store.dart';
+import 'catalog.dart';
 import 'discover.dart';
+import 'mood_playlist.dart';
+import 'playlist_maker.dart';
 
 /// A mood on Discover: the songs its button plays, and how many different
 /// ones of the library have it.
 typedef MoodPick = ({String mood, List<String> ids, int fits});
 
-/// How many songs the button of a mood plays.
-const moodSongs = 30;
+/// How long the queue of a mood plays.
+const moodTime = Duration(minutes: 60);
+
+/// How long [track] plays; the ones without a time count as a usual song.
+Duration _lasts(Track track) => track.duration > Duration.zero
+    ? track.duration
+    : const Duration(minutes: 4);
+
+/// An hour of a mood, drawn among every song of the library that has it. Runs
+/// away from the interface.
+({List<String> ids, int fits}) momentPlaces(
+  CatalogIndex index,
+  MoodQuestion question,
+) {
+  final made = moodPlaces(index, question);
+  final all = [for (final id in made.ids) ?index.byId[id]]
+    ..shuffle(Random(question.seed));
+  const most = Duration(minutes: 2);
+  final picked = <Track>{}, many = <String, int>{};
+  var time = Duration.zero;
+  // A few of each artist, and no whole concert in one song; only when that
+  // does not fill the hour, the others.
+  for (final strict in [true, false]) {
+    for (final track in all) {
+      if (time >= moodTime - most) break;
+      final artist = artistNameKey(track.mainArtist), lasts = _lasts(track);
+      if (picked.contains(track) ||
+          time + lasts > moodTime + most ||
+          strict &&
+              ((many[artist] ?? 0) >= PlaylistRecipe.ofSimilar ||
+                  lasts > const Duration(minutes: 12))) {
+        continue;
+      }
+      picked.add(track);
+      many[artist] = (many[artist] ?? 0) + 1;
+      time += lasts;
+    }
+  }
+  return (ids: [for (final t in picked) t.id], fits: made.fits);
+}
 
 /// A mood with fewer songs than this says little, and is left out.
 const moodLeast = 15;
@@ -30,24 +71,19 @@ List<MoodPick> widerMoods(List<MoodPick> found, List<MoodPick> more) => [
     i < found.length && found[i].fits >= pick.fits ? found[i] : pick,
 ];
 
-/// Keeps the moods of the day, as [DiscoverMemory] keeps the page.
+/// Keeps the moods while the app is open, as the mixes of Home: others come
+/// when it is opened again, on another day or with the button of the page.
 class MomentMemory {
   const MomentMemory(this.store, {this.offline = false});
   final LibraryStore store;
   final bool offline;
   String get _read => offline ? 'discover.moods.offline' : 'discover.moods';
 
-  /// The same moods all day; others the next.
-  static int seed(DateTime now) =>
-      now.year * 10000 + now.month * 100 + now.day;
+  static int seed() => Random().nextInt(1 << 30);
 
-  Future<void> _table() => store.database.execute(
-    'CREATE TABLE IF NOT EXISTS discover_moods(id INTEGER PRIMARY KEY CHECK(id=1),day TEXT NOT NULL,songs INTEGER NOT NULL,body TEXT NOT NULL)',
-  );
-
-  /// What is already in memory, for the first frame of the page.
+  /// What is known already, for the first frame of the page.
   List<MoodPick>? peek(DateTime now, int songs) {
-    final kept = store.remembered.peek<(String, int, List<MoodPick>)>(_read);
+    final kept = store.moments.peek<(String, int, List<MoodPick>)>(_read);
     return kept != null &&
             kept.$1 == DiscoverMemory.day(now) &&
             _fits(kept.$2, songs)
@@ -58,46 +94,6 @@ class MomentMemory {
   static bool _fits(int before, int songs) =>
       (before - songs).abs() <= max(20, songs * .03);
 
-  Future<List<MoodPick>?> load(DateTime now, int songs) async {
-    final known = peek(now, songs);
-    if (known != null || offline) return known;
-    try {
-      await _table();
-      final row = (await store.database.query('discover_moods')).firstOrNull;
-      if (row == null ||
-          row['day'] != DiscoverMemory.day(now) ||
-          !_fits(row['songs'] as int, songs)) {
-        return null;
-      }
-      final value = <MoodPick>[
-        for (final pick in jsonDecode(row['body'] as String) as List)
-          (
-            mood: (pick as Map)['mood'] as String,
-            ids: (pick['ids'] as List).cast<String>(),
-            fits: pick['fits'] as int,
-          ),
-      ];
-      store.remembered.put(_read, (DiscoverMemory.day(now), songs, value));
-      return value;
-    } catch (_) {
-      return null; // Worked out again.
-    }
-  }
-
-  Future<void> save(DateTime now, int songs, List<MoodPick> value) async {
-    store.remembered.put(_read, (DiscoverMemory.day(now), songs, value));
-    if (offline) return;
-    await _table();
-    await store.database.rawInsert(
-      'INSERT OR REPLACE INTO discover_moods(id,day,songs,body) VALUES(1,?,?,?)',
-      [
-        DiscoverMemory.day(now),
-        songs,
-        jsonEncode([
-          for (final pick in value)
-            {'mood': pick.mood, 'ids': pick.ids, 'fits': pick.fits},
-        ]),
-      ],
-    );
-  }
+  void save(DateTime now, int songs, List<MoodPick> value) =>
+      store.moments.put(_read, (DiscoverMemory.day(now), songs, value));
 }

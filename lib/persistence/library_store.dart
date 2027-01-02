@@ -76,6 +76,9 @@ class LibraryStore {
   final playlistPictures = PictureMemory();
   final playlistCollages = RememberedReads(limit: 200);
 
+  /// The moods of Discover, online and offline, until the app closes.
+  final moments = RememberedReads(limit: 2);
+
   /// Changes when a play is recorded; pages about the history follow it.
   int historyVersion = 0;
 

@@ -99,7 +99,7 @@ class PlaylistWorkshop {
     sources: const {},
   );
 
-  /// A few songs of each mood, with what is on this computer; with [wider],
+  /// An hour of each mood, with what is on this computer; with [wider],
   /// with what the services say too, one mood after the other.
   Future<List<MoodPick>> moments({required int seed, bool wider = false}) async {
     final index = await this.index();
@@ -108,8 +108,9 @@ class PlaylistWorkshop {
     final result = <MoodPick>[];
     for (final (i, mood) in moods.keys.indexed) {
       final tags = await templates.moodTags(mood, offline: !wider || offline());
-      final made = await desk.ask(index, moodPlaces, (
-        recipe: momentRecipe(mood),
+      final made = await desk.ask(index, momentPlaces, (
+        // All of them: the hour is drawn among every song with the mood.
+        recipe: momentRecipe(mood).copyWith(count: index.tracks.length),
         tags: tags,
         artistGenres: genres,
         near: const <String, String>{},
@@ -122,12 +123,12 @@ class PlaylistWorkshop {
     return result;
   }
 
-  /// What the card of a mood plays: the songs least heard first.
+  /// What the window opens with from the card of a mood.
   static PlaylistRecipe momentRecipe(String mood) => PlaylistRecipe(
     from: MadeFrom.mood,
     values: [mood],
     by: PickBy.discover,
-    count: moodSongs,
+    count: 30,
   );
 
   /// The titles of an artist, the most heard in the world first.

@@ -3696,20 +3696,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
     widget.onNavigate(AppSection.playlists);
   }
 
-  /// The moods of the day, ready before Discover opens.
+  /// The moods of now, ready before Discover opens.
   Future<void> prepareMoods() async {
     final memory = MomentMemory(widget.store), now = DateTime.now();
     final songs = tracks.where((track) => !track.libraryHidden).length;
-    if (await memory.load(now, songs) != null) return;
-    final seed = MomentMemory.seed(now);
+    if (memory.peek(now, songs) != null) return;
+    final seed = MomentMemory.seed();
     final found = await workshop.moments(seed: seed);
     // Discover may have been opened in the meantime.
     if (!mounted || memory.peek(now, songs) != null) return;
-    await memory.save(now, songs, found);
+    memory.save(now, songs, found);
     if (workshop.offline()) return;
     final more = await workshop.moments(seed: seed, wider: true);
     if (mounted && identical(memory.peek(now, songs), found)) {
-      await memory.save(now, songs, widerMoods(found, more));
+      memory.save(now, songs, widerMoods(found, more));
     }
   }
 

@@ -133,21 +133,26 @@ class _MoodSectionState extends State<MoodSection> {
     final day = widget.now;
     bool stale() => !mounted || ticket != request;
     try {
+      // Not while the page is being built.
+      await Future<void>.value();
+      if (stale()) return;
       if (!fresh) {
-        final kept = await memory.load(day, songs);
-        if (stale()) return;
+        final kept = memory.peek(day, songs);
         if (kept != null) {
           if (!identical(kept, moods)) setState(() => moods = kept);
           return;
         }
       }
-      final seed = fresh
-          ? math.Random().nextInt(1 << 30)
-          : MomentMemory.seed(day);
+      final seed = MomentMemory.seed();
       final found = await widget.make(seed: seed);
       if (stale()) return;
+      // The app may have prepared them in the meantime.
+      if (memory.peek(day, songs) case final kept? when !fresh) {
+        setState(() => moods = kept);
+        return;
+      }
       setState(() => moods = found);
-      await memory.save(day, songs, found);
+      memory.save(day, songs, found);
       if (stale() || memory.offline) return;
       // What the services know comes when nothing else is going on.
       later = Timer(const Duration(seconds: 4), () async {
@@ -156,7 +161,7 @@ class _MoodSectionState extends State<MoodSection> {
           if (stale()) return;
           final better = widerMoods(found, more);
           setState(() => moods = better);
-          await memory.save(day, songs, better);
+          memory.save(day, songs, better);
         } catch (_) {
           // The first ones stay.
         }
@@ -392,15 +397,18 @@ class _FootState extends State<_Foot> {
   @override
   Widget build(BuildContext context) {
     final tone = widget.tone, name = moodName(context, widget.pick.mood);
-    final n = section.find(widget.pick.ids).length;
+    final time = section
+        .find(widget.pick.ids)
+        .fold(Duration.zero, (sum, t) => sum + t.duration)
+        .inMinutes;
     final action = sounding
         ? uiFormat(context, 'Pausar $name', 'Pause $name')
         : mine
         ? uiFormat(context, 'Continuar $name', 'Resume $name')
         : uiFormat(
             context,
-            'Tocar $n músicas do humor $name',
-            'Play $n songs of the mood $name',
+            'Tocar $time min do humor $name',
+            'Play $time min of the mood $name',
           );
     return Row(
       children: [

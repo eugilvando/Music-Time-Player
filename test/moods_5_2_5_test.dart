@@ -37,7 +37,7 @@ void main() {
     for (var i = 0; i < 4; i++) song('punk$i', 'Punk'),
   ];
 
-  test('the moods of the day, kept until tomorrow', () async {
+  test('an hour of each mood, others each time the app opens', () async {
     final store = await LibraryStore.open(':memory:');
     final desk = LibraryDesk();
     await store.addTracks(library);
@@ -51,35 +51,102 @@ void main() {
       unusable: () async => {'bossa0'},
       desk: desk,
     );
-    final seed = MomentMemory.seed(now);
+    const seed = 7;
     final found = await workshop.moments(seed: seed);
     expect(found.map((m) => m.mood), moods.keys);
     final calm = found.first;
     expect(calm.fits, 39);
-    expect(calm.ids, hasLength(moodSongs));
+    expect(calm.ids, hasLength(20));
     expect(calm.ids, isNot(contains('bossa0')));
     expect(calm.ids.every((id) => id.startsWith('bossa')), isTrue);
     // The same seed brings the same songs.
     expect((await workshop.moments(seed: seed)).first.ids, calm.ids);
+    // Another opening draws others.
+    expect(
+      (await workshop.moments(seed: 8)).first.ids,
+      isNot(calm.ids),
+    );
     final shown = shownMoods(found).map((m) => m.mood);
     expect(shown, containsAll(['calm', 'aggressive']));
     expect(shown, isNot(contains('party')));
     expect(shownMoods([calm]), isEmpty);
 
     final memory = MomentMemory(store);
-    await memory.save(now, library.length, found);
-    store.remembered.clear();
-    final kept = (await memory.load(now, library.length))!;
-    expect(kept.first.ids, calm.ids);
-    expect(kept.first.fits, 39);
-    store.remembered.clear();
+    expect(memory.peek(now, library.length), isNull);
+    memory.save(now, library.length, found);
+    expect(memory.peek(now, library.length)!.first.ids, calm.ids);
     expect(
-      await memory.load(now.add(const Duration(days: 1)), library.length),
+      memory.peek(now.add(const Duration(days: 1)), library.length),
       isNull,
     );
-    expect(await memory.load(now, library.length * 3), isNull);
+    expect(memory.peek(now, library.length * 3), isNull);
     desk.close();
     await store.close();
+  });
+
+  test('the hour is close to sixty minutes, with a few of each artist', () {
+    Track of(int i, String artist, Duration time) => Track(
+      id: '$i',
+      localPath: '$i.mp3',
+      title: 'Song $i',
+      artist: artist,
+      genres: const ['Bossa Nova'],
+      duration: time,
+    );
+    final tracks = [
+      for (var i = 0; i < 300; i++)
+        of(i, 'Artist ${i % 30}', Duration(seconds: 130 + i * 37 % 250)),
+      // A whole concert in one song, and one without a time.
+      of(900, 'Concert', const Duration(minutes: 55)),
+      of(901, 'Unknown', Duration.zero),
+    ];
+    ({List<String> ids, int fits}) draw(List<Track> tracks, int seed) =>
+        momentPlaces(
+          CatalogIndex(
+            tracks: tracks,
+            favorites: const {},
+            offline: const {},
+            // Heard a lot: it has the same chance as the others.
+            stats: const {
+              '5': {'play_count': 900},
+            },
+            sources: const {},
+          ),
+          (
+            recipe: PlaylistWorkshop.momentRecipe(
+              'calm',
+            ).copyWith(count: tracks.length),
+            tags: const [],
+            artistGenres: const {},
+            near: const {},
+            without: const {},
+            kept: const [],
+            seed: seed,
+          ),
+        );
+    final byId = {for (final t in tracks) t.id: t};
+    final seen = <String>{};
+    for (var seed = 0; seed < 150; seed++) {
+      final made = draw(tracks, seed);
+      expect(made.fits, 302);
+      seen.addAll(made.ids);
+      expect(made.ids.toSet(), hasLength(made.ids.length));
+      expect(made.ids, isNot(contains('900')));
+      final minutes = made.ids.fold(0, (sum, id) {
+        final time = byId[id]!.duration;
+        return sum + (time == Duration.zero ? 240 : time.inSeconds);
+      }) / 60;
+      expect(minutes, inInclusiveRange(56, 62));
+      final artists = <String, int>{};
+      for (final id in made.ids) {
+        artists.update(byId[id]!.artist, (n) => n + 1, ifAbsent: () => 1);
+      }
+      expect(artists.values.every((n) => n <= 3), isTrue);
+    }
+    expect(seen, contains('5'));
+    expect(seen.length, greaterThan(250));
+    // Few songs: all of them, in a shorter queue.
+    expect(draw(tracks.take(6).toList(), 1).ids, hasLength(6));
   });
 
   test('what the services know only adds', () {
