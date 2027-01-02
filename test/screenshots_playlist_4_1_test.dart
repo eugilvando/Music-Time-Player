@@ -83,6 +83,8 @@ void main() {
       gate.complete();
       await tester.pump(); await tester.pump();
       await shot('done');
+      await tester.pumpWidget(const SizedBox());
+      providers.dispose();
       sync.dispose();
     }, skip: Platform.environment['MUSIC_TIME_SCREENSHOTS'] != '1');
     testWidgets('moods $name', (tester) async {
